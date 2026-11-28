@@ -49,7 +49,7 @@ def test_which_types_move_and_which_change_their_size() -> None:
     polyline = new_annotation(Kind.POLYLINE, 0, (10, 10, 30, 30), RED, "Iban", vertices=((10, 10), (30, 30)))
     assert (can_move(polyline), can_resize(polyline)) == (True, True)
     polygon = new_annotation(Kind.POLYGON, 0, (10, 10, 30, 30), RED, "Iban", vertices=((10, 10), (30, 30), (10, 30)))
-    assert (can_move(polygon), can_resize(polygon)) == (True, False)  # Its handles come later.
+    assert (can_move(polygon), can_resize(polygon)) == (True, True)
     assert moved(polygon, (5, 7), PAGE).vertices == ((15, 17), (35, 37), (15, 37))
 
 
@@ -228,6 +228,14 @@ def test_a_vertex_goes_where_it_is_taken_and_the_others_stay() -> None:
     assert reshaped.rectangle == (100.0, 40.0, 300.0, 100.0)  # Its vertices'.
     assert (reshaped.name, reshaped.style) == (original.name, original.style)
     assert with_vertex(original, Vertex(0), (-50, 900), PAGE).vertices[0] == (0, 800)  # Inside the page.
+
+
+def test_a_vertex_of_a_polygon_goes_where_it_is_taken() -> None:
+    vertices = ((100.0, 100.0), (200.0, 150.0), (300.0, 100.0))
+    polygon = new_annotation(Kind.POLYGON, 0, (100, 100, 300, 150), RED, "Iban", vertices=vertices)
+    assert vertex_handles(polygon) == {Vertex(0): (100, 100), Vertex(1): (200, 150), Vertex(2): (300, 100)}
+    reshaped = with_vertex(polygon, Vertex(1), (200, 50), PAGE)  # Taken across its base: it turns over.
+    assert (reshaped.vertices, reshaped.rectangle) == (((100, 100), (200, 50), (300, 100)), (100, 50, 300, 100))
 
 
 def test_a_polyline_too_small_stays_as_it_was() -> None:

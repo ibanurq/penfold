@@ -220,12 +220,15 @@ def test_a_polyline_moves_when_its_line_is_dragged(polyline_window: "PenfoldWind
 
 
 def test_a_filled_polygon_moves_when_its_line_or_its_inside_is_dragged(polygon_window: "PenfoldWindow") -> None:
-    from penfold.ui.annotation_editing import _reshape_label
+    from penfold.ui.annotation_editing import _can_resize, _reshape_label
 
     window = polygon_window
     original = annotation_of(window, Kind.POLYGON)
     editor = start_editing(window, (200, 842 - 765))
-    assert _reshape_label(original) == "_Move"  # No handles yet.
+    assert _reshape_label(original) == "_Move and Reshape"  # Its handles change its shape, as a polyline's.
+    assert editor.handle_at(*widget_point(window, 0, 101, 842 - 751)) == Vertex(0)  # At its vertices.
+    assert editor.cursor_at(*widget_point(window, 0, 200, 842 - 790)) == "crosshair"
+    assert not _can_resize(replace(original, foreign_look=("measurement",)))  # Penfold would lose its measure.
     assert editor.cursor_at(*widget_point(window, 0, 250, 842 - 770)) == "move"  # On its line.
     assert editor.cursor_at(*widget_point(window, 0, 200, 842 - 765)) == "move"  # On its fill.
     assert editor.cursor_at(*widget_point(window, 0, 120, 842 - 785)) is None  # Outside it, inside its rectangle.
@@ -245,6 +248,25 @@ def test_an_empty_polygon_moves_only_when_its_line_is_dragged(polygon_window: "P
     assert editor.cursor_at(*widget_point(window, 0, 200, 842 - 765)) is None  # Inside it, nothing is drawn.
     drag(window, 0, (200, 842 - 765), (210, 842 - 745))  # So the change is accepted.
     assert window.document_view.handle_editor is None
+    assert annotation_of(window, Kind.POLYGON) is original
+
+
+def test_a_vertex_of_a_polygon_moves_alone_as_one_edit(polygon_window: "PenfoldWindow") -> None:
+    window = polygon_window
+    original = annotation_of(window, Kind.POLYGON)
+    editor = start_editing(window, (250, 842 - 770))
+    drag(window, 0, (200, 842 - 790), (200, 842 - 700))  # Its top vertex, under its base: it turns over.
+    assert [value for vertex in editor.annotation.vertices for value in vertex] == pytest.approx(
+        [100, 92, 200, 142, 300, 92]
+    )
+    assert annotation_of(window, Kind.POLYGON) is original  # Not changed until accepted.
+    press_key(window, Gdk.KEY_Return)
+    reshaped = annotation_of(window, Kind.POLYGON)
+    assert reshaped.managed  # Penfold draws it again, with its own dashes and fill.
+    assert [value for vertex in reshaped.vertices for value in vertex] == pytest.approx([100, 92, 200, 142, 300, 92])
+    assert (reshaped.style.dashed, reshaped.style.filled, reshaped.color) == (True, True, original.color)
+    window.activate_action("win.undo", None)
+    process_pending_events()
     assert annotation_of(window, Kind.POLYGON) is original
 
 

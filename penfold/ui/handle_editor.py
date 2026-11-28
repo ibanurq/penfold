@@ -8,12 +8,11 @@ keys.
 Rectangles, circles, freehand drawings and images have a handle at each corner (document/reshaping.py; images keep their
 proportion); text boxes one at each side, which change only their width: the text is laid out again as it is dragged,
 and the box is as tall as it needs (text_box.py); arrows one at each end, and they move when their line is dragged
-(anywhere else, a press accepts the change); polylines one at each vertex, which moves only that vertex, and they move
-as arrows do. Polygons have no handles yet, and move when their line is dragged, or their inside if it is filled.
-Comments have no handles: they keep their size, and are only moved. Marks on text have a handle where they start and
-one where they end: each covers the text up to the other, letter by letter, as a selection does; they do not move.
-Theirs are drops, as the touch selection handles of GNOME: the start one above the first letter, the end one below the
-last.
+(anywhere else, a press accepts the change); polylines and polygons one at each vertex, which moves only that vertex,
+and they move as arrows do (a filled polygon also when its inside is dragged). Comments have no handles: they keep
+their size, and are only moved. Marks on text have a handle where they start and one where they end: each covers the
+text up to the other, letter by letter, as a selection does; they do not move. Theirs are drops, as the touch selection
+handles of GNOME: the start one above the first letter, the end one below the last.
 """
 
 import math
@@ -56,9 +55,9 @@ WHITE = (1.0, 1.0, 1.0, 1.0)
 CORNER_KINDS = frozenset({Kind.RECTANGLE, Kind.CIRCLE, Kind.FREEHAND, Kind.IMAGE, Kind.STAMP})
 SIDE_KINDS = frozenset({Kind.TEXT_BOX})
 END_KINDS = frozenset({Kind.ARROW})
-VERTEX_KINDS = frozenset({Kind.POLYLINE})
+VERTEX_KINDS = frozenset({Kind.POLYLINE, Kind.POLYGON})
 # Those moved only by dragging what they draw (their line; a polygon's fill too): elsewhere, a press accepts the change.
-LINE_KINDS = END_KINDS | VERTEX_KINDS | {Kind.POLYGON}
+LINE_KINDS = END_KINDS | VERTEX_KINDS
 # The frame is left out where the handles show the annotation well enough, or it would be an empty box around it.
 UNFRAMED_KINDS = LINE_KINDS | TEXT_MARKUPS
 # The drop handles of marks on text: Adwaita's icons, drawn this big in pixels; where their tip is, and the part of them

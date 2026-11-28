@@ -1,9 +1,9 @@
 """Moving annotations and changing their size with handles.
 
 Rectangles, circles, freehand drawings, images and stamps have a handle at each corner (images and stamps keep their
-proportion; a stamp without its drawing is only moved), arrows one at each end, polylines one at each vertex (which
-moves only that vertex: its shape changes); text boxes have one at each side, which change only their width
-(rendering/text_box.py: their height follows the text). Comments and polygons are only moved. Marks on text
+proportion; a stamp without its drawing is only moved), arrows one at each end, polylines and polygons one at each
+vertex (which moves only that vertex: its shape changes); text boxes have one at each side, which change only their
+width (rendering/text_box.py: their height follows the text). Comments are only moved. Marks on text
 (highlights, underlines, strikethroughs) have one where they start and one where they end, and they cover the text from
 one to the other (the interface asks Poppler for it); they do not move. Everything stays inside the annotation's page.
 An image being put on a page goes where placed says. Images also turn a quarter at a time (turned).
@@ -47,6 +47,7 @@ RESIZABLE = frozenset(
     {
         Kind.RECTANGLE,
         Kind.CIRCLE,
+        Kind.POLYGON,
         Kind.ARROW,
         Kind.POLYLINE,
         Kind.FREEHAND,
@@ -78,7 +79,7 @@ CORNERS = (Handle.TOP_LEFT, Handle.TOP_RIGHT, Handle.BOTTOM_RIGHT, Handle.BOTTOM
 
 @dataclass(frozen=True)
 class Vertex:
-    """The handle of a polyline's vertex: its place among them, from the start."""
+    """The handle of a vertex of a polyline or a polygon: its place among them, from the start."""
 
     index: int
 
@@ -139,12 +140,12 @@ def end_handles(annotation: Annotation) -> dict[Handle, Point]:
 
 
 def vertex_handles(annotation: Annotation) -> dict[Vertex, Point]:
-    """Where the handles of a polyline are: its vertices."""
+    """Where the handles of a polyline or a polygon are: its vertices."""
     return {Vertex(index): vertex for index, vertex in enumerate(annotation.vertices)}
 
 
 def with_vertex(annotation: Annotation, vertex: Vertex, point: Point, page_size: Size) -> Annotation:
-    """A polyline with one of its vertices taken to a point of its page; the others stay where they were.
+    """A polyline or polygon with one of its vertices taken to a point of its page; the others stay where they were.
 
     Its rectangle is then that of its vertices, as an arrow's is that of its ends. If its vertices would all be closer
     together than SMALLEST_SIZE (it would hardly be seen), it stays as it was.
