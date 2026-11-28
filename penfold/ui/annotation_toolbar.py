@@ -38,6 +38,7 @@ class Tool(enum.Enum):
     STRIKE_OUT = "strike-out"
     RECTANGLE = "rectangle"
     CIRCLE = "circle"
+    POLYGON = "polygon"
     ARROW = "arrow"
     POLYLINE = "polyline"
     FREEHAND = "freehand"
@@ -59,6 +60,7 @@ TOOL_KINDS = {
     Tool.STRIKE_OUT: Kind.STRIKE_OUT,
     Tool.RECTANGLE: Kind.RECTANGLE,
     Tool.CIRCLE: Kind.CIRCLE,
+    Tool.POLYGON: Kind.POLYGON,
     Tool.ARROW: Kind.ARROW,
     Tool.POLYLINE: Kind.POLYLINE,
     Tool.FREEHAND: Kind.FREEHAND,
@@ -71,7 +73,7 @@ TOOL_KINDS = {
 TOOL_GROUPS = (
     (Tool.SELECT,),
     (Tool.HIGHLIGHT, Tool.UNDERLINE, Tool.SQUIGGLY, Tool.STRIKE_OUT),
-    (Tool.RECTANGLE, Tool.CIRCLE, Tool.ARROW, Tool.POLYLINE, Tool.FREEHAND),
+    (Tool.RECTANGLE, Tool.CIRCLE, Tool.POLYGON, Tool.ARROW, Tool.POLYLINE, Tool.FREEHAND),
     (Tool.COMMENT, Tool.TEXT_BOX),
     (Tool.IMAGE, Tool.STAMP),
 )

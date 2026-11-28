@@ -27,9 +27,9 @@ from penfold.ui.annotation_layer import AnnotationLayer
 from penfold.ui.form_layer import FormLayer, ShownBox
 from penfold.ui.handle_editor import HandleEditor
 from penfold.ui.image_placing import ImagePlacer
-from penfold.ui.polyline_drawing import PolylineDrawer, PolylineMaker
 from penfold.ui.text_box_editor import TextBoxEditor
 from penfold.ui.text_selection import PagePoint, TextSelection, source_selection
+from penfold.ui.vertex_drawing import VertexDrawer, VertexShapeMaker
 
 # Zoom limits and step: from 30 % to 400 %, 20 points at a time.
 MIN_ZOOM = 0.3
@@ -238,11 +238,11 @@ class DocumentView(Gtk.Widget, Gtk.Scrollable):
         self.text_editor: TextBoxEditor | None = None
         # An annotation being moved or resized with handles.
         self.handle_editor: HandleEditor | None = None
-        # An image being put on a page, or a polyline being drawn click by click; and whether the press now going on was
-        # for one of them: the rest of that press (its drag and its release) does nothing, nor reaches the tool that
-        # comes back once the image is put.
+        # An image being put on a page, or a polyline or polygon being drawn click by click; and whether the press now
+        # going on was for one of them: the rest of that press (its drag and its release) does nothing, nor reaches the
+        # tool that comes back once the image is put.
         self.image_placer: ImagePlacer | None = None
-        self.polyline_drawer: PolylineDrawer | None = None
+        self.vertex_drawer: VertexDrawer | None = None
         self._placing_press = False
         self._form_layer = FormLayer(self)
         # Set when the pages moved (scroll, zoom, layout) but the view kept its size: the next allocation only places
@@ -294,8 +294,8 @@ class DocumentView(Gtk.Widget, Gtk.Scrollable):
             self.renderer.disconnect(self._rendered_handler)
         self.document = document
         self.renderer = renderer
-        if self.polyline_drawer is not None:
-            self.polyline_drawer.cancel()  # It was on the pages of the PDF shown before.
+        if self.vertex_drawer is not None:
+            self.vertex_drawer.cancel()  # It was on the pages of the PDF shown before.
         self._rendered_handler = renderer.connect("tile-rendered", lambda _renderer, _page: self.queue_draw())
         self.content = PageContent(renderer.poppler)
         self.annotation_layer.kept_looks = KeptLooks(lambda: renderer.sources)
@@ -1016,8 +1016,8 @@ class DocumentView(Gtk.Widget, Gtk.Scrollable):
             self.text_editor.finish(apply=True)
         if self.handle_editor is not None:
             self.handle_editor.finish(apply=True)
-        if self.polyline_drawer is not None:
-            self.polyline_drawer.finish()
+        if self.vertex_drawer is not None:
+            self.vertex_drawer.finish()
         self.handle_editor = HandleEditor(self, annotation, on_done, resizable=resizable, shown=shown)
         self.set_hidden(annotation)
         self.set_preview(self.handle_editor.annotation)
@@ -1036,21 +1036,25 @@ class DocumentView(Gtk.Widget, Gtk.Scrollable):
         self.grab_focus()
         return self.image_placer
 
-    def draw_polylines(
-        self, make: PolylineMaker, on_drawn: Callable[[ShownPage, list[tuple[float, float]]], None]
+    def draw_by_vertices(
+        self,
+        make: VertexShapeMaker,
+        on_drawn: Callable[[ShownPage, list[tuple[float, float]]], None],
+        *,
+        closed: bool = False,
     ) -> None:
-        """Draw polylines click by click, shown as make makes them, until stop_drawing_polylines.
+        """Draw polylines, or polygons if closed, click by click, shown as make makes them, until told to stop.
 
         on_drawn receives the page and the vertices of each one finished, in points of the page as shown.
         """
-        self.stop_drawing_polylines()
-        self.polyline_drawer = PolylineDrawer(self, make, on_drawn)
+        self.stop_drawing_by_vertices()
+        self.vertex_drawer = VertexDrawer(self, make, on_drawn, closed=closed)
 
-    def stop_drawing_polylines(self) -> None:
-        """Stop drawing polylines; one being drawn is forgotten."""
-        if self.polyline_drawer is not None:
-            self.polyline_drawer.cancel()
-            self.polyline_drawer = None
+    def stop_drawing_by_vertices(self) -> None:
+        """Stop drawing polylines or polygons; one being drawn is forgotten."""
+        if self.vertex_drawer is not None:
+            self.vertex_drawer.cancel()
+            self.vertex_drawer = None
 
     def stop_placing_image(self) -> None:
         """Stop showing where an image goes."""
@@ -1068,14 +1072,14 @@ class DocumentView(Gtk.Widget, Gtk.Scrollable):
         """Accept what is being edited on a page, as Enter does: a text box being written, an annotation being moved.
 
         Before the document is saved, printed or changed otherwise, so that what shows is what the document has. A
-        polyline being drawn is finished too.
+        polyline or polygon being drawn is finished too.
         """
         if self.text_editor is not None:
             self.text_editor.finish(apply=True)
         if self.handle_editor is not None:
             self.handle_editor.finish(apply=True)
-        if self.polyline_drawer is not None:
-            self.polyline_drawer.finish()
+        if self.vertex_drawer is not None:
+            self.vertex_drawer.finish()
 
     def stop_handle_editing(self, editor: HandleEditor) -> None:
         """Stop showing an annotation's handles, and show it as it is in the document."""
@@ -1300,7 +1304,7 @@ class DocumentView(Gtk.Widget, Gtk.Scrollable):
             self.text_editor.finish(apply=True)
             return
         self.grab_focus()
-        self._placing_press = self.image_placer is not None or self.polyline_drawer is not None
+        self._placing_press = self.image_placer is not None or self.vertex_drawer is not None
         if self.handle_editor is not None:
             self.handle_editor.press(x, y)
             return
@@ -1308,9 +1312,9 @@ class DocumentView(Gtk.Widget, Gtk.Scrollable):
             self._set_selection(None)
             self.image_placer.press(x, y)
             return
-        if self.polyline_drawer is not None:
+        if self.vertex_drawer is not None:
             self._set_selection(None)
-            self.polyline_drawer.press(x, y, n_press)
+            self.vertex_drawer.press(x, y, n_press)
             return
         if self._shape_maker is not None:
             self._set_selection(None)
@@ -1429,8 +1433,8 @@ class DocumentView(Gtk.Widget, Gtk.Scrollable):
         self._show_cursor(x, y)
         if self.image_placer is not None:
             self.image_placer.hover(x, y)
-        if self.polyline_drawer is not None:
-            self.polyline_drawer.hover(x, y)
+        if self.vertex_drawer is not None:
+            self.vertex_drawer.hover(x, y)
 
     def _on_leave(self, _controller: Gtk.EventControllerMotion) -> None:
         if self.image_placer is not None:
@@ -1503,12 +1507,12 @@ class DocumentView(Gtk.Widget, Gtk.Scrollable):
     ) -> bool:
         """Ctrl+C copies; the arrows scroll, and in Two pages left and right change pair.
 
-        Before, the keys go to an annotation being moved or resized, or to a polyline being drawn.
+        Before, the keys go to an annotation being moved or resized, or to a polyline or polygon being drawn.
         """
         # Keys a form field leaves (the arrows at the ends of its text…) are not for the view.
         if self.renderer is None or self._vadjustment is None or self._hadjustment is None or self.get_focus_child():
             return False
-        editors = (self.handle_editor, self.polyline_drawer)
+        editors = (self.handle_editor, self.vertex_drawer)
         if any(editor is not None and editor.key_pressed(keyval) for editor in editors):
             return True
         control = bool(state & Gdk.ModifierType.CONTROL_MASK)

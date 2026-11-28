@@ -193,7 +193,7 @@ buttons rise just above the bar. It looks like GNOME’s side panel: light gray 
 border and a soft shadow, so it stands out from white paper. While it is shown, toasts appear just above it.
 
 ```
-[Select Text] | [Highlight] [Underline] [Squiggly Underline] [Strike Through] | [Rectangle] [Circle] [Arrow] [Polyline] [Freehand] | [Comment] [Text Box] | [Image] [Stamp] | [Color]
+[Select Text] | [Highlight] [Underline] [Squiggly Underline] [Strike Through] | [Rectangle] [Circle] [Polygon] [Arrow] [Polyline] [Freehand] | [Comment] [Text Box] | [Image] [Stamp] | [Color]
 ```
 
 - The separators mark the groups of annotations (see “Annotation groups”).
@@ -375,7 +375,7 @@ Preferences as `/T` (`Penfold` if it is empty). Text in `/Contents` is UTF-16.
 | Strikethrough | `/StrikeOut` | Selecting text | A 1 pt line through the middle of the text |
 | Rectangle | `/Square` | Dragging | A 1 pt line, hollow |
 | Circle | `/Circle` | Dragging (four Bézier curves) | A 1 pt line, hollow |
-| Polygon | `/Polygon` | Clicking at each of its vertices *(in progress: not yet)* | A 1 pt line from vertex to vertex (`/Vertices`) and back to the first, with round corners, as a polyline’s; hollow |
+| Polygon | `/Polygon` | Clicking at each of its vertices | A 1 pt line from vertex to vertex (`/Vertices`) and back to the first, with round corners, as a polyline’s; hollow |
 | Arrow | `/Line` | Dragging from its start to its end | A 1 pt line with an open arrowhead at the end (`/LE`) |
 | Polyline | `/PolyLine` | Clicking at each of its vertices | A 1 pt line from vertex to vertex (`/Vertices`), with round corners; no arrowheads (`/LE`), which can be chosen as an arrow’s |
 | Freehand | `/Ink` | Dragging; each stroke is one annotation | A 2 pt line through the points of the stroke (`/InkList`), drawn as a smooth curve (Catmull-Rom, as Bézier curves), with round ends and corners |
@@ -383,9 +383,6 @@ Preferences as `/T` (`Penfold` if it is empty). Text in `/Contents` is UTF-16.
 | Text box | `/FreeText` | Dragging to set its width, then writing on the page | A faint background (14 %) and a 1 pt border in the color; black Liberation Sans 11 pt |
 | Image | `/Stamp`, `/IT /StampImage` | Choosing its file, then clicking | The image, as big as it is printed (see “Images from files”); if bigger than the page, shrunk to fit an inch inside its edges |
 | Stamp | `/Stamp`, `/IT /Stamp`, `/Name` | Choosing it in the menu, then clicking | A word in a double rounded border, in its color (see “Penfold’s stamps”) |
-
-*(In progress: the annotation bar does not have the Polygon tool yet, so the polygons of other programs can be edited,
-but none can be made.)*
 
 - **Images.** The standard has no image type: an image is a stamp (`/Stamp`) whose drawing is an image. A stamp counts
   as one when it says so (`/IT /StampImage`, PDF 2.0) or when its drawing does nothing but paint one image (clipping,
@@ -422,6 +419,9 @@ but none can be made.)*
   it; Esc cancels it; Backspace takes away the last vertex. Every vertex stays inside the page of the first: clicks
   off it put theirs at its edge. With fewer than two vertices, or smaller than 3 pt, nothing is made. Choosing another
   tool cancels it; saving, printing and the other actions that finish what is being edited finish it, as Enter does.
+- **Polygon:** drawn as a polyline, but seen closed as it is drawn: the stretch to the pointer goes back to the first
+  vertex. A click on the first vertex (within 9 px) also finishes it, without putting a vertex. With fewer than three
+  vertices, nothing is made. New polygons are hollow.
 - **Comment:** a popover pointing at the place, with a multi-line box and Cancel · Apply (Enter: new line; Ctrl+Enter:
   Apply; Esc: Cancel; empty: nothing is made). On hover, its text in a tooltip (at most ten lines and about 500
   characters; longer, with “…” at the end). No `/Popup` is written.

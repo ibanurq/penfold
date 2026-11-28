@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: penfold\n"
 "Report-Msgid-Bugs-To: https://github.com/ibanurq/penfold/issues\n"
-"POT-Creation-Date: 2026-11-28 18:12+0100\n"
+"POT-Creation-Date: 2026-11-28 18:24+0100\n"
 "PO-Revision-Date: 2026-11-18 16:00+0100\n"
 "Last-Translator: ibanurq\n"
 "Language-Team: Spanish\n"
@@ -70,11 +70,11 @@ msgstr "Anotaciones: resaltados, subrayados (también ondulados) y tachados"
 
 #: data/io.github.ibanurq.Penfold.metainfo.xml.in:21
 msgid ""
-"Graphic elements: comments, text boxes, rectangles, circles, arrows, "
-"polylines, freehand drawings, images and stamps"
+"Graphic elements: comments, text boxes, rectangles, circles, polygons, "
+"arrows, polylines, freehand drawings, images and stamps"
 msgstr ""
 "Elementos gráficos: comentarios, cuadros de texto, cuadros, círculos, "
-"flechas, polilíneas, dibujos a mano alzada, imágenes y sellos"
+"polígonos, flechas, polilíneas, dibujos a mano alzada, imágenes y sellos"
 
 #: data/io.github.ibanurq.Penfold.metainfo.xml.in:22
 msgid ""
@@ -562,7 +562,7 @@ msgstr "Licencia SIL Open Font 1.1."
 msgid "Icons"
 msgstr "Iconos"
 
-#: penfold/ui/annotating.py:244 penfold/ui/annotating.py:261
+#: penfold/ui/annotating.py:249 penfold/ui/annotating.py:266
 msgid "The image could not be opened"
 msgstr "No se pudo abrir la imagen"
 
@@ -755,12 +755,12 @@ msgstr "Vendido"
 msgid "Top Secret"
 msgstr "Alto secreto"
 
-#: penfold/ui/annotation_toolbar.py:88
+#: penfold/ui/annotation_toolbar.py:90
 msgid "Select Text"
 msgstr "Seleccionar texto"
 
 #. Without a name of its own, screen readers would read the names of the colours in its open palette.
-#: penfold/ui/annotation_toolbar.py:128 penfold/ui/annotation_toolbar.py:135
+#: penfold/ui/annotation_toolbar.py:130 penfold/ui/annotation_toolbar.py:137
 msgid "Color"
 msgstr "Color"
 

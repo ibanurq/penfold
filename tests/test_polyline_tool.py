@@ -118,8 +118,8 @@ def test_every_vertex_stays_inside_the_page_of_the_first(shape_window: "PenfoldW
     choose(window, Tool.POLYLINE)
     view = window.document_view
     view._on_pressed(None, 1, 2, 2)  # type: ignore[arg-type]  # Off the pages: no vertex.
-    assert view.polyline_drawer is not None
-    assert not view.polyline_drawer.drawing
+    assert view.vertex_drawer is not None
+    assert not view.vertex_drawer.drawing
     click(window, (500, 800))
     click(window, (650, 900))  # Past the page's corner.
     press_key(window, Gdk.KEY_Return)
@@ -133,7 +133,7 @@ def test_another_tool_cancels_it_and_saving_finishes_it(shape_window: "PenfoldWi
     click(window, (100, 100))
     click(window, (200, 200))
     choose(window, Tool.RECTANGLE)
-    assert (made(window), preview(window), window.document_view.polyline_drawer) == ([], None, None)
+    assert (made(window), preview(window), window.document_view.vertex_drawer) == ([], None, None)
     choose(window, Tool.POLYLINE)
     click(window, (100, 100))
     click(window, (200, 200))

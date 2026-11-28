@@ -7,7 +7,8 @@ The tools that mark text (highlight, underline, squiggly underline, strike throu
 mouse is released. H and U mark the text selected without changing the tool, or else choose their tool. Rectangles,
 circles and arrows are drawn by dragging, from where the drag starts to where it ends; a freehand stroke follows the
 drag, and is smoothed a little when the mouse is released (document/freehand.py). A polyline is drawn click by click,
-a vertex at each, and finished with a double click or Enter (ui/polyline_drawing.py). A click places a comment, whose
+a vertex at each, and finished with a double click or Enter (ui/vertex_drawing.py); so is a polygon, which is shown
+closed as it is drawn and is also finished by a click on its first vertex. A click places a comment, whose
 text is written in a popover. A drag sets the width of a text box (a click gives it a usual width), whose text is
 written on the page. The image tool first asks for the image's file; then a frame of its size follows the pointer, and
 a click puts it on the page (ui/image_placing.py). Once it is put, or if the file is not chosen or cannot be
@@ -23,7 +24,7 @@ from pathlib import Path
 
 from gi.repository import Gdk, Gio, GLib, Gtk
 
-from penfold.document.annotations import Annotation, Kind, default_style, new_annotation
+from penfold.document.annotations import FEWEST_POLYGON_VERTICES, Annotation, Kind, default_style, new_annotation
 from penfold.document.appearance import COMMENT_SIZE
 from penfold.document.commands.annotations import AddAnnotations
 from penfold.document.document import OpenDocument
@@ -50,6 +51,7 @@ DRAWING_TOOLS = frozenset(
     {
         Tool.RECTANGLE,
         Tool.CIRCLE,
+        Tool.POLYGON,
         Tool.ARROW,
         Tool.POLYLINE,
         Tool.FREEHAND,
@@ -63,6 +65,8 @@ DRAWING_TOOLS = frozenset(
 PLACING_TOOLS = frozenset({Tool.IMAGE, Tool.STAMP})
 MARKING_TOOLS = frozenset({Tool.HIGHLIGHT, Tool.UNDERLINE, Tool.SQUIGGLY, Tool.STRIKE_OUT})
 SHAPE_TOOLS = frozenset({Tool.RECTANGLE, Tool.CIRCLE, Tool.ARROW})
+# The tools that draw click by click, a vertex at each.
+VERTEX_TOOLS = frozenset({Tool.POLYLINE, Tool.POLYGON})
 
 
 class Annotating:
@@ -211,10 +215,11 @@ class Annotating:
             Tool.TEXT_BOX: self._frame_text_box,
         }
         self._document_view.set_shape_maker(makers.get(self.tool))
-        if self.tool is Tool.POLYLINE:
-            self._document_view.draw_polylines(self._polyline, self._put_polyline)
+        if self.tool in VERTEX_TOOLS:
+            closed = self.tool is Tool.POLYGON
+            self._document_view.draw_by_vertices(self._vertex_shape, self._put_vertex_shape, closed=closed)
         else:
-            self._document_view.stop_drawing_polylines()
+            self._document_view.stop_drawing_by_vertices()
         self._document_view.placing = self.tool is Tool.COMMENT
         self._document_view.set_fields_active(self.tool is Tool.SELECT)
         self._document_view.set_drawing_cursor(DRAWING_CURSOR if self.tool in DRAWING_TOOLS else None)
@@ -315,17 +320,22 @@ class Annotating:
         rectangle = freehand_rectangle([stroke], style.line_width)
         return new_annotation(Kind.FREEHAND, page.source, rectangle, self.color, self._author(), strokes=(stroke,))
 
-    def _polyline(self, page: ShownPage, shown: list[Point]) -> Annotation:
-        """The polyline through vertices of a page (points as shown), as new ones look: without arrowheads."""
+    def _vertex_shape(self, page: ShownPage, shown: list[Point]) -> Annotation:
+        """The polyline or polygon through vertices of a page (points as shown), as new ones look.
+
+        A polyline has no arrowheads, a polygon no fill. A polygon of two vertices yet shows as its one stretch.
+        """
         vertices = tuple(page.to_source(*point) for point in shown)
         rectangle = bounds([(x, y, x, y) for x, y in vertices])
-        return new_annotation(Kind.POLYLINE, page.source, rectangle, self.color, self._author(), vertices=vertices)
+        polygon = self.tool is Tool.POLYGON and len(vertices) >= FEWEST_POLYGON_VERTICES
+        kind = Kind.POLYGON if polygon else Kind.POLYLINE
+        return new_annotation(kind, page.source, rectangle, self.color, self._author(), vertices=vertices)
 
-    def _put_polyline(self, page: ShownPage, shown: list[Point]) -> None:
-        """Make the polyline finished on a page, through its vertices (points as shown); the tool stays chosen."""
+    def _put_vertex_shape(self, page: ShownPage, shown: list[Point]) -> None:
+        """Make the polyline or polygon finished on a page, through its vertices (points as shown); the tool stays."""
         document = self._document()
         if document is not None and self.allowed:
-            document.execute(AddAnnotations(document, [self._polyline(page, shown)]))
+            document.execute(AddAnnotations(document, [self._vertex_shape(page, shown)]))
 
     def _frame_text_box(self, page: ShownPage, trail: list[Point]) -> Annotation:
         """The empty text box a drag frames: as wide as the drag (a click: the usual width), inside the page."""
