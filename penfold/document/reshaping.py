@@ -3,10 +3,10 @@
 Rectangles, circles, freehand drawings, images and stamps have a handle at each corner (images and stamps keep their
 proportion; a stamp without its drawing is only moved), arrows one at each end, polylines one at each vertex (which
 moves only that vertex: its shape changes); text boxes have one at each side, which change only their width
-(rendering/text_box.py: their height follows the text). Comments are only moved. Marks on text (highlights, underlines,
-strikethroughs) have one where they start and one where they end, and they cover the text from one to the other (the
-interface asks Poppler for it); they do not move. Everything stays inside the annotation's page. An image being put on a
-page goes where placed says. Images also turn a quarter at a time (turned).
+(rendering/text_box.py: their height follows the text). Comments and polygons are only moved. Marks on text
+(highlights, underlines, strikethroughs) have one where they start and one where they end, and they cover the text from
+one to the other (the interface asks Poppler for it); they do not move. Everything stays inside the annotation's page.
+An image being put on a page goes where placed says. Images also turn a quarter at a time (turned).
 
 Points and rectangles are those of the annotations: in points of the unturned page, from its top left corner.
 """
@@ -33,6 +33,7 @@ MOVABLE = frozenset(
     {
         Kind.RECTANGLE,
         Kind.CIRCLE,
+        Kind.POLYGON,
         Kind.ARROW,
         Kind.POLYLINE,
         Kind.FREEHAND,

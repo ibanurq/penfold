@@ -1,5 +1,6 @@
 """Reading the annotations of a PDF for the side panel (ISO 32000-1, 12.5)."""
 
+from dataclasses import replace
 from datetime import UTC, datetime, timedelta, timezone
 from pathlib import Path
 
@@ -260,6 +261,34 @@ def test_a_polyline_that_measures_is_noted(tmp_path: Path) -> None:
     assert measured.foreign_look == ("measurement",)
 
 
+def test_polygons_of_other_programs_can_be_changed(tmp_path: Path) -> None:
+    coordinates = [110, 190, 150, 150, 190, 170]
+    vertices = pikepdf.Array(coordinates)
+    soft_red = pikepdf.Array([1, 0.75, 0.75])
+    polygon = read_one(tmp_path, "/Polygon", Vertices=vertices, C=pikepdf.Array([1, 0, 0]), IC=soft_red, CA=0.5)
+    assert (polygon.kind, polygon.group, polygon.foreign_look) == (Kind.POLYGON, AnnotationGroup.SHAPES, ())
+    assert polygon.vertices == ((110.0, 652.0), (150.0, 692.0), (190.0, 672.0))
+    assert polygon.style == Style(opacity=0.5, filled=True)
+    assert managed_copy(polygon).managed
+    closed = read_one(tmp_path, "/Polygon", Vertices=pikepdf.Array([*coordinates, 110, 190]))
+    assert closed.vertices == polygon.vertices  # Its first vertex again at the end: it closes by itself.
+    for broken in (
+        read_one(tmp_path, "/Polygon"),
+        read_one(tmp_path, "/Polygon", Vertices=pikepdf.Array([1, 2, 3, 4])),
+    ):
+        assert (broken.kind, broken.subtype, broken.vertices) == (Kind.OTHER, "Polygon", ())  # No area to draw.
+
+
+def test_what_penfold_cannot_draw_of_a_polygon_is_noted(tmp_path: Path) -> None:
+    vertices = pikepdf.Array([110, 190, 150, 150, 190, 170])
+    area = read_one(tmp_path, "/Polygon", Vertices=vertices, IT=pikepdf.Name("/PolygonDimension"))
+    assert area.foreign_look == ("measurement",)
+    cloud = read_one(tmp_path, "/Polygon", Vertices=vertices, BE=pikepdf.Dictionary(S=pikepdf.Name.C, I=1))
+    assert cloud.foreign_look == ("cloudy border",)
+    painted = read_one(tmp_path, "/Polygon", Vertices=vertices, C=pikepdf.Array([1, 0, 0]), IC=pikepdf.Array([0, 0, 1]))
+    assert (painted.style.filled, painted.foreign_look) == (True, ("fill colour",))
+
+
 def test_pdf_dates() -> None:
     assert date(pikepdf.String("D:20261122103015Z")) == datetime(2026, 11, 22, 10, 30, 15, tzinfo=UTC)
     assert date(pikepdf.String("D:19990101120000-05'30'")) == datetime(
@@ -281,6 +310,7 @@ def test_what_a_point_is_on() -> None:
         Kind.FREEHAND, 0, (0, 0, 100, 100), red, "", strokes=(((0, 0), (100, 0), (100, 100)), ((50, 50),))
     )
     polyline = new_annotation(Kind.POLYLINE, 0, (0, 0, 100, 100), red, "", vertices=((0, 0), (100, 0), (100, 100)))
+    polygon = new_annotation(Kind.POLYGON, 0, (0, 0, 100, 100), red, "", vertices=((0, 0), (100, 0), (100, 100)))
     assert [hit(square, x, 150, 2) for x in (99, 101, 150, 250)] == [Hit.ON, Hit.ON, Hit.INSIDE, Hit.NONE]
     assert (hit(filled, 150, 150, 2), hit(filled, 100, 150, 2), hit(filled, 105, 105, 2)) == (Hit.ON, Hit.ON, Hit.NONE)
     assert (hit(arrow, 52, 50, 2), hit(arrow, 60, 50, 2), hit(arrow, 104, 104, 2)) == (Hit.ON, Hit.NONE, Hit.NONE)
@@ -289,6 +319,20 @@ def test_what_a_point_is_on() -> None:
     assert on_strokes == [Hit.ON, Hit.ON, Hit.ON, Hit.NONE, Hit.NONE]  # Its lines and its dot, not its inside.
     on_line = [hit(polyline, x, y, 2) for x, y in ((50, 2), (102, 50), (70, 30), (50, 50))]
     assert on_line == [Hit.ON, Hit.ON, Hit.NONE, Hit.NONE]  # Open: nothing from its end back to its start.
+    on_polygon = [hit(polygon, x, y, 2) for x, y in ((50, 2), (51, 50), (70, 30), (30, 70))]
+    assert on_polygon == [Hit.ON, Hit.ON, Hit.INSIDE, Hit.NONE]  # Closed: its line goes back to its start.
+    filled_polygon = replace(polygon, style=Style(filled=True))
+    assert (hit(filled_polygon, 70, 30, 2), hit(filled_polygon, 30, 70, 2)) == (Hit.ON, Hit.NONE)
+
+
+def test_a_polygon_that_crosses_itself_is_inside_where_it_is_filled() -> None:
+    star = ((50, 0), (80, 100), (0, 35), (100, 35), (20, 100))  # Its middle is wound round twice: filled too.
+    polygon = new_annotation(Kind.POLYGON, 0, (0, 0, 100, 100), (1.0, 0.0, 0.0), "", vertices=star)
+    assert (hit(polygon, 50, 55, 0), hit(polygon, 50, 20, 0), hit(polygon, 5, 90, 0)) == (
+        Hit.INSIDE,
+        Hit.INSIDE,
+        Hit.NONE,
+    )
 
 
 def test_the_one_most_hit_and_on_top_is_chosen(tmp_path: Path) -> None:

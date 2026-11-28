@@ -9,10 +9,11 @@ Rectangles, circles, freehand drawings and images have a handle at each corner (
 proportion); text boxes one at each side, which change only their width: the text is laid out again as it is dragged,
 and the box is as tall as it needs (text_box.py); arrows one at each end, and they move when their line is dragged
 (anywhere else, a press accepts the change); polylines one at each vertex, which moves only that vertex, and they move
-as arrows do. Comments have no handles: they keep their size, and are only moved. Marks on text have a handle where they
-start and one where they end: each covers the text up to the other, letter by letter, as a selection does; they do not
-move. Theirs are drops, as the touch selection handles of GNOME: the start one above the first letter, the end one
-below the last.
+as arrows do. Polygons have no handles yet, and move when their line is dragged, or their inside if it is filled.
+Comments have no handles: they keep their size, and are only moved. Marks on text have a handle where they start and
+one where they end: each covers the text up to the other, letter by letter, as a selection does; they do not move.
+Theirs are drops, as the touch selection handles of GNOME: the start one above the first letter, the end one below the
+last.
 """
 
 import math
@@ -56,8 +57,8 @@ CORNER_KINDS = frozenset({Kind.RECTANGLE, Kind.CIRCLE, Kind.FREEHAND, Kind.IMAGE
 SIDE_KINDS = frozenset({Kind.TEXT_BOX})
 END_KINDS = frozenset({Kind.ARROW})
 VERTEX_KINDS = frozenset({Kind.POLYLINE})
-# Those moved only by dragging their line: elsewhere in their frame, a press accepts the change.
-LINE_KINDS = END_KINDS | VERTEX_KINDS
+# Those moved only by dragging what they draw (their line; a polygon's fill too): elsewhere, a press accepts the change.
+LINE_KINDS = END_KINDS | VERTEX_KINDS | {Kind.POLYGON}
 # The frame is left out where the handles show the annotation well enough, or it would be an empty box around it.
 UNFRAMED_KINDS = LINE_KINDS | TEXT_MARKUPS
 # The drop handles of marks on text: Adwaita's icons, drawn this big in pixels; where their tip is, and the part of them
@@ -286,10 +287,10 @@ class HandleEditor:
         return {handle: self._view.point_in_view(page, point) for handle, point in self._shown_handles(page).items()}
 
     def _is_on_annotation(self, page: ShownPage, point: Point) -> bool:
-        """Whether a point of the page as shown is on the annotation: on its line (arrows, polylines), or in its box."""
+        """Whether a point of the page as shown is on the annotation: on what it draws (LINE_KINDS), or in its box."""
         if self.annotation.kind in LINE_KINDS:
             reach = HANDLE_REACH / self._view.zoom
-            return hit(self.annotation, *page.to_source(*point), reach) is not Hit.NONE
+            return hit(self.annotation, *page.to_source(*point), reach) is Hit.ON
         bounds = self._view.annotation_bounds(page, self.annotation)
         if bounds is None:
             return False

@@ -4,7 +4,7 @@ Every change shows at once, without an Apply button; Esc or a click outside clos
 are shown:
 
 - highlights, underlines and strikethroughs: opacity;
-- rectangles and circles: line width, line style, fill and opacity;
+- rectangles, circles and polygons: line width, line style, fill and opacity;
 - arrows and polylines: line width, line style, arrowheads and opacity;
 - freehand drawings: line width and opacity;
 - images: opacity (they have no colour: the colour circles are greyed out);
@@ -31,7 +31,7 @@ LINE_ENDS = (LineEnds.END, LineEnds.BOTH, LineEnds.NONE)
 LEAST_OPACITY = 10
 OPACITY_STEP = 5
 OPACITY_WIDTH = 150
-SHAPES = frozenset({Kind.RECTANGLE, Kind.CIRCLE})
+SHAPES = frozenset({Kind.RECTANGLE, Kind.CIRCLE, Kind.POLYGON})
 # Lines with arrowheads.
 OPEN_LINES = frozenset({Kind.ARROW, Kind.POLYLINE})
 FORMATTED = frozenset({*TEXT_MARKUPS, *SHAPES, *OPEN_LINES, Kind.FREEHAND, Kind.TEXT_BOX, Kind.IMAGE, Kind.STAMP})

@@ -19,6 +19,7 @@ from tests.test_annotation_menu import (
     freehand_window,
     make_annotated_pdf,
     panel_window,
+    polygon_window,
     polyline_window,
 )
 from tests.test_document_window import open_and_wait, window
@@ -28,7 +29,7 @@ if TYPE_CHECKING:
     from penfold.ui.handle_editor import HandleEditor
     from penfold.ui.window import PenfoldWindow
 
-__all__ = ["annotated_window", "freehand_window", "panel_window", "polyline_window", "window"]
+__all__ = ["annotated_window", "freehand_window", "panel_window", "polygon_window", "polyline_window", "window"]
 RED = (0.965, 0.38, 0.318)
 SQUARE = (100.0, 100.0, 300.0, 200.0)
 
@@ -216,6 +217,35 @@ def test_a_polyline_moves_when_its_line_is_dragged(polyline_window: "PenfoldWind
     assert moved.moved_as_is  # Keeping its own drawing.
     assert moved.moved_by == pytest.approx((10, 20))
     assert [value for vertex in moved.vertices for value in vertex] == pytest.approx([110, 112, 210, 72, 310, 112])
+
+
+def test_a_filled_polygon_moves_when_its_line_or_its_inside_is_dragged(polygon_window: "PenfoldWindow") -> None:
+    from penfold.ui.annotation_editing import _reshape_label
+
+    window = polygon_window
+    original = annotation_of(window, Kind.POLYGON)
+    editor = start_editing(window, (200, 842 - 765))
+    assert _reshape_label(original) == "_Move"  # No handles yet.
+    assert editor.cursor_at(*widget_point(window, 0, 250, 842 - 770)) == "move"  # On its line.
+    assert editor.cursor_at(*widget_point(window, 0, 200, 842 - 765)) == "move"  # On its fill.
+    assert editor.cursor_at(*widget_point(window, 0, 120, 842 - 785)) is None  # Outside it, inside its rectangle.
+    drag(window, 0, (200, 842 - 765), (210, 842 - 745))
+    press_key(window, Gdk.KEY_Return)
+    moved = annotation_of(window, Kind.POLYGON)
+    assert moved.moved_as_is  # Keeping its own drawing.
+    assert moved.moved_by == pytest.approx((10, 20))
+    assert [value for vertex in moved.vertices for value in vertex] == pytest.approx([110, 112, 210, 72, 310, 112])
+
+
+@pytest.mark.parametrize("polygon_window", [False], indirect=True)
+def test_an_empty_polygon_moves_only_when_its_line_is_dragged(polygon_window: "PenfoldWindow") -> None:
+    window = polygon_window
+    original = annotation_of(window, Kind.POLYGON)
+    editor = start_editing(window, (250, 842 - 770))
+    assert editor.cursor_at(*widget_point(window, 0, 200, 842 - 765)) is None  # Inside it, nothing is drawn.
+    drag(window, 0, (200, 842 - 765), (210, 842 - 745))  # So the change is accepted.
+    assert window.document_view.handle_editor is None
+    assert annotation_of(window, Kind.POLYGON) is original
 
 
 def test_a_vertex_of_a_polyline_moves_alone_as_one_edit(polyline_window: "PenfoldWindow") -> None:

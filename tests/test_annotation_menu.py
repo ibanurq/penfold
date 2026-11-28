@@ -35,7 +35,8 @@ def entry(subtype: str, rect: list[float], **entries: object) -> pikepdf.Diction
 def make_annotated_pdf(path: Path, *, permissions: tuple[str, ...] | None = None) -> Path:
     """A page with annotations of another program.
 
-    A highlight, a cloudy square, a polygon (a type Penfold does not make), a comment, a text box and an arrow.
+    A highlight, a cloudy square, a polygon of two vertices (which Penfold cannot draw: another type), a comment, a
+    text box and an arrow.
 
     They are near the top, so that the menu can point at them in the window.
     """
@@ -49,7 +50,7 @@ def make_annotated_pdf(path: Path, *, permissions: tuple[str, ...] | None = None
                 C=pikepdf.Array([0.976, 0.941, 0.42]),
             ),
             entry("/Square", [100, 400, 300, 600], C=pikepdf.Array([1, 0, 0]), BE=pikepdf.Dictionary(S=pikepdf.Name.C)),
-            entry("/Polygon", [400, 700, 500, 800], Vertices=pikepdf.Array([400, 700, 500, 800, 400, 800])),
+            entry("/Polygon", [400, 700, 500, 800], Vertices=pikepdf.Array([400, 700, 500, 800])),
             entry("/Text", [520, 780, 540, 800], Contents=pikepdf.String("Old note"), C=pikepdf.Array([1, 1, 0])),
             entry(
                 "/FreeText",
@@ -398,6 +399,64 @@ def polyline_window(window: "PenfoldWindow", tmp_path: Path) -> "PenfoldWindow":
         pdf.save(path)
     assert open_and_wait(window, path)
     return window
+
+
+@pytest.fixture
+def polygon_window(window: "PenfoldWindow", tmp_path: Path, request: pytest.FixtureRequest) -> "PenfoldWindow":
+    """A page with a polygon of another program near its top: a triangle pointing up, its base at the bottom.
+
+    It is 2 points wide, dashed and blue; filled with Penfold's soft blue, unless the test asks for it empty.
+    """
+    filled = getattr(request, "param", True)
+    path = make_pdf(tmp_path / "polygon.pdf", page_count=1)
+    with pikepdf.open(path, allow_overwriting_input=True) as pdf:
+        drawn = entry(
+            "/Polygon",
+            [98, 748, 302, 792],
+            Vertices=pikepdf.Array([100, 750, 200, 790, 300, 750]),
+            BS=pikepdf.Dictionary(W=2, S=pikepdf.Name.D),
+            C=pikepdf.Array([0, 0, 1]),
+            **({"IC": pikepdf.Array([0.75, 0.75, 1])} if filled else {}),
+        )
+        pdf.pages[0].obj.Annots = pdf.make_indirect(pikepdf.Array([pdf.make_indirect(drawn)]))
+        pdf.save(path)
+    assert open_and_wait(window, path)
+    return window
+
+
+def test_a_polygon_has_the_format_of_a_rectangle(polygon_window: "PenfoldWindow") -> None:
+    window = polygon_window
+    assert window.document is not None
+    assert annotation(window, Kind.POLYGON).foreign_look == ()  # Penfold's own fill: nothing would be lost.
+    popover = open_format(window, 200, 751)  # On its base.
+    rows = rows_of(popover)
+    assert list(rows) == ["Line Width", "Line", "Fill", "Opacity"]  # No arrowheads: it is closed.
+    width, line, fill = rows["Line Width"], rows["Line"], rows["Fill"]
+    assert isinstance(width, Adw.ComboRow)
+    assert isinstance(line, Adw.ComboRow)
+    assert isinstance(fill, Adw.SwitchRow)
+    assert (width.get_selected(), line.get_selected(), fill.get_active()) == (1, 1, True)  # 2 pt, dashed, filled.
+    width.set_selected(2)
+    fill.set_active(False)
+    popover.activate_action("format.color", GLib.Variant.new_string(GREEN))
+    drawn = annotation(window, Kind.POLYGON)
+    assert (drawn.managed, color_to_hex(drawn.color or (0, 0, 0))) == (True, GREEN)
+    assert (drawn.style.line_width, drawn.style.dashed, drawn.style.filled) == (4.0, True, False)
+    assert [item.kind for item in window.document.replaced_annotations] == [Kind.POLYGON]  # Penfold draws it.
+    popover.popdown()
+    process_pending_events()
+    right_click(window, 250, 770)  # On its right side.
+    menu = window.annotation_editing.menu
+    assert menu is not None
+    assert window.annotation_editing.annotation == drawn
+    menu.popdown()
+    process_pending_events()
+    right_click(window, 200, 765)  # Inside it, as inside a rectangle: its menu too.
+    assert window.annotation_editing.menu is not None
+    window.annotation_editing.menu.popdown()
+    process_pending_events()
+    right_click(window, 120, 785)  # Outside it, inside its rectangle: nothing.
+    assert window.annotation_editing.menu is None
 
 
 def test_a_polyline_has_the_format_of_an_arrow(polyline_window: "PenfoldWindow") -> None:

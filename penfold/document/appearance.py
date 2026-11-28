@@ -18,6 +18,7 @@ from datetime import UTC, datetime
 import pikepdf
 
 from penfold.document.annotations import (
+    FEWEST_POLYGON_VERTICES,
     FEWEST_VERTICES,
     FILL_STRENGTH,
     KEPT_DRAWINGS,
@@ -111,6 +112,7 @@ def _drawn(pdf: pikepdf.Pdf, annotation: Annotation, frame: PageFrame) -> tuple[
         Kind.STRIKE_OUT: _text_markup,
         Kind.RECTANGLE: _rectangle_or_circle,
         Kind.CIRCLE: _rectangle_or_circle,
+        Kind.POLYGON: _polygon,
         Kind.ARROW: _arrow,
         Kind.POLYLINE: _polyline,
         Kind.FREEHAND: _freehand,
@@ -284,12 +286,37 @@ def _rectangle_or_circle(annotation: Annotation, frame: PageFrame) -> _Written:
         drawing.append(f"{_numbers([left, bottom, right - left, top - bottom])} re")
     else:
         drawing.append(_ellipse(left, bottom, right, top))
-    if style.filled:
+    return _filled(annotation, _Written(entries, drawing))
+
+
+def _polygon(annotation: Annotation, frame: PageFrame) -> _Written:
+    """Straight lines from vertex to vertex (/Vertices), the last back to the first, with round corners.
+
+    The corners are round as a polyline's are; inside, a soft tint of the colour (/IC) or nothing.
+    """
+    if len(annotation.vertices) < FEWEST_POLYGON_VERTICES:
+        message = "a polygon needs three vertices or more"
+        raise ValueError(message)
+    vertices = [frame.pdf_point(*vertex) for vertex in annotation.vertices]
+    style = annotation.style
+    margin = style.line_width
+    xs, ys = [x for x, _y in vertices], [y for _x, y in vertices]
+    entries: dict[str, object] = {
+        "/Rect": pikepdf.Array(_rounded((min(xs) - margin, min(ys) - margin, max(xs) + margin, max(ys) + margin))),
+        "/Vertices": pikepdf.Array([value for vertex in vertices for value in _rounded(vertex)]),
+        "/BS": _border(style.line_width, dashed=style.dashed),
+    }
+    return _filled(annotation, _Written(entries, [_line_style(annotation), "1 j", f"{_path(vertices)} h"]))
+
+
+def _filled(annotation: Annotation, written: _Written) -> _Written:
+    """A closed shape stroked, after it is filled with a soft tint of its colour (/IC) if it is filled."""
+    if annotation.style.filled:
         fill = tint(annotation.color or (0.0, 0.0, 0.0), FILL_STRENGTH)
-        entries["/IC"] = pikepdf.Array(_rounded(fill))
-        drawing.insert(0, f"{_numbers(fill)} rg")
-    drawing.append("B" if style.filled else "S")
-    return _Written(entries, drawing)
+        written.entries["/IC"] = pikepdf.Array(_rounded(fill))
+        written.drawing.insert(0, f"{_numbers(fill)} rg")
+    written.drawing.append("B" if annotation.style.filled else "S")
+    return written
 
 
 def _arrow(annotation: Annotation, frame: PageFrame) -> _Written:

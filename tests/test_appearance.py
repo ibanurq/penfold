@@ -35,6 +35,8 @@ A4 = (595.0, 842.0)
 FREEHAND_STROKES = (((350, 380), (380, 330), (410, 390), (440, 325), (470, 395), (500, 340)), ((420, 360),))
 # A polyline: three stretches, up, down and up again, with a sharp corner.
 POLYLINE_VERTICES = ((72.0, 500.0), (150.0, 420.0), (170.0, 490.0), (300.0, 430.0))
+# A polygon: four corners, none of them square.
+POLYGON_VERTICES = ((350.0, 520.0), (400.0, 420.0), (500.0, 450.0), (470.0, 520.0))
 
 
 def every_kind(page: int) -> list[Annotation]:
@@ -49,6 +51,7 @@ def every_kind(page: int) -> list[Annotation]:
         new_annotation(Kind.POLYLINE, page, (72, 420, 300, 500), RED, "Iban", vertices=POLYLINE_VERTICES),
         new_annotation(Kind.FREEHAND, page, (350, 320, 500, 400), RED, "Iban", strokes=FREEHAND_STROKES),
         new_annotation(Kind.COMMENT, page, (400, 72, 420, 92), YELLOW, "Iban", text="Ñandú → ✓ (a) \\ 😀"),
+        new_annotation(Kind.POLYGON, page, (350, 420, 500, 520), RED, "Iban", vertices=POLYGON_VERTICES),
     ]
 
 
@@ -58,6 +61,7 @@ def restyled(annotations: list[Annotation]) -> list[Annotation]:
     styles = {
         Kind.RECTANGLE: shape,
         Kind.CIRCLE: shape,
+        Kind.POLYGON: shape,
         Kind.ARROW: replace(shape, filled=False, line_ends=LineEnds.BOTH),
         Kind.POLYLINE: replace(shape, filled=False, line_ends=LineEnds.BOTH),
         Kind.FREEHAND: Style(opacity=0.5, line_width=4.0),
@@ -115,8 +119,8 @@ def test_every_type_is_written_with_the_standards_entries(document: OpenDocument
             assert str(entry.M).endswith("Z")
             assert entry.P.objgen == pdf.pages[1].obj.objgen
             assert entry.AP.N.Subtype == pikepdf.Name.Form
-        highlight, underline, squiggly, _strike, rectangle, _circle, arrow, polyline, freehand, comment = (
-            written[index] for index in range(10)
+        highlight, underline, squiggly, _strike, rectangle, _circle, arrow, polyline, freehand, comment, polygon = (
+            written[index] for index in range(11)
         )
         assert float(highlight.CA) == 0.75
         assert floats(highlight.QuadPoints) == [72, 770, 300, 770, 72, 752, 300, 752]
@@ -130,6 +134,11 @@ def test_every_type_is_written_with_the_standards_entries(document: OpenDocument
         assert (float(polyline.BS.W), str(polyline.BS.S)) == (1.0, "/S")
         assert floats(polyline.Rect) == [71, 341, 301, 423]  # Its vertices, and its line around.
         assert "/L" not in polyline
+        assert floats(polygon.Vertices) == [350, 322, 400, 422, 500, 392, 470, 322]  # Not closed again: it is closed.
+        assert (float(polygon.BS.W), str(polygon.BS.S)) == (1.0, "/S")
+        assert floats(polygon.Rect) == [349, 321, 501, 423]
+        assert "/IC" not in polygon  # Nothing inside, as drawn.
+        assert polygon.AP.N.read_bytes().decode().endswith(" h\nS")  # Its last side, back to its first vertex.
         assert (str(comment.Name), str(comment.Contents)) == ("/Comment", "Ñandú → ✓ (a) \\ 😀")
         assert [floats(freehand.InkList[index]) for index in range(len(freehand.InkList))] == [
             [350, 462, 380, 512, 410, 452, 440, 517, 470, 447, 500, 502],
@@ -189,6 +198,7 @@ def test_poppler_reads_them_with_their_author_and_text(document: OpenDocument, t
     page = Poppler.Document.new_from_file(target.as_uri(), None).get_page(0)
     read = {mapping.annot.get_annot_type().value_nick: mapping.annot for mapping in page.get_annot_mapping()}
     kinds = {"highlight", "underline", "squiggly", "strike-out", "square", "circle", "line", "poly-line", "ink", "text"}
+    kinds |= {"polygon"}
     assert set(read) == kinds
     assert read["text"].get_contents() == "Ñandú → ✓ (a) \\ 😀"
     square = read["square"]
@@ -205,9 +215,10 @@ def test_they_are_read_back_where_they_were_made(document: OpenDocument, tmp_pat
         read = read_annotations(pdf)
     by_name = {annotation.kind: annotation for annotation in read}
     for annotation in annotations:
-        if annotation.kind not in {Kind.ARROW, Kind.POLYLINE, Kind.FREEHAND}:  # Theirs hold arrowheads, curves, lines.
+        if annotation.kind not in {Kind.ARROW, Kind.POLYLINE, Kind.POLYGON, Kind.FREEHAND}:  # Theirs hold their line.
             assert by_name[annotation.kind].rectangle == pytest.approx(annotation.rectangle)
     assert by_name[Kind.POLYLINE].vertices == POLYLINE_VERTICES  # Whole points: nothing is lost in rounding.
+    assert by_name[Kind.POLYGON].vertices == POLYGON_VERTICES
     freehand = by_name[Kind.FREEHAND]
     assert [value for stroke in freehand.strokes for point in stroke for value in point] == pytest.approx(
         [value for stroke in FREEHAND_STROKES for point in stroke for value in point]
@@ -257,16 +268,29 @@ def test_their_format_is_written_as_the_standard_keeps_it(document: OpenDocument
     save(document.save_plan(target))
     with pikepdf.open(target) as pdf:
         written = pdf.pages[0].Annots
-        highlight, _underline, _squiggly, _strike, rectangle, circle, arrow, polyline, freehand, comment, line = (
-            written[index] for index in range(11)
-        )
+        (
+            highlight,
+            _underline,
+            _squiggly,
+            _strike,
+            rectangle,
+            circle,
+            arrow,
+            polyline,
+            freehand,
+            comment,
+            polygon,
+            line,
+        ) = (written[index] for index in range(12))
         assert float(highlight.CA) == 0.5
         assert str(highlight.AP.N.Resources.ExtGState.Look.BM) == "/Multiply"
-        for shape in (rectangle, circle, arrow, polyline):
+        for shape in (rectangle, circle, polygon, arrow, polyline):
             assert (float(shape.BS.W), str(shape.BS.S), floats(shape.BS.D)) == (4.0, "/D", [16.0, 12.0])
             assert float(shape.CA) == 0.5
             assert float(shape.AP.N.Resources.ExtGState.Look.ca) == 0.5
         assert floats(rectangle.IC) == [0.991, 0.845, 0.83]  # a soft red inside
+        assert floats(polygon.IC) == [0.991, 0.845, 0.83]
+        assert polygon.AP.N.read_bytes().decode().endswith(" h\nB")  # Filled, then its line.
         assert [str(arrow.LE[index]) for index in range(2)] == ["/OpenArrow", "/OpenArrow"]
         assert [str(line.LE[index]) for index in range(2)] == ["/None", "/None"]
         assert [str(polyline.LE[index]) for index in range(2)] == ["/OpenArrow", "/OpenArrow"]

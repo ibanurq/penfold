@@ -48,6 +48,9 @@ def test_which_types_move_and_which_change_their_size() -> None:
     assert (can_move(image()), can_resize(image())) == (True, True)
     polyline = new_annotation(Kind.POLYLINE, 0, (10, 10, 30, 30), RED, "Iban", vertices=((10, 10), (30, 30)))
     assert (can_move(polyline), can_resize(polyline)) == (True, True)
+    polygon = new_annotation(Kind.POLYGON, 0, (10, 10, 30, 30), RED, "Iban", vertices=((10, 10), (30, 30), (10, 30)))
+    assert (can_move(polygon), can_resize(polygon)) == (True, False)  # Its handles come later.
+    assert moved(polygon, (5, 7), PAGE).vertices == ((15, 17), (35, 37), (15, 37))
 
 
 def test_moving_takes_everything_along_and_keeps_the_rest() -> None:

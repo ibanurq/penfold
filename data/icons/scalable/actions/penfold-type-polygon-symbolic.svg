@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Polygon: a pentagon, with a square or a circle at three of its corners. Drawn for Penfold. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16">
+  <path d="M 9.746 3.339 L 14.000 6.600 L 12.387 11.510 M 9.500 13.600 L 4.300 13.600 L 2.687 8.690 M 3.746 5.261 L 6.254 3.339" stroke-width="2" stroke-linejoin="miter" stroke="rgb(0,0,0)" fill="none" class="foreground-stroke transparent-fill"/>
+  <path d="M 6.5 0.5 h 3 v 3 h -3 z M 13.2 13.6 A 1.5 1.5 0 1 1 10.2 13.6 A 1.5 1.5 0 1 1 13.2 13.6 Z M 3.5 6.6 A 1.5 1.5 0 1 1 0.5 6.6 A 1.5 1.5 0 1 1 3.5 6.6 Z" stroke-width="1" stroke="rgb(0,0,0)" fill="none" class="foreground-stroke transparent-fill"/>
+</svg>

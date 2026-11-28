@@ -40,8 +40,9 @@ BLACK_TEXT = re.compile(r"(?:^|\s)(?:0(?:\.0*)?\s+g|0(?:\.0*)?\s+0(?:\.0*)?\s+0(
 NOT_LISTED = frozenset({"/Link", "/Widget", "/Popup"})
 # The name of a stamp that has none (/Name, ISO 32000-1, table 181).
 DEFAULT_STAMP = "Draft"
-# A polyline has at least two vertices: one straight stretch.
+# A polyline has at least two vertices: one straight stretch; a polygon at least three, to hold some of the page.
 FEWEST_VERTICES = 2
+FEWEST_POLYGON_VERTICES = 3
 
 Point = tuple[float, float]
 
@@ -57,6 +58,7 @@ class Kind(enum.Enum):
     TEXT_BOX = "FreeText"
     RECTANGLE = "Square"
     CIRCLE = "Circle"
+    POLYGON = "Polygon"
     ARROW = "Line"
     POLYLINE = "PolyLine"
     FREEHAND = "Ink"
@@ -113,9 +115,9 @@ class LineEnds(enum.Enum):
 class Style:
     """How an annotation looks, as its Format panel changes it, and as the standard keeps it.
 
-    Each type uses only some of it: the opacity (/CA) all but comments; the line width, the dashes (/BS) and the fill
-    (/IC, a soft tint of the colour) rectangles, circles and arrows, which also have their arrowheads (/LE), as
-    polylines do; the font size (/DA), the background and the border text boxes.
+    Each type uses only some of it: the opacity (/CA) all but comments; the line width and the dashes (/BS)
+    rectangles, circles, polygons, arrows and polylines; the fill (/IC, a soft tint of the colour) the first three;
+    the arrowheads (/LE) the last two; the font size (/DA), the background and the border text boxes.
     """
 
     opacity: float = 1.0
@@ -153,9 +155,9 @@ class Annotation:
     The rectangle is in PDF points from the top left corner of the page as shown (page_frame.py): left, top, right,
     bottom. The quads are the areas of the text it marks, in the same units, for highlights, underlines (also
     squiggly) and strikethroughs; the line goes from its start to its end (x, y, x, y) for arrows; the vertices of a
-    polyline are its points, from its start to its end, joined by straight lines; the strokes are the paths of a
-    freehand drawing, each the points it goes through in order (one alone is a dot). An image has no colour.
-    A stamp has its name (/Name: "Approved", "Draft"…).
+    polyline are its points, from its start to its end, joined by straight lines, and those of a polygon too, the last
+    joined to the first; the strokes are the paths of a freehand drawing, each the points it goes through in order (one
+    alone is a dot). An image has no colour. A stamp has its name (/Name: "Approved", "Draft"…).
 
     A managed annotation is drawn and written by Penfold, with a unique name (/NM), its creation date and, once changed,
     the date it was changed (/M; else the creation date). Its foreign look is what of its look as read from a PDF
@@ -309,18 +311,24 @@ def hit(annotation: Annotation, x: float, y: float, reach: float) -> Hit:
     """
     if annotation.kind in TEXT_MARKUPS and annotation.quads:
         return Hit.ON if any(_within(quad, x, y, 0.0) for quad in annotation.quads) else Hit.NONE
-    if annotation.kind is Kind.ARROW and annotation.line is not None:
+    lines = _open_lines(annotation)
+    if lines:
         width = annotation.style.line_width / 2 + reach
-        return Hit.ON if _distance_to_line(annotation.line, x, y) <= width else Hit.NONE
-    if annotation.kind is Kind.POLYLINE and annotation.vertices:
-        width = annotation.style.line_width / 2 + reach
-        return Hit.ON if _distance_to_strokes((annotation.vertices,), x, y) <= width else Hit.NONE
-    if annotation.kind is Kind.FREEHAND and annotation.strokes:
-        width = annotation.style.line_width / 2 + reach
-        return Hit.ON if _distance_to_strokes(annotation.strokes, x, y) <= width else Hit.NONE
+        return Hit.ON if _distance_to_strokes(lines, x, y) <= width else Hit.NONE
+    if annotation.kind is Kind.POLYGON and annotation.vertices:
+        return _polygon_hit(annotation, x, y, reach)
     if annotation.kind in {Kind.RECTANGLE, Kind.CIRCLE}:
         return _shape_hit(annotation, x, y, reach)
     return Hit.ON if _within(annotation.rectangle, x, y, 0.0) else Hit.NONE
+
+
+def _open_lines(annotation: Annotation) -> tuple[tuple[Point, ...], ...]:
+    """The lines an arrow, a polyline or a freehand drawing is made of, each through its points; none for the rest."""
+    if annotation.kind is Kind.ARROW and annotation.line is not None:
+        return ((annotation.line[:2], annotation.line[2:]),)
+    if annotation.kind is Kind.POLYLINE and annotation.vertices:
+        return (annotation.vertices,)
+    return annotation.strokes if annotation.kind is Kind.FREEHAND else ()
 
 
 def _shape_hit(annotation: Annotation, x: float, y: float, reach: float) -> Hit:
@@ -341,6 +349,31 @@ def _shape_hit(annotation: Annotation, x: float, y: float, reach: float) -> Hit:
     if on_line or (inside and annotation.style.filled):
         return Hit.ON
     return Hit.INSIDE if inside else Hit.NONE
+
+
+def _polygon_hit(annotation: Annotation, x: float, y: float, reach: float) -> Hit:
+    """On a polygon's line, all round (or anywhere inside, filled), or in its empty inside."""
+    vertices = annotation.vertices
+    width = annotation.style.line_width / 2 + reach
+    if _distance_to_strokes(((*vertices, vertices[0]),), x, y) <= width:
+        return Hit.ON
+    if not _inside_polygon(vertices, x, y):
+        return Hit.NONE
+    return Hit.ON if annotation.style.filled else Hit.INSIDE
+
+
+def _inside_polygon(vertices: tuple[Point, ...], x: float, y: float) -> bool:
+    """Whether a point is inside a polygon, as the PDF and Cairo fill it (nonzero: its sides wind round the point).
+
+    A ray to the right of the point counts each side it crosses, up as one and down as minus one.
+    """
+    winding = 0
+    for (first_x, first_y), (second_x, second_y) in pairwise((*vertices, vertices[0])):
+        if (first_y > y) != (second_y > y):
+            crossing = first_x + (y - first_y) * (second_x - first_x) / (second_y - first_y)
+            if x < crossing:
+                winding += 1 if second_y > first_y else -1
+    return winding != 0
 
 
 def _within(rectangle: tuple[float, float, float, float], x: float, y: float, margin: float) -> bool:
@@ -414,9 +447,11 @@ def _read_annotation(annotation: pikepdf.Dictionary, page: int, origin: int, fra
     strokes = _strokes(annotation.get("/InkList"), frame) if kind is Kind.FREEHAND else ()
     if kind is Kind.FREEHAND and not strokes:
         kind = Kind.OTHER  # Without its strokes, Penfold cannot draw it.
-    vertices = _vertices(annotation.get("/Vertices"), frame) if kind is Kind.POLYLINE else ()
-    if kind is Kind.POLYLINE and len(vertices) < FEWEST_VERTICES:
-        kind, vertices = Kind.OTHER, ()  # Without a stretch of line, there is nothing to draw.
+    vertices = _vertices(annotation.get("/Vertices"), frame) if kind in {Kind.POLYLINE, Kind.POLYGON} else ()
+    if kind is Kind.POLYGON:
+        vertices = _without_closing_vertex(vertices)
+    if len(vertices) < {Kind.POLYLINE: FEWEST_VERTICES, Kind.POLYGON: FEWEST_POLYGON_VERTICES}.get(kind, 0):
+        kind, vertices = Kind.OTHER, ()  # Without a stretch of line, or an area, there is nothing to draw.
     drawing = None
     if kind is Kind.STAMP:
         drawing = image_drawing(annotation, frame.rotation)
@@ -465,8 +500,9 @@ class _Look:
             self.foreign.append("icon")
         if "/RD" in annotation and kind in {Kind.RECTANGLE, Kind.CIRCLE, Kind.TEXT_BOX}:
             self.foreign.append("inner margins")
-        if kind is Kind.POLYLINE and ("/IT" in annotation or "/Measure" in annotation):
-            self.foreign.append("measurement")  # A dimension line (/IT /PolyLineDimension), with its measure.
+        if kind in {Kind.POLYLINE, Kind.POLYGON} and ("/IT" in annotation or "/Measure" in annotation):
+            # A dimension line or area (/IT /PolyLineDimension, /PolygonDimension), with its measure; a cloud.
+            self.foreign.append("measurement")
         self.style = Style(
             opacity=min(1.0, max(0.0, opacity)) if opacity is not None else 1.0,
             line_width=width,
@@ -510,9 +546,9 @@ class _Look:
         return LINE_WIDTH, False
 
     def _fill(self, kind: Kind, color: tuple[float, float, float] | None) -> bool:
-        """Whether a rectangle or circle is filled; one not filled with Penfold's soft tint has a foreign look."""
+        """Whether a rectangle, circle or polygon is filled; one not filled with Penfold's soft tint looks foreign."""
         inside = _color(self._annotation.get("/IC"))
-        if inside is None or kind not in {Kind.RECTANGLE, Kind.CIRCLE}:
+        if inside is None or kind not in {Kind.RECTANGLE, Kind.CIRCLE, Kind.POLYGON}:
             return False
         soft = [1 - FILL_STRENGTH + FILL_STRENGTH * component for component in color or (0.0, 0.0, 0.0)]
         if any(abs(a - b) > COLOR_TOLERANCE for a, b in zip(inside, soft, strict=True)):
@@ -589,6 +625,13 @@ def _vertices(value: object, frame: PageFrame) -> tuple[Point, ...]:
     """Turn /Vertices (x, y, x, y…) into points on the page as shown."""
     coordinates = numbers(value) or []
     return tuple(frame.point(x, y) for x, y in zip(coordinates[::2], coordinates[1::2], strict=False))
+
+
+def _without_closing_vertex(vertices: tuple[Point, ...]) -> tuple[Point, ...]:
+    """A polygon's vertices without the first one again at the end, as some programs close it: it closes by itself."""
+    if len(vertices) > FEWEST_POLYGON_VERTICES and vertices[-1] == vertices[0]:
+        return vertices[:-1]
+    return vertices
 
 
 def _color(value: object) -> tuple[float, float, float] | None:

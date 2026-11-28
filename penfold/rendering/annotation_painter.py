@@ -96,6 +96,8 @@ def _paint_on_unturned_page(context: cairo.Context, annotation: Annotation) -> N
             _paint_squiggles(context, annotation)
         case Kind.RECTANGLE | Kind.CIRCLE:
             _paint_shape(context, annotation)
+        case Kind.POLYGON:
+            _paint_polygon(context, annotation)
         case Kind.ARROW:
             if annotation.line is not None:
                 _paint_open_line(context, annotation, [annotation.line[:2], annotation.line[2:]])
@@ -154,6 +156,25 @@ def _paint_shape(context: cairo.Context, annotation: Annotation) -> None:
         context.scale((right - left) / 2, (bottom - top) / 2)
         context.arc(0, 0, 1, -math.pi / 2, 3 * math.pi / 2)
         context.restore()  # Before stroking, so that the line keeps its width all round.
+    _fill_and_stroke(context, annotation)
+
+
+def _paint_polygon(context: cairo.Context, annotation: Annotation) -> None:
+    """Straight lines from vertex to vertex, the last back to the first, with round corners, as in the PDF."""
+    if not annotation.vertices:
+        return
+    context.set_dash(dashes(annotation.style))
+    context.set_line_join(cairo.LINE_JOIN_ROUND)
+    start, *others = annotation.vertices
+    context.move_to(*start)
+    for vertex in others:
+        context.line_to(*vertex)
+    context.close_path()
+    _fill_and_stroke(context, annotation)
+
+
+def _fill_and_stroke(context: cairo.Context, annotation: Annotation) -> None:
+    """Stroke the path of a closed shape, after filling it with a soft tint of its colour if it is filled."""
     if annotation.style.filled:
         line = context.get_source()
         context.set_source_rgba(*tint(annotation.color or BLACK, FILL_STRENGTH), annotation.style.opacity)
