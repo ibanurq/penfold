@@ -5,6 +5,25 @@ All notable changes to Penfold are listed here. The format follows [Keep a Chang
 Version numbers: the second number goes up when features are added (0.5 → 0.6); the third one (0.6.1, 0.6.2…) only
 for visual polish, translations and bug fixes.
 
+## 1.1.0-alpha.6 — 2026-11-28
+
+Sixth alpha of Penfold 1.1: polygons.
+
+### Added
+- Polygon, after Circle in the annotation bar: drawn click by click, like a polyline, but seen closed as it is drawn.
+  A double click, Enter or a click on its first vertex finishes it; Esc cancels it and Backspace takes away the last
+  vertex. It needs three vertices at least. New ones are 1 pt wide and hollow.
+- Polygons are saved as the standard keeps them (`/Polygon`, with their vertices in `/Vertices`), with round corners,
+  their fill (`/IC`) and their own drawing, so every viewer shows them alike.
+- Polygons can be edited like rectangles: color, Format… (line width, solid or dashed line, fill, opacity), Move and
+  Reshape (a handle on each vertex, which moves only that vertex; dragging the line, or the inside of a filled one,
+  moves it whole) and Delete, also those made in other programs. One that measures, or has a cloudy border or a fill
+  of another color, is warned of before Penfold draws it again.
+- Polygons are listed in Shapes, with an icon of their own.
+
+### Changed
+- The second click of a double click no longer starts a polyline when none is being drawn.
+
 ## 1.1.0-alpha.5 — 2026-11-28
 
 Fifth alpha of Penfold 1.1: polylines.
