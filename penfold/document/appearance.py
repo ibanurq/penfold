@@ -273,6 +273,10 @@ def _kept_drawing(
         state.ca = opacity
         resources.ExtGState = pikepdf.Dictionary(Look=state)
         content = f"q /Look gs {DRAWING} Do Q"
+        # As a group, the drawing is painted whole and then made faint once: without it, Chrome makes it faint again
+        # in each drawing nested inside.
+        if "/Group" not in drawing:
+            drawing.Group = pikepdf.Dictionary(S=pikepdf.Name.Transparency)
     stream = pikepdf.Stream(pdf, content.encode())
     stream.Type = pikepdf.Name.XObject
     stream.Subtype = pikepdf.Name.Form

@@ -389,7 +389,8 @@ Preferences as `/T` (`Penfold` if it is empty). Text in `/Contents` is UTF-16.
   as one when it says so (`/IT /StampImage`, PDF 2.0) or when its drawing does nothing but paint one image (clipping,
   moving, scaling and opacity aside). Penfold keeps its drawing as it is and stretches it to its rectangle, as viewers
   do; written again, it is that drawing, unturned as it was, with `/IT /StampImage` and no color (the version the PDF
-  declares is not changed).
+  declares is not changed). When it is faint, the drawing is a transparency group (`/Group /S /Transparency`), so that
+  every viewer makes it faint once, not once for each drawing nested inside (Chrome did so).
 - **Stamps.** Every other stamp is a stamp: a word such as “Approved”, named by `/Name`. Those of other programs keep
   their drawing as images do, stretched to their rectangle, and are written again with it, their `/Name`, `/IT /Stamp`
   and their color (if they had one). A stamp without a drawing is drawn by each viewer its own way: Penfold only moves

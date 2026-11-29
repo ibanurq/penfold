@@ -13,7 +13,7 @@ import pytest
 from penfold.document.annotations import Annotation, AnnotationGroup, Kind, group_of, managed_copy, read_annotations
 from penfold.document.commands.annotations import ChangeAnnotation
 from penfold.document.document import OpenDocument
-from penfold.document.images import image_drawing
+from penfold.document.images import DRAWING, image_drawing
 from penfold.document.pdf_values import numbers
 from penfold.document.saving import save
 from penfold.rendering.annotation_painter import paint_annotations
@@ -217,6 +217,7 @@ def test_its_opacity_goes_in_its_drawing_too(tmp_path: Path) -> None:
         saved = only(pdf.pages[0].obj.Annots)
         assert float(saved.CA) == 0.5
         assert float(saved.AP.N.Resources.ExtGState.Look.ca) == 0.5
+        assert str(saved.AP.N.Resources.XObject[DRAWING].Group.S) == "/Transparency"  # Faint once, in Chrome too.
         (again,) = read_annotations(pdf)
     assert again.style.opacity == 0.5
     shown = pixel(render(target), 130, 202)
