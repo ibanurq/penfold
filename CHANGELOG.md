@@ -5,6 +5,37 @@ All notable changes to Penfold are listed here. The format follows [Keep a Chang
 Version numbers: the second number goes up when features are added (0.5 → 0.6); the third one (0.6.1, 0.6.2…) only
 for visual polish, translations and bug fixes.
 
+## 1.1.0-beta.1 — 2026-11-29
+
+First beta of Penfold 1.1: editing the annotations of other programs without a warning.
+
+### Added
+- Text boxes and callouts of other programs in Arial or Helvetica are drawn in Liberation Sans, and those in Courier
+  New or Courier, as a typewriter’s, in Liberation Mono, the twins with the same measures; they keep their font when
+  changed. A typewriter’s box, just round its text, grows when Penfold first draws it, so that its text keeps its place
+  and its lines.
+- Highlighter marks of other programs (a rectangle or a freehand drawing made with a highlighter pen) stay
+  highlighters: listed as highlights, and drawn with their color multiplied over the page, so the text under them stays
+  as dark as it was. Format has Opacity for the rectangle, and Line Width and Opacity for the freehand drawing.
+- An annotation moved without handles (a comment, a cloud, a measure, a stamp without its drawing) shows a frame a
+  little outside it while it is moved, and is dragged from anywhere inside the frame.
+
+### Changed
+- The Background of text boxes and callouts in Format is a choice: Faint (as new ones are made), White or None; it was
+  on or off. One of another program with a white background keeps it.
+- Annotations of other programs are changed without a warning, and have handles from the start: what Penfold does not
+  imitate (another arrowhead, border style, fill, font or comment icon, rich text) takes Penfold’s look, and Undo gives
+  theirs back. “Change This Annotation?” is gone.
+- Clouds and measures of other programs (a cloudy border; a dimension line, perimeter or area) are only moved or
+  deleted: their colors, Edit Text… and Format… are grayed out, and the menu says Move.
+
+### Fixed
+- A text box of another program with its color in its default appearance (`/DA`) and its background in `/C` is read
+  with its own color, not white.
+- Rectangles, circles and text boxes of other programs with inner margins (`/RD`, as InDesign writes them) are drawn
+  where they were when changed.
+- A highlighter’s freehand drawing of another program no longer covers the text under it when changed.
+
 ## 1.1.0-alpha.7 — 2026-11-29
 
 Seventh alpha of Penfold 1.1: callouts.

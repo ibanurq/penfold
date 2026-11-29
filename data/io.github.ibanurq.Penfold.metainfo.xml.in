@@ -72,6 +72,11 @@
   <url type="donation">https://ko-fi.com/ibanurq</url>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="1.1.0-beta.1" date="2026-11-29" type="development">
+      <description>
+        <p>First beta of Penfold 1.1: annotations made in other programs are changed without a warning, taking Penfold’s look, which Undo gives back; highlighter marks stay highlighters, and text boxes keep a white background and their Arial or Courier New letters.</p>
+      </description>
+    </release>
     <release version="1.1.0-alpha.7" date="2026-11-29" type="development">
       <description>
         <p>Seventh alpha of Penfold 1.1: callouts, text boxes with a line that points at something, put with three clicks and reshaped with handles at the tip and the knee of their line, also those made in other programs.</p>

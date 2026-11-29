@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: penfold\n"
 "Report-Msgid-Bugs-To: https://github.com/ibanurq/penfold/issues\n"
-"POT-Creation-Date: 2026-11-29 09:23+0100\n"
+"POT-Creation-Date: 2026-11-29 09:38+0100\n"
 "PO-Revision-Date: 2026-11-18 16:00+0100\n"
 "Last-Translator: ibanurq\n"
 "Language-Team: Spanish\n"
@@ -137,6 +137,18 @@ msgstr "Elegir qué anotaciones se imprimen"
 
 #: data/io.github.ibanurq.Penfold.metainfo.xml.in:77
 msgid ""
+"First beta of Penfold 1.1: annotations made in other programs are changed "
+"without a warning, taking Penfold’s look, which Undo gives back; highlighter "
+"marks stay highlighters, and text boxes keep a white background and their "
+"Arial or Courier New letters."
+msgstr ""
+"Primera beta de Penfold 1.1: las anotaciones hechas con otros programas se "
+"cambian sin avisar, con el aspecto de Penfold, y Deshacer les devuelve el "
+"suyo; las marcas de rotulador siguen siendo de rotulador, y los cuadros de "
+"texto conservan su fondo blanco y sus letras Arial o Courier New."
+
+#: data/io.github.ibanurq.Penfold.metainfo.xml.in:82
+msgid ""
 "Seventh alpha of Penfold 1.1: callouts, text boxes with a line that points "
 "at something, put with three clicks and reshaped with handles at the tip and "
 "the knee of their line, also those made in other programs."
@@ -145,7 +157,7 @@ msgstr ""
 "señala algo, que se ponen con tres clics y cuya forma se cambia con asas en "
 "la punta y el codo de su línea, también los hechos con otros programas."
 
-#: data/io.github.ibanurq.Penfold.metainfo.xml.in:82
+#: data/io.github.ibanurq.Penfold.metainfo.xml.in:87
 msgid ""
 "Sixth alpha of Penfold 1.1: polygons, drawn click by click, with or without "
 "a fill, whose vertices can each be moved, also those made in other programs."
@@ -154,7 +166,7 @@ msgstr ""
 "a clic y cuyos puntos se pueden mover uno a uno, también los hechos con "
 "otros programas."
 
-#: data/io.github.ibanurq.Penfold.metainfo.xml.in:87
+#: data/io.github.ibanurq.Penfold.metainfo.xml.in:92
 msgid ""
 "Fifth alpha of Penfold 1.1: polylines, drawn click by click, whose vertices "
 "can each be moved, also those made in other programs."
@@ -162,7 +174,7 @@ msgstr ""
 "Quinta alfa de Penfold 1.1: polilíneas, que se dibujan clic a clic y cuyos "
 "puntos se pueden mover uno a uno, también las hechas con otros programas."
 
-#: data/io.github.ibanurq.Penfold.metainfo.xml.in:92
+#: data/io.github.ibanurq.Penfold.metainfo.xml.in:97
 msgid ""
 "Fourth alpha of Penfold 1.1: stamps, such as Approved or Draft, which can be "
 "put, moved, resized and changed, also those made in other programs."
@@ -171,7 +183,7 @@ msgstr ""
 "poner, mover, cambiar de tamaño y cambiar por otros, también los hechos con "
 "otros programas."
 
-#: data/io.github.ibanurq.Penfold.metainfo.xml.in:97
+#: data/io.github.ibanurq.Penfold.metainfo.xml.in:102
 msgid ""
 "Third alpha of Penfold 1.1: images, which can be inserted, moved, resized "
 "and turned, also those made in other programs."
@@ -179,7 +191,7 @@ msgstr ""
 "Tercera alfa de Penfold 1.1: imágenes, que se pueden insertar, mover, "
 "cambiar de tamaño y girar, también las hechas con otros programas."
 
-#: data/io.github.ibanurq.Penfold.metainfo.xml.in:102
+#: data/io.github.ibanurq.Penfold.metainfo.xml.in:107
 msgid ""
 "Second alpha of Penfold 1.1: freehand drawings, also those made in other "
 "programs."
@@ -187,7 +199,7 @@ msgstr ""
 "Segunda alfa de Penfold 1.1: dibujos a mano alzada, también los hechos con "
 "otros programas."
 
-#: data/io.github.ibanurq.Penfold.metainfo.xml.in:107
+#: data/io.github.ibanurq.Penfold.metainfo.xml.in:112
 msgid ""
 "First alpha of Penfold 1.1: squiggly underlines, also those made in other "
 "programs."
@@ -195,7 +207,7 @@ msgstr ""
 "Primera alfa de Penfold 1.1: subrayados ondulados, también los hechos con "
 "otros programas."
 
-#: data/io.github.ibanurq.Penfold.metainfo.xml.in:112
+#: data/io.github.ibanurq.Penfold.metainfo.xml.in:117
 msgid ""
 "First stable version: read, annotate and organize PDFs, merge files, extract "
 "pages and fill in forms."
