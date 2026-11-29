@@ -20,7 +20,15 @@ from penfold.document.annotations import (  # noqa: E402
     new_annotation,
     read_annotations,
 )
-from penfold.document.callouts import callout_bounds, joint, line_alone, rejoined  # noqa: E402
+from penfold.document.callouts import (  # noqa: E402
+    callout_bounds,
+    joint,
+    line_alone,
+    outside,
+    rejoined,
+    with_knee,
+    with_tip,
+)
 from penfold.document.commands.annotations import AddAnnotations  # noqa: E402
 from penfold.document.commands.pages import RotatePages  # noqa: E402
 from penfold.document.document import OpenDocument  # noqa: E402
@@ -151,7 +159,7 @@ def test_it_is_hit_on_its_line_and_in_its_box() -> None:
 def test_it_moves_with_its_line_and_stays_inside_its_page() -> None:
     made = callout()
     assert can_move(made)
-    assert not can_resize(made)  # Its handles come later.
+    assert can_resize(made)  # Its tip, its knee and the sides of its box.
     shifted = moved(made, (10, -20), A4)
     assert shifted.callout == tuple((x + 10, y - 20) for x, y in made.callout)
     assert shifted.rectangle == pytest.approx((210, 280, 410, made.rectangle[3] - 20))
@@ -241,3 +249,34 @@ def test_its_line_alone_shows_while_its_box_is_written() -> None:
     alone = line_alone(callout())
     assert (alone.managed, alone.text, alone.style.background, alone.style.border) == (True, "", False, False)
     assert alone.callout == callout().callout
+
+
+def test_its_tip_goes_anywhere_in_its_page() -> None:
+    made = callout()
+    pointed = with_tip(made, (50, 600), A4)
+    assert list(pointed.callout) == [(50, 600), *made.callout[1:]]
+    assert pointed.rectangle == made.rectangle
+    assert with_tip(made, (-20, 900), A4).callout[0] == (0, 842)  # Kept in the page.
+
+
+def test_its_knee_moves_its_joint_but_never_goes_into_its_box() -> None:
+    made = callout()
+    middle_y = (made.rectangle[1] + made.rectangle[3]) / 2
+    above = with_knee(made, (300, 250), A4)
+    assert list(above.callout) == [made.callout[0], (300, 250), (300, 300)]  # From the top of its box now.
+    right = with_knee(made, (450, 320), A4)
+    assert right.callout[2] == pytest.approx((400, middle_y))
+    into = with_knee(made, (210, 310), A4)  # Inside, near its left side: it stops there.
+    assert into.callout[1] == pytest.approx((200, 310))
+    assert into.callout[2] == pytest.approx((200, middle_y))
+    assert with_knee(made, (700, -5), A4).callout[1] == (595, 0)
+    assert outside(BOX, (100, 100)) == (100, 100)
+
+
+def test_a_box_grown_over_its_knee_takes_the_knee_to_its_edge() -> None:
+    made = callout()
+    tip, _knee, where = made.callout
+    near = replace(made, callout=(tip, (300, 335), where))  # Just below the box.
+    taller = with_text(near, "A text long enough to need a few lines in a box as narrow as this one is", A4)
+    assert taller.callout[1] == pytest.approx((300, taller.rectangle[3]))  # On its bottom edge.
+    assert taller.callout[2] == pytest.approx((300, taller.rectangle[3]))

@@ -4,9 +4,9 @@ The menu has the six colours at the top (the annotation's own with a ring; greye
 stamps, whose colour goes with the stamp) and, below, what can be done with that type of annotation. A click on a colour
 changes it and closes the menu; Edit Text… edits the text of a comment in its popover and that of a text box on the
 page; Format… opens its Format panel beside it, whose changes show at once and are undone as one edit; Move and Resize
-(Move and Reshape for polylines and polygons, whose handles change their shape) shows its handles on the page, and the
-change is one edit too; Rotate Left and Rotate Right turn an image a quarter around its centre, as one edit; Change
-Stamp gives a stamp another of Penfold's eight, keeping its centre and its height, as one edit; Delete deletes it
+(Move and Reshape for polylines, polygons and callouts, whose handles change their shape) shows its handles on the page,
+and the change is one edit too; Rotate Left and Rotate Right turn an image a quarter around its centre, as one edit;
+Change Stamp gives a stamp another of Penfold's eight, keeping its centre and its height, as one edit; Delete deletes it
 without asking, with a toast to undo it. While the menu is open, the annotation is outlined. Annotations of types
 Penfold does not make only have Delete; a stamp of a PDF without its drawing is only moved (Format… greyed out). A PDF
 that does not allow annotating shows the menu with everything greyed out.
@@ -41,8 +41,8 @@ from penfold.ui.palette import ANNOTATION_COLORS, color_to_hex, hex_to_color
 # No colour circle is ringed for a colour that is not one of the palette's.
 NO_COLOR = ""
 WITH_TEXT = frozenset({Kind.COMMENT, *TEXT_BOXES})
-# Types whose handles move their vertices, changing their shape: Move and Reshape.
-RESHAPED = frozenset({Kind.POLYLINE, Kind.POLYGON})
+# Types whose handles move their vertices (or a callout's tip and knee), changing their shape: Move and Reshape.
+RESHAPED = frozenset({Kind.POLYLINE, Kind.POLYGON, Kind.CALLOUT})
 # Types that turn a quarter at a time.
 TURNABLE = frozenset({Kind.IMAGE})
 # The separators between the groups of stamps in Change Stamp (widgets of the menu's own, as its other separator).
@@ -448,7 +448,8 @@ def _can_resize(annotation: Annotation) -> bool:
 def _reshape_label(annotation: Annotation) -> str | None:
     """The menu item that shows the handles, or None for a type without them.
 
-    Move and Resize; Move and Reshape for polylines and polygons, whose handles move their vertices; Move for one of a
+    Move and Resize; Move and Reshape for polylines, polygons and callouts, whose handles move their vertices (a
+    callout's tip and knee); Move for one of a
     fixed size (a comment); Adjust Ends for the marks on text, which follow the text instead of moving.
     """
     if can_resize(annotation):

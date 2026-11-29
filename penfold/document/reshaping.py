@@ -3,8 +3,8 @@
 Rectangles, circles, freehand drawings, images and stamps have a handle at each corner (images and stamps keep their
 proportion; a stamp without its drawing is only moved), arrows one at each end, polylines and polygons one at each
 vertex (which moves only that vertex: its shape changes); text boxes have one at each side, which change only their
-width (rendering/text_box.py: their height follows the text). Comments and callouts are only moved (a callout with its
-line). Marks on text
+width (rendering/text_box.py: their height follows the text), and so do callouts, which have one at the tip and the
+knee of their line too (callouts.py). Comments are only moved. Marks on text
 (highlights, underlines, strikethroughs) have one where they start and one where they end, and they cover the text from
 one to the other (the interface asks Poppler for it); they do not move. Everything stays inside the annotation's page.
 An image being put on a page goes where placed says. Images also turn a quarter at a time (turned).
@@ -55,6 +55,7 @@ RESIZABLE = frozenset(
         Kind.POLYLINE,
         Kind.FREEHAND,
         Kind.TEXT_BOX,
+        Kind.CALLOUT,
         Kind.IMAGE,
         Kind.STAMP,
         *TEXT_MARKUPS,
@@ -75,6 +76,10 @@ class Handle(enum.Enum):
     """The side where a text box's lines start, as its text reads."""
     RIGHT = "right"
     """The side where a text box's lines end, as its text reads."""
+    TIP = "tip"
+    """The tip of a callout's line, where its arrowhead is."""
+    KNEE = "knee"
+    """The knee of a callout's line."""
 
 
 CORNERS = (Handle.TOP_LEFT, Handle.TOP_RIGHT, Handle.BOTTOM_RIGHT, Handle.BOTTOM_LEFT)

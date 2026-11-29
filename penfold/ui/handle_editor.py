@@ -7,7 +7,9 @@ keys.
 
 Rectangles, circles, freehand drawings and images have a handle at each corner (document/reshaping.py; images keep their
 proportion); text boxes one at each side, which change only their width: the text is laid out again as it is dragged,
-and the box is as tall as it needs (text_box.py); arrows one at each end, and they move when their line is dragged
+and the box is as tall as it needs (text_box.py); callouts too, and one at the tip and one at the knee of their line,
+which go anywhere in the page but the knee not into the box (document/callouts.py); they move when their box or their
+line is dragged, and their frame goes round their box; arrows one at each end, and they move when their line is dragged
 (anywhere else, a press accepts the change); polylines and polygons one at each vertex, which moves only that vertex,
 and they move as arrows do (a filled polygon also when its inside is dragged). Comments have no handles: they keep
 their size, and are only moved. Marks on text have a handle where they start and one where they end: each covers the
@@ -22,6 +24,7 @@ from typing import TYPE_CHECKING
 from gi.repository import Adw, Gdk, Graphene, Gsk, Gtk, Poppler
 
 from penfold.document.annotations import TEXT_MARKUPS, Annotation, Hit, Kind, hit, managed_copy
+from penfold.document.callouts import with_knee, with_tip
 from penfold.document.geometry import merge_lines, turn_point
 from penfold.document.reshaping import (
     Grip,
@@ -40,7 +43,7 @@ from penfold.document.reshaping import (
     with_vertex,
 )
 from penfold.rendering.layout import ShownPage
-from penfold.rendering.text_box import side_handles, with_side
+from penfold.rendering.text_box import side_handles, with_side, with_text
 
 if TYPE_CHECKING:
     from penfold.ui.document_view import DocumentView
@@ -53,7 +56,7 @@ HANDLE_REACH = 9.0
 FRAME_WIDTH = 1.0
 WHITE = (1.0, 1.0, 1.0, 1.0)
 CORNER_KINDS = frozenset({Kind.RECTANGLE, Kind.CIRCLE, Kind.FREEHAND, Kind.IMAGE, Kind.STAMP})
-SIDE_KINDS = frozenset({Kind.TEXT_BOX})
+SIDE_KINDS = frozenset({Kind.TEXT_BOX, Kind.CALLOUT})
 END_KINDS = frozenset({Kind.ARROW})
 VERTEX_KINDS = frozenset({Kind.POLYLINE, Kind.POLYGON})
 # Those moved only by dragging what they draw (their line; a polygon's fill too; a callout's box too): elsewhere, a
@@ -220,6 +223,8 @@ class HandleEditor:
         bounds = self._view.annotation_bounds(page, self.annotation)
         if bounds is None or self.annotation.kind in UNFRAMED_KINDS:
             return
+        if self.annotation.kind is Kind.CALLOUT:
+            bounds = page.from_source(self.annotation.rectangle)  # Its box: the handles of its line show the rest.
         left, top, right, bottom = bounds
         x, y = origin
         frame = Gsk.RoundedRect()  # init_from_rect fills it in place (what it returns is empty in Python).
@@ -310,6 +315,8 @@ class HandleEditor:
         across, down = handle_x - (left + right) / 2, handle_y - (top + bottom) / 2
         if handle in {Handle.START, Handle.END}:  # An end of a mark follows the text; that of an arrow goes anywhere.
             return "text" if self.annotation.kind in TEXT_MARKUPS else "crosshair"
+        if handle in {Handle.TIP, Handle.KNEE}:  # As the end of an arrow.
+            return "crosshair"
         if handle in {Handle.LEFT, Handle.RIGHT}:  # In the middle of a side: it stretches one way only.
             return "ew-resize" if abs(across) > abs(down) else "ns-resize"
         return "nwse-resize" if (across > 0) == (down > 0) else "nesw-resize"
@@ -338,6 +345,9 @@ def _named_handles(page: ShownPage, annotation: Annotation) -> dict[Handle, Poin
     """Where the handles of an annotation that has named ones are (corners, sides, ends), on its unturned page."""
     if annotation.kind in CORNER_KINDS:
         return corner_handles(annotation)
+    if annotation.kind is Kind.CALLOUT and annotation.callout:
+        tip, knee, _joint = annotation.callout
+        return {**side_handles(annotation, page.source_size), Handle.TIP: tip, Handle.KNEE: knee}
     if annotation.kind in SIDE_KINDS:
         return side_handles(annotation, page.source_size)
     if annotation.kind in END_KINDS:
@@ -351,6 +361,10 @@ def _dragged(page: ShownPage, annotation: Annotation, handle: Grip, point: Point
     """The annotation with one of its handles taken to a point of its unturned page."""
     if isinstance(handle, Vertex):
         return with_vertex(annotation, handle, point, page.source_size)
+    if annotation.kind is Kind.CALLOUT and handle in {Handle.TIP, Handle.KNEE}:
+        reshaped = (with_tip if handle is Handle.TIP else with_knee)(annotation, point, page.source_size)
+        # As tall as its text needs, as Penfold draws it: one of another program may have been drawn otherwise.
+        return with_text(reshaped, reshaped.text, page.source_size)
     if annotation.kind in SIDE_KINDS:
         return with_side(annotation, handle, point, page.source_size)
     if annotation.kind in END_KINDS:

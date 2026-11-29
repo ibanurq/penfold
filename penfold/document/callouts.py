@@ -2,7 +2,9 @@
 
 The line goes from its tip, which has an open arrowhead, as an arrow's, to its knee, and from there to where it joins
 the box: the middle of the side of the box that faces the knee. When the box changes (its text, its width, its letters),
-the tip and the knee stay, and only the joint moves (rejoined). The box itself is a text box's (rendering/text_box.py).
+the tip and the knee stay, and only the joint moves (rejoined); the knee never goes into the box. The tip and the knee
+are moved with their handles (with_tip, with_knee), within the page. The box itself is a text box's
+(rendering/text_box.py).
 
 Points and rectangles are those of the annotations: in points of the page as shown, from its top left corner.
 """
@@ -10,7 +12,7 @@ Points and rectangles are those of the annotations: in points of the page as sho
 from dataclasses import replace
 
 from penfold.document.annotations import Annotation, Kind, Point
-from penfold.document.geometry import Rectangle, bounds
+from penfold.document.geometry import Rectangle, Size, bounds
 
 
 def joint(box: Rectangle, knee: Point) -> Point:
@@ -37,12 +39,44 @@ def joint(box: Rectangle, knee: Point) -> Point:
 def rejoined(annotation: Annotation) -> Annotation:
     """A callout whose line joins its box where it should now, after the box changed; the tip and knee stay.
 
-    Any other annotation stays as it is.
+    A knee the box has grown over is taken out to the nearest point of its edge. Any other annotation stays as it is.
     """
     if annotation.kind is not Kind.CALLOUT or not annotation.callout:
         return annotation
     tip, knee, _joint = annotation.callout
+    knee = outside(annotation.rectangle, knee)
     return replace(annotation, callout=(tip, knee, joint(annotation.rectangle, knee)))
+
+
+def outside(box: Rectangle, point: Point) -> Point:
+    """A point out of a box: as it is, if it is not inside; else the nearest point of the box's edge."""
+    left, top, right, bottom = box
+    x, y = point
+    if not (left < x < right and top < y < bottom):
+        return point
+    nearest = min((x - left, 0), (right - x, 1), (y - top, 2), (bottom - y, 3))[1]
+    return ((left, y), (right, y), (x, top), (x, bottom))[nearest]
+
+
+def with_tip(annotation: Annotation, point: Point, page_size: Size) -> Annotation:
+    """A callout with its tip taken to a point of its page; its knee and its box stay."""
+    _tip, knee, where = annotation.callout
+    return replace(annotation, callout=(_inside_page(point, page_size), knee, where))
+
+
+def with_knee(annotation: Annotation, point: Point, page_size: Size) -> Annotation:
+    """A callout with its knee taken to a point of its page, but not into its box (it stops at its edge).
+
+    Its line then joins the box at the middle of the side that faces the knee; its tip and its box stay.
+    """
+    tip, _knee, where = annotation.callout
+    knee = _inside_page(point, page_size)
+    return rejoined(replace(annotation, callout=(tip, knee, where)))
+
+
+def _inside_page(point: Point, page_size: Size) -> Point:
+    width, height = page_size
+    return min(max(point[0], 0.0), width), min(max(point[1], 0.0), height)
 
 
 def callout_bounds(annotation: Annotation) -> Rectangle:

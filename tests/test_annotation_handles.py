@@ -761,3 +761,41 @@ def test_a_callout_moves_with_its_line_when_its_box_or_its_line_is_dragged(callo
     assert moved.moved_as_is  # Keeping its own drawing.
     assert moved.moved_by == pytest.approx((10, 20))
     assert [value for point in moved.callout for value in point] == pytest.approx([160, 162, 298, 107, 310, 107])
+
+
+def test_the_tip_and_the_knee_of_a_callout_move_as_one_edit(callout_window: "PenfoldWindow") -> None:
+    from penfold.ui.annotation_editing import _reshape_label
+
+    window = callout_window
+    original = annotation_of(window, Kind.CALLOUT)
+    assert _reshape_label(original) == "_Move and Reshape"
+    editor = start_editing(window, (400, 842 - 755))
+    tip, knee = (150, 842 - 700), (288, 842 - 755)
+    assert editor.handle_at(*widget_point(window, 0, *tip)) is Handle.TIP
+    assert editor.handle_at(*widget_point(window, 0, *knee)) is Handle.KNEE
+    assert editor.handle_at(*widget_point(window, 0, 500, 842 - 755)) is Handle.RIGHT
+    assert editor.cursor_at(*widget_point(window, 0, *tip)) == "crosshair"
+    drag(window, 0, tip, (100, 300))
+    drag(window, 0, knee, (400, 842 - 800))  # Above the box: the line joins its top.
+    press_key(window, Gdk.KEY_Return)
+    changed = annotation_of(window, Kind.CALLOUT)
+    left, top, right, _bottom = changed.rectangle
+    assert changed.managed
+    assert [value for point in changed.callout[:2] for value in point] == pytest.approx([100, 300, 400, 42])
+    assert changed.callout[2] == pytest.approx(((left + right) / 2, top))
+    window.activate_action("win.undo", None)
+    assert annotation_of(window, Kind.CALLOUT) is original  # One edit.
+
+
+def test_a_side_of_a_callout_changes_its_width_and_its_line_follows(callout_window: "PenfoldWindow") -> None:
+    window = callout_window
+    original = annotation_of(window, Kind.CALLOUT)
+    start_editing(window, (400, 842 - 755))
+    drag(window, 0, (300, 842 - 755), (380, 842 - 755))  # Narrower from its left side: taller.
+    press_key(window, Gdk.KEY_Return)
+    changed = annotation_of(window, Kind.CALLOUT)
+    left, top, right, bottom = changed.rectangle
+    assert (left, right) == pytest.approx((380, 500))
+    assert bottom - top == pytest.approx(text_height("Old callout", 120))  # As Penfold draws its text.
+    assert changed.callout[:2] == original.callout[:2]  # Its tip and its knee stay; its line joins it where it should.
+    assert changed.callout[2] == pytest.approx((left, (top + bottom) / 2))

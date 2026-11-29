@@ -694,7 +694,7 @@ def test_a_callout_has_the_menu_and_the_format_of_a_text_box(callout_window: "Pe
     assert old.foreign_look == ()
     right_click(window, 219, 727.5)  # On its line, halfway.
     assert window.annotation_editing.annotation is old
-    assert (old.kind in WITH_TEXT, _reshape_label(old)) == (True, "_Move")  # Its handles come later.
+    assert (old.kind in WITH_TEXT, _reshape_label(old)) == (True, "_Move and Reshape")
     assert window.annotation_editing.menu is not None
     window.annotation_editing.menu.popdown()
     process_pending_events()

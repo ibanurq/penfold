@@ -460,7 +460,7 @@ A right click elsewhere does nothing. When the PDF does not allow annotating, ev
 Edit Text…                              comments, text boxes and callouts
 Format…                                 every type but comments (grayed out for stamps without a drawing)
 Change Stamp ▸                          stamps: Penfold’s eight, the stamp’s own marked
-Move and Resize                         “Move and Reshape” for polylines and polygons; “Move” for comments, callouts and stamps without a drawing; “Adjust Ends” for text markups
+Move and Resize                         “Move and Reshape” for polylines, polygons and callouts; “Move” for comments and stamps without a drawing; “Adjust Ends” for text markups
 Rotate Left                             images
 Rotate Right                            images
 Delete
@@ -493,8 +493,13 @@ Delete
   line, away from the handles, moves it whole, keeping its shape, and so does dragging the inside of a filled polygon;
   as with an arrow, no frame is drawn and a press elsewhere accepts. Vertices are not added or taken away. Enter or a
   click outside accept, Esc cancels; one undo step.
-- **Move** (callouts, for now): dragging its box or its line moves it whole, its line with it, within the page (a
-  press elsewhere accepts, as with an arrow); the frame goes round its box and its line.
+- **Move and Reshape** (callouts): a handle at the tip of its line and one at its knee, which go anywhere in the page
+  (the knee not into the box: it stops at its edge), and one on each side of its box, which change only its width, as a
+  text box’s. The line joins the box at the middle of the side that faces the knee, changing side by itself; when the
+  box changes, the tip and the knee stay, and only that point moves (a knee the box grows over goes to its edge).
+  Dragging its box or its line, away from the handles, moves it whole, its line with it, within the page; a press
+  elsewhere accepts, as with an arrow. The frame goes round its box. Enter or a click outside accept, Esc cancels; one
+  undo step.
 - **Change Stamp** (stamps): a submenu with Penfold’s eight stamps, in their three groups, with a dot on the stamp’s
   own if it is one of them. Choosing one gives the stamp its name, color and drawing (the word in the interface’s
   language); it keeps its centre and its height as seen, and is as wide as the new word needs at that height, moved in
