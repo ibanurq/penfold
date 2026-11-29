@@ -10,13 +10,13 @@ is smoothed a little when the mouse is released (document/freehand.py). A polyli
 each, and finished with a double click or Enter (ui/vertex_drawing.py); so is a polygon, which is shown closed as it is
 drawn and is also finished by a click on its first vertex. A click places a comment, whose text is written in a popover.
 A drag sets the width of a text box (a click gives it a usual width), whose text is written on the page. A callout is
-drawn from its tip, where its arrowhead points, to where its line joins its box, which goes beyond, the usual width of a
-text box (document/callouts.py); its text is then written on the page as a text box's, its line shown and following the
-box as it grows. The image tool first asks for the image's file; then a frame of its size follows the pointer, and a
-click puts it on the page (ui/image_placing.py). Once it is put, or if the file is not chosen or cannot be read, or with
-Esc, the tool chosen before comes back. The stamp tool does the same with the stamp chosen in its menu
-(ui/annotation_toolbar.py), in its own colour, with its word in the interface's language; closing the menu without
-choosing one brings the tool before back.
+put with three clicks: its tip, where its arrowhead points, its knee, and where its line joins its box, which goes
+beyond, the usual width of a text box (document/callouts.py); its text is then written on the page as a text box's, its
+line shown and following the box as it grows. The image tool first asks for the image's file; then a frame of its size
+follows the pointer, and a click puts it on the page (ui/image_placing.py). Once it is put, or if the file is not chosen
+or cannot be read, or with Esc, the tool chosen before comes back. The stamp tool does the same with the stamp chosen in
+its menu (ui/annotation_toolbar.py), in its own colour, with its word in the interface's language; closing the menu
+without choosing one brings the tool before back.
 """
 
 from collections.abc import Callable
@@ -26,9 +26,17 @@ from pathlib import Path
 
 from gi.repository import Gdk, Gio, GLib, Gtk
 
-from penfold.document.annotations import FEWEST_POLYGON_VERTICES, Annotation, Kind, default_style, new_annotation
+from penfold.document.annotations import (
+    FEWEST_POLYGON_VERTICES,
+    FEWEST_VERTICES,
+    Annotation,
+    Kind,
+    LineEnds,
+    default_style,
+    new_annotation,
+)
 from penfold.document.appearance import COMMENT_SIZE
-from penfold.document.callouts import born_line, line_alone, placed_box
+from penfold.document.callouts import line_alone, placed_box, rejoined
 from penfold.document.commands.annotations import AddAnnotations
 from penfold.document.document import OpenDocument
 from penfold.document.freehand import freehand_rectangle, smoothed
@@ -71,6 +79,8 @@ MARKING_TOOLS = frozenset({Tool.HIGHLIGHT, Tool.UNDERLINE, Tool.SQUIGGLY, Tool.S
 SHAPE_TOOLS = frozenset({Tool.RECTANGLE, Tool.CIRCLE, Tool.ARROW})
 # The tools that draw click by click, a vertex at each.
 VERTEX_TOOLS = frozenset({Tool.POLYLINE, Tool.POLYGON})
+# A callout is put with three clicks: its tip, its knee and where its line joins its box.
+CALLOUT_CLICKS = 3
 
 
 class Annotating:
@@ -108,8 +118,6 @@ class Annotating:
         self.comment_popover: CommentPopover | None = None
         # Where the last drag of the text box tool framed it: the page, the corner and the width, as shown.
         self._text_box_frame: tuple[ShownPage, Point, float] = (ShownPage(0, (0.0, 0.0)), (0.0, 0.0), 0.0)
-        # Where the last drag of the callout tool drew it: the page, its tip and the corner of its box, as shown.
-        self._callout_frame: tuple[ShownPage, Point, Point] = (ShownPage(0, (0.0, 0.0)), (0.0, 0.0), (0.0, 0.0))
         self._annotate = Gio.SimpleAction.new_stateful("annotate", None, GLib.Variant.new_boolean(False))
         self._annotate.set_enabled(False)
         self._annotate.connect("change-state", self._on_annotate)
@@ -219,12 +227,13 @@ class Annotating:
             **dict.fromkeys(SHAPE_TOOLS, self._make_shape),
             Tool.FREEHAND: self._draw_freehand,
             Tool.TEXT_BOX: self._frame_text_box,
-            Tool.CALLOUT: self._draw_callout,
         }
         self._document_view.set_shape_maker(makers.get(self.tool))
         if self.tool in VERTEX_TOOLS:
             closed = self.tool is Tool.POLYGON
             self._document_view.draw_by_vertices(self._vertex_shape, self._put_vertex_shape, closed=closed)
+        elif self.tool is Tool.CALLOUT:
+            self._document_view.draw_by_vertices(self._callout_shape, self._put_callout, clicks=CALLOUT_CLICKS)
         else:
             self._document_view.stop_drawing_by_vertices()
         self._document_view.placing = self.tool is Tool.COMMENT
@@ -383,28 +392,67 @@ class Annotating:
             drawing=drawing,
         )
 
-    def _draw_callout(self, page: ShownPage, trail: list[Point]) -> Annotation | None:
-        """The empty callout a drag draws: from its tip, where it started, to the pointer, where its line joins its box.
+    def _callout_shape(self, page: ShownPage, shown: list[Point]) -> Annotation | None:
+        """The callout being drawn through its clicks so far and the pointer (points of the page as shown).
 
-        The box, of the usual width of a text box, goes beyond, inside the page; None while the drag is a click.
+        From the tip to the pointer, its line alone, with its arrowhead at the tip; from its knee on, the box too,
+        empty, beyond the pointer.
         """
-        tip, pointer = trail[0], trail[-1]
-        if max(abs(pointer[0] - tip[0]), abs(pointer[1] - tip[1])) < SMALLEST_SIZE:
-            return None
-        box = placed_box(tip, pointer, (DEFAULT_WIDTH, text_height("", DEFAULT_WIDTH)), page.size)
-        self._callout_frame = (page, tip, box[:2])
-        return self._callout(page, tip, box[:2], "")
+        if len(shown) == FEWEST_VERTICES:
+            vertices = (page.to_source(*shown[-1]), page.to_source(*shown[0]))  # From the pointer to the tip.
+            rectangle = bounds([(x, y, x, y) for x, y in vertices])
+            line = new_annotation(Kind.POLYLINE, page.source, rectangle, self.color, self._author(), vertices=vertices)
+            return replace(line, style=replace(line.style, line_ends=LineEnds.END))
+        tip, knee, pointer = shown[:3]
+        return self._callout(page, tip, knee, self._callout_corner(page, knee, pointer), "", drawn=False)
 
-    def _callout(self, page: ShownPage, tip: Point, corner: Point, text: str, *, drawn: bool = True) -> Annotation:
+    def _put_callout(self, page: ShownPage, shown: list[Point]) -> None:
+        """Write the text of the callout whose three clicks were made, in its box, its line shown; then make it."""
+        document = self._document()
+        position = None if document is None else document.page_position(page.source)
+        if document is None or position is None or not self.allowed:
+            return
+        tip, knee, pointer = shown
+        corner = self._callout_corner(page, knee, pointer)
+        view = self._document_view
+        editor = view.write_text_box(position, corner, DEFAULT_WIDTH, self.color)
+        buffer = editor.text_view.get_buffer()
+
+        def show_line() -> None:  # It follows the box, which grows with the text.
+            view.set_preview(line_alone(self._callout(page, tip, knee, corner, buffer.props.text, drawn=False)))
+
+        show_line()
+        changed = buffer.connect("changed", lambda _buffer: show_line())
+        done = editor.on_done
+
+        def write(text: str | None) -> None:
+            buffer.disconnect(changed)
+            done(text)
+            view.set_preview(None)
+            if text and self.allowed:
+                document.execute(AddAnnotations(document, [self._callout(page, tip, knee, corner, text)]))
+
+        editor.on_done = write
+
+    @staticmethod
+    def _callout_corner(page: ShownPage, knee: Point, pointer: Point) -> Point:
+        """The top left corner of a new callout's box, as shown: beyond where its line joins it, away from its knee."""
+        left, top, _right, _bottom = placed_box(
+            knee, pointer, (DEFAULT_WIDTH, text_height("", DEFAULT_WIDTH)), page.size
+        )
+        return left, top
+
+    def _callout(  # noqa: PLR0913 (where its tip, knee and box are, and what it says)
+        self, page: ShownPage, tip: Point, knee: Point, corner: Point, text: str, *, drawn: bool = True
+    ) -> Annotation:
         """A callout with this text, its box upright on the page as shown from a corner, as tall as its text needs.
 
-        Its line points at the tip from the side of the box that faces it (document/callouts.py).
+        Its line goes from the tip to the knee and the middle of the side of the box that faces the knee
+        (document/callouts.py).
         """
         box = self._text_box(page, corner, DEFAULT_WIDTH, text, drawn=drawn)
-        left, top = corner
-        shown_box = (left, top, left + DEFAULT_WIDTH, top + text_height(text, DEFAULT_WIDTH))
-        line = tuple(page.to_source(*point) for point in born_line(shown_box, tip, page.size))
-        return replace(box, kind=Kind.CALLOUT, callout=line)
+        tip, knee = page.to_source(*tip), page.to_source(*knee)
+        return rejoined(replace(box, kind=Kind.CALLOUT, callout=(tip, knee, knee)))
 
     def _on_shape_drawn(self, view: DocumentView, shape: Annotation) -> None:
         document = self._document()
@@ -413,9 +461,6 @@ class Annotating:
         if shape.kind is Kind.FREEHAND:
             strokes = tuple(smoothed(stroke) for stroke in shape.strokes)
             shape = replace(shape, strokes=strokes, rectangle=freehand_rectangle(strokes, shape.style.line_width))
-        if shape.kind is Kind.CALLOUT:
-            self._write_callout(view, document)
-            return
         if shape.kind is not Kind.TEXT_BOX:
             document.execute(AddAnnotations(document, [shape]))
             return
@@ -430,31 +475,6 @@ class Annotating:
             done(text)
             if text and self.allowed:
                 document.execute(AddAnnotations(document, [self._text_box(page, corner, width, text)]))
-
-        editor.on_done = write
-
-    def _write_callout(self, view: DocumentView, document: OpenDocument) -> None:
-        """Write the text of the callout just drawn in its box, its line shown; written, it is made."""
-        page, tip, corner = self._callout_frame
-        position = document.page_position(page.source)
-        if position is None:
-            return
-        editor = view.write_text_box(position, corner, DEFAULT_WIDTH, self.color)
-        buffer = editor.text_view.get_buffer()
-
-        def show_line() -> None:  # It follows the box, which grows with the text.
-            view.set_preview(line_alone(self._callout(page, tip, corner, buffer.props.text, drawn=False)))
-
-        show_line()
-        changed = buffer.connect("changed", lambda _buffer: show_line())
-        done = editor.on_done
-
-        def write(text: str | None) -> None:
-            buffer.disconnect(changed)
-            done(text)
-            view.set_preview(None)
-            if text and self.allowed:
-                document.execute(AddAnnotations(document, [self._callout(page, tip, corner, text)]))
 
         editor.on_done = write
 

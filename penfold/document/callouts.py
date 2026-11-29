@@ -3,9 +3,9 @@
 The line goes from its tip, which has an open arrowhead, as an arrow's, to its knee, and from there to where it joins
 the box: the middle of the side of the box that faces the knee. When the box changes (its text, its width, its letters),
 the tip and the knee stay, and only the joint moves (rejoined); the knee never goes into the box. The tip and the knee
-are moved with their handles (with_tip, with_knee), within the page. A new one is drawn from its tip to where its line
-joins its box (placed_box), and Penfold puts its knee (born_line). The box itself is a text box's
-(rendering/text_box.py).
+are moved with their handles (with_tip, with_knee), within the page. A new one is put with three clicks: its tip, its
+knee and where its line joins its box, which goes beyond, away from the knee (placed_box). The box itself is a text
+box's (rendering/text_box.py).
 
 Points and rectangles are those of the annotations: in points of the page as shown, from its top left corner.
 """
@@ -14,9 +14,6 @@ from dataclasses import replace
 
 from penfold.document.annotations import Annotation, Kind, Point
 from penfold.document.geometry import Rectangle, Size, bounds
-
-# How far a new callout's knee is from its box, straight out from the side its line joins, in points.
-KNEE_LENGTH = 12.0
 
 
 def joint(box: Rectangle, knee: Point) -> Point:
@@ -103,26 +100,14 @@ def line_alone(annotation: Annotation) -> Annotation:
     return replace(annotation, managed=True, text="", style=style)
 
 
-def born_line(box: Rectangle, tip: Point, page_size: Size) -> tuple[Point, Point, Point]:
-    """The line of a new callout pointing at a tip: from the middle of the side of its box that faces the tip.
-
-    Its knee is KNEE_LENGTH out from that side, straight (within the page); its line goes from the tip to the knee and
-    the joint.
-    """
-    x, y = joint(box, tip)
-    out_x, out_y = ((-1.0, 0.0), (1.0, 0.0), (0.0, -1.0), (0.0, 1.0))[_facing(box, tip)]
-    knee = _inside_page((x + out_x * KNEE_LENGTH, y + out_y * KNEE_LENGTH), page_size)
-    return tip, knee, (x, y)
-
-
-def placed_box(tip: Point, pointer: Point, size: Size, page_size: Size) -> Rectangle:
+def placed_box(knee: Point, pointer: Point, size: Size, page_size: Size) -> Rectangle:
     """Where the box of a callout being drawn goes: the pointer is where its line joins it, the box beyond.
 
-    Beside the pointer, away from the tip; above or below it when the tip is more below or above than aside, and within
-    half the box's width aside. It is moved into the page as far as it needs.
+    Beside the pointer, away from the knee; above or below it when the knee is more below or above than aside, and
+    within half the box's width aside. It is moved into the page as far as it needs.
     """
     width, height = size
-    across, down = pointer[0] - tip[0], pointer[1] - tip[1]
+    across, down = pointer[0] - knee[0], pointer[1] - knee[1]
     if abs(down) > abs(across) and abs(across) < width / 2:
         left = pointer[0] - width / 2
         top = pointer[1] if down > 0 else pointer[1] - height

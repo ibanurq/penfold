@@ -381,7 +381,7 @@ Preferences as `/T` (`Penfold` if it is empty). Text in `/Contents` is UTF-16.
 | Freehand | `/Ink` | Dragging; each stroke is one annotation | A 2 pt line through the points of the stroke (`/InkList`), drawn as a smooth curve (Catmull-Rom, as Bézier curves), with round ends and corners |
 | Comment | `/Text` | Clicking, then writing its text | GNOME’s comment bubble, filled with the color |
 | Text box | `/FreeText` | Dragging to set its width, then writing on the page | A faint background (14 %) and a 1 pt border in the color; black Liberation Sans 11 pt |
-| Callout | `/FreeText`, `/IT /FreeTextCallout` | Dragging from what it points at to where its line joins its box, then writing on the page | A text box, and a 1 pt line in the color from its box to what it points at, with a knee and an open arrowhead |
+| Callout | `/FreeText`, `/IT /FreeTextCallout` | Three clicks (its tip, its knee, where its line joins its box), then writing on the page | A text box, and a 1 pt line in the color from its box to what it points at, with a knee and an open arrowhead |
 | Image | `/Stamp`, `/IT /StampImage` | Choosing its file, then clicking | The image, as big as it is printed (see “Images from files”); if bigger than the page, shrunk to fit an inch inside its edges |
 | Stamp | `/Stamp`, `/IT /Stamp`, `/Name` | Choosing it in the menu, then clicking | A word in a double rounded border, in its color (see “Penfold’s stamps”) |
 
@@ -439,14 +439,15 @@ Preferences as `/T` (`Penfold` if it is empty). Text in `/Contents` is UTF-16.
   their default appearance (`/DA`, as the line’s and border’s) and their background in `/C`; one with two points in
   `/CL` gets its knee in the middle of its line, so it looks the same. One with another arrowhead (or none), another
   font or another background is warned of before Penfold draws it.
-  It is drawn **in one gesture**: a press where the arrowhead points, a drag to where the line joins the box, and a
-  release. As it is dragged, the line, the arrowhead and the box are seen: the pointer is where the line joins the
-  box, which goes beyond it, away from the tip (beside it; above or below it when the tip is more below or above than
-  aside, and within half the box’s width aside), 200 pt wide, moved into the page if it needs; the knee is 12 pt
-  straight out from the side the line joins. A click, or a drag smaller than 3 pt, makes nothing. On release, its text
-  is written in the box as a text box’s (Ctrl+Enter or a click outside accept, Esc cancels; empty, nothing is made);
-  the box grows downwards as the text needs, and the line follows it, from the side that faces the tip. The tool stays
-  chosen.
+  It is put with **three clicks**: the first where the arrowhead points (a line, with its arrowhead, then follows the
+  pointer), the second where the knee goes (from there another line and the empty box follow the pointer), and the
+  third where the line joins the box, which goes beyond it, away from the knee (beside it; above or below it when the
+  knee is more below or above than aside, and within half the box’s width aside), 200 pt wide, moved into the page if
+  it needs. Esc cancels it, Backspace takes away the last click, and choosing another tool cancels it; clicks off the
+  page of the first put theirs at its edge; the second press of a double click puts nothing, and Enter does not finish
+  it. With the third click its text is written in the box as a text box’s (Ctrl+Enter or a click outside accept, Esc
+  cancels; empty, nothing is made); the box grows downwards as the text needs, and the line follows it, from the side
+  that faces the knee. The tool stays chosen.
 - **Annotation groups.** Annotations are grouped the same way everywhere (the bar, the panel’s filter and sections,
   printing):
   - **Text Highlights:** highlights, underlines (also squiggly), strikethroughs;

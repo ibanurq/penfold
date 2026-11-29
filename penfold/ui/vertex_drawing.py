@@ -1,12 +1,13 @@
-"""Drawing a polyline or a polygon click by click on a page.
+"""Drawing a polyline, a polygon or a callout click by click on a page.
 
 Each click puts a vertex, and a stretch of line goes from the last one to the pointer until the next click (a polygon
 also shows the way back to its first vertex, as it is made closed). A double click or Enter finishes it (the double
-click puts the last vertex, once); so does a click on the first vertex of a polygon, which closes it. Esc cancels it,
-and Backspace takes away the last vertex. Every vertex stays inside the page of the first. It is shown as it will look,
-in the colour chosen, and made once finished if it has enough vertices (two for a polyline, three for a polygon) and is
-not too small to be seen (document/reshaping.py, SMALLEST_SIZE). The document view owns the drawer and passes it the
-mouse and the keys.
+click puts the last vertex, once); so does a click on the first vertex of a polygon, which closes it. A shape of a set
+number of clicks (a callout: its tip, its knee and where its line joins its box) is finished by its last click instead,
+and a double click puts no more than one vertex. Esc cancels it, and Backspace takes away the last vertex. Every vertex
+stays inside the page of the first. It is shown as it will look, in the colour chosen, and made once finished if it has
+enough vertices (two for a polyline, three for a polygon) and is not too small to be seen (document/reshaping.py,
+SMALLEST_SIZE). The document view owns the drawer and passes it the mouse and the keys.
 """
 
 import math
@@ -39,13 +40,18 @@ class VertexDrawer:
         on_drawn: Callable[[ShownPage, list[Point]], None],
         *,
         closed: bool = False,
+        clicks: int | None = None,
     ) -> None:
-        """Draw polylines, or polygons if closed, on the pages of a view, shown as make makes them."""
+        """Draw polylines, or polygons if closed, on the pages of a view, shown as make makes them.
+
+        With a number of clicks, each shape has that many vertices and is finished by its last click.
+        """
         self._view = view
         self._make = make
         self._on_drawn = on_drawn
         self._closed = closed
-        self._fewest = FEWEST_POLYGON_VERTICES if closed else FEWEST_VERTICES
+        self._clicks = clicks
+        self._fewest = clicks or (FEWEST_POLYGON_VERTICES if closed else FEWEST_VERTICES)
         # The page of the shape being drawn, its vertices, and where the pointer is on that page.
         self._page: ShownPage | None = None
         self.vertices: list[Point] = []
@@ -61,10 +67,11 @@ class VertexDrawer:
 
         The first vertex goes on the page under the press (none off the pages); the others, on that page, as near as
         they can be. On the first vertex of a polygon, a press closes it. The second press of a double click never
-        starts a shape: the first one finished it, or put its first vertex.
+        starts a shape: the first one finished it, or put its first vertex; in a shape of a set number of clicks, it
+        does nothing. Its last click finishes it.
         """
         if n_press > 1:
-            if self.drawing:
+            if self.drawing and self._clicks is None:
                 self.finish()
             return
         if not self.drawing:
@@ -82,6 +89,9 @@ class VertexDrawer:
         if not self.vertices or point != self.vertices[-1]:
             self.vertices.append(point)
         self._pointer = point
+        if len(self.vertices) == self._clicks:
+            self.finish()
+            return
         self._show()
 
     def hover(self, x: float, y: float) -> None:
@@ -93,12 +103,14 @@ class VertexDrawer:
     def key_pressed(self, keyval: int) -> bool:
         """Enter finishes the shape, Esc cancels it and Backspace takes away its last vertex.
 
-        Return whether the key was used: only while a shape is being drawn.
+        Return whether the key was used: only while a shape is being drawn. Enter does nothing to a shape of a set
+        number of clicks, which its last click finishes.
         """
         if not self.drawing:
             return False
         if keyval in {Gdk.KEY_Return, Gdk.KEY_KP_Enter, Gdk.KEY_ISO_Enter}:
-            self.finish()
+            if self._clicks is None:
+                self.finish()
         elif keyval == Gdk.KEY_Escape:
             self.cancel()
         elif keyval == Gdk.KEY_BackSpace:

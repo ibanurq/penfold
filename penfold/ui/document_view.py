@@ -1043,13 +1043,15 @@ class DocumentView(Gtk.Widget, Gtk.Scrollable):
         on_drawn: Callable[[ShownPage, list[tuple[float, float]]], None],
         *,
         closed: bool = False,
+        clicks: int | None = None,
     ) -> None:
         """Draw polylines, or polygons if closed, click by click, shown as make makes them, until told to stop.
 
+        With a number of clicks (a callout's three), each has that many vertices and its last click finishes it.
         on_drawn receives the page and the vertices of each one finished, in points of the page as shown.
         """
         self.stop_drawing_by_vertices()
-        self.vertex_drawer = VertexDrawer(self, make, on_drawn, closed=closed)
+        self.vertex_drawer = VertexDrawer(self, make, on_drawn, closed=closed, clicks=clicks)
 
     def stop_drawing_by_vertices(self) -> None:
         """Stop drawing polylines or polygons; one being drawn is forgotten."""
