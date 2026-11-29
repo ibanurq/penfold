@@ -466,12 +466,12 @@ Preferences as `/T` (`Penfold` if it is empty). Text in `/Contents` is UTF-16.
   It is put with **three clicks**: the first where the arrowhead points (a line, with its arrowhead, then follows the
   pointer), the second where the knee goes (from there another line and the empty box follow the pointer), and the
   third where the line joins the box, which goes beyond it, away from the knee (beside it; above or below it when the
-  knee is more below or above than aside, and within half the box’s width aside), 200 pt wide, moved into the page if
-  it needs. Esc cancels it, Backspace takes away the last click, and choosing another tool cancels it; clicks off the
-  page of the first put theirs at its edge; the second press of a double click puts nothing, and Enter does not finish
-  it. With the third click its text is written in the box as a text box’s (Ctrl+Enter or a click outside accept, Esc
-  cancels; empty, nothing is made); the box grows downwards as the text needs, and the line follows it, from the side
-  that faces the knee. The tool stays chosen.
+  knee is more below or above than aside, and within half the box’s width aside), 130 pt wide (a text box’s is 200),
+  moved into the page if it needs. Esc cancels it, Backspace takes away the last click, and choosing another tool
+  cancels it; clicks off the page of the first put theirs at its edge; the second press of a double click puts
+  nothing, and Enter does not finish it. With the third click its text is written in the box as a text box’s
+  (Ctrl+Enter or a click outside accept, Esc cancels; empty, nothing is made); the box grows downwards as the text
+  needs, and the line follows it, from the side that faces the knee. The tool stays chosen.
 - **Annotation groups.** Annotations are grouped the same way everywhere (the bar, the panel’s filter and sections,
   printing):
   - **Text Highlights:** highlights, underlines (also squiggly), strikethroughs;

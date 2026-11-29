@@ -8,7 +8,7 @@ from gi.repository import Gdk
 from penfold.document.annotations import Kind, LineEnds
 from penfold.document.callouts import placed_box
 from penfold.document.commands.pages import RotatePages
-from penfold.rendering.text_box import DEFAULT_WIDTH, text_height
+from penfold.rendering.text_box import CALLOUT_WIDTH, DEFAULT_WIDTH, text_height
 from penfold.ui.annotation_toolbar import TOOL_GROUPS, Tool
 from tests.gtk_helpers import process_pending_events
 from tests.test_document_window import window
@@ -62,8 +62,9 @@ def test_three_clicks_put_it_and_its_text_is_written_in_its_box(shape_window: "P
     assert shown.kind is Kind.CALLOUT  # With its box, beyond the pointer.
     assert shown.rectangle[0] == pytest.approx(200)
     editor = three_clicks(window, (200, 250))  # Where its line joins its box: now it is written.
-    height = text_height("", DEFAULT_WIDTH)
-    assert (*editor.corner, editor.width) == pytest.approx((200, 250 - height / 2, DEFAULT_WIDTH))
+    height = text_height("", CALLOUT_WIDTH)
+    assert (*editor.corner, editor.width) == pytest.approx((200, 250 - height / 2, CALLOUT_WIDTH))
+    assert editor.width == pytest.approx(0.65 * DEFAULT_WIDTH)  # Narrower than a text box's.
     line = preview(window)
     assert line is not None
     assert (line.kind, line.text) == (Kind.CALLOUT, "")  # Its line, shown while it is written.
@@ -76,8 +77,8 @@ def test_three_clicks_put_it_and_its_text_is_written_in_its_box(shape_window: "P
     (callout,) = made(window)
     assert (callout.kind, callout.text, callout.text_turn) == (Kind.CALLOUT, "Two lines\nof text", 0)
     left, top, right, bottom = callout.rectangle
-    assert (left, top, right - left) == pytest.approx((200, editor.corner[1], 200))
-    assert bottom - top == pytest.approx(text_height("Two lines\nof text", 200))
+    assert (left, top, right - left) == pytest.approx((200, editor.corner[1], CALLOUT_WIDTH))
+    assert bottom - top == pytest.approx(text_height("Two lines\nof text", CALLOUT_WIDTH))
     middle = (top + bottom) / 2
     assert flat(callout.callout) == pytest.approx([100, 300, 150, 250, 200, middle])  # The knee where it was put.
     assert callout.drawing.startswith(b"%PDF")
@@ -144,5 +145,5 @@ def test_on_a_turned_page_its_box_is_upright(shape_window: "PenfoldWindow") -> N
     (callout,) = made(window)
     assert callout.text_turn == 90
     left, top, right, bottom = callout.rectangle
-    assert right - left == pytest.approx(text_height("Upright", 200))  # Across the unturned page.
-    assert bottom - top == pytest.approx(200)
+    assert right - left == pytest.approx(text_height("Upright", CALLOUT_WIDTH))  # Across the unturned page.
+    assert bottom - top == pytest.approx(CALLOUT_WIDTH)

@@ -47,7 +47,7 @@ from penfold.document.stamps import STAMPS
 from penfold.errors import ImageOpenError
 from penfold.rendering.layout import ShownPage
 from penfold.rendering.stamp_look import stamp_drawing, stamp_size
-from penfold.rendering.text_box import DEFAULT_WIDTH, NARROWEST, text_box_pdf, text_height
+from penfold.rendering.text_box import CALLOUT_WIDTH, DEFAULT_WIDTH, NARROWEST, text_box_pdf, text_height
 from penfold.ui.annotation_icons import stamp_name
 from penfold.ui.annotation_toolbar import AnnotationToolbar, Tool
 from penfold.ui.comment_popover import CommentPopover
@@ -415,7 +415,7 @@ class Annotating:
         tip, knee, pointer = shown
         corner = self._callout_corner(page, knee, pointer)
         view = self._document_view
-        editor = view.write_text_box(position, corner, DEFAULT_WIDTH, self.color)
+        editor = view.write_text_box(position, corner, CALLOUT_WIDTH, self.color)
         buffer = editor.text_view.get_buffer()
 
         def show_line() -> None:  # It follows the box, which grows with the text.
@@ -438,7 +438,7 @@ class Annotating:
     def _callout_corner(page: ShownPage, knee: Point, pointer: Point) -> Point:
         """The top left corner of a new callout's box, as shown: beyond where its line joins it, away from its knee."""
         left, top, _right, _bottom = placed_box(
-            knee, pointer, (DEFAULT_WIDTH, text_height("", DEFAULT_WIDTH)), page.size
+            knee, pointer, (CALLOUT_WIDTH, text_height("", CALLOUT_WIDTH)), page.size
         )
         return left, top
 
@@ -450,7 +450,7 @@ class Annotating:
         Its line goes from the tip to the knee and the middle of the side of the box that faces the knee
         (document/callouts.py).
         """
-        box = self._text_box(page, corner, DEFAULT_WIDTH, text, drawn=drawn)
+        box = self._text_box(page, corner, CALLOUT_WIDTH, text, drawn=drawn)
         tip, knee = page.to_source(*tip), page.to_source(*knee)
         return rejoined(replace(box, kind=Kind.CALLOUT, callout=(tip, knee, knee)))
 

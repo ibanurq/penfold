@@ -37,6 +37,8 @@ BORDER = TEXT_BOX_BORDER
 BLACK = (0.0, 0.0, 0.0)
 # The width a text box gets with a click instead of a drag, and the narrowest one, in points.
 DEFAULT_WIDTH = 200.0
+# The width of a new callout's box: narrower, as it says less, next to what it points at.
+CALLOUT_WIDTH = 0.65 * DEFAULT_WIDTH
 NARROWEST = 2 * (PADDING + BORDER) + FONT_SIZE
 
 Color = tuple[float, float, float]
