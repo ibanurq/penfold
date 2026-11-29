@@ -37,6 +37,8 @@ FREEHAND_STROKES = (((350, 380), (380, 330), (410, 390), (440, 325), (470, 395),
 POLYLINE_VERTICES = ((72.0, 500.0), (150.0, 420.0), (170.0, 490.0), (300.0, 430.0))
 # A polygon: four corners, none of them square.
 POLYGON_VERTICES = ((350.0, 520.0), (400.0, 420.0), (500.0, 450.0), (470.0, 520.0))
+# A highlighter's freehand drawing: two strokes that cross.
+MARKER_STROKES = (((350.0, 600.0), (500.0, 650.0)), ((350.0, 650.0), (500.0, 600.0)))
 
 
 def every_kind(page: int) -> list[Annotation]:
@@ -53,6 +55,21 @@ def every_kind(page: int) -> list[Annotation]:
         new_annotation(Kind.COMMENT, page, (400, 72, 420, 92), YELLOW, "Iban", text="Ñandú → ✓ (a) \\ 😀"),
         new_annotation(Kind.POLYGON, page, (350, 420, 500, 520), RED, "Iban", vertices=POLYGON_VERTICES),
     ]
+
+
+def highlighters(page: int) -> list[Annotation]:
+    """A rectangle and a freehand drawing of another program made with a highlighter pen, as Penfold changes them."""
+    area = new_annotation(Kind.RECTANGLE, page, (72, 600, 200, 640), YELLOW, "Iban", style=Style(line_width=0.0))
+    marker = new_annotation(
+        Kind.FREEHAND,
+        page,
+        (344, 594, 506, 656),
+        YELLOW,
+        "Iban",
+        strokes=MARKER_STROKES,
+        style=Style(opacity=0.8, line_width=12.0),
+    )
+    return [replace(area, highlighter=True), replace(marker, highlighter=True)]
 
 
 def restyled(annotations: list[Annotation]) -> list[Annotation]:
@@ -153,6 +170,32 @@ def test_every_type_is_written_with_the_standards_entries(document: OpenDocument
         assert floats(squiggly.QuadPoints) == [72, 682, 300, 682, 72, 664, 300, 664]
         assert "/Popup" not in comment
     assert pikepdf.open(target).check() == []
+
+
+def test_highlighters_are_written_multiplied_over_the_text(document: OpenDocument, tmp_path: Path) -> None:
+    add(document, highlighters(0))
+    target = tmp_path / "saved.pdf"
+    save(document.save_plan(target))
+    with pikepdf.open(target) as pdf:
+        area, marker = (pdf.pages[0].Annots[index] for index in range(2))
+        assert (str(area.Subtype), str(area.IT), str(marker.Subtype), str(marker.IT)) == (
+            "/Square",
+            "/Highlight",
+            "/Ink",
+            "/InkHighlight",
+        )
+        assert (floats(area.IC), float(area.BS.W), float(area.CA)) == (list(YELLOW), 0.0, 1.0)  # Filled, no line.
+        assert (float(marker.BS.W), float(marker.CA)) == (12.0, 0.8)
+        for written in (area, marker):
+            assert str(written.AP.N.Resources.ExtGState.Look.BM) == "/Multiply"
+        assert marker.AP.N.read_bytes().decode().split("\n").count("S") == 1  # One line: crossed, not darker.
+        assert pdf.check() == []
+    read = OpenDocument.open(target).annotations  # From the top: the freehand drawing first.
+    assert [(item.kind, item.highlighter, item.color, item.foreign_look) for item in read] == [
+        (Kind.FREEHAND, True, YELLOW, ()),
+        (Kind.RECTANGLE, True, YELLOW, ()),
+    ]
+    assert read[0].style.opacity == 0.8
 
 
 def test_a_squiggly_underline_zigzags_along_the_bottom_of_the_text() -> None:

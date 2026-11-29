@@ -1,6 +1,7 @@
 """A window with a PDF: header, page box, zoom, layouts and protected PDFs."""
 
 from collections.abc import Iterator
+from dataclasses import replace
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -353,7 +354,7 @@ def test_undo_while_typing_undoes_the_text(window: "PenfoldWindow", book: Path) 
 def test_an_annotation_made_is_painted_on_its_page_and_undo_takes_it_away(window: "PenfoldWindow", book: Path) -> None:
     from gi.repository import Gdk, Gsk, Gtk
 
-    from penfold.document.annotations import Kind, new_annotation
+    from penfold.document.annotations import Kind, Style, new_annotation
     from penfold.document.commands.annotations import AddAnnotations
     from penfold.rendering.renderer import round_scale
 
@@ -401,3 +402,13 @@ def test_an_annotation_made_is_painted_on_its_page_and_undo_takes_it_away(window
     assert tuple(painted) == pytest.approx((178, 209, 245), abs=2)  # Blue, multiplied over the white page at 75 %.
     document.undo()
     assert pixel_at(120, 60) == before
+    # A highlighter of another program, changed in Penfold, tints the page too: in its rectangle, or in its strokes.
+    area = new_annotation(Kind.RECTANGLE, 0, (40, 100, 200, 140), blue, "Iban", style=Style(line_width=0.0))
+    stroke = ((40.0, 160.0), (200.0, 160.0))
+    marker = new_annotation(
+        Kind.FREEHAND, 0, (34, 154, 206, 166), blue, "Iban", strokes=(stroke,), style=Style(line_width=12.0)
+    )
+    document.execute(AddAnnotations(document, [replace(area, highlighter=True), replace(marker, highlighter=True)]))
+    assert tuple(pixel_at(120, 120)) == pytest.approx((153, 193, 241), abs=2)  # Blue, multiplied over white.
+    assert tuple(pixel_at(120, 163)) == pytest.approx((153, 193, 241), abs=2)  # Inside its line, 12 points wide.
+    assert pixel_at(120, 170) == before  # Past it.

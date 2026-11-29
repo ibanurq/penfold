@@ -4,7 +4,8 @@ The annotations of the PDF are read and shown as they are; Poppler draws them. T
 Penfold draws them and writes them into the PDF when it is saved. An annotation of the PDF of a type Penfold makes
 becomes managed when it is changed; one deleted or changed is taken out of its page when the PDF is saved. Links, form
 fields and pop-up windows are not annotations to list. Stamps are listed as images when their drawing is one, and
-as stamps otherwise (images.py); text boxes with a callout line (/IT /FreeTextCallout) as callouts.
+as stamps otherwise (images.py); text boxes with a callout line (/IT /FreeTextCallout) as callouts. Rectangles and
+freehand drawings made with a highlighter pen by other programs (/IT /Highlight, /InkHighlight) stay highlighters.
 """
 
 import enum
@@ -56,6 +57,8 @@ FEWEST_POLYGON_VERTICES = 3
 # What PDF 2.0 says a text box with a callout line is (/IT), and the arrowhead Penfold draws at its tip (/LE).
 CALLOUT_INTENT = "FreeTextCallout"
 TYPEWRITER_INTENT = "FreeTextTypewriter"
+# What other programs say a rectangle or a freehand drawing made with a highlighter pen is (/IT).
+HIGHLIGHTER_INTENTS = {"Square": "Highlight", "Ink": "InkHighlight"}
 CALLOUT_HEAD = "OpenArrow"
 # In a default appearance (/DA), a colour: grey ("g", "G") or red, green and blue ("rg", "RG"); capitals, of lines.
 DA_COLOR = re.compile(r"(?:^|\s)((?:[\d.]+\s+){2})?([\d.]+)\s+(rg|RG|g|G)(?=\s|$)")
@@ -226,6 +229,10 @@ class Annotation:
     on its page (as its rectangle is), and saving moves it in its page instead of writing it again. A text box of
     another program written as with a typewriter (/IT /FreeTextTypewriter) has its text at the edges of its box: Penfold
     makes its box bigger round it when it changes it (managed_copy), so that its text keeps its place and its lines.
+
+    A highlighter is a rectangle or a freehand drawing of another program made with a highlighter pen: its colour
+    multiplies what is under it, as a highlight's does, so that the text stays as dark as it was. A rectangle's has no
+    line: its colour fills it. Penfold does not make them, but draws them so when they are changed.
     """
 
     page: int
@@ -253,6 +260,12 @@ class Annotation:
     stamp: str = ""
     callout: tuple[Point, ...] = ()
     typewriter: bool = False
+    highlighter: bool = False
+
+    @property
+    def multiplied(self) -> bool:
+        """Whether its colour multiplies what is under it: a highlight's, or a highlighter's (painted apart, a tint)."""
+        return self.kind is Kind.HIGHLIGHT or self.highlighter
 
     @property
     def moved_as_is(self) -> bool:
@@ -399,7 +412,7 @@ def _open_lines(annotation: Annotation) -> tuple[tuple[Point, ...], ...]:
 
 
 def _shape_hit(annotation: Annotation, x: float, y: float, reach: float) -> Hit:
-    """On a rectangle's or circle's line (or anywhere inside, filled), or in its empty inside."""
+    """On a rectangle's or circle's line (or anywhere inside, filled or a highlighter's), or in its empty inside."""
     left, top, right, bottom = annotation.rectangle
     width = annotation.style.line_width + reach
     if annotation.kind is Kind.RECTANGLE:
@@ -413,7 +426,7 @@ def _shape_hit(annotation: Annotation, x: float, y: float, reach: float) -> Hit:
         distance = math.hypot((x - centre_x) / half_x, (y - centre_y) / half_y)
         inside = distance <= 1
         on_line = abs(distance - 1) * min(half_x, half_y) <= width
-    if on_line or (inside and annotation.style.filled):
+    if on_line or (inside and (annotation.style.filled or annotation.highlighter)):
         return Hit.ON
     return Hit.INSIDE if inside else Hit.NONE
 
@@ -529,9 +542,14 @@ def _read_annotation(annotation: pikepdf.Dictionary, page: int, origin: int, fra
             kind = Kind.IMAGE
         else:
             drawing = stamp_drawing(annotation, frame.rotation)
+    highlighter = HIGHLIGHTER_INTENTS.get(kind.subtype) == name(annotation.get("/IT"))
     color = None if kind is Kind.IMAGE else _color(annotation.get("/C"))
+    if highlighter and kind is Kind.RECTANGLE:
+        color = _color(annotation.get("/IC")) or color  # Its colour fills it.
     line_color = _da_color(annotation) if kind in TEXT_BOXES else None
-    look = _Look(annotation, kind, line_color or color, colored_appearance=line_color is not None)
+    look = _Look(
+        annotation, kind, line_color or color, colored_appearance=line_color is not None, highlighter=highlighter
+    )
     color = line_color or color
     return Annotation(
         page=page,
@@ -555,6 +573,7 @@ def _read_annotation(annotation: pikepdf.Dictionary, page: int, origin: int, fra
         stamp=(name(annotation.get("/Name")) or DEFAULT_STAMP) if kind is Kind.STAMP else "",
         callout=callout,
         typewriter=kind is Kind.TEXT_BOX and name(annotation.get("/IT")) == TYPEWRITER_INTENT,
+        highlighter=highlighter,
     )
 
 
@@ -562,7 +581,7 @@ class _Look:
     """How an annotation of a PDF looks: its style, and what of it Penfold cannot draw again.
 
     A text box or a callout whose colour is in its default appearance (/DA) has its background in its colour entry
-    (/C).
+    (/C). A highlighter's rectangle is filled with its colour, which is not a fill of its own.
     """
 
     def __init__(
@@ -572,12 +591,13 @@ class _Look:
         color: tuple[float, float, float] | None,
         *,
         colored_appearance: bool = False,
+        highlighter: bool = False,
     ) -> None:
         self._annotation = annotation
         self.foreign: list[str] = []
         opacity = number(annotation.get("/CA"))
         width, dashed = self._border()
-        filled = self._fill(kind, color)
+        filled = not highlighter and self._fill(kind, color)
         self._reversed = False
         line_ends = self._line_ends() if kind in {Kind.ARROW, Kind.POLYLINE} else LineEnds.END
         boxed = kind in TEXT_BOXES

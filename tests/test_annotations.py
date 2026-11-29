@@ -248,6 +248,40 @@ def test_a_typewriter_s_box_grows_round_its_text_when_penfold_takes_it(tmp_path:
     assert managed_copy(plain).rectangle == plain.rectangle  # Penfold's own too: its text has its inner space.
 
 
+def test_the_highlighters_of_other_programs_stay_highlighters(tmp_path: Path) -> None:
+    """As the user's other program makes them: a rectangle filled with its colour, and a wide freehand drawing."""
+    multiply = pikepdf.Dictionary(W=0)
+    area = read_one(
+        tmp_path, "/Square", IT=pikepdf.Name("/Highlight"), IC=pikepdf.Array([0.4, 0.733, 0.416]), BS=multiply
+    )
+    assert (area.kind, area.highlighter, area.multiplied) == (Kind.RECTANGLE, True, True)
+    assert (area.color, area.style.filled, area.foreign_look) == (
+        (0.4, 0.733, 0.416),
+        False,
+        (),
+    )  # Its fill: its colour.
+    assert [hit(area, x, 700, 2) for x in (101, 150, 250)] == [Hit.ON, Hit.ON, Hit.NONE]  # Anywhere inside.
+    marker = read_one(
+        tmp_path,
+        "/Ink",
+        IT=pikepdf.Name("/InkHighlight"),
+        C=pikepdf.Array([1, 0.933, 0.345]),
+        BS=pikepdf.Dictionary(W=12),
+        InkList=pikepdf.Array([pikepdf.Array([110, 150, 190, 150])]),
+    )
+    assert (marker.kind, marker.highlighter, marker.style.line_width, marker.foreign_look) == (
+        Kind.FREEHAND,
+        True,
+        12.0,
+        (),
+    )
+    assert managed_copy(marker).highlighter  # Changed, it stays one.
+    square = read_one(tmp_path, "/Square", IC=pikepdf.Array([0.4, 0.733, 0.416]))
+    assert (square.highlighter, square.multiplied) == (False, False)
+    crossed = read_one(tmp_path, "/Square", IT=pikepdf.Name("/InkHighlight"))  # Another type's.
+    assert not crossed.highlighter
+
+
 def test_a_text_box_in_another_font_is_drawn_in_liberation_sans(tmp_path: Path) -> None:
     times = read_one(tmp_path, "/FreeText", DA=pikepdf.String("0 g /F1 12 Tf"), DS=pikepdf.String("font-family:Times"))
     assert (times.style.typeface, times.foreign_look) == (Typeface.SANS, ("font",))

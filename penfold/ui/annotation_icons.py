@@ -2,14 +2,15 @@
 
 They come from Adwaita or, when it has none, from GNOME's icon collection or drawn for Penfold (data/icons, prefixed
 "penfold-"). Stamps also have the name of the stamp each is, as the Annotations view shows it, and Penfold's are
-chosen in a menu of their names.
+chosen in a menu of their names. Highlighters (rectangles and freehand drawings of other programs made with a
+highlighter pen) show as highlights.
 """
 
 from gettext import gettext as _
 
 from gi.repository import Gio, GLib
 
-from penfold.document.annotations import Kind
+from penfold.document.annotations import Annotation, Kind
 from penfold.document.stamps import STAMP_GROUPS
 
 SELECT_TEXT_ICON = "font-select-symbolic"
@@ -53,6 +54,11 @@ def kind_names() -> dict[Kind, str]:
         Kind.STAMP: _("Stamp"),
         Kind.OTHER: _("Other Annotation"),
     }
+
+
+def shown_kind(annotation: Annotation) -> Kind:
+    """The type an annotation shows as, with its icon and its name: a highlighter's is a highlight."""
+    return Kind.HIGHLIGHT if annotation.highlighter else annotation.kind
 
 
 def stamp_name(stamp: str) -> str:

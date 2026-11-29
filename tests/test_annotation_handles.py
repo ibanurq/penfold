@@ -18,6 +18,7 @@ from tests.test_annotation_menu import (
     annotated_window,
     callout_window,
     freehand_window,
+    highlighter_window,
     make_annotated_pdf,
     panel_window,
     polygon_window,
@@ -34,6 +35,7 @@ __all__ = [
     "annotated_window",
     "callout_window",
     "freehand_window",
+    "highlighter_window",
     "panel_window",
     "polygon_window",
     "polyline_window",
@@ -301,6 +303,20 @@ def test_a_vertex_of_a_polyline_moves_alone_as_one_edit(polyline_window: "Penfol
 def annotation_of(window: "PenfoldWindow", kind: Kind) -> Annotation:
     assert window.document is not None
     return next(item for item in window.document.annotations if item.kind is kind)
+
+
+def test_a_highlighter_of_another_program_is_drawn_again_when_moved(highlighter_window: "PenfoldWindow") -> None:
+    window = highlighter_window
+    original = annotation_of(window, Kind.RECTANGLE)
+    left, top, right, bottom = original.rectangle
+    middle = (top + bottom) / 2
+    editor = start_editing(window, (150, middle))
+    assert editor.annotation.managed  # Shown as Penfold draws it: multiplied over the page, which its own is not.
+    drag(window, 0, (150, middle), (160, middle + 20))
+    press_key(window, Gdk.KEY_Return)
+    moved = annotation_of(window, Kind.RECTANGLE)
+    assert (moved.managed, moved.highlighter, moved.moved_as_is) == (True, True, False)
+    assert moved.rectangle == pytest.approx((left + 10, top + 20, right + 10, bottom + 20))
 
 
 def test_a_freehand_drawing_of_another_program_moves_and_is_stretched(freehand_window: "PenfoldWindow") -> None:

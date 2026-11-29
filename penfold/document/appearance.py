@@ -7,7 +7,8 @@ New ones look as docs/specification.md describes ("Annotation types and how they
 bubble of GNOME's icon collection. Their style changes the opacity, the lines, the fill, the arrowheads and the text
 box's letters, background and border. Texts are written in UTF-16, so that no character can break the file. An image
 is written with the drawing it keeps (images.py), stretched to its rectangle, and so is a stamp of another program. A
-callout is a text box with its line and arrowhead drawn round it (callouts.py).
+callout is a text box with its line and arrowhead drawn round it (callouts.py). A highlighter's colour (a rectangle's
+or a freehand drawing's of another program) multiplies the text under it, as a highlight's does.
 """
 
 import io
@@ -24,6 +25,7 @@ from penfold.document.annotations import (
     FEWEST_POLYGON_VERTICES,
     FEWEST_VERTICES,
     FILL_STRENGTH,
+    HIGHLIGHTER_INTENTS,
     KEPT_DRAWINGS,
     LINE_WIDTH,
     TEXT_BOX_BACKGROUND,
@@ -130,18 +132,21 @@ def _drawn(pdf: pikepdf.Pdf, annotation: Annotation, frame: PageFrame) -> tuple[
         Kind.FREEHAND: _freehand,
         Kind.COMMENT: _comment,
     }
-    writer = writers.get(annotation.kind)
+    writer = _highlighted_area if annotation.highlighter and annotation.kind is Kind.RECTANGLE else None
+    writer = writer or writers.get(annotation.kind)
     if writer is None:
         message = f"annotations of type {annotation.subtype} are not written yet"
         raise ValueError(message)
     written = writer(annotation, frame)
+    if annotation.highlighter:
+        written.entries["/IT"] = pikepdf.Name(f"/{HIGHLIGHTER_INTENTS[annotation.subtype]}")
     opacity = annotation.style.opacity
-    if annotation.kind is not Kind.COMMENT and (opacity < 1 or annotation.kind is Kind.HIGHLIGHT):
+    if annotation.kind is not Kind.COMMENT and (opacity < 1 or annotation.multiplied):
         written.entries["/CA"] = opacity
         # The opacity goes in the drawing too: Poppler and Ghostscript only paint the drawing's (as Poppler writes).
         state = pikepdf.Dictionary(Type=pikepdf.Name.ExtGState, CA=opacity)
         state.ca = opacity
-        if annotation.kind is Kind.HIGHLIGHT:
+        if annotation.multiplied:
             state.BM = pikepdf.Name.Multiply
         written.resources = pikepdf.Dictionary(ExtGState=pikepdf.Dictionary(Look=state))
         written.drawing.insert(0, "/Look gs")
@@ -357,6 +362,20 @@ def _rectangle_or_circle(annotation: Annotation, frame: PageFrame) -> _Written:
     return _filled(annotation, _Written(entries, drawing))
 
 
+def _highlighted_area(annotation: Annotation, frame: PageFrame) -> _Written:
+    """A highlighter's rectangle: filled with its colour, also its /IC, without a line (/BS of no width)."""
+    bounds = _bounds(_rectangle_points(annotation.rectangle, frame))
+    left, bottom, right, top = (float(bounds[index]) for index in range(4))
+    entries: dict[str, object] = {
+        "/Rect": bounds,
+        "/BS": _border(0),
+        "/IC": pikepdf.Array(_rounded(annotation.color or (0.0, 0.0, 0.0))),
+    }
+    return _Written(
+        entries, [f"{_color(annotation)} rg", f"{_numbers([left, bottom, right - left, top - bottom])} re f"]
+    )
+
+
 def _polygon(annotation: Annotation, frame: PageFrame) -> _Written:
     """Straight lines from vertex to vertex (/Vertices), the last back to the first, with round corners.
 
@@ -435,7 +454,10 @@ def _open_line(annotation: Annotation, points: list[Point], *, round_corners: bo
 
 
 def _freehand(annotation: Annotation, frame: PageFrame) -> _Written:
-    """Each stroke as a smooth curve through its points, with round ends and corners (a lone point, a dot)."""
+    """Each stroke as a smooth curve through its points, with round ends and corners (a lone point, a dot).
+
+    A highlighter's strokes are one line, so that where they cross its colour is not multiplied twice.
+    """
     if not annotation.strokes:
         message = "a freehand drawing needs its strokes"
         raise ValueError(message)
@@ -448,8 +470,11 @@ def _freehand(annotation: Annotation, frame: PageFrame) -> _Written:
         drawing += [f"{_numbers(coordinate for point in curve for coordinate in point)} c" for curve in curves]
         if not curves:
             drawing.append(f"{_numbers(stroke[0])} l")
-        drawing.append("S")
+        if not annotation.highlighter:
+            drawing.append("S")
         reached += [stroke[0], *(point for curve in curves for point in curve)]
+    if annotation.highlighter:
+        drawing.append("S")
     margin = annotation.style.line_width
     xs, ys = [x for x, _y in reached], [y for _x, y in reached]
     entries: dict[str, object] = {

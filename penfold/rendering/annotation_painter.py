@@ -47,11 +47,12 @@ def paint_annotations(
 ) -> None:
     """Paint annotations of a page on a context measured in the page's points as shown, from its top left corner.
 
-    Highlights multiply their colour with what is under them on the context. Where the page is not on the context
-    (on the screen, GTK paints each node apart), leave them out and tint the page with highlight_tint instead.
+    Highlights and highlighters multiply their colour with what is under them on the context. Where the page is not on
+    the context (on the screen, GTK paints each node apart), leave them out and tint the page with highlight_tint
+    instead.
     """
     for annotation in annotations:
-        if annotation.kind is Kind.HIGHLIGHT and not highlights:
+        if annotation.multiplied and not highlights:
             continue
         context.save()
         if annotation.kind is Kind.COMMENT:
@@ -68,18 +69,22 @@ def paint_annotations(
             paint_kept_drawing(context, annotation)
         else:
             context.transform(turn_matrix(page))
+            if annotation.highlighter:
+                context.set_operator(cairo.OPERATOR_MULTIPLY)
             _paint_on_unturned_page(context, annotation)
         context.restore()
 
 
 def highlight_tint(annotation: Annotation) -> tuple[float, float, float]:
-    """What a highlight multiplies each colour of the page by: its colour, at its opacity."""
+    """What a highlight or a highlighter multiplies each colour of the page by: its colour, at its opacity."""
     red, green, blue = tint(annotation.color or BLACK, annotation.style.opacity)
     return red, green, blue
 
 
 def highlight_areas(page: ShownPage, annotation: Annotation) -> list[Rectangle]:
-    """The areas a highlight marks on the page as shown."""
+    """The areas a highlight marks on the page as shown, or a highlighter's rectangle (a freehand drawing has none)."""
+    if annotation.highlighter:
+        return [page.from_source(annotation.rectangle)] if annotation.kind is Kind.RECTANGLE else []
     return [page.from_source(quad) for quad in annotation.quads]
 
 
@@ -153,8 +158,14 @@ def _paint_shape(context: cairo.Context, annotation: Annotation) -> None:
     """A line just inside the rectangle, or the ellipse it holds, with a soft fill inside if it has one.
 
     The paths start where the PDF's do, so that the dashes fall in the same places: the rectangle at its bottom left
-    corner, going right; the ellipse at its top, clockwise.
+    corner, going right; the ellipse at its top, clockwise. A highlighter's rectangle is filled with its colour, without
+    a line.
     """
+    if annotation.highlighter:
+        left, top, right, bottom = annotation.rectangle
+        context.rectangle(left, top, right - left, bottom - top)
+        context.fill()
+        return
     context.set_dash(dashes(annotation.style))
     inset = annotation.style.line_width / 2
     left, top, right, bottom = annotation.rectangle
@@ -226,7 +237,10 @@ def _paint_open_line(
 
 
 def _paint_freehand(context: cairo.Context, annotation: Annotation) -> None:
-    """Each stroke as a smooth curve through its points, with round ends and corners (a lone point, a dot)."""
+    """Each stroke as a smooth curve through its points, with round ends and corners (a lone point, a dot).
+
+    A highlighter's strokes are one line, as in the PDF: where they cross, its colour is not multiplied twice.
+    """
     context.set_dash(dashes(annotation.style))
     context.set_line_cap(cairo.LINE_CAP_ROUND)
     context.set_line_join(cairo.LINE_JOIN_ROUND)
@@ -238,6 +252,9 @@ def _paint_freehand(context: cairo.Context, annotation: Annotation) -> None:
             context.curve_to(*(coordinate for point in curve for coordinate in point))
         if not curves:
             context.line_to(*first)
+        if not annotation.highlighter:
+            context.stroke()
+    if annotation.highlighter:
         context.stroke()
 
 

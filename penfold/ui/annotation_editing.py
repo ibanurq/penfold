@@ -250,7 +250,8 @@ class AnnotationEditing:
     def _edit_shape(self, annotation: Annotation) -> None:
         """Move an annotation, or resize it with handles, shown as it changes (Poppler leaves out one of the PDF).
 
-        One of a PDF is moved as it is, and only has handles if Penfold can draw it again as it is.
+        One of a PDF is moved as it is, and only has handles if Penfold can draw it again as it is; a highlighter that
+        Penfold can draw again is drawn again, even if only moved.
         """
         view, document = self._document_view, self._document()
         renderer = view.renderer
@@ -267,8 +268,10 @@ class AnnotationEditing:
                 renderer.hide_annotations(document.replaced_annotations)
 
         # A mark shows as Penfold draws it from the start: it will be drawn again, and Poppler's own drawing of it
-        # multiplies its colour with the page under it, which it cannot do painted apart.
-        shown = managed_copy(annotation) if annotation.kind in TEXT_MARKUPS else None
+        # multiplies its colour with the page under it, which it cannot do painted apart. So does a highlighter's, if
+        # Penfold can draw it again as it is: it is drawn again even if only moved.
+        drawn_again = annotation.kind in TEXT_MARKUPS or (annotation.highlighter and _can_resize(annotation))
+        shown = managed_copy(annotation) if drawn_again else None
         view.edit_handles(annotation, done, resizable=_can_resize(annotation), shown=shown)
 
     def _open_format(self, annotation: Annotation) -> None:

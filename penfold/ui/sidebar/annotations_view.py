@@ -15,7 +15,7 @@ from penfold.document.annotations import TEXT_MARKUPS, Annotation, AnnotationGro
 from penfold.document.document import OpenDocument
 from penfold.rendering.page_content import PageContent
 from penfold.rendering.renderer import Renderer
-from penfold.ui.annotation_icons import KIND_ICONS, kind_names, stamp_name
+from penfold.ui.annotation_icons import KIND_ICONS, kind_names, shown_kind, stamp_name
 from penfold.ui.context_menu import is_menu_key
 from penfold.ui.sidebar.view_header import (
     RecentUse,
@@ -334,7 +334,7 @@ class AnnotationsView(Gtk.Box):
         position = self.position(annotation)
         label = self.document.page_label(position) if self.document is not None else str(position + 1)
         row.page.set_label(self._page_format.format(label=label))
-        row.show_kind(annotation.kind)
+        row.show_kind(shown_kind(annotation))
         row.author.set_label(annotation.author or _("(External)"))
         row.color_bar.set_color(display_color(annotation))
         # An image has no colour: no line, though its place stays, so that the texts of the rows line up.
@@ -353,7 +353,7 @@ class AnnotationsView(Gtk.Box):
 
     def _name_row(self, item: Gtk.ListItem, row: AnnotationRow) -> None:
         """What screen readers say for a row: the type, which the row shows only as an icon, and what it reads."""
-        kind = self._kind_names[row.annotation.kind] if row.annotation is not None else ""
+        kind = self._kind_names[shown_kind(row.annotation)] if row.annotation is not None else ""
         name_row(item, kind, row.page.get_text(), row.author.get_text(), row.body.get_text())
 
     def _on_unbind(self, _factory: Gtk.SignalListItemFactory, item: Gtk.ListItem) -> None:

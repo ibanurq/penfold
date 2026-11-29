@@ -4,9 +4,10 @@ Every change shows at once, without an Apply button; Esc or a click outside clos
 are shown:
 
 - highlights, underlines and strikethroughs: opacity;
-- rectangles, circles and polygons: line width, line style, fill and opacity;
+- rectangles, circles and polygons: line width, line style, fill and opacity (a highlighter's rectangle, which its
+  colour fills without a line: opacity);
 - arrows and polylines: line width, line style, arrowheads and opacity;
-- freehand drawings: line width and opacity;
+- freehand drawings: line width and opacity (also a highlighter's);
 - images: opacity (they have no colour: the colour circles are greyed out);
 - text boxes and callouts: letter size, background (faint, white or none) and border (their colours are those of the
   faint background, the border and a callout's line).
@@ -104,6 +105,8 @@ class FormatPopover(Gtk.Popover):
                 self._background_row(style),
                 self._switch_row(_("Border"), "border", active=style.border),
             ]
+        if self.annotation.highlighter and kind is Kind.RECTANGLE:
+            return [self._opacity_row(style)]
         rows: list[Gtk.Widget] = []
         if kind in SHAPES or kind in OPEN_LINES or kind is Kind.FREEHAND:
             rows.append(self._line_width_row(style))

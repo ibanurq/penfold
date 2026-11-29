@@ -360,6 +360,53 @@ def freehand_window(window: "PenfoldWindow", tmp_path: Path) -> "PenfoldWindow":
     return window
 
 
+@pytest.fixture
+def highlighter_window(window: "PenfoldWindow", tmp_path: Path) -> "PenfoldWindow":
+    """A page with the highlighters of another program: a green rectangle, and a yellow stroke 12 points wide."""
+    path = make_pdf(tmp_path / "highlighters.pdf", page_count=1)
+    with pikepdf.open(path, allow_overwriting_input=True) as pdf:
+        area = entry(
+            "/Square",
+            [100, 700, 200, 750],
+            IT=pikepdf.Name("/Highlight"),
+            IC=pikepdf.Array([0.4, 0.733, 0.416]),
+            BS=pikepdf.Dictionary(W=0),
+        )
+        marker = entry(
+            "/Ink",
+            [294, 694, 406, 756],
+            IT=pikepdf.Name("/InkHighlight"),
+            InkList=pikepdf.Array([pikepdf.Array([300, 725, 400, 725])]),
+            BS=pikepdf.Dictionary(W=12),
+            C=pikepdf.Array([1, 0.933, 0.345]),
+        )
+        pdf.pages[0].obj.Annots = pdf.make_indirect(pikepdf.Array([pdf.make_indirect(area), pdf.make_indirect(marker)]))
+        pdf.save(path)
+    assert open_and_wait(window, path)
+    return window
+
+
+def test_highlighters_show_as_highlights_with_the_format_of_their_type(highlighter_window: "PenfoldWindow") -> None:
+    from penfold.ui.annotation_icons import shown_kind
+
+    window = highlighter_window
+    area, marker = annotation(window, Kind.RECTANGLE), annotation(window, Kind.FREEHAND)
+    assert (shown_kind(area), shown_kind(marker)) == (Kind.HIGHLIGHT, Kind.HIGHLIGHT)  # In the panel.
+    popover = open_format(window, 150, 725)  # Inside the rectangle: its colour fills it.
+    assert list(rows_of(popover)) == ["Opacity"]  # No line: nothing to format but how much it shows.
+    popover.popdown()
+    process_pending_events()
+    popover = open_format(window, 350, 725)  # On the stroke.
+    rows = rows_of(popover)
+    assert list(rows) == ["Line Width", "Opacity"]  # As a freehand drawing's.
+    width = rows["Line Width"]
+    assert isinstance(width, Adw.ComboRow)
+    assert labels_of(width)[width.get_selected()] == "12 pt"  # Its own.
+    popover.activate_action("format.color", GLib.Variant.new_string(GREEN))
+    changed = annotation(window, Kind.FREEHAND)
+    assert (changed.managed, changed.highlighter, changed.style.line_width) == (True, True, 12.0)  # Still one.
+
+
 def test_a_freehand_drawing_has_its_width_and_opacity(freehand_window: "PenfoldWindow") -> None:
     window = freehand_window
     assert window.document is not None

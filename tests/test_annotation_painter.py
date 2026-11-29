@@ -17,7 +17,7 @@ from penfold.document.saving import save  # noqa: E402
 from penfold.rendering.annotation_painter import paint_annotations  # noqa: E402
 from penfold.rendering.layout import ShownPage  # noqa: E402
 from tests.sample_pdfs import make_pdf  # noqa: E402
-from tests.test_appearance import A4, every_kind, restyled  # noqa: E402
+from tests.test_appearance import A4, every_kind, highlighters, restyled  # noqa: E402
 
 SCALE = 2
 # Pixels that differ more than this in a colour channel are counted as different (edges are smoothed differently).
@@ -63,3 +63,41 @@ def test_the_screen_shows_what_is_saved(tmp_path: Path, rotation: int, *, format
     different, total = differing_pixels(painted, saved)
     assert total > 10_000  # Something is painted.
     assert different / total < 0.02
+
+
+def black_lines(context: cairo.Context) -> None:
+    """Two black bars, as lines of text, under the highlighters of highlighters()."""
+    context.set_source_rgb(0, 0, 0)
+    context.rectangle(60, 615, 460, 8)
+    context.rectangle(60, 640, 460, 6)
+    context.fill()
+
+
+def pixel(surface: cairo.ImageSurface, x: float, y: float) -> tuple[int, ...]:
+    """The red, green and blue of a point of the page."""
+    surface.flush()
+    offset = round(y * SCALE) * surface.get_stride() + round(x * SCALE) * 4
+    blue, green, red = bytes(surface.get_data())[offset : offset + 3]
+    return red, green, blue
+
+
+def test_highlighters_are_painted_as_saved_multiplied_over_the_text(tmp_path: Path) -> None:
+    document = OpenDocument.open(make_pdf(tmp_path / "one.pdf", page_count=1))
+    annotations = highlighters(0)
+    document.execute(AddAnnotations(document, annotations))
+    target = tmp_path / "saved.pdf"
+    save(document.save_plan(target))
+    page = ShownPage(0, A4, 0)
+    painted, context = white_surface(page.size)
+    black_lines(context)
+    paint_annotations(context, page, annotations)
+    saved, context = white_surface(page.size)
+    black_lines(context)
+    Poppler.Document.new_from_file(target.as_uri(), None).get_page(0).render_for_printing(context)
+    different, total = differing_pixels(painted, saved)
+    assert different / total < 0.02
+    for surface in (painted, saved):
+        assert max(pixel(surface, 136, 619)) < 30  # The text under the rectangle stays black.
+        assert max(pixel(surface, 425, 619)) < 30  # And under the crossing of the strokes.
+        assert pixel(surface, 136, 630) == pytest.approx((249, 240, 107), abs=3)  # Yellow, over white.
+        assert pixel(surface, 425, 625) == pixel(surface, 440, 630)  # Where they cross, no darker than one alone.

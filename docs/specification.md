@@ -409,6 +409,15 @@ Preferences as `/T` (`Penfold` if it is empty). Text in `/Contents` is UTF-16.
   its EXIF orientation says, and the image is upright as the page is seen, however its PDF and Penfold turn it. Its
   size is the one it is printed at (its resolution) or, if it says none, as on a screen at 96 dots per inch.
 - **Text markups** turn the selection into one quadrilateral per line (`/QuadPoints`).
+- **Highlighters of other programs** stay highlighters: a rectangle made with a highlighter pen (`/Square`, `/IT
+  /Highlight`, its color in `/IC`, no line) and a freehand drawing made with one (`/Ink`, `/IT /InkHighlight`). Penfold
+  does not make them, but lists them as highlights (in the Shapes group, by their subtype) and draws them as their
+  programs do: the color multiplied over the page (`Multiply` blending), so that the text under them stays as dark as
+  it was. The rectangle is filled with its color, without a line; the freehand drawing’s strokes are one line, so
+  that where they cross the color is not multiplied twice. They are written again with their `/IT`, `/BM /Multiply` in
+  their drawing and their opacity (`/CA`); the rectangle with its color in `/IC` too and a border of no width. On the
+  screen, as highlights, they tint the page drawn again under them. Moved, they are drawn again (the drawing of their
+  program, painted apart from the page, could not multiply it).
 - **Shapes** are drawn while dragging, so their shape is seen before releasing. A click, or a drag smaller than 3 pt,
   makes nothing.
 - **Freehand:** the stroke follows the drag and is seen as it is drawn. On release it is smoothed a little, without
@@ -495,8 +504,9 @@ Delete
   |---|---|
   | Highlight, underline, squiggly underline, strikethrough | Opacity |
   | Rectangle, circle, polygon | Line Width (Thin 1 pt · Medium 2 pt · Thick 4 pt) · Line (Solid · Dashed) · Fill (a soft tint of the color) · Opacity (10–100 %) |
+  | Highlighter’s rectangle (of another program) | Opacity; its color fills it, without a line |
   | Arrow, polyline | Line Width · Line · Arrowheads (At the End · At Both Ends · None) · Opacity |
-  | Freehand | Line Width · Opacity |
+  | Freehand (also a highlighter’s, of another program) | Line Width · Opacity |
   | Image | Opacity; it has no color, so the six colors are grayed out (also in the right-click menu) |
   | Stamp | Opacity; its color goes with the stamp, so the six colors are grayed out (also in the right-click menu) |
   | Text box, callout | Letter Size (Small 9 · Normal 11 · Large 14 · Very Large 18 pt) · Background (Faint · White · None) · Border; the color is the background’s, the border’s and a callout line’s, the text is always black |
