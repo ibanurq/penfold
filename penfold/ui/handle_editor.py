@@ -12,7 +12,9 @@ which go anywhere in the page but the knee not into the box (document/callouts.p
 line is dragged, and their frame goes round their box; arrows one at each end, and they move when their line is dragged
 (anywhere else, a press accepts the change); polylines and polygons one at each vertex, which moves only that vertex,
 and they move as arrows do (a filled polygon also when its inside is dragged). Comments have no handles: they keep
-their size, and are only moved. Marks on text have a handle where they start and one where they end: each covers the
+their size, and are only moved; so are clouds and measures of other programs, and stamps without their drawing. Those
+moved without handles have their frame a little outside all their drawing, so that it shows, and move when dragged
+from anywhere inside it. Marks on text have a handle where they start and one where they end: each covers the
 text up to the other, letter by letter, as a selection does; they do not move. Theirs are drops, as the touch selection
 handles of GNOME: the start one above the first letter, the end one below the last.
 """
@@ -25,7 +27,7 @@ from gi.repository import Adw, Gdk, Graphene, Gsk, Gtk, Poppler
 
 from penfold.document.annotations import TEXT_MARKUPS, Annotation, Hit, Kind, hit, managed_copy
 from penfold.document.callouts import with_knee, with_tip
-from penfold.document.geometry import merge_lines, turn_point
+from penfold.document.geometry import Rectangle, merge_lines, turn_point
 from penfold.document.reshaping import (
     Grip,
     Handle,
@@ -52,8 +54,9 @@ if TYPE_CHECKING:
 HANDLE_RADIUS = 5.0
 HANDLE_RING = 1.5
 HANDLE_REACH = 9.0
-# The frame around the annotation, in pixels.
+# The frame around the annotation, in pixels; that of one moved without handles is this far outside its drawing.
 FRAME_WIDTH = 1.0
+OUTSIDE_FRAME = 6.0
 WHITE = (1.0, 1.0, 1.0, 1.0)
 CORNER_KINDS = frozenset({Kind.RECTANGLE, Kind.CIRCLE, Kind.FREEHAND, Kind.IMAGE, Kind.STAMP})
 SIDE_KINDS = frozenset({Kind.TEXT_BOX, Kind.CALLOUT})
@@ -97,6 +100,8 @@ class HandleEditor:
         self.annotation = shown or annotation
         self.on_done = on_done
         self._resizable = resizable
+        # Moved without handles (a mark on text has its own, and does not move): its frame is outside its drawing.
+        self._framed_outside = not resizable and annotation.kind not in TEXT_MARKUPS
         # While dragging: the handle taken (None: moving the whole annotation), the annotation and the point (on the
         # unturned page) where the drag started.
         self._grabbed: Grip | None = None
@@ -218,12 +223,13 @@ class HandleEditor:
     def snapshot_frame(self, snapshot: Gtk.Snapshot, page: ShownPage, origin: Point, zoom: float) -> None:
         """Draw the frame around the annotation, under it, over a page drawn from origin (pixels of the view).
 
-        Under it, so that the frame shows only where the annotation has no line of its own (around a circle).
+        Under it, so that the frame shows only where the annotation has no line of its own (around a circle). One moved
+        without handles has it a little outside all its drawing, so that it shows.
         """
-        bounds = self._view.annotation_bounds(page, self.annotation)
-        if bounds is None or self.annotation.kind in UNFRAMED_KINDS:
+        bounds = self._frame_bounds(page)
+        if bounds is None or (self.annotation.kind in UNFRAMED_KINDS and not self._framed_outside):
             return
-        if self.annotation.kind is Kind.CALLOUT:
+        if self.annotation.kind is Kind.CALLOUT and not self._framed_outside:
             bounds = page.from_source(self.annotation.rectangle)  # Its box: the handles of its line show the rest.
         left, top, right, bottom = bounds
         x, y = origin
@@ -291,12 +297,24 @@ class HandleEditor:
         """Where the handles are in the view, in pixels."""
         return {handle: self._view.point_in_view(page, point) for handle, point in self._shown_handles(page).items()}
 
+    def _frame_bounds(self, page: ShownPage) -> Rectangle | None:
+        """Where the annotation's frame goes on the page as shown, in points: round it, or outside it (no handles)."""
+        bounds = self._view.annotation_bounds(page, self.annotation)
+        if bounds is None or not self._framed_outside:
+            return bounds
+        outside = OUTSIDE_FRAME / self._view.zoom
+        left, top, right, bottom = bounds
+        return left - outside, top - outside, right + outside, bottom + outside
+
     def _is_on_annotation(self, page: ShownPage, point: Point) -> bool:
-        """Whether a point of the page as shown is on the annotation: on what it draws (LINE_KINDS), or in its box."""
-        if self.annotation.kind in LINE_KINDS:
+        """Whether a point of the page as shown is on the annotation.
+
+        On what it draws (LINE_KINDS), or in its box; anywhere in its frame if it is moved without handles.
+        """
+        if self.annotation.kind in LINE_KINDS and not self._framed_outside:
             reach = HANDLE_REACH / self._view.zoom
             return hit(self.annotation, *page.to_source(*point), reach) is Hit.ON
-        bounds = self._view.annotation_bounds(page, self.annotation)
+        bounds = self._frame_bounds(page)
         if bounds is None:
             return False
         left, top, right, bottom = bounds

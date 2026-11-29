@@ -59,6 +59,10 @@ CALLOUT_INTENT = "FreeTextCallout"
 TYPEWRITER_INTENT = "FreeTextTypewriter"
 # What other programs say a rectangle or a freehand drawing made with a highlighter pen is (/IT).
 HIGHLIGHTER_INTENTS = {"Square": "Highlight", "Ink": "InkHighlight"}
+# What PDF 2.0 says a line that measures is (/IT): a dimension line, with its leader lines and the number.
+LINE_DIMENSION_INTENT = "LineDimension"
+# What of the look of an annotation of a PDF Penfold does not make at all: one with it is only moved (only_moved).
+ONLY_MOVED_LOOKS = frozenset({"cloudy border", "measurement"})
 CALLOUT_HEAD = "OpenArrow"
 # In a default appearance (/DA), a colour: grey ("g", "G") or red, green and blue ("rg", "RG"); capitals, of lines.
 DA_COLOR = re.compile(r"(?:^|\s)((?:[\d.]+\s+){2})?([\d.]+)\s+(rg|RG|g|G)(?=\s|$)")
@@ -215,8 +219,10 @@ class Annotation:
 
     A managed annotation is drawn and written by Penfold, with a unique name (/NM), its creation date and, once changed,
     the date it was changed (/M; else the creation date). Its foreign look is what of its look as read from a PDF
-    Penfold cannot draw again (a cloudy border, a closed arrowhead, another font…): changing it would lose that, so the
-    interface warns first. One read from a PDF knows its origin, its place in the /Annots of its page there, so that
+    Penfold cannot draw again (a cloudy border, a closed arrowhead, another font…): changed, it takes Penfold's look
+    instead, but for what Penfold does not make at all (a cloud, a measure: ONLY_MOVED_LOOKS), which is only moved.
+    Its rectangle is that of its drawing: its /Rect less its inner margins (/RD), but for a cloud's (its bumps are
+    there). One read from a PDF knows its origin, its place in the /Annots of its page there, so that
     saving can take it out of the page when it is deleted or changed (written again), and its drawn place, its place
     among the annotations of its type on the page, so that Poppler can find it (with its name, if it has one) and leave
     it out when Penfold draws it instead (Poppler skips those it cannot read, so the place among all of them would not
@@ -266,6 +272,11 @@ class Annotation:
     def multiplied(self) -> bool:
         """Whether its colour multiplies what is under it: a highlight's, or a highlighter's (painted apart, a tint)."""
         return self.kind is Kind.HIGHLIGHT or self.highlighter
+
+    @property
+    def only_moved(self) -> bool:
+        """Whether it is one of a PDF that Penfold only moves: a cloud, or one that measures (it would lose that)."""
+        return not self.managed and not ONLY_MOVED_LOOKS.isdisjoint(self.foreign_look)
 
     @property
     def moved_as_is(self) -> bool:
@@ -534,14 +545,8 @@ def _read_annotation(annotation: pikepdf.Dictionary, page: int, origin: int, fra
         kind, vertices = Kind.OTHER, ()  # Without a stretch of line, or an area, there is nothing to draw.
     callout = _callout(annotation, frame) if kind is Kind.TEXT_BOX else ()
     if callout:
-        kind, area = Kind.CALLOUT, _callout_box(annotation, frame) or area
-    drawing = None
-    if kind is Kind.STAMP:
-        drawing = image_drawing(annotation, frame.rotation)
-        if drawing is not None:
-            kind = Kind.IMAGE
-        else:
-            drawing = stamp_drawing(annotation, frame.rotation)
+        kind = Kind.CALLOUT
+    kind, drawing = _with_drawing(annotation, kind, frame.rotation) if kind is Kind.STAMP else (kind, None)
     highlighter = HIGHLIGHTER_INTENTS.get(kind.subtype) == name(annotation.get("/IT"))
     color = None if kind is Kind.IMAGE else _color(annotation.get("/C"))
     if highlighter and kind is Kind.RECTANGLE:
@@ -551,6 +556,8 @@ def _read_annotation(annotation: pikepdf.Dictionary, page: int, origin: int, fra
         annotation, kind, line_color or color, colored_appearance=line_color is not None, highlighter=highlighter
     )
     color = line_color or color
+    if kind in {Kind.RECTANGLE, Kind.CIRCLE, *TEXT_BOXES} and "cloudy border" not in look.foreign:
+        area = _inner_box(annotation, frame) or area  # Its drawing, inside its inner margins (a callout's box).
     return Annotation(
         page=page,
         kind=kind,
@@ -575,6 +582,14 @@ def _read_annotation(annotation: pikepdf.Dictionary, page: int, origin: int, fra
         typewriter=kind is Kind.TEXT_BOX and name(annotation.get("/IT")) == TYPEWRITER_INTENT,
         highlighter=highlighter,
     )
+
+
+def _with_drawing(annotation: pikepdf.Dictionary, kind: Kind, rotation: int) -> tuple[Kind, bytes | None]:
+    """A stamp's type, an image if its drawing is one, and its drawing (images.py); None if it has none."""
+    drawing = image_drawing(annotation, rotation)
+    if drawing is not None:
+        return Kind.IMAGE, drawing
+    return kind, stamp_drawing(annotation, rotation)
 
 
 class _Look:
@@ -606,12 +621,16 @@ class _Look:
         )
         if kind is Kind.COMMENT and name(annotation.get("/Name")) not in {"", "Comment", "Note"}:
             self.foreign.append("icon")
-        if "/RD" in annotation and kind in {Kind.RECTANGLE, Kind.CIRCLE, Kind.TEXT_BOX}:
-            self.foreign.append("inner margins")  # A callout's hold its box (/RD): they are read.
         if kind is Kind.CALLOUT and name(annotation.get("/LE")) != CALLOUT_HEAD:
             self.foreign.append("arrowheads")
-        if kind in {Kind.POLYLINE, Kind.POLYGON} and ("/IT" in annotation or "/Measure" in annotation):
-            # A dimension line or area (/IT /PolyLineDimension, /PolygonDimension), with its measure; a cloud.
+        intent = name(annotation.get("/IT"))
+        if (
+            "/Measure" in annotation
+            or (kind in {Kind.POLYLINE, Kind.POLYGON} and intent)
+            or (kind is Kind.ARROW and intent == LINE_DIMENSION_INTENT)
+        ):
+            # A dimension line, perimeter or area (/IT /LineDimension, /PolyLineDimension, /PolygonDimension), with
+            # its measure; a cloud.
             self.foreign.append("measurement")
         self.style = Style(
             opacity=min(1.0, max(0.0, opacity)) if opacity is not None else 1.0,
@@ -794,8 +813,11 @@ def _callout(annotation: pikepdf.Dictionary, frame: PageFrame) -> tuple[Point, .
     return tip, knee, joint
 
 
-def _callout_box(annotation: pikepdf.Dictionary, frame: PageFrame) -> tuple[float, float, float, float] | None:
-    """A callout's box on the page as shown: its /Rect, which holds its line too, less its inner margins (/RD)."""
+def _inner_box(annotation: pikepdf.Dictionary, frame: PageFrame) -> tuple[float, float, float, float] | None:
+    """Where an annotation's drawing is on the page as shown: its /Rect less its inner margins (/RD); None without them.
+
+    A callout's is its box: its /Rect holds its line too.
+    """
     corners, margins = numbers(annotation.get("/Rect")), numbers(annotation.get("/RD"))
     if corners is None or len(corners) != 4 or margins is None or len(margins) != 4:  # noqa: PLR2004 (sides)
         return None

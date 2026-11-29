@@ -249,29 +249,21 @@ def stamps_section(menu: Gio.MenuModel) -> Gio.MenuModel:
     return section
 
 
-def test_a_stamp_of_another_program_is_changed_only_after_a_warning(window: "PenfoldWindow", tmp_path: Path) -> None:
-    from gi.repository import Adw
-
+def test_a_stamp_of_another_program_is_changed_without_a_warning(window: "PenfoldWindow", tmp_path: Path) -> None:
     from tests.test_stamps import bare, with_stamps
 
     path = tmp_path / "stamps.pdf"
     with_stamps(path, bare)  # Without a drawing: Penfold could not draw it before.
     assert open_and_wait(window, path)
-    for response, changed in (("cancel", False), ("change", True)):
-        open_stamp_menu(window, stamps(window)[0])
-        window.activate_action("win.change-stamp", GLib.Variant.new_string("Paid"))
-        process_pending_events()
-        dialog = window.get_visible_dialog()
-        assert isinstance(dialog, Adw.AlertDialog)
-        dialog.emit("response", response)
-        dialog.close()
-        process_pending_events()
-        (found,) = stamps(window)
-        assert (found.managed, found.stamp, bool(found.drawing)) == (
-            changed,
-            "Paid" if changed else "Confidential",
-            changed,
-        )
+    open_stamp_menu(window, stamps(window)[0])
+    window.activate_action("win.change-stamp", GLib.Variant.new_string("Paid"))
+    process_pending_events()
+    assert window.get_visible_dialog() is None  # Nothing asked: Undo gives its own back.
+    (found,) = stamps(window)
+    assert (found.managed, found.stamp, bool(found.drawing)) == (True, "Paid", True)
+    window.activate_action("win.undo")
+    (found,) = stamps(window)
+    assert (found.managed, found.stamp) == (False, "Confidential")
 
 
 def test_its_menu_on_the_page_grows_to_show_the_submenu(stamp_window: "PenfoldWindow") -> None:

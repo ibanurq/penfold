@@ -158,18 +158,28 @@ def test_types_penfold_does_not_make_can_only_be_deleted(annotated_window: "Penf
     assert (color.get_enabled(), delete.get_enabled()) == (False, True)
 
 
-def test_one_penfold_cannot_draw_again_is_changed_only_after_a_warning(annotated_window: "PenfoldWindow") -> None:
+def test_a_cloud_is_only_moved_or_deleted(annotated_window: "PenfoldWindow") -> None:
+    from penfold.ui.annotation_editing import _reshape_label
+
     window = annotated_window
-    for response, changed in (("cancel", False), ("change", True)):
-        right_click(window, 101, 500)  # On the cloudy square's line.
-        window.activate_action("win.annotation-menu-color", GLib.Variant.new_string(GREEN))
-        process_pending_events()
-        dialog = window.get_visible_dialog()
-        assert isinstance(dialog, Adw.AlertDialog)
-        dialog.emit("response", response)
-        dialog.close()
-        process_pending_events()
-        assert annotation(window, Kind.RECTANGLE).managed is changed
+    right_click(window, 101, 500)  # On the cloudy square's line.
+    cloud = annotation(window, Kind.RECTANGLE)
+    assert window.annotation_editing.annotation == cloud
+    enabled = {}
+    for name in ("annotation-menu-color", "edit-annotation-text", "format-annotation", "reshape-annotation"):
+        action = window.lookup_action(name)
+        assert action is not None
+        enabled[name] = action.get_enabled()
+    assert enabled == {
+        "annotation-menu-color": False,
+        "edit-annotation-text": False,
+        "format-annotation": False,
+        "reshape-annotation": True,
+    }
+    assert _reshape_label(cloud) == "_Move"  # Without handles: Penfold does not draw clouds.
+    window.activate_action("win.annotation-menu-color", GLib.Variant.new_string(GREEN))
+    process_pending_events()
+    assert annotation(window, Kind.RECTANGLE) is cloud
 
 
 def test_without_permission_to_annotate_everything_is_greyed_out(window: "PenfoldWindow", tmp_path: Path) -> None:
@@ -790,7 +800,7 @@ def test_edit_text_writes_a_callout_with_its_line_shown(callout_window: "Penfold
     assert changed.callout[2][1] == pytest.approx((changed.rectangle[1] + changed.rectangle[3]) / 2)
 
 
-def test_a_callout_of_another_look_is_changed_only_after_a_warning(window: "PenfoldWindow", tmp_path: Path) -> None:
+def test_a_callout_of_another_look_is_changed_without_a_warning(window: "PenfoldWindow", tmp_path: Path) -> None:
     path = make_pdf(tmp_path / "callout.pdf", page_count=1)
     with pikepdf.open(path, allow_overwriting_input=True) as pdf:
         drawn = entry(
@@ -808,10 +818,15 @@ def test_a_callout_of_another_look_is_changed_only_after_a_warning(window: "Penf
     assert open_and_wait(window, path)
     read = annotation(window, Kind.CALLOUT)
     assert (read.color, read.foreign_look) == ((1.0, 0.0, 0.0), ("font",))  # Arial: white is drawn as it is.
+    assert not read.only_moved
     right_click(window, 400, 755)
     window.activate_action("win.annotation-menu-color", GLib.Variant.new_string(GREEN))
     process_pending_events()
-    assert annotation(window, Kind.CALLOUT) is read  # Not yet: the warning asks first.
+    assert window.get_visible_dialog() is None  # Nothing asked: Undo gives its look back.
+    changed = annotation(window, Kind.CALLOUT)
+    assert (changed.managed, color_to_hex(changed.color or (0, 0, 0))) == (True, GREEN)  # In Liberation Sans.
+    window.activate_action("win.undo")
+    assert annotation(window, Kind.CALLOUT) is read
 
 
 def test_a_callout_changed_is_as_tall_as_its_text_needs(callout_window: "PenfoldWindow") -> None:

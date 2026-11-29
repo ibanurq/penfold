@@ -314,6 +314,29 @@ def test_what_penfold_cannot_draw_again_is_noted(tmp_path: Path) -> None:
     assert bubble.foreign_look == ("icon",)
 
 
+def test_inner_margins_are_left_out_of_the_rectangle_but_a_cloud_s(tmp_path: Path) -> None:
+    """As InDesign writes a rectangle: its line half a point inside its /Rect, the rest its inner margins (/RD)."""
+    margins = pikepdf.Array([0.5, 0.5, 0.5, 0.5])
+    white = {"IC": pikepdf.Array([1, 1, 1]), "DA": pikepdf.String("0 g /Helv 11 Tf")}  # A text box's background.
+    for subtype, entries in (("/Square", {}), ("/Circle", {}), ("/FreeText", white)):
+        read = read_one(tmp_path, subtype, C=pikepdf.Array([1, 0, 0]), RD=margins, **entries)
+        assert (read.rectangle, read.foreign_look, read.only_moved) == ((100.5, 642.5, 199.5, 741.5), (), False)
+    cloud = read_one(tmp_path, "/Square", BE=pikepdf.Dictionary(S=pikepdf.Name.C, I=1), RD=pikepdf.Array([5, 5, 5, 5]))
+    assert cloud.rectangle == (100.0, 642.0, 200.0, 742.0)  # Its bumps are in its margins.
+    assert (cloud.foreign_look, cloud.only_moved) == (("cloudy border",), True)
+    assert not managed_copy(replace(cloud, foreign_look=())).only_moved  # Penfold's own never is.
+
+
+def test_a_dimension_line_is_only_moved(tmp_path: Path) -> None:
+    line = pikepdf.Array([110, 110, 190, 190])
+    dimension = read_one(tmp_path, "/Line", L=line, IT=pikepdf.Name("/LineDimension"))
+    assert (dimension.foreign_look, dimension.only_moved) == (("measurement",), True)
+    measured = read_one(tmp_path, "/Line", L=line, Measure=pikepdf.Dictionary(Type=pikepdf.Name.Measure))
+    assert measured.only_moved
+    arrow = read_one(tmp_path, "/Line", L=line, IT=pikepdf.Name("/LineArrow"))  # A plain arrow, as PDF 2.0 says.
+    assert (arrow.foreign_look, arrow.only_moved) == ((), False)
+
+
 def test_arrowheads_are_read_and_a_head_at_the_start_turns_the_line_round(tmp_path: Path) -> None:
     line = pikepdf.Array([110, 110, 190, 190])
     heads = {

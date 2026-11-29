@@ -442,7 +442,8 @@ Preferences as `/T` (`Penfold` if it is empty). Text in `/Contents` is UTF-16.
   Helvetica are drawn in Liberation Sans, and those in Courier New or Courier (a typewriter’s) in Liberation Mono
   (also under the SIL Open Font License), their twins with the same measures, and keep their font when changed: the
   font is the one their default style (`/DS`) names, else the one of `/DA`; Penfold writes `/Helv` or `/Cour` in
-  `/DA` and the Liberation font in `/DS`. Any other font, or letters not black, is warned of. A typewriter’s
+  `/DA` and the Liberation font in `/DS`. Any other font, or letters not black, becomes black Liberation Sans when
+  changed. A typewriter’s
   (`/IT /FreeTextTypewriter`), whose box is just round its text, grows by 7.5 pt on every side when Penfold first draws
   it (its inner space and border, and a hair more), so its text keeps its place and its lines. Its background is faint (a 14 % tint of
   the color), white or none (Format), saved in `/IC`; none is an `/IC` without a color (`[]`, transparent), since
@@ -458,7 +459,7 @@ Preferences as `/T` (`Penfold` if it is empty). Text in `/Contents` is UTF-16.
   stay, and only the point where the line joins the box moves. Callouts of other programs may have their color in
   their default appearance (`/DA`, as the line’s and border’s) and their background in `/C`; one with two points in
   `/CL` gets its knee in the middle of its line, so it looks the same. One with another arrowhead (or none), another
-  font or another background (neither white nor Penfold’s faint one) is warned of before Penfold draws it.
+  font or another background (neither white nor Penfold’s faint one) takes Penfold’s when changed.
   It is put with **three clicks**: the first where the arrowhead points (a line, with its arrowhead, then follows the
   pointer), the second where the knee goes (from there another line and the empty box follow the pointer), and the
   third where the line joins the box, which goes beyond it, away from the knee (beside it; above or below it when the
@@ -518,6 +519,10 @@ Delete
   which change only its width (the height follows the text, live); the ends of an arrow; for text markups, drop-shaped
   handles at the start and the end, which follow the text letter by letter within the page (grayed out where there is
   no text under them). Dragging inside moves it. Enter or a click outside accept, Esc cancels; one undo step.
+- **Move** (comments, clouds and measures of other programs, stamps without their drawing): no handles. The frame, in
+  the accent color, goes 6 pixels outside all of its drawing, so that it shows over any drawing, and dragging from
+  anywhere inside the frame moves it (with the move pointer), not only from its line. Enter or a click outside
+  accept, Esc cancels; one undo step.
 - **Move and Reshape** (polylines and polygons): a handle on each vertex, which moves only that vertex, within the page
   (the stretches that reach it follow; it does nothing if the whole shape would be smaller than 3 pt). Dragging its
   line, away from the handles, moves it whole, keeping its shape, and so does dragging the inside of a filled polygon;
@@ -533,22 +538,29 @@ Delete
 - **Change Stamp** (stamps): a submenu with Penfold’s eight stamps, in their three groups, with a dot on the stamp’s
   own if it is one of them. Choosing one gives the stamp its name, color and drawing (the word in the interface’s
   language); it keeps its centre and its height as seen, and is as wide as the new word needs at that height, moved in
-  from the edges of the page if it needs. A stamp of another program is warned of first (“Change This Annotation?”):
-  Penfold’s drawing takes the place of its own. One undo step.
+  from the edges of the page if it needs. A stamp of another program is changed without asking: Penfold’s drawing
+  takes the place of its own. One undo step.
 - **Rotate Left, Rotate Right** (images): a quarter turn around its centre, anticlockwise or clockwise, as the page is
   seen; its width and height swap. If it no longer fits in the page, it is shrunk to fit, keeping its proportion, and
   it is moved in from the edges as far as it needs. Its drawing is kept, turned. One undo step.
 - **Delete:** no question; a toast “Annotation deleted” with “Undo”.
-- **Annotations from other programs** of the fifteen types are edited like Penfold’s (a freehand drawing without
-  strokes, `/InkList`, a polyline without two vertices, `/Vertices`, or a polygon without three, counts as another
-  type; a polygon that repeats its first vertex at its end has it once; a stamp without its drawing is only moved or
-  changed for one of Penfold’s; a polyline or polygon that measures, `/IT /PolyLineDimension`, `/IT
-  /PolygonDimension` or `/Measure`, or has any other `/IT`, such as a cloud, is warned of before Penfold draws it,
-  without that). What is not touched does not change: a color outside the palette has no circle marked; a value
-  outside the options appears as one more option.
-  They are moved **keeping their own drawing**; resizing them draws them again, so it is only offered when Penfold can
-  draw them the same way (otherwise the menu says “Move”). If Penfold cannot redraw something of theirs, it warns
-  before changing it. Annotations of other types can be seen and listed, but not edited.
+- **Annotations from other programs** of the fifteen types are edited like Penfold’s, **without asking**, and have
+  handles from the start (a freehand drawing without strokes, `/InkList`, a polyline without two vertices,
+  `/Vertices`, or a polygon without three, counts as another type; a polygon that repeats its first vertex at its end
+  has it once; a stamp without its drawing is only moved or changed for one of Penfold’s). What is not touched does
+  not change: a color outside the palette has no circle marked; a value outside the options appears as one more
+  option. They are moved **keeping their own drawing**; changing them in any other way draws them again in Penfold’s
+  look, and what Penfold does not imitate becomes its own: other arrowheads become open ones; beveled, inset or
+  underlined borders, solid; a fill of another color, the soft tint of the line’s color; rich text, plain text;
+  another comment icon, Penfold’s; another font, black Liberation Sans. Undo gives back their own look. Their inner
+  margins (`/RD`: a rectangle’s, circle’s or text box’s line inside its `/Rect`) are left out of their rectangle, so
+  they are drawn where they were.
+  **Clouds and measures** (a cloudy border, `/BE /S /C`, on any shape; a line, polyline or polygon that measures,
+  `/IT /LineDimension`, `/IT /PolyLineDimension`, `/IT /PolygonDimension` or `/Measure`, or a polyline or polygon
+  with any other `/IT`, such as a cloud) are only moved or deleted: Penfold does not draw them, and would lose their
+  bumps or their number. Their menu has Move and Delete; colors, Edit Text… and Format… are grayed out. A cloud’s
+  inner margins hold its bumps: they stay in its rectangle. Annotations of other types can be seen and listed, but
+  not edited.
 
 ### Bookmarks
 
@@ -729,8 +741,9 @@ the credits for the icons, and the libraries and font used with their licenses.
   to each viewer.
 - **Hollow shapes by default:** rectangles, circles and arrows have a transparent inside, so they can surround text or
   images without hiding them; a fill can be chosen.
-- **Annotations from other programs are edited only as far as Penfold can keep them:** what is not touched is kept,
-  moving keeps their drawing, and resizing is offered only when Penfold can draw them the same way.
+- **Annotations from other programs are edited without asking:** what is not touched is kept and moving keeps their
+  drawing; changed, they take Penfold’s look, and Undo gives theirs back. Only what Penfold does not make at all
+  (clouds and measures) is only moved, so that nothing that can be read is lost.
 - **Undo instead of confirmations:** deleting asks nothing, because it can be undone.
 - **Right-click menus instead of buttons that appear on hover:** the left click selects text or draws, the right click
   edits; the three list views of the panel work alike.

@@ -206,6 +206,27 @@ def test_one_penfold_cannot_draw_again_only_moves_without_a_warning(annotated_wi
     assert moved.moved_by == pytest.approx((-10, -5))
 
 
+def test_one_moved_without_handles_has_its_frame_outside_it(annotated_window: "PenfoldWindow") -> None:
+    window = annotated_window
+    cloud = the_square(window)  # With a cloudy border: only moved.
+    left, top, right, bottom = cloud.rectangle
+    editor = start_editing(window, (left, top + 50))
+    view = window.document_view
+    page = view.shown_page(0)
+    assert page is not None
+    outside = 6 / view.zoom  # Six pixels, whatever the zoom.
+    assert editor._frame_bounds(page) == pytest.approx(
+        (left - outside, top - outside, right + outside, bottom + outside)
+    )
+    middle = ((left + right) / 2, (top + bottom) / 2)
+    assert editor.cursor_at(*widget_point(window, 0, *middle)) == "move"  # Anywhere inside it, not only on its line.
+    assert editor.cursor_at(*widget_point(window, 0, left - outside / 2, top + 50)) == "move"  # Up to its frame.
+    assert editor.cursor_at(*widget_point(window, 0, left - 2 * outside, top + 50)) is None
+    drag(window, 0, middle, (middle[0] + 10, middle[1] + 20))
+    press_key(window, Gdk.KEY_Return)
+    assert the_square(window).moved_by == pytest.approx((10, 20))
+
+
 def test_a_polyline_moves_when_its_line_is_dragged(polyline_window: "PenfoldWindow") -> None:
     from penfold.ui.annotation_editing import _can_resize, _reshape_label
 
@@ -363,7 +384,7 @@ def test_the_menu_says_move_and_resize_or_move(annotated_window: "PenfoldWindow"
     labels = {item.kind: _reshape_label(item) for item in window.document.annotations}
     assert labels == {
         Kind.HIGHLIGHT: "_Adjust Ends",  # It follows the text, it does not move.
-        Kind.RECTANGLE: "_Move and Resize",  # By its type, as before; this one only moves.
+        Kind.RECTANGLE: "_Move",  # A cloud: only moved.
         Kind.OTHER: None,
         Kind.COMMENT: "_Move",
         Kind.TEXT_BOX: "_Move and Resize",

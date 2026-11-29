@@ -11,8 +11,9 @@ without asking, with a toast to undo it. While the menu is open, the annotation 
 Penfold does not make only have Delete; a stamp of a PDF without its drawing is only moved (Format… greyed out). A PDF
 that does not allow annotating shows the menu with everything greyed out.
 
-An annotation of a PDF that Penfold cannot draw again as it is (its foreign look) is only changed after a warning:
-changing it would lose that look. So is a stamp of a PDF given one of Penfold's, which takes the place of its drawing.
+An annotation of a PDF is changed without asking, even if Penfold cannot draw all of its look (its foreign look): it
+takes Penfold's look, and Undo gives it back. One with what Penfold does not make at all (a cloud, a measure) is only
+moved or deleted: the rest of its menu is greyed out.
 """
 
 from collections.abc import Callable
@@ -20,7 +21,7 @@ from dataclasses import replace
 from gettext import gettext as _
 from gettext import ngettext
 
-from gi.repository import Adw, Gio, GLib, Gtk
+from gi.repository import Gio, GLib, Gtk
 
 from penfold.document.annotations import TEXT_BOXES, TEXT_MARKUPS, Annotation, Kind, managed_copy
 from penfold.document.callouts import line_alone
@@ -60,7 +61,6 @@ class AnnotationEditing:
         show_undo_toast: Callable[[str, Command], None],
     ) -> None:
         """Add the menu's actions to the window: its colour, Edit Text…, Format… and Delete."""
-        self._window = window
         self._document_view = document_view
         self._document = document
         self._show_undo_toast = show_undo_toast
@@ -110,13 +110,14 @@ class AnnotationEditing:
         if self.menu is not None:
             self.menu.popdown()
         allowed = document.permissions.annotate
+        changed = allowed and not annotation.only_moved  # A cloud or a measure is only moved or deleted.
         colored = annotation.kind is not Kind.OTHER
         self.annotation = annotation
         color = color_to_hex(annotation.color) if annotation.color else NO_COLOR
         self._color.set_state(GLib.Variant.new_string(color if color in ANNOTATION_COLORS else NO_COLOR))
-        self._color.set_enabled(allowed and colored and annotation.kind not in UNCOLORED)
-        self._edit_text.set_enabled(allowed)
-        self._format.set_enabled(allowed and annotation.drawable)
+        self._color.set_enabled(changed and colored and annotation.kind not in UNCOLORED)
+        self._edit_text.set_enabled(changed)
+        self._format.set_enabled(changed and annotation.drawable)
         self._reshape.set_enabled(allowed and self._can_reshape(annotation))
         for turn in (self._turn_left, self._turn_right):
             turn.set_enabled(allowed)
@@ -179,10 +180,7 @@ class AnnotationEditing:
             self._change(annotation, lambda copy: turned(copy, clockwise, page.source_size))
 
     def change_stamp(self, name: str) -> None:
-        """Give the stamp of the menu another of Penfold's stamps, by its name, keeping its centre and its height.
-
-        One of a PDF is warned of first: its drawing is replaced by Penfold's.
-        """
+        """Give the stamp of the menu another of Penfold's stamps, by its name, keeping its centre and its height."""
         annotation, document = self.annotation, self._document()
         page = None if annotation is None else self._document_view.shown_page(annotation.page)
         if self.menu is not None:
@@ -193,7 +191,7 @@ class AnnotationEditing:
         if annotation.managed and annotation.stamp == name:
             return  # It is that stamp already.
         rotation = document.own_rotation(page.source)
-        self._change(annotation, lambda copy: restamped(copy, stamp, stamp_name(name), page, rotation), drawn_anew=True)
+        self._change(annotation, lambda copy: restamped(copy, stamp, stamp_name(name), page, rotation))
 
     def edit_text(self) -> None:
         """Edit the text of the annotation of the menu: a comment in its popover, a text box or callout on the page."""
@@ -215,21 +213,11 @@ class AnnotationEditing:
         self.menu.popdown()
 
     def format(self) -> None:
-        """Open the Format panel of the annotation of the menu beside it.
-
-        One Penfold cannot draw again as it is is warned of first.
-        """
+        """Open the Format panel of the annotation of the menu beside it."""
         annotation = self.annotation
-        if annotation is None or not has_format(annotation.kind):
+        if annotation is None or not has_format(annotation.kind) or annotation.only_moved:
             return
-
-        def open_panel() -> None:
-            if annotation.managed or not annotation.foreign_look:
-                self._open_format(annotation)
-            else:
-                self._warn_of_foreign_look(lambda: self._open_format(annotation))
-
-        self._when_menu_closed(open_panel)
+        self._when_menu_closed(lambda: self._open_format(annotation))
 
     def reshape(self) -> None:
         """Show the handles of the annotation of the menu on its page, to move it or change its size."""
@@ -389,74 +377,36 @@ class AnnotationEditing:
             ngettext("Annotation deleted", "{count} annotations deleted", count).format(count=count), command
         )
 
-    def _change(
-        self, annotation: Annotation, change: Callable[[Annotation], Annotation], *, drawn_anew: bool = False
-    ) -> None:
-        """Change an annotation as a managed copy, after a warning if Penfold cannot draw all its look.
-
-        One of a PDF that the change draws anew (drawn_anew), such as a stamp given Penfold's drawing, is warned of
-        too; it may be one Penfold could not draw before the change.
-        """
+    def _change(self, annotation: Annotation, change: Callable[[Annotation], Annotation]) -> None:
+        """Change an annotation as a managed copy: one of a PDF takes Penfold's look (a cloud or a measure is not)."""
         document = self._document()
-        if document is None or not document.permissions.annotate:
+        if document is None or not document.permissions.annotate or annotation.only_moved:
             return
-
-        def apply() -> None:
-            if not any(item is annotation for item in document.annotations):
-                return  # Undone or deleted while the warning was shown.
-            changed = managed_copy(change(managed_copy(annotation) if annotation.drawable else annotation))
-            if changed.kind is Kind.CALLOUT:
-                changed = self._text_box_as_formatted(changed)  # As tall as its text needs, as Penfold's.
-            elif changed.kind is Kind.TEXT_BOX:
-                changed = redrawn(changed)
-            if changed != annotation:
-                document.execute(ChangeAnnotation(document, annotation, changed))
-
-        if annotation.managed or not (annotation.foreign_look or drawn_anew):
-            apply()
-        else:
-            self._warn_of_foreign_look(apply)
-
-    def _warn_of_foreign_look(self, apply: Callable[[], None]) -> None:
-        """Ask before changing an annotation Penfold cannot draw again as it is."""
-        dialog = Adw.AlertDialog(
-            heading=_("Change This Annotation?"),
-            body=_(
-                "It was made with another program, and Penfold cannot draw all of its look. "
-                "If it is changed, some of its look will be lost."
-            ),
-        )
-        dialog.add_response("cancel", _("_Cancel"))
-        dialog.add_response("change", _("C_hange"))
-        dialog.set_response_appearance("change", Adw.ResponseAppearance.SUGGESTED)
-        dialog.set_default_response("change")
-        dialog.set_close_response("cancel")
-
-        def on_response(answered: Adw.AlertDialog, response: str) -> None:
-            answered.disconnect_by_func(on_response)  # close() answers again (9.4).
-            if response == "change":
-                apply()
-
-        dialog.connect("response", on_response)
-        dialog.present(self._window)
+        changed = managed_copy(change(managed_copy(annotation) if annotation.drawable else annotation))
+        if changed.kind is Kind.CALLOUT:
+            changed = self._text_box_as_formatted(changed)  # As tall as its text needs, as Penfold's.
+        elif changed.kind is Kind.TEXT_BOX:
+            changed = redrawn(changed)
+        if changed != annotation:
+            document.execute(ChangeAnnotation(document, annotation, changed))
 
 
 def _can_resize(annotation: Annotation) -> bool:
-    """Whether an annotation is resized with handles: of a type that has them, that Penfold can draw again as it is.
+    """Whether an annotation is resized with handles: of a type that has them, and not one only moved.
 
-    Any that moves is moved, though: one of a PDF keeps its own drawing.
+    Any that moves is moved, though: one of a PDF keeps its own drawing until it is resized.
     """
-    return can_resize(annotation) and (annotation.managed or not annotation.foreign_look)
+    return can_resize(annotation) and not annotation.only_moved
 
 
 def _reshape_label(annotation: Annotation) -> str | None:
     """The menu item that shows the handles, or None for a type without them.
 
     Move and Resize; Move and Reshape for polylines, polygons and callouts, whose handles move their vertices (a
-    callout's tip and knee); Move for one of a
-    fixed size (a comment); Adjust Ends for the marks on text, which follow the text instead of moving.
+    callout's tip and knee); Move for one of a fixed size (a comment) or only moved (a cloud, a measure); Adjust Ends
+    for the marks on text, which follow the text instead of moving.
     """
-    if can_resize(annotation):
+    if _can_resize(annotation):
         if annotation.kind in TEXT_MARKUPS:
             return _("_Adjust Ends")
         return _("_Move and Reshape") if annotation.kind in RESHAPED else _("_Move and Resize")
