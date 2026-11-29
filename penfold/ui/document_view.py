@@ -573,11 +573,14 @@ class DocumentView(Gtk.Widget, Gtk.Scrollable):
             self._boxes.append(PageBox(page, x, round(top), width, height))
             x += round(width + PAIR_GAP)
 
-    def _relayout(self, keep_position: bool) -> None:
-        """Lay the pages out again, keeping the point on the top third of the viewer where it was."""
+    def _relayout(self, keep_position: bool, centre: bool = True) -> None:
+        """Lay the pages out again, keeping the point on the top third of the viewer where it was.
+
+        With centre, pages wider than the viewer are centred (_configure_adjustments).
+        """
         anchor = self._anchor() if keep_position else None
         self._layout()
-        self._configure_adjustments()
+        self._configure_adjustments(centre=centre)
         if anchor is not None and self._vadjustment is not None:
             page, fraction = anchor
             box = self._box(page)
@@ -640,7 +643,8 @@ class DocumentView(Gtk.Widget, Gtk.Scrollable):
             if self.fit is not Fit.MANUAL:
                 self.zoom = self._fitting_zoom(self.fit)
             self.emit("zoom-changed")
-        self._relayout(keep_position=not self._start_pending)
+        # Placed again as wide (as when a menu opens on the view), it stays where the reader scrolled it to.
+        self._relayout(keep_position=not self._start_pending, centre=width_changed)
         if self._start_pending and self.renderer is not None and width > 0:
             self._start_pending = False
             self._show_start()

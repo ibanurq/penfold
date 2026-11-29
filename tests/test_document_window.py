@@ -276,6 +276,29 @@ def test_control_wheel_zooms_around_the_pointer(window: "PenfoldWindow", book: P
     assert after.y == pytest.approx(before.y, abs=0.5)
 
 
+def test_a_menu_opened_on_a_zoomed_page_leaves_it_where_it_was(window: "PenfoldWindow", book: Path) -> None:
+    """A menu opened on the view has GTK place the view again, as wide: it is not centred again."""
+    from gi.repository import Gio
+
+    from penfold.ui.context_menu import show_context_menu
+
+    open_and_wait(window, book)
+    view = window.document_view
+    for _ in range(4):
+        view.zoom_in()
+    process_pending_events()
+    assert view.hadjustment is not None
+    assert view.hadjustment.get_upper() > view.get_width()  # Wider than the viewer: centred, at first.
+    view.hadjustment.set_value(0)  # Scrolled to its left edge.
+    model = Gio.Menu()
+    model.append("Copy", "win.copy")
+    menu = show_context_menu(model, view, (100.0, 100.0))
+    process_pending_events()
+    assert view.hadjustment.get_value() == 0
+    menu.popdown()
+    process_pending_events()
+
+
 def test_page_down_in_a_zoomed_pair_moves_inside_it_first(window: "PenfoldWindow", book: Path) -> None:
     open_and_wait(window, book)
     view = window.document_view

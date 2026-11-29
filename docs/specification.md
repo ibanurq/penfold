@@ -178,6 +178,8 @@ New Window · Preferences (Ctrl+,), Keyboard Shortcuts (Ctrl+?), Donate (opens t
   that is not active is shown; with a manual zoom, both), Zoom In and Zoom Out.
 - On opening a PDF, and whenever the width of the viewer changes, the zoom fits the width (in Two Pages, the whole
   page).
+- Pages wider than the viewer stay where the reader scrolled them to when a menu or a popover opens on them: they are
+  not centred again unless the width of the viewer changes.
 - **Going to a destination** (a bookmark, an annotation, a link, a search result) puts its height in the **top third**
   of the viewer, never above the start of the page; without a height, it goes to the start of the page.
 - Internal links go to their destination; external links open in the browser.
