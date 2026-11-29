@@ -344,11 +344,12 @@ class AnnotationEditing:
         if document is None or renderer is None or position is None:
             return
         source_size = renderer.layout[position].source_size
-        corner, width = written_frame(annotation, source_size)
+        box = managed_copy(annotation)  # Where Penfold will draw it (a typewriter's grows round its text).
+        corner, width = written_frame(box, source_size)
         page = renderer.layout[position]
         if page.rotation != annotation.text_turn:
             # Turned since it was written: the box is written upright where it shows, as wide as its text.
-            left, top, _right, _bottom = page.from_source(annotation.rectangle)
+            left, top, _right, _bottom = page.from_source(box.rectangle)
             corner = (left, top)
         color = annotation.color or (0.0, 0.0, 0.0)
         view.set_hidden(annotation)

@@ -16,7 +16,14 @@ from dataclasses import replace
 import cairo
 from gi.repository import Pango, PangoCairo
 
-from penfold.document.annotations import TEXT_BOX_FONT_SIZE, Annotation, Style, Typeface
+from penfold.document.annotations import (
+    TEXT_BOX_BORDER,
+    TEXT_BOX_FONT_SIZE,
+    TEXT_BOX_PADDING,
+    Annotation,
+    Style,
+    Typeface,
+)
 from penfold.document.appearance import background_color
 from penfold.document.callouts import rejoined
 from penfold.document.geometry import Size, turn_point, turned_size
@@ -25,8 +32,8 @@ from penfold.rendering.layout import ShownPage
 
 FONT_SIZE = TEXT_BOX_FONT_SIZE
 # Measures in points: inner space and border.
-PADDING = 6.0
-BORDER = 1.0
+PADDING = TEXT_BOX_PADDING
+BORDER = TEXT_BOX_BORDER
 BLACK = (0.0, 0.0, 0.0)
 # The width a text box gets with a click instead of a drag, and the narrowest one, in points.
 DEFAULT_WIDTH = 200.0

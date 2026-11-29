@@ -29,6 +29,12 @@ LINE_WIDTH = 1.0
 FREEHAND_LINE_WIDTH = 2.0
 HIGHLIGHT_OPACITY = 0.75
 TEXT_BOX_FONT_SIZE = 11.0
+# The inner space of a text box and its border, in points, around its text (rendering/text_box.py).
+TEXT_BOX_PADDING = 6.0
+TEXT_BOX_BORDER = 1.0
+# A typewriter's box of another program grows round its text by those and a little more (managed_copy): programs make
+# it as wide as letters of 0.6 their size, and those of Courier New and Liberation Mono are a hair wider.
+TYPEWRITER_MARGIN = TEXT_BOX_PADDING + TEXT_BOX_BORDER + 0.5
 # How much of the colour the soft fill of rectangles and circles has, over white.
 FILL_STRENGTH = 0.25
 # How much of the colour the background of text boxes has, over white.
@@ -49,6 +55,7 @@ FEWEST_VERTICES = 2
 FEWEST_POLYGON_VERTICES = 3
 # What PDF 2.0 says a text box with a callout line is (/IT), and the arrowhead Penfold draws at its tip (/LE).
 CALLOUT_INTENT = "FreeTextCallout"
+TYPEWRITER_INTENT = "FreeTextTypewriter"
 CALLOUT_HEAD = "OpenArrow"
 # In a default appearance (/DA), a colour: grey ("g", "G") or red, green and blue ("rg", "RG"); capitals, of lines.
 DA_COLOR = re.compile(r"(?:^|\s)((?:[\d.]+\s+){2})?([\d.]+)\s+(rg|RG|g|G)(?=\s|$)")
@@ -216,7 +223,9 @@ class Annotation:
     stamp of a PDF that has one (one that has none is only moved, as it is).
 
     One read from a PDF that was only moved is not drawn again: it keeps the drawing its program made, moved by moved_by
-    on its page (as its rectangle is), and saving moves it in its page instead of writing it again.
+    on its page (as its rectangle is), and saving moves it in its page instead of writing it again. A text box of
+    another program written as with a typewriter (/IT /FreeTextTypewriter) has its text at the edges of its box: Penfold
+    makes its box bigger round it when it changes it (managed_copy), so that its text keeps its place and its lines.
     """
 
     page: int
@@ -243,6 +252,7 @@ class Annotation:
     moved_by: tuple[float, float] = (0.0, 0.0)
     stamp: str = ""
     callout: tuple[Point, ...] = ()
+    typewriter: bool = False
 
     @property
     def moved_as_is(self) -> bool:
@@ -317,7 +327,9 @@ def managed_copy(annotation: Annotation) -> Annotation:
     """The annotation as Penfold draws and writes it, to change it: one read from a PDF becomes managed.
 
     It keeps its name, author and creation date (with a name and a date if it had none), and is changed now. One
-    moved as it was is drawn again where it is now.
+    moved as it was is drawn again where it is now. A typewriter's box grows by a text box's inner space and border on
+    every side (TYPEWRITER_MARGIN), so that its text stays where it was, in the same lines (its box has neither border
+    nor background).
 
     Raises:
         ValueError: Penfold cannot draw it (drawable): of a type it does not make, or a stamp without its drawing.
@@ -328,8 +340,12 @@ def managed_copy(annotation: Annotation) -> Annotation:
         message = f"Penfold cannot draw this annotation of type {annotation.subtype}"
         raise ValueError(message)
     now = datetime.now(UTC)
+    left, top, right, bottom = annotation.rectangle
+    grown = TYPEWRITER_MARGIN if annotation.typewriter else 0.0
     return replace(
         annotation,
+        rectangle=(left - grown, top - grown, right + grown, bottom + grown),
+        typewriter=False,
         managed=True,
         name=annotation.name or _new_name(),
         created=annotation.created or now,
@@ -538,6 +554,7 @@ def _read_annotation(annotation: pikepdf.Dictionary, page: int, origin: int, fra
         drawing=drawing or b"",
         stamp=(name(annotation.get("/Name")) or DEFAULT_STAMP) if kind is Kind.STAMP else "",
         callout=callout,
+        typewriter=kind is Kind.TEXT_BOX and name(annotation.get("/IT")) == TYPEWRITER_INTENT,
     )
 
 

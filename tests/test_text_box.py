@@ -9,6 +9,7 @@ import pytest
 gi.require_foreign("cairo")
 
 from penfold.document.annotations import (  # noqa: E402
+    TYPEWRITER_MARGIN,
     Annotation,
     Background,
     Kind,
@@ -124,6 +125,14 @@ def test_one_in_liberation_mono_is_saved_and_read_again(tmp_path: Path) -> None:
         assert any("LiberationMono" in name for name in names)  # Inside, as Liberation Sans is.
         (read,) = read_annotations(pdf)
     assert (read.style.typeface, read.foreign_look) == (Typeface.MONO, ())
+
+
+def test_a_typewriter_s_text_keeps_its_line_in_its_grown_box() -> None:
+    """The user's typewriter: 27 letters of Courier New 12 pt in a box 194.4 pt wide, just round them."""
+    text, width = "Esto es maquina de escribir", 194.4
+    one_line = text_height("E", 300, 12, Typeface.MONO)
+    assert text_height(text, width, 12, Typeface.MONO) > one_line  # Its own box would break it.
+    assert text_height(text, width + 2 * TYPEWRITER_MARGIN, 12, Typeface.MONO) == pytest.approx(one_line)
 
 
 def test_liberation_mono_is_wider_than_liberation_sans() -> None:

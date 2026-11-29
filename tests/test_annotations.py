@@ -227,6 +227,27 @@ def test_a_text_box_in_a_twin_of_penfold_s_fonts_is_drawn_in_it(
     assert (read.style.typeface, read.foreign_look) == (typeface, ())
 
 
+def test_a_typewriter_s_box_grows_round_its_text_when_penfold_takes_it(tmp_path: Path) -> None:
+    """As the user's other program makes them: Courier New, no border, its box just round its text."""
+    typewriter = read_one(
+        tmp_path,
+        "/FreeText",
+        IT=pikepdf.Name("/FreeTextTypewriter"),
+        DA=pikepdf.String("0 0 0 rg /F1 12 Tf"),
+        DS=pikepdf.String("font-family:Courier New;font-size:12pt;color:#000000;"),
+        BS=pikepdf.Dictionary(W=0),
+    )
+    assert (typewriter.typewriter, typewriter.style.typeface, typewriter.foreign_look) == (True, Typeface.MONO, ())
+    left, top, right, bottom = typewriter.rectangle
+    copy = managed_copy(typewriter)
+    grown = 7.5  # Its inner space and border, and a hair more.
+    assert copy.rectangle == pytest.approx((left - grown, top - grown, right + grown, bottom + grown))
+    assert not copy.typewriter
+    assert managed_copy(copy) is copy  # Only once.
+    plain = read_one(tmp_path, "/FreeText", DA=pikepdf.String("0 g /Helv 12 Tf"), BS=pikepdf.Dictionary(W=0))
+    assert managed_copy(plain).rectangle == plain.rectangle  # Penfold's own too: its text has its inner space.
+
+
 def test_a_text_box_in_another_font_is_drawn_in_liberation_sans(tmp_path: Path) -> None:
     times = read_one(tmp_path, "/FreeText", DA=pikepdf.String("0 g /F1 12 Tf"), DS=pikepdf.String("font-family:Times"))
     assert (times.style.typeface, times.foreign_look) == (Typeface.SANS, ("font",))
