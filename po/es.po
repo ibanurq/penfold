@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: penfold\n"
 "Report-Msgid-Bugs-To: https://github.com/ibanurq/penfold/issues\n"
-"POT-Creation-Date: 2026-11-29 09:38+0100\n"
+"POT-Creation-Date: 2026-11-29 18:37+0100\n"
 "PO-Revision-Date: 2026-11-18 16:00+0100\n"
 "Last-Translator: ibanurq\n"
 "Language-Team: Spanish\n"
@@ -137,6 +137,19 @@ msgstr "Elegir qué anotaciones se imprimen"
 
 #: data/io.github.ibanurq.Penfold.metainfo.xml.in:77
 msgid ""
+"First release candidate of Penfold 1.1: images and stamps with a low opacity "
+"show in Chrome, measures of other programs are picked where they are drawn, "
+"menus no longer move a zoomed page, new callouts are narrower and the side "
+"panel leaves room for the annotation bar."
+msgstr ""
+"Primera versión candidata de Penfold 1.1: las imágenes y los sellos con poca "
+"opacidad se ven en Chrome, las medidas de otros programas se seleccionan por "
+"donde se dibujan, los menús ya no mueven una página ampliada, los globos "
+"nuevos son más estrechos y el panel lateral deja sitio a la barra de "
+"anotaciones."
+
+#: data/io.github.ibanurq.Penfold.metainfo.xml.in:82
+msgid ""
 "First beta of Penfold 1.1: annotations made in other programs are changed "
 "without a warning, taking Penfold’s look, which Undo gives back; highlighter "
 "marks stay highlighters, and text boxes keep a white background and their "
@@ -147,7 +160,7 @@ msgstr ""
 "suyo; las marcas de rotulador siguen siendo de rotulador, y los cuadros de "
 "texto conservan su fondo blanco y sus letras Arial o Courier New."
 
-#: data/io.github.ibanurq.Penfold.metainfo.xml.in:82
+#: data/io.github.ibanurq.Penfold.metainfo.xml.in:87
 msgid ""
 "Seventh alpha of Penfold 1.1: callouts, text boxes with a line that points "
 "at something, put with three clicks and reshaped with handles at the tip and "
@@ -157,7 +170,7 @@ msgstr ""
 "señala algo, que se ponen con tres clics y cuya forma se cambia con asas en "
 "la punta y el codo de su línea, también los hechos con otros programas."
 
-#: data/io.github.ibanurq.Penfold.metainfo.xml.in:87
+#: data/io.github.ibanurq.Penfold.metainfo.xml.in:92
 msgid ""
 "Sixth alpha of Penfold 1.1: polygons, drawn click by click, with or without "
 "a fill, whose vertices can each be moved, also those made in other programs."
@@ -166,7 +179,7 @@ msgstr ""
 "a clic y cuyos puntos se pueden mover uno a uno, también los hechos con "
 "otros programas."
 
-#: data/io.github.ibanurq.Penfold.metainfo.xml.in:92
+#: data/io.github.ibanurq.Penfold.metainfo.xml.in:97
 msgid ""
 "Fifth alpha of Penfold 1.1: polylines, drawn click by click, whose vertices "
 "can each be moved, also those made in other programs."
@@ -174,7 +187,7 @@ msgstr ""
 "Quinta alfa de Penfold 1.1: polilíneas, que se dibujan clic a clic y cuyos "
 "puntos se pueden mover uno a uno, también las hechas con otros programas."
 
-#: data/io.github.ibanurq.Penfold.metainfo.xml.in:97
+#: data/io.github.ibanurq.Penfold.metainfo.xml.in:102
 msgid ""
 "Fourth alpha of Penfold 1.1: stamps, such as Approved or Draft, which can be "
 "put, moved, resized and changed, also those made in other programs."
@@ -183,7 +196,7 @@ msgstr ""
 "poner, mover, cambiar de tamaño y cambiar por otros, también los hechos con "
 "otros programas."
 
-#: data/io.github.ibanurq.Penfold.metainfo.xml.in:102
+#: data/io.github.ibanurq.Penfold.metainfo.xml.in:107
 msgid ""
 "Third alpha of Penfold 1.1: images, which can be inserted, moved, resized "
 "and turned, also those made in other programs."
@@ -191,7 +204,7 @@ msgstr ""
 "Tercera alfa de Penfold 1.1: imágenes, que se pueden insertar, mover, "
 "cambiar de tamaño y girar, también las hechas con otros programas."
 
-#: data/io.github.ibanurq.Penfold.metainfo.xml.in:107
+#: data/io.github.ibanurq.Penfold.metainfo.xml.in:112
 msgid ""
 "Second alpha of Penfold 1.1: freehand drawings, also those made in other "
 "programs."
@@ -199,7 +212,7 @@ msgstr ""
 "Segunda alfa de Penfold 1.1: dibujos a mano alzada, también los hechos con "
 "otros programas."
 
-#: data/io.github.ibanurq.Penfold.metainfo.xml.in:112
+#: data/io.github.ibanurq.Penfold.metainfo.xml.in:117
 msgid ""
 "First alpha of Penfold 1.1: squiggly underlines, also those made in other "
 "programs."
@@ -207,7 +220,7 @@ msgstr ""
 "Primera alfa de Penfold 1.1: subrayados ondulados, también los hechos con "
 "otros programas."
 
-#: data/io.github.ibanurq.Penfold.metainfo.xml.in:117
+#: data/io.github.ibanurq.Penfold.metainfo.xml.in:122
 msgid ""
 "First stable version: read, annotate and organize PDFs, merge files, extract "
 "pages and fill in forms."
@@ -225,7 +238,7 @@ msgstr "Añadir páginas"
 #: data/ui/dialogs/save_as_dialog.blp:22 penfold/ui/comment_popover.py:37
 #: penfold/ui/dialogs/password_question.py:49
 #: penfold/ui/dialogs/text_question.py:20 penfold/ui/extraction.py:87
-#: penfold/ui/window.py:1240
+#: penfold/ui/window.py:1247
 msgid "_Cancel"
 msgstr "_Cancelar"
 
@@ -410,7 +423,7 @@ msgstr "Otros tipos"
 msgid "Attachments, sounds, etc."
 msgstr "Archivos adjuntos, sonidos, etc."
 
-#: data/ui/dialogs/save_as_dialog.blp:8 penfold/ui/window.py:534
+#: data/ui/dialogs/save_as_dialog.blp:8 penfold/ui/window.py:535
 msgid "Save As"
 msgstr "Guardar como"
 
@@ -456,7 +469,7 @@ msgid "_Print…"
 msgstr "_Imprimir…"
 
 #: data/ui/document_header.blp:86 penfold/ui/bookmark_editing.py:173
-#: penfold/ui/window.py:1242
+#: penfold/ui/window.py:1249
 msgid "_Save"
 msgstr "_Guardar"
 
@@ -775,12 +788,12 @@ msgstr "Vendido"
 msgid "Top Secret"
 msgstr "Alto secreto"
 
-#: penfold/ui/annotation_toolbar.py:92
+#: penfold/ui/annotation_toolbar.py:94
 msgid "Select Text"
 msgstr "Seleccionar texto"
 
 #. Without a name of its own, screen readers would read the names of the colours in its open palette.
-#: penfold/ui/annotation_toolbar.py:132 penfold/ui/annotation_toolbar.py:139
+#: penfold/ui/annotation_toolbar.py:134 penfold/ui/annotation_toolbar.py:141
 msgid "Color"
 msgstr "Color"
 
@@ -854,14 +867,14 @@ msgstr ""
 msgid "Drag PDFs here or click “Add PDFs…”"
 msgstr "Arrastra aquí los PDF o pulsa «Añadir PDF…»"
 
-#: penfold/ui/dialogs/merge_dialog.py:138 penfold/ui/window.py:414
-#: penfold/ui/window.py:937 penfold/ui/window.py:986
+#: penfold/ui/dialogs/merge_dialog.py:138 penfold/ui/window.py:415
+#: penfold/ui/window.py:944 penfold/ui/window.py:993
 #, python-brace-format
 msgid "Could not open “{name}”"
 msgstr "No se pudo abrir «{name}»"
 
 #: penfold/ui/dialogs/merge_dialog.py:141 penfold/ui/extraction.py:125
-#: penfold/ui/window.py:1115
+#: penfold/ui/window.py:1122
 msgid "_OK"
 msgstr "_Aceptar"
 
@@ -1095,7 +1108,7 @@ msgstr "_Renombrar"
 msgid "_Overwrite"
 msgstr "_Sobrescribir"
 
-#: penfold/ui/extraction.py:123 penfold/ui/window.py:616
+#: penfold/ui/extraction.py:123 penfold/ui/window.py:617
 #, python-brace-format
 msgid "Could not save “{name}”"
 msgstr "No se pudo guardar «{name}»"
@@ -1499,64 +1512,64 @@ msgid_plural "{count} results"
 msgstr[0] "{count} resultado"
 msgstr[1] "{count} resultados"
 
-#: penfold/ui/window.py:381
+#: penfold/ui/window.py:382
 #, python-brace-format
 msgid "Page deleted"
 msgid_plural "{count} pages deleted"
 msgstr[0] "Página eliminada"
 msgstr[1] "{count} páginas eliminadas"
 
-#: penfold/ui/window.py:410
+#: penfold/ui/window.py:411
 #, python-brace-format
 msgid "The user access permissions of “{name}” do not allow adding its pages"
 msgstr ""
 "Los permisos de acceso del usuario de «{name}» no permiten añadir sus páginas"
 
-#: penfold/ui/window.py:421
+#: penfold/ui/window.py:422
 msgid "Blank page added"
 msgstr "Página en blanco añadida"
 
-#: penfold/ui/window.py:423
+#: penfold/ui/window.py:424
 #, python-brace-format
 msgid "{count} page added"
 msgid_plural "{count} pages added"
 msgstr[0] "{count} página añadida"
 msgstr[1] "{count} páginas añadidas"
 
-#: penfold/ui/window.py:456
+#: penfold/ui/window.py:457
 #, python-brace-format
 msgid "{count} page extracted into its own file"
 msgid_plural "{count} pages extracted, one file each"
 msgstr[0] "{count} página extraída en su propio archivo"
 msgstr[1] "{count} páginas extraídas, cada una en su archivo"
 
-#: penfold/ui/window.py:459
+#: penfold/ui/window.py:460
 #, python-brace-format
 msgid "{count} page extracted"
 msgid_plural "{count} pages extracted"
 msgstr[0] "{count} página extraída"
 msgstr[1] "{count} páginas extraídas"
 
-#: penfold/ui/window.py:466
+#: penfold/ui/window.py:467
 #, python-brace-format
 msgid "{count} page extracted and deleted"
 msgid_plural "{count} pages extracted and deleted"
 msgstr[0] "{count} página extraída y eliminada"
 msgstr[1] "{count} páginas extraídas y eliminadas"
 
-#: penfold/ui/window.py:471
+#: penfold/ui/window.py:472
 msgid "_Undo"
 msgstr "_Deshacer"
 
-#: penfold/ui/window.py:533
+#: penfold/ui/window.py:534
 msgid "_flattened.pdf"
 msgstr "_aplanado.pdf"
 
-#: penfold/ui/window.py:558
+#: penfold/ui/window.py:559
 msgid "This PDF does not allow printing"
 msgstr "Este PDF no permite imprimir"
 
-#: penfold/ui/window.py:603
+#: penfold/ui/window.py:604
 #, python-brace-format
 msgid "The value of {count} form field could not be saved"
 msgid_plural "The values of {count} form fields could not be saved"
@@ -1564,40 +1577,40 @@ msgstr[0] "No se pudo guardar el valor de {count} campo del formulario"
 msgstr[1] "No se pudieron guardar los valores de {count} campos del formulario"
 
 #. An exported copy: the document keeps its file and its changes.
-#: penfold/ui/window.py:611
+#: penfold/ui/window.py:612
 #, python-brace-format
 msgid "Flattened copy saved as “{name}”"
 msgstr "Copia aplanada guardada como «{name}»"
 
-#: penfold/ui/window.py:640
+#: penfold/ui/window.py:641
 #, python-brace-format
 msgid "{file_name} — Penfold"
 msgstr "{file_name} — Penfold"
 
-#: penfold/ui/window.py:954
+#: penfold/ui/window.py:961
 msgid "merged.pdf"
 msgstr "combinado.pdf"
 
-#: penfold/ui/window.py:965
+#: penfold/ui/window.py:972
 msgid "Could not merge the PDFs"
 msgstr "No se pudieron combinar los PDF"
 
-#: penfold/ui/window.py:972
+#: penfold/ui/window.py:979
 #, python-brace-format
 msgid "PDFs merged: {count} page"
 msgid_plural "PDFs merged: {count} pages"
 msgstr[0] "PDF combinados: {count} página"
 msgstr[1] "PDF combinados: {count} páginas"
 
-#: penfold/ui/window.py:1235
+#: penfold/ui/window.py:1242
 #, python-brace-format
 msgid "Save changes to “{name}”?"
 msgstr "¿Guardar los cambios de «{name}»?"
 
-#: penfold/ui/window.py:1236
+#: penfold/ui/window.py:1243
 msgid "If you don’t save, your changes will be lost."
 msgstr "Si no los guardas, se perderán."
 
-#: penfold/ui/window.py:1241
+#: penfold/ui/window.py:1248
 msgid "_Discard"
 msgstr "_Descartar"

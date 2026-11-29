@@ -5,6 +5,22 @@ All notable changes to Penfold are listed here. The format follows [Keep a Chang
 Version numbers: the second number goes up when features are added (0.5 → 0.6); the third one (0.6.1, 0.6.2…) only
 for visual polish, translations and bug fixes.
 
+## 1.1.0-rc.1 — 2026-11-29
+
+First release candidate of Penfold 1.1: fixes found in the first beta.
+
+### Changed
+- A new callout’s box is 130 points wide, narrower than a text box’s (200).
+
+### Fixed
+- An image or a stamp with a low opacity is no longer almost invisible in Chrome: it is made faint once, not again in
+  each drawing nested inside it.
+- A dimension line of another program drawn away from the points it measures is picked where it draws its line, not
+  only at its ends.
+- With a large zoom, opening a menu on the page (such as the right-click menu) no longer makes the page jump to its
+  middle.
+- The side panel can no longer grow so wide that the annotation bar is cut: it leaves room for the bar, shown or not.
+
 ## 1.1.0-beta.1 — 2026-11-29
 
 First beta of Penfold 1.1: editing the annotations of other programs without a warning.
