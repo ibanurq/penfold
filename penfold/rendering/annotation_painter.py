@@ -11,7 +11,15 @@ from collections.abc import Iterable
 
 import cairo
 
-from penfold.document.annotations import FILL_STRENGTH, KEPT_DRAWINGS, Annotation, Kind
+from penfold.document.annotations import (
+    FILL_STRENGTH,
+    KEPT_DRAWINGS,
+    LINE_WIDTH,
+    TEXT_BOXES,
+    Annotation,
+    Kind,
+    LineEnds,
+)
 from penfold.document.appearance import (
     BUBBLE,
     BUBBLE_GRID,
@@ -24,6 +32,7 @@ from penfold.document.appearance import (
     stroke_curves,
     tint,
 )
+from penfold.document.callouts import drawn_line
 from penfold.document.geometry import Rectangle
 from penfold.rendering.image_look import paint_kept_drawing
 from penfold.rendering.layout import ShownPage
@@ -47,7 +56,12 @@ def paint_annotations(
         context.save()
         if annotation.kind is Kind.COMMENT:
             _paint_comment(context, page, annotation)  # Upright, whatever the turn.
-        elif annotation.kind is Kind.TEXT_BOX:
+        elif annotation.kind in TEXT_BOXES:
+            if annotation.kind is Kind.CALLOUT:
+                context.save()
+                context.transform(turn_matrix(page))
+                paint_callout_line(context, annotation)
+                context.restore()
             _paint_text_box(context, page, annotation)
         elif annotation.kind in KEPT_DRAWINGS:
             context.transform(turn_matrix(page))
@@ -224,6 +238,31 @@ def _paint_freehand(context: cairo.Context, annotation: Annotation) -> None:
             context.curve_to(*(coordinate for point in curve for coordinate in point))
         if not curves:
             context.line_to(*first)
+        context.stroke()
+
+
+def paint_callout_line(context: cairo.Context, annotation: Annotation) -> None:
+    """A callout's line, a point wide and in its colour, and its open arrowhead at its tip, as in the PDF.
+
+    The context is measured in the page's points unturned; its box is painted over it.
+    """
+    line = drawn_line(annotation)
+    if not line:
+        return
+    context.set_source_rgb(*(annotation.color or BLACK))
+    context.set_line_width(LINE_WIDTH)
+    context.set_line_cap(cairo.LINE_CAP_ROUND)
+    context.set_line_join(cairo.LINE_JOIN_ROUND)
+    start, *others = line
+    context.move_to(*start)
+    for point in others:
+        context.line_to(*point)
+    context.stroke()
+    for tip, tail in arrowheads(line, LineEnds.END):
+        first, second = arrowhead_wings(tip, tail, LINE_WIDTH)
+        context.move_to(*first)
+        context.line_to(*tip)
+        context.line_to(*second)
         context.stroke()
 
 

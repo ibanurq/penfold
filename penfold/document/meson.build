@@ -4,6 +4,7 @@ install_data(
   'annotations.py',
   'appearance.py',
   'bookmarks.py',
+  'callouts.py',
   'document.py',
   'extracting.py',
   'form_filling.py',

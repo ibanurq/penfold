@@ -71,7 +71,7 @@ penfold/
 │   ├── document.py           OpenDocument: an open PDF and everything that can be edited in it, with its history.
 │   ├── sources.py            The source PDFs whose pages make up the document (the opened one and those added).
 │   ├── pages.py, page_labels.py, page_frame.py, geometry.py
-│   ├── annotations.py, appearance.py, reshaping.py, freehand.py, images.py, image_files.py, stamps.py
+│   ├── annotations.py, appearance.py, reshaping.py, callouts.py, freehand.py, images.py, image_files.py, stamps.py
 │   ├── bookmarks.py, forms.py, form_filling.py, access_permissions.py, properties.py, pdf_values.py
 │   ├── history.py, commands/ Undo and redo, and one command class per kind of change.
 │   └── saving.py, extracting.py
@@ -320,7 +320,7 @@ Enter confirms and Esc cancels.
 
 Adwaita’s symbolic icons; where there is no suitable one, an icon from the GNOME design team’s icon-development-kit,
 included in the app; where neither has one, an icon drawn for Penfold (the squiggly underline, polygon, polyline,
-freehand, text box and stamp types, Collapse All and Expand All). Images have Adwaita’s `image-x-generic`. See `THIRD-PARTY-NOTICES.md`. Each
+freehand, text box, callout and stamp types, Collapse All and Expand All). Images have Adwaita’s `image-x-generic`. See `THIRD-PARTY-NOTICES.md`. Each
 annotation type has the same icon in the
 annotation bar and in the panel. Right-click menus have text, no icons.
 
@@ -363,7 +363,7 @@ System, Light or Dark; the choice is saved and applied at once to every window. 
 
 ### Annotation types and how they are saved
 
-Penfold makes fourteen types. Each is saved with its own `/AP` (a Form XObject in `/AP /N`),
+Penfold makes fifteen types. Each is saved with its own `/AP` (a Form XObject in `/AP /N`),
 the entries the standard asks for (`/NM`, dates, `/F` with the print flag, color, border style…) and the author of
 Preferences as `/T` (`Penfold` if it is empty). Text in `/Contents` is UTF-16.
 
@@ -381,6 +381,7 @@ Preferences as `/T` (`Penfold` if it is empty). Text in `/Contents` is UTF-16.
 | Freehand | `/Ink` | Dragging; each stroke is one annotation | A 2 pt line through the points of the stroke (`/InkList`), drawn as a smooth curve (Catmull-Rom, as Bézier curves), with round ends and corners |
 | Comment | `/Text` | Clicking, then writing its text | GNOME’s comment bubble, filled with the color |
 | Text box | `/FreeText` | Dragging to set its width, then writing on the page | A faint background (14 %) and a 1 pt border in the color; black Liberation Sans 11 pt |
+| Callout | `/FreeText`, `/IT /FreeTextCallout` | Not yet made from the annotation bar (read from PDFs) | A text box, and a 1 pt line in the color from its box to what it points at, with a knee and an open arrowhead |
 | Image | `/Stamp`, `/IT /StampImage` | Choosing its file, then clicking | The image, as big as it is printed (see “Images from files”); if bigger than the page, shrunk to fit an inch inside its edges |
 | Stamp | `/Stamp`, `/IT /Stamp`, `/Name` | Choosing it in the menu, then clicking | A word in a double rounded border, in its color (see “Penfold’s stamps”) |
 
@@ -429,11 +430,20 @@ Preferences as `/T` (`Penfold` if it is empty). Text in `/Contents` is UTF-16.
   click outside accept, Esc cancels; empty, nothing is made. The text is laid out with Pango and saved as a drawing with
   the glyphs embedded (Liberation Sans, under the SIL Open Font License, allows it); characters it lacks are drawn, and
   embedded, with other fonts of the system. `/Contents` keeps the plain text.
+- **Callout:** a text box with a callout line (`/CL`), from its tip, which has an open arrowhead as an arrow’s
+  (`/LE /OpenArrow`), to its knee, and from there to the middle of the side of the box that faces the knee (left or
+  right when the knee is to that side; top or bottom when it is just above or below). The line is 1 pt wide, in the
+  color, under the box, with round corners, with or without a border. `/Rect` holds the box and the line, and the
+  inner margins (`/RD`) give the box inside it. When the box changes (its text, its letter size), the tip and the knee
+  stay, and only the point where the line joins the box moves. Callouts of other programs may have their color in
+  their default appearance (`/DA`, as the line’s and border’s) and their background in `/C`; one with two points in
+  `/CL` gets its knee in the middle of its line, so it looks the same. One with another arrowhead (or none), another
+  font or another background is warned of before Penfold draws it.
 - **Annotation groups.** Annotations are grouped the same way everywhere (the bar, the panel’s filter and sections,
   printing):
   - **Text Highlights:** highlights, underlines (also squiggly), strikethroughs;
   - **Shapes:** rectangles, circles, arrows and lines, polygons, polylines, freehand drawings;
-  - **Text Elements:** comments, text boxes, insert-text marks;
+  - **Text Elements:** comments, text boxes (also callouts), insert-text marks;
   - **Images and Stamps:** images (stamps whose drawing is an image) and the other stamps;
   - **Other Types:** everything else that is listed (attachments, sounds, redactions, watermarks…). Links, form fields
     and pop-ups are not listed.
@@ -447,16 +457,17 @@ A right click elsewhere does nothing. When the PDF does not allow annotating, ev
 
 ```
 ( ● ) ( ● ) ( ● ) ( ● ) ( ● ) ( ● )     the six colors; one click changes and closes
-Edit Text…                              comments and text boxes
+Edit Text…                              comments, text boxes and callouts
 Format…                                 every type but comments (grayed out for stamps without a drawing)
 Change Stamp ▸                          stamps: Penfold’s eight, the stamp’s own marked
-Move and Resize                         “Move and Reshape” for polylines and polygons; “Move” for comments and stamps without a drawing; “Adjust Ends” for text markups
+Move and Resize                         “Move and Reshape” for polylines and polygons; “Move” for comments, callouts and stamps without a drawing; “Adjust Ends” for text markups
 Rotate Left                             images
 Rotate Right                            images
 Delete
 ```
 
-- **Edit Text…:** a comment in its popover; a text box by writing on the page, as when it was made.
+- **Edit Text…:** a comment in its popover; a text box or a callout by writing on the page, as when it was made (a
+  callout’s line stays shown meanwhile).
 - **Format…:** a popover beside the annotation, without covering it: the six colors and rows for its type. Changes
   apply at once, without an Apply button; Esc or a click outside close it; everything changed is one undo step.
 
@@ -468,7 +479,7 @@ Delete
   | Freehand | Line Width · Opacity |
   | Image | Opacity; it has no color, so the six colors are grayed out (also in the right-click menu) |
   | Stamp | Opacity; its color goes with the stamp, so the six colors are grayed out (also in the right-click menu) |
-  | Text box | Letter Size (Small 9 · Normal 11 · Large 14 · Very Large 18 pt) · Background · Border; the color is the background’s and the border’s, the text is always black |
+  | Text box, callout | Letter Size (Small 9 · Normal 11 · Large 14 · Very Large 18 pt) · Background · Border; the color is the background’s, the border’s and a callout line’s, the text is always black |
 
 - **Move and Resize:** handles on the annotation: corners for rectangles and circles; for freehand drawings, whose
   strokes stretch or shrink to fill the new frame without being mirrored, while their line keeps its width; for
@@ -482,6 +493,8 @@ Delete
   line, away from the handles, moves it whole, keeping its shape, and so does dragging the inside of a filled polygon;
   as with an arrow, no frame is drawn and a press elsewhere accepts. Vertices are not added or taken away. Enter or a
   click outside accept, Esc cancels; one undo step.
+- **Move** (callouts, for now): dragging its box or its line moves it whole, its line with it, within the page (a
+  press elsewhere accepts, as with an arrow); the frame goes round its box and its line.
 - **Change Stamp** (stamps): a submenu with Penfold’s eight stamps, in their three groups, with a dot on the stamp’s
   own if it is one of them. Choosing one gives the stamp its name, color and drawing (the word in the interface’s
   language); it keeps its centre and its height as seen, and is as wide as the new word needs at that height, moved in
@@ -491,7 +504,7 @@ Delete
   seen; its width and height swap. If it no longer fits in the page, it is shrunk to fit, keeping its proportion, and
   it is moved in from the edges as far as it needs. Its drawing is kept, turned. One undo step.
 - **Delete:** no question; a toast “Annotation deleted” with “Undo”.
-- **Annotations from other programs** of the fourteen types are edited like Penfold’s (a freehand drawing without
+- **Annotations from other programs** of the fifteen types are edited like Penfold’s (a freehand drawing without
   strokes, `/InkList`, a polyline without two vertices, `/Vertices`, or a polygon without three, counts as another
   type; a polygon that repeats its first vertex at its end has it once; a stamp without its drawing is only moved or
   changed for one of Penfold’s; a polyline or polygon that measures, `/IT /PolyLineDimension`, `/IT

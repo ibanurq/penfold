@@ -8,7 +8,8 @@ are shown:
 - arrows and polylines: line width, line style, arrowheads and opacity;
 - freehand drawings: line width and opacity;
 - images: opacity (they have no colour: the colour circles are greyed out);
-- text boxes: letter size, background and border (their colours are those of the background and the border).
+- text boxes and callouts: letter size, background and border (their colours are those of the background, the border
+  and a callout's line).
 
 A value read from another program that is not one of the options (a line of 3 points) is shown as one more option,
 chosen, and kept while another is not chosen.
@@ -20,7 +21,7 @@ from gettext import gettext as _
 
 from gi.repository import Adw, Gio, GLib, Gtk
 
-from penfold.document.annotations import TEXT_MARKUPS, Annotation, Kind, LineEnds, Style
+from penfold.document.annotations import TEXT_BOXES, TEXT_MARKUPS, Annotation, Kind, LineEnds, Style
 from penfold.ui.palette import ANNOTATION_COLORS, color_circle, color_to_hex, hex_to_color
 
 # The options of the rows: line widths and letter sizes in points.
@@ -34,7 +35,7 @@ OPACITY_WIDTH = 150
 SHAPES = frozenset({Kind.RECTANGLE, Kind.CIRCLE, Kind.POLYGON})
 # Lines with arrowheads.
 OPEN_LINES = frozenset({Kind.ARROW, Kind.POLYLINE})
-FORMATTED = frozenset({*TEXT_MARKUPS, *SHAPES, *OPEN_LINES, Kind.FREEHAND, Kind.TEXT_BOX, Kind.IMAGE, Kind.STAMP})
+FORMATTED = frozenset({*TEXT_MARKUPS, *SHAPES, *OPEN_LINES, Kind.FREEHAND, *TEXT_BOXES, Kind.IMAGE, Kind.STAMP})
 # Types whose colour is not chosen: images have none, and each stamp has its own.
 UNCOLORED = frozenset({Kind.IMAGE, Kind.STAMP})
 # No colour circle is ringed for a colour that is not one of the palette's.
@@ -95,7 +96,7 @@ class FormatPopover(Gtk.Popover):
 
     def _rows(self) -> list[Gtk.Widget]:
         kind, style = self.annotation.kind, self.annotation.style
-        if kind is Kind.TEXT_BOX:
+        if kind in TEXT_BOXES:
             return [
                 self._font_size_row(style),
                 self._switch_row(_("Background"), "background", active=style.background),

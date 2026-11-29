@@ -3,7 +3,8 @@
 Rectangles, circles, freehand drawings, images and stamps have a handle at each corner (images and stamps keep their
 proportion; a stamp without its drawing is only moved), arrows one at each end, polylines and polygons one at each
 vertex (which moves only that vertex: its shape changes); text boxes have one at each side, which change only their
-width (rendering/text_box.py: their height follows the text). Comments are only moved. Marks on text
+width (rendering/text_box.py: their height follows the text). Comments and callouts are only moved (a callout with its
+line). Marks on text
 (highlights, underlines, strikethroughs) have one where they start and one where they end, and they cover the text from
 one to the other (the interface asks Poppler for it); they do not move. Everything stays inside the annotation's page.
 An image being put on a page goes where placed says. Images also turn a quarter at a time (turned).
@@ -16,6 +17,7 @@ import math
 from dataclasses import dataclass, replace
 
 from penfold.document.annotations import KEPT_DRAWINGS, TEXT_MARKUPS, Annotation, Kind
+from penfold.document.callouts import callout_bounds
 from penfold.document.freehand import freehand_rectangle
 from penfold.document.geometry import Rectangle, Size, bounds
 from penfold.document.images import turned_drawing
@@ -39,6 +41,7 @@ MOVABLE = frozenset(
         Kind.FREEHAND,
         Kind.COMMENT,
         Kind.TEXT_BOX,
+        Kind.CALLOUT,
         Kind.IMAGE,
         Kind.STAMP,
     }
@@ -104,10 +107,11 @@ def can_resize(annotation: Annotation) -> bool:
 def moved(annotation: Annotation, offset: Point, page_size: Size) -> Annotation:
     """The annotation moved by an offset, as far as it stays inside its page (it is not pushed in if already out).
 
-    Everything moves with it: its rectangle, the areas of its text, its line, its vertices, its strokes. Nothing else
-    changes: one of a PDF that Penfold does not manage keeps the drawing its program made, moved as far (moved_by).
+    Everything moves with it: its rectangle, the areas of its text, its line, its vertices, its strokes, its callout
+    line (which stays inside the page too). Nothing else changes: one of a PDF that Penfold does not manage keeps the
+    drawing its program made, moved as far (moved_by).
     """
-    dx, dy = _shift_inside(annotation.rectangle, offset, page_size)
+    dx, dy = _shift_inside(callout_bounds(annotation), offset, page_size)
     moved_x, moved_y = annotation.moved_by
     return replace(
         annotation,
@@ -116,6 +120,7 @@ def moved(annotation: Annotation, offset: Point, page_size: Size) -> Annotation:
         line=None if annotation.line is None else _shifted(annotation.line, dx, dy),
         vertices=tuple((x + dx, y + dy) for x, y in annotation.vertices),
         strokes=tuple(tuple((x + dx, y + dy) for x, y in stroke) for stroke in annotation.strokes),
+        callout=tuple((x + dx, y + dy) for x, y in annotation.callout),
         moved_by=annotation.moved_by if annotation.managed else (moved_x + dx, moved_y + dy),
     )
 

@@ -14,8 +14,9 @@ from dataclasses import replace
 import cairo
 from gi.repository import Pango, PangoCairo
 
-from penfold.document.annotations import TEXT_BOX_FONT_SIZE, Annotation, Style
-from penfold.document.appearance import TEXT_BOX_BACKGROUND, tint
+from penfold.document.annotations import TEXT_BOX_BACKGROUND, TEXT_BOX_FONT_SIZE, Annotation, Style
+from penfold.document.appearance import tint
+from penfold.document.callouts import rejoined
 from penfold.document.geometry import Size, turn_point, turned_size
 from penfold.document.reshaping import Handle, Point
 from penfold.rendering.layout import ShownPage
@@ -151,7 +152,10 @@ def written_height(annotation: Annotation) -> float:
 
 
 def _framed(annotation: Annotation, corner: Point, width: float, source_size: Size) -> Annotation:
-    """A text box from a corner and as wide as given, as its text reads, as tall as its text needs."""
+    """A text box from a corner and as wide as given, as its text reads, as tall as its text needs.
+
+    A callout's line then joins it where it should (document/callouts.py).
+    """
     left, top = corner
     height = text_height(annotation.text, width, annotation.style.font_size)
     written = ShownPage(annotation.page, source_size, annotation.text_turn)
@@ -162,7 +166,7 @@ def _framed(annotation: Annotation, corner: Point, width: float, source_size: Si
         max(x for x, _y in corners),
         max(y for _x, y in corners),
     )
-    return replace(annotation, rectangle=rectangle)
+    return rejoined(replace(annotation, rectangle=rectangle))
 
 
 def _layout(context: cairo.Context, text: str, width: float, font_size: float) -> Pango.Layout:

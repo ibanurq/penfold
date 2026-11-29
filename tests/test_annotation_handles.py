@@ -16,6 +16,7 @@ from penfold.ui.annotation_toolbar import Tool
 from tests.gtk_helpers import process_pending_events, wait_until
 from tests.test_annotation_menu import (
     annotated_window,
+    callout_window,
     freehand_window,
     make_annotated_pdf,
     panel_window,
@@ -29,7 +30,15 @@ if TYPE_CHECKING:
     from penfold.ui.handle_editor import HandleEditor
     from penfold.ui.window import PenfoldWindow
 
-__all__ = ["annotated_window", "freehand_window", "panel_window", "polygon_window", "polyline_window", "window"]
+__all__ = [
+    "annotated_window",
+    "callout_window",
+    "freehand_window",
+    "panel_window",
+    "polygon_window",
+    "polyline_window",
+    "window",
+]
 RED = (0.965, 0.38, 0.318)
 SQUARE = (100.0, 100.0, 300.0, 200.0)
 
@@ -738,3 +747,17 @@ def test_an_image_of_another_program_moves_and_is_resized_keeping_its_proportion
     saved = render(target)
     assert near(pixel(saved, 130, 190), BLUE)
     assert near(pixel(saved, 330, 190), ORANGE)  # Its drawing stretched to its new size.
+
+
+def test_a_callout_moves_with_its_line_when_its_box_or_its_line_is_dragged(callout_window: "PenfoldWindow") -> None:
+    window = callout_window
+    editor = start_editing(window, (400, 842 - 755))
+    assert editor.cursor_at(*widget_point(window, 0, 400, 842 - 755)) == "move"  # In its box.
+    assert editor.cursor_at(*widget_point(window, 0, 219, 842 - 727.5)) == "move"  # On its line.
+    assert editor.cursor_at(*widget_point(window, 0, 200, 842 - 760)) is None  # Beside its line.
+    drag(window, 0, (219, 842 - 727.5), (229, 842 - 707.5))
+    press_key(window, Gdk.KEY_Return)
+    moved = annotation_of(window, Kind.CALLOUT)
+    assert moved.moved_as_is  # Keeping its own drawing.
+    assert moved.moved_by == pytest.approx((10, 20))
+    assert [value for point in moved.callout for value in point] == pytest.approx([160, 162, 298, 107, 310, 107])

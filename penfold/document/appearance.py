@@ -6,7 +6,8 @@ change them.
 New ones look as docs/specification.md describes ("Annotation types and how they are saved"); the comment is the speech
 bubble of GNOME's icon collection. Their style changes the opacity, the lines, the fill, the arrowheads and the text
 box's letters, background and border. Texts are written in UTF-16, so that no character can break the file. An image
-is written with the drawing it keeps (images.py), stretched to its rectangle, and so is a stamp of another program.
+is written with the drawing it keeps (images.py), stretched to its rectangle, and so is a stamp of another program. A
+callout is a text box with its line and arrowhead drawn round it (callouts.py).
 """
 
 import io
@@ -18,15 +19,20 @@ from datetime import UTC, datetime
 import pikepdf
 
 from penfold.document.annotations import (
+    CALLOUT_HEAD,
+    CALLOUT_INTENT,
     FEWEST_POLYGON_VERTICES,
     FEWEST_VERTICES,
     FILL_STRENGTH,
     KEPT_DRAWINGS,
+    LINE_WIDTH,
+    TEXT_BOX_BACKGROUND,
     Annotation,
     Kind,
     LineEnds,
     Style,
 )
+from penfold.document.callouts import drawn_line
 from penfold.document.geometry import HALF_TURN, Rectangle
 from penfold.document.images import DRAWING, STAMP_IMAGE
 from penfold.document.page_frame import PageFrame
@@ -45,8 +51,6 @@ GAP = 3.0
 # points. Each of its strokes goes up or down as much as it goes along.
 SQUIGGLE_SHARE = 1 / 6
 SQUIGGLE_MINIMUM = 1.5
-# The text box's background strength (its drawing is made with Pango, in the rendering layer).
-TEXT_BOX_BACKGROUND = 0.14
 # A comment is a square of this side, in points.
 COMMENT_SIZE = 20.0
 # What PDF 2.0 says a stamp that is not an image is (/IT).
@@ -89,6 +93,8 @@ def write_annotation(pdf: pikepdf.Pdf, annotation: Annotation, page: pikepdf.Pag
     """
     if annotation.kind is Kind.TEXT_BOX:
         entries, appearance = _text_box(pdf, annotation, frame)
+    elif annotation.kind is Kind.CALLOUT:
+        entries, appearance = _callout(pdf, annotation, frame)
     elif annotation.kind in KEPT_DRAWINGS:
         entries, appearance = _kept_drawing(pdf, annotation, frame)
     else:
@@ -150,14 +156,10 @@ def _text_box(pdf: pikepdf.Pdf, annotation: Annotation, frame: PageFrame) -> tup
         message = "a text box needs its drawing"
         raise ValueError(message)
     bounds = _bounds(_rectangle_points(annotation.rectangle, frame))
-    left, top, right, bottom = annotation.rectangle
-    across = annotation.text_turn % HALF_TURN != 0
-    width, height = (bottom - top, right - left) if across else (right - left, bottom - top)
+    (width, height), (cos, sin) = _upright_box(annotation, frame)
     with pikepdf.open(io.BytesIO(annotation.drawing)) as box:
         appearance = pdf.copy_foreign(box.make_indirect(box.pages[0].as_form_xobject()))
     appearance.BBox = pikepdf.Array(_rounded((0, 0, width, height)))
-    angle = math.radians(annotation.text_turn + frame.rotation)
-    cos, sin = round(math.cos(angle)), round(math.sin(angle))
     appearance.Matrix = pikepdf.Array([cos, sin, -sin, cos, 0, 0])
     style = annotation.style
     entries: dict[str, object] = {
@@ -170,6 +172,65 @@ def _text_box(pdf: pikepdf.Pdf, annotation: Annotation, frame: PageFrame) -> tup
     if style.background:
         entries["/IC"] = pikepdf.Array(_rounded(tint(annotation.color or (0.0, 0.0, 0.0), TEXT_BOX_BACKGROUND)))
     return entries, appearance
+
+
+def _upright_box(annotation: Annotation, frame: PageFrame) -> tuple[tuple[float, float], tuple[int, int]]:
+    """A text box's size upright, as its text reads, and the cosine and sine of its turn in the PDF."""
+    left, top, right, bottom = annotation.rectangle
+    across = annotation.text_turn % HALF_TURN != 0
+    size = (bottom - top, right - left) if across else (right - left, bottom - top)
+    angle = math.radians(annotation.text_turn + frame.rotation)
+    return size, (round(math.cos(angle)), round(math.sin(angle)))
+
+
+def _callout(pdf: pikepdf.Pdf, annotation: Annotation, frame: PageFrame) -> tuple[dict[str, object], pikepdf.Object]:
+    """A callout (FreeText, /IT /FreeTextCallout): a text box's entries and its line's, and its drawing.
+
+    The drawing, in the page's units inside its /Rect, has the line, a point wide and in its colour (with or without a
+    border), and its open arrowhead at the tip, under the box, drawn as a text box's (12.5.6.6). The /Rect holds them
+    all; the box is inside it by its inner margins (/RD). The line (/CL) goes from the tip to the knee and the joint.
+
+    Raises:
+        ValueError: it has no line of three points, or no drawing.
+    """
+    if len(annotation.callout) != 3:  # noqa: PLR2004 (tip, knee and joint)
+        message = "a callout needs its tip, its knee and its joint"
+        raise ValueError(message)
+    entries, box = _text_box(pdf, annotation, frame)
+    corners = _rectangle_points(annotation.rectangle, frame)
+    box_left, box_bottom = min(x for x, _y in corners), min(y for _x, y in corners)
+    box_right, box_top = max(x for x, _y in corners), max(y for _x, y in corners)
+    line = [frame.pdf_point(*point) for point in drawn_line(annotation)]
+    ((tip, tail),) = arrowheads(line, LineEnds.END)
+    wings = arrowhead_wings(tip, tail, LINE_WIDTH)
+    xs, ys = [x for x, _y in (*line, *wings)], [y for _x, y in (*line, *wings)]
+    margin = LINE_WIDTH
+    left, bottom = min(box_left, min(xs) - margin), min(box_bottom, min(ys) - margin)
+    right, top = max(box_right, max(xs) + margin), max(box_top, max(ys) + margin)
+    rectangle = _rounded((left, bottom, right, top))
+    entries["/Rect"] = pikepdf.Array(rectangle)
+    entries["/RD"] = pikepdf.Array(
+        _rounded((box_left - rectangle[0], box_bottom - rectangle[1], rectangle[2] - box_right, rectangle[3] - box_top))
+    )
+    entries["/IT"] = pikepdf.Name(f"/{CALLOUT_INTENT}")
+    entries["/CL"] = pikepdf.Array([value for point in reversed(line) for value in _rounded(point)])
+    entries["/LE"] = pikepdf.Name(f"/{CALLOUT_HEAD}")
+    # The box is placed where it is turned by its matrix: from its own box to where it shows on the page.
+    (width, height), (cos, sin) = _upright_box(annotation, frame)
+    turned = [(cos * x - sin * y, sin * x + cos * y) for x, y in ((0, 0), (width, 0), (0, height), (width, height))]
+    shift = (box_left - min(x for x, _y in turned), box_bottom - min(y for _x, y in turned))
+    drawing = [
+        f"{_color(annotation)} RG {LINE_WIDTH:g} w [] 0 d 1 J 1 j",
+        f"{_path(line)} S",
+        f"{_path([wings[0], tip, wings[1]])} S",
+        f"q 1 0 0 1 {_numbers(shift)} cm /Box Do Q",
+    ]
+    stream = pikepdf.Stream(pdf, "\n".join(drawing).encode())
+    stream.Type = pikepdf.Name.XObject
+    stream.Subtype = pikepdf.Name.Form
+    stream.BBox = entries["/Rect"]
+    stream.Resources = pikepdf.Dictionary(XObject=pikepdf.Dictionary(Box=box))
+    return entries, pdf.make_indirect(stream)
 
 
 def _kept_drawing(

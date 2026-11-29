@@ -4,7 +4,7 @@ The annotations of the PDF are read and shown as they are; Poppler draws them. T
 Penfold draws them and writes them into the PDF when it is saved. An annotation of the PDF of a type Penfold makes
 becomes managed when it is changed; one deleted or changed is taken out of its page when the PDF is saved. Links, form
 fields and pop-up windows are not annotations to list. Stamps are listed as images when their drawing is one, and
-as stamps otherwise (images.py).
+as stamps otherwise (images.py); text boxes with a callout line (/IT /FreeTextCallout) as callouts.
 """
 
 import enum
@@ -31,6 +31,8 @@ HIGHLIGHT_OPACITY = 0.75
 TEXT_BOX_FONT_SIZE = 11.0
 # How much of the colour the soft fill of rectangles and circles has, over white.
 FILL_STRENGTH = 0.25
+# How much of the colour the background of text boxes has, over white.
+TEXT_BOX_BACKGROUND = 0.14
 # Colours read from a PDF closer than this to Penfold's, in each component, are taken as Penfold's.
 COLOR_TOLERANCE = 0.02
 # In a text box's default appearance (/DA): its font and size ("/Helv 11 Tf"), and black letters ("0 g").
@@ -43,6 +45,11 @@ DEFAULT_STAMP = "Draft"
 # A polyline has at least two vertices: one straight stretch; a polygon at least three, to hold some of the page.
 FEWEST_VERTICES = 2
 FEWEST_POLYGON_VERTICES = 3
+# What PDF 2.0 says a text box with a callout line is (/IT), and the arrowhead Penfold draws at its tip (/LE).
+CALLOUT_INTENT = "FreeTextCallout"
+CALLOUT_HEAD = "OpenArrow"
+# In a default appearance (/DA), a colour: grey ("g", "G") or red, green and blue ("rg", "RG"); capitals, of lines.
+DA_COLOR = re.compile(r"(?:^|\s)((?:[\d.]+\s+){2})?([\d.]+)\s+(rg|RG|g|G)(?=\s|$)")
 
 Point = tuple[float, float]
 
@@ -56,6 +63,7 @@ class Kind(enum.Enum):
     STRIKE_OUT = "StrikeOut"
     COMMENT = "Text"
     TEXT_BOX = "FreeText"
+    CALLOUT = "FreeTextCallout"
     RECTANGLE = "Square"
     CIRCLE = "Circle"
     POLYGON = "Polygon"
@@ -68,8 +76,8 @@ class Kind(enum.Enum):
 
     @property
     def subtype(self) -> str:
-        """The annotation type (/Subtype) annotations of this type have: images are stamps."""
-        return "Stamp" if self is Kind.IMAGE else self.value
+        """The annotation type (/Subtype) annotations of this type have: images are stamps, callouts text boxes."""
+        return {Kind.IMAGE: "Stamp", Kind.CALLOUT: "FreeText"}.get(self, self.value)
 
 
 class AnnotationGroup(enum.Enum):
@@ -80,7 +88,7 @@ class AnnotationGroup(enum.Enum):
     SHAPES = "shapes"
     """Rectangles, circles, arrows and lines, polygons, polylines and freehand drawings."""
     TEXT_ELEMENTS = "text-elements"
-    """Comments, text boxes and insert-text marks."""
+    """Comments, text boxes (also callouts) and insert-text marks."""
     IMAGES_AND_STAMPS = "images-and-stamps"
     """Images (stamps whose drawing is an image) and the other stamps."""
     OTHERS = "others"
@@ -117,7 +125,7 @@ class Style:
 
     Each type uses only some of it: the opacity (/CA) all but comments; the line width and the dashes (/BS)
     rectangles, circles, polygons, arrows and polylines; the fill (/IC, a soft tint of the colour) the first three;
-    the arrowheads (/LE) the last two; the font size (/DA), the background and the border text boxes.
+    the arrowheads (/LE) the last two; the font size (/DA), the background and the border text boxes and callouts.
     """
 
     opacity: float = 1.0
@@ -141,11 +149,13 @@ def default_style(kind: Kind) -> Style:
     return Style()
 
 
-SUBTYPE_KINDS = {f"/{kind.subtype}": kind for kind in Kind if kind not in {Kind.OTHER, Kind.IMAGE}}
+SUBTYPE_KINDS = {f"/{kind.subtype}": kind for kind in Kind if kind not in {Kind.OTHER, Kind.IMAGE, Kind.CALLOUT}}
 # Marks on text, whose list row shows the marked text when they have no text of their own.
 TEXT_MARKUPS = frozenset({Kind.HIGHLIGHT, Kind.UNDERLINE, Kind.SQUIGGLY, Kind.STRIKE_OUT})
 # The types that keep their drawing (images.py), painted stretched to their rectangle; a stamp only if it has one.
 KEPT_DRAWINGS = frozenset({Kind.IMAGE, Kind.STAMP})
+# Text boxes, with or without a callout line: their box is drawn, written and edited alike (rendering/text_box.py).
+TEXT_BOXES = frozenset({Kind.TEXT_BOX, Kind.CALLOUT})
 
 
 @dataclass(frozen=True)
@@ -157,7 +167,9 @@ class Annotation:
     squiggly) and strikethroughs; the line goes from its start to its end (x, y, x, y) for arrows; the vertices of a
     polyline are its points, from its start to its end, joined by straight lines, and those of a polygon too, the last
     joined to the first; the strokes are the paths of a freehand drawing, each the points it goes through in order (one
-    alone is a dot). An image has no colour. A stamp has its name (/Name: "Approved", "Draft"…).
+    alone is a dot). An image has no colour. A stamp has its name (/Name: "Approved", "Draft"…). A callout is a text
+    box, whose rectangle is its box, and its callout line: its tip (with an arrowhead), its knee and the point where it
+    joins the box (document/callouts.py).
 
     A managed annotation is drawn and written by Penfold, with a unique name (/NM), its creation date and, once changed,
     the date it was changed (/M; else the creation date). Its foreign look is what of its look as read from a PDF
@@ -198,6 +210,7 @@ class Annotation:
     drawing: bytes = field(default=b"", repr=False)
     moved_by: tuple[float, float] = (0.0, 0.0)
     stamp: str = ""
+    callout: tuple[Point, ...] = ()
 
     @property
     def moved_as_is(self) -> bool:
@@ -231,11 +244,13 @@ def new_annotation(  # noqa: PLR0913 (what an annotation is made of)
     drawing: bytes = b"",
     style: Style | None = None,
     stamp: str = "",
+    callout: tuple[Point, ...] = (),
 ) -> Annotation:
     """Make an annotation in Penfold, now, by an author ("Penfold" if none is set), with a unique name.
 
     It looks as new annotations of its type do, unless a style is given. An image has no colour (its drawing is that
-    of image_files.py); a stamp has its name (document/stamps.py) and its drawing (rendering/stamp_look.py).
+    of image_files.py); a stamp has its name (document/stamps.py) and its drawing (rendering/stamp_look.py); a callout
+    its callout line (document/callouts.py).
 
     Raises:
         ValueError: the kind is not one Penfold makes.
@@ -258,6 +273,7 @@ def new_annotation(  # noqa: PLR0913 (what an annotation is made of)
         text_turn=text_turn,
         drawing=drawing,
         stamp=stamp if kind is Kind.STAMP else "",
+        callout=callout if kind is Kind.CALLOUT else (),
         style=style or default_style(kind),
         name=_new_name(),
         created=datetime.now(UTC),
@@ -317,6 +333,9 @@ def hit(annotation: Annotation, x: float, y: float, reach: float) -> Hit:
         return Hit.ON if _distance_to_strokes(lines, x, y) <= width else Hit.NONE
     if annotation.kind is Kind.POLYGON and annotation.vertices:
         return _polygon_hit(annotation, x, y, reach)
+    on_callout_line = annotation.kind is Kind.CALLOUT and bool(annotation.callout)
+    if on_callout_line and _distance_to_strokes((annotation.callout,), x, y) <= LINE_WIDTH / 2 + reach:
+        return Hit.ON  # Its line, as wide as a point; or else its box, below.
     if annotation.kind in {Kind.RECTANGLE, Kind.CIRCLE}:
         return _shape_hit(annotation, x, y, reach)
     return Hit.ON if _within(annotation.rectangle, x, y, 0.0) else Hit.NONE
@@ -452,6 +471,9 @@ def _read_annotation(annotation: pikepdf.Dictionary, page: int, origin: int, fra
         vertices = _without_closing_vertex(vertices)
     if len(vertices) < {Kind.POLYLINE: FEWEST_VERTICES, Kind.POLYGON: FEWEST_POLYGON_VERTICES}.get(kind, 0):
         kind, vertices = Kind.OTHER, ()  # Without a stretch of line, or an area, there is nothing to draw.
+    callout = _callout(annotation, frame) if kind is Kind.TEXT_BOX else ()
+    if callout:
+        kind, area = Kind.CALLOUT, _callout_box(annotation, frame) or area
     drawing = None
     if kind is Kind.STAMP:
         drawing = image_drawing(annotation, frame.rotation)
@@ -460,7 +482,9 @@ def _read_annotation(annotation: pikepdf.Dictionary, page: int, origin: int, fra
         else:
             drawing = stamp_drawing(annotation, frame.rotation)
     color = None if kind is Kind.IMAGE else _color(annotation.get("/C"))
-    look = _Look(annotation, kind, color)
+    line_color = _da_color(annotation) if kind is Kind.CALLOUT else None
+    look = _Look(annotation, kind, line_color or color, colored_appearance=line_color is not None)
+    color = line_color or color
     return Annotation(
         page=page,
         kind=kind,
@@ -481,13 +505,24 @@ def _read_annotation(annotation: pikepdf.Dictionary, page: int, origin: int, fra
         foreign_look=tuple(look.foreign),
         drawing=drawing or b"",
         stamp=(name(annotation.get("/Name")) or DEFAULT_STAMP) if kind is Kind.STAMP else "",
+        callout=callout,
     )
 
 
 class _Look:
-    """How an annotation of a PDF looks: its style, and what of it Penfold cannot draw again."""
+    """How an annotation of a PDF looks: its style, and what of it Penfold cannot draw again.
 
-    def __init__(self, annotation: pikepdf.Dictionary, kind: Kind, color: tuple[float, float, float] | None) -> None:
+    A callout whose colour is in its default appearance (/DA) has its background in its colour entry (/C).
+    """
+
+    def __init__(
+        self,
+        annotation: pikepdf.Dictionary,
+        kind: Kind,
+        color: tuple[float, float, float] | None,
+        *,
+        colored_appearance: bool = False,
+    ) -> None:
         self._annotation = annotation
         self.foreign: list[str] = []
         opacity = number(annotation.get("/CA"))
@@ -495,11 +530,14 @@ class _Look:
         filled = self._fill(kind, color)
         self._reversed = False
         line_ends = self._line_ends() if kind in {Kind.ARROW, Kind.POLYLINE} else LineEnds.END
-        font_size = self._font_size() if kind is Kind.TEXT_BOX else TEXT_BOX_FONT_SIZE
+        boxed = kind in TEXT_BOXES
+        font_size = self._font_size(colored=colored_appearance) if boxed else TEXT_BOX_FONT_SIZE
         if kind is Kind.COMMENT and name(annotation.get("/Name")) not in {"", "Comment", "Note"}:
             self.foreign.append("icon")
         if "/RD" in annotation and kind in {Kind.RECTANGLE, Kind.CIRCLE, Kind.TEXT_BOX}:
-            self.foreign.append("inner margins")
+            self.foreign.append("inner margins")  # A callout's hold its box (/RD): they are read.
+        if kind is Kind.CALLOUT and name(annotation.get("/LE")) != CALLOUT_HEAD:
+            self.foreign.append("arrowheads")
         if kind in {Kind.POLYLINE, Kind.POLYGON} and ("/IT" in annotation or "/Measure" in annotation):
             # A dimension line or area (/IT /PolyLineDimension, /PolygonDimension), with its measure; a cloud.
             self.foreign.append("measurement")
@@ -510,8 +548,8 @@ class _Look:
             filled=filled,
             line_ends=line_ends,
             font_size=font_size,
-            background=kind is not Kind.TEXT_BOX or self._text_box_background(color),
-            border=kind is not Kind.TEXT_BOX or width > 0,
+            background=not boxed or self._text_box_background(color, apart=colored_appearance),
+            border=not boxed or width > 0,
         )
 
     def line(self, frame: PageFrame) -> tuple[float, float, float, float] | None:
@@ -555,11 +593,21 @@ class _Look:
             self.foreign.append("fill colour")
         return True
 
-    def _text_box_background(self, color: tuple[float, float, float] | None) -> bool:
+    def _text_box_background(self, color: tuple[float, float, float] | None, *, apart: bool = False) -> bool:
         """Whether a text box has a background: its /IC, or else its colour (/C), which viewers paint as one.
 
-        Penfold paints a soft tint of the colour: a background of the colour itself has a foreign look.
+        Penfold paints a soft tint of the colour: a background of the colour itself has a foreign look. A callout's
+        colour may be apart from its background (in /DA, apart): its /IC or /C is then its background, and one other
+        than Penfold's tint has a foreign look.
         """
+        if apart:
+            background = _color(self._annotation.get("/IC")) or _color(self._annotation.get("/C"))
+            if background is None:
+                return False
+            soft = [1 - TEXT_BOX_BACKGROUND + TEXT_BOX_BACKGROUND * component for component in color or (0.0,) * 3]
+            if any(abs(a - b) > COLOR_TOLERANCE for a, b in zip(background, soft, strict=True)):
+                self.foreign.append("fill colour")
+            return True
         if "/IC" in self._annotation:
             return True
         if color is None:
@@ -581,14 +629,17 @@ class _Look:
             self._reversed = True  # Its only head at the start: the same arrow, from its end.
         return LineEnds.END if any(heads) else LineEnds.NONE
 
-    def _font_size(self) -> float:
-        """The size of a text box's letters (/DA); another font or colour than black has a foreign look."""
+    def _font_size(self, *, colored: bool = False) -> float:
+        """The size of a text box's letters (/DA); another font or colour than black has a foreign look.
+
+        The colour of a callout's /DA may be that of its line and border instead (colored): its letters' is not there.
+        """
         appearance = text(self._annotation.get("/DA"))
         found = FONT_SETTING.search(appearance)
         if found is None:
             return TEXT_BOX_FONT_SIZE
         font, size = found.groups()
-        if font not in {"Helv", "Helvetica", "LiberationSans"} or not BLACK_TEXT.search(appearance):
+        if font not in {"Helv", "Helvetica", "LiberationSans"} or not (colored or BLACK_TEXT.search(appearance)):
             self.foreign.append("font")
         if "/RC" in self._annotation:
             self.foreign.append("rich text")
@@ -634,11 +685,60 @@ def _without_closing_vertex(vertices: tuple[Point, ...]) -> tuple[Point, ...]:
     return vertices
 
 
+def _callout(annotation: pikepdf.Dictionary, frame: PageFrame) -> tuple[Point, ...]:
+    """A callout's line (/CL) on the page as shown: its tip, its knee and where it joins its box; none if not one.
+
+    One of two points (without a knee) has it in its middle: it looks the same.
+    """
+    if name(annotation.get("/IT")) != CALLOUT_INTENT:
+        return ()
+    coordinates = numbers(annotation.get("/CL")) or []
+    if len(coordinates) not in {4, 6}:
+        return ()
+    points = [frame.point(x, y) for x, y in zip(coordinates[::2], coordinates[1::2], strict=True)]
+    if len(points) == 2:  # noqa: PLR2004 (a tip and a joint)
+        (tip_x, tip_y), (joint_x, joint_y) = points
+        points.insert(1, ((tip_x + joint_x) / 2, (tip_y + joint_y) / 2))
+    tip, knee, joint = points
+    return tip, knee, joint
+
+
+def _callout_box(annotation: pikepdf.Dictionary, frame: PageFrame) -> tuple[float, float, float, float] | None:
+    """A callout's box on the page as shown: its /Rect, which holds its line too, less its inner margins (/RD)."""
+    corners, margins = numbers(annotation.get("/Rect")), numbers(annotation.get("/RD"))
+    if corners is None or len(corners) != 4 or margins is None or len(margins) != 4:  # noqa: PLR2004 (sides)
+        return None
+    left, bottom = min(corners[0], corners[2]) + margins[0], min(corners[1], corners[3]) + margins[1]
+    right, top = max(corners[0], corners[2]) - margins[2], max(corners[1], corners[3]) - margins[3]
+    if right <= left or top <= bottom:
+        return None
+    return frame.place(pikepdf.Array([left, bottom, right, top]))
+
+
+def _da_color(annotation: pikepdf.Dictionary) -> tuple[float, float, float] | None:
+    """The colour of a callout's line and border when its default appearance (/DA) has it; else None.
+
+    That of lines (G, RG) first; else one of letters (g, rg) other than black, which some programs use so (their text,
+    black, is then in /DS). Its background is then in its colour entry (/C).
+    """
+    found = [
+        (operator, [float(value) for value in [*(first or "").split(), last]])
+        for first, last, operator in DA_COLOR.findall(text(annotation.get("/DA")))
+    ]
+    lines = [values for operator, values in found if operator in {"G", "RG"}]
+    letters = [values for operator, values in found if operator in {"g", "rg"} and any(values)]
+    chosen = lines or letters
+    return _components(chosen[-1]) if chosen else None
+
+
 def _color(value: object) -> tuple[float, float, float] | None:
     """Return an RGB colour (/C with three numbers), a grey (one number), or None for none or other colour spaces."""
     components = numbers(value)
-    if components is None:
-        return None
+    return None if components is None else _components(components)
+
+
+def _components(components: list[float]) -> tuple[float, float, float] | None:
+    """An RGB colour of three components, or a grey of one; None for other colour spaces."""
     if len(components) == 1:
         return components[0], components[0], components[0]
     if len(components) == 3:  # noqa: PLR2004 (red, green, blue)

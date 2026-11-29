@@ -15,6 +15,7 @@ from typing import ClassVar
 from gi.repository import Adw, Gdk, GLib, GObject, Graphene, Gsk, Gtk, Poppler
 
 from penfold.document.annotations import Annotation, Hit, Kind, Style, hit, topmost
+from penfold.document.callouts import callout_bounds
 from penfold.document.document import OpenDocument
 from penfold.document.geometry import Rectangle, Size, merge_lines
 from penfold.rendering.kept_look import KeptLooks
@@ -946,12 +947,12 @@ class DocumentView(Gtk.Widget, Gtk.Scrollable):
         snapshot.append_border(outline, [MARK_WIDTH] * 4, [color] * 4)
 
     def annotation_bounds(self, page: ShownPage, annotation: Annotation) -> Rectangle | None:
-        """Where an annotation is on a page as shown, in points (None if it is on another page)."""
+        """Where an annotation is on a page as shown, in points (None if on another page): a callout's line too."""
         if annotation.page != page.source:
             return None
         if annotation.kind is Kind.COMMENT:
             return self._upright_rectangle(page, annotation)
-        return page.from_source(annotation.rectangle)
+        return page.from_source(callout_bounds(annotation))
 
     def view_rectangle(self, annotation: Annotation) -> Gdk.Rectangle | None:
         """Where an annotation is in the view, in pixels (None if its page is not laid out)."""

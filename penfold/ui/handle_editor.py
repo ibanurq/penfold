@@ -56,10 +56,11 @@ CORNER_KINDS = frozenset({Kind.RECTANGLE, Kind.CIRCLE, Kind.FREEHAND, Kind.IMAGE
 SIDE_KINDS = frozenset({Kind.TEXT_BOX})
 END_KINDS = frozenset({Kind.ARROW})
 VERTEX_KINDS = frozenset({Kind.POLYLINE, Kind.POLYGON})
-# Those moved only by dragging what they draw (their line; a polygon's fill too): elsewhere, a press accepts the change.
-LINE_KINDS = END_KINDS | VERTEX_KINDS
+# Those moved only by dragging what they draw (their line; a polygon's fill too; a callout's box too): elsewhere, a
+# press accepts the change.
+LINE_KINDS = END_KINDS | VERTEX_KINDS | {Kind.CALLOUT}
 # The frame is left out where the handles show the annotation well enough, or it would be an empty box around it.
-UNFRAMED_KINDS = LINE_KINDS | TEXT_MARKUPS
+UNFRAMED_KINDS = END_KINDS | VERTEX_KINDS | TEXT_MARKUPS
 # The drop handles of marks on text: Adwaita's icons, drawn this big in pixels; where their tip is, and the part of them
 # that a press takes (left, top, right, bottom), as fractions of their size. Their tip is on the text.
 DROP_SIZE = 32
@@ -316,7 +317,14 @@ class HandleEditor:
 
 def _place(annotation: Annotation) -> tuple[object, ...]:
     """Where an annotation is and how big: what moving it or its handles changes."""
-    return annotation.rectangle, annotation.line, annotation.quads, annotation.vertices, annotation.strokes
+    return (
+        annotation.rectangle,
+        annotation.line,
+        annotation.quads,
+        annotation.vertices,
+        annotation.strokes,
+        annotation.callout,
+    )
 
 
 def _handles(page: ShownPage, annotation: Annotation) -> dict[Grip, Point]:

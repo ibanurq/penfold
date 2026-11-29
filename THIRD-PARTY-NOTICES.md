@@ -15,7 +15,7 @@ following third-party works, each under its own license, which is compatible wit
     `pencil` (highlights), `draw-rectangle` (rectangles), `draw-circle` (circles), `top-right-arrow` (arrows),
     `comment` (comments) and `drawing` (other types).
   All by Jakub Steiner. The other icons in that folder (the squiggly underline, polygon, polyline, freehand, text
-  box and stamp types, Collapse All and Expand All) and the app icon are Penfold’s own.
+  box, callout and stamp types, Collapse All and Expand All) and the app icon are Penfold’s own.
 - Also: the outline of `comment`, by Jakub Steiner, is the speech bubble drawn on the page for a comment
   annotation, and written into the PDFs saved, in `penfold/document/appearance.py` (`BUBBLE`).
 

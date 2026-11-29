@@ -22,7 +22,8 @@ from gettext import ngettext
 
 from gi.repository import Adw, Gio, GLib, Gtk
 
-from penfold.document.annotations import TEXT_MARKUPS, Annotation, Kind, managed_copy
+from penfold.document.annotations import TEXT_BOXES, TEXT_MARKUPS, Annotation, Kind, managed_copy
+from penfold.document.callouts import line_alone
 from penfold.document.commands.annotations import ChangeAnnotation, DeleteAnnotations
 from penfold.document.document import OpenDocument
 from penfold.document.history import Command
@@ -39,7 +40,7 @@ from penfold.ui.palette import ANNOTATION_COLORS, color_to_hex, hex_to_color
 
 # No colour circle is ringed for a colour that is not one of the palette's.
 NO_COLOR = ""
-WITH_TEXT = frozenset({Kind.COMMENT, Kind.TEXT_BOX})
+WITH_TEXT = frozenset({Kind.COMMENT, *TEXT_BOXES})
 # Types whose handles move their vertices, changing their shape: Move and Reshape.
 RESHAPED = frozenset({Kind.POLYLINE, Kind.POLYGON})
 # Types that turn a quarter at a time.
@@ -195,7 +196,7 @@ class AnnotationEditing:
         self._change(annotation, lambda copy: restamped(copy, stamp, stamp_name(name), page, rotation), drawn_anew=True)
 
     def edit_text(self) -> None:
-        """Edit the text of the annotation of the menu: a comment in its popover, a text box on the page."""
+        """Edit the text of the annotation of the menu: a comment in its popover, a text box or callout on the page."""
         annotation = self.annotation
         if annotation is None or annotation.kind not in WITH_TEXT:
             return
@@ -260,7 +261,7 @@ class AnnotationEditing:
 
         def done(changed: Annotation | None) -> None:
             if changed is not None and document.permissions.annotate:
-                drawn = redrawn(changed) if changed.kind is Kind.TEXT_BOX and changed.managed else changed
+                drawn = redrawn(changed) if changed.kind in TEXT_BOXES and changed.managed else changed
                 document.execute(ChangeAnnotation(document, annotation, drawn))
             elif not annotation.managed:
                 renderer.hide_annotations(document.replaced_annotations)
@@ -287,7 +288,7 @@ class AnnotationEditing:
         document = self._document()
         if document is None or not document.permissions.annotate:
             return
-        if changed.kind is Kind.TEXT_BOX:
+        if changed.kind in TEXT_BOXES:
             changed = self._text_box_as_formatted(changed)
         change = self._format_change
         if change is not None and document.amend(change, lambda: change.retouch(changed)):
@@ -333,7 +334,10 @@ class AnnotationEditing:
         GLib.idle_add(popover.unparent)  # Once it has finished closing.
 
     def _edit_text_box(self, annotation: Annotation) -> None:
-        """Write over the text box, upright as it was written, with its format and text; it is hidden meanwhile."""
+        """Write over the text box, upright as it was written, with its format and text; it is hidden meanwhile.
+
+        A callout's line shows meanwhile, where it was.
+        """
         view, document = self._document_view, self._document()
         renderer = view.renderer
         position = None if document is None or renderer is None else document.page_position(annotation.page)
@@ -344,10 +348,12 @@ class AnnotationEditing:
         page = renderer.layout[position]
         if page.rotation != annotation.text_turn:
             # Turned since it was written: the box is written upright where it shows, as wide as its text.
-            left, top, _right, _bottom = view.annotation_bounds(page, annotation) or (0.0, 0.0, 0.0, 0.0)
+            left, top, _right, _bottom = page.from_source(annotation.rectangle)
             corner = (left, top)
         color = annotation.color or (0.0, 0.0, 0.0)
         view.set_hidden(annotation)
+        if annotation.kind is Kind.CALLOUT:
+            view.set_preview(line_alone(annotation))
         if not annotation.managed:
             renderer.hide_annotations([*document.replaced_annotations, annotation])
         editor = view.write_text_box(position, corner, width, color, style=annotation.style, text=annotation.text)
@@ -356,6 +362,8 @@ class AnnotationEditing:
         def write(text: str | None) -> None:
             done(text)
             view.set_hidden(None)
+            if annotation.kind is Kind.CALLOUT:
+                view.set_preview(None)
             renderer.hide_annotations(document.replaced_annotations)
             if text and text != annotation.text:
                 self._change(annotation, lambda copy: with_text(copy, text, source_size))
@@ -393,7 +401,9 @@ class AnnotationEditing:
             if not any(item is annotation for item in document.annotations):
                 return  # Undone or deleted while the warning was shown.
             changed = managed_copy(change(managed_copy(annotation) if annotation.drawable else annotation))
-            if changed.kind is Kind.TEXT_BOX:
+            if changed.kind is Kind.CALLOUT:
+                changed = self._text_box_as_formatted(changed)  # As tall as its text needs, as Penfold's.
+            elif changed.kind is Kind.TEXT_BOX:
                 changed = redrawn(changed)
             if changed != annotation:
                 document.execute(ChangeAnnotation(document, annotation, changed))

@@ -657,3 +657,117 @@ def test_an_image_turns_a_quarter_from_its_menu(image_window: "PenfoldWindow") -
     assert turned.rectangle == pytest.approx((120, 42, 200, 162))  # 80 by 120, around the same centre.
     window.activate_action("win.undo")
     assert annotation(window, Kind.IMAGE) == original  # One edit.
+
+
+@pytest.fixture
+def callout_window(window: "PenfoldWindow", tmp_path: Path) -> "PenfoldWindow":
+    """A page with a callout of another program near its top, as Penfold draws them: nothing of its look is lost.
+
+    Its box goes from (300, 740) to (500, 770); its line from its tip (150, 700) to its knee (288, 755) and the middle
+    of the box's left side (300, 755).
+    """
+    path = make_pdf(tmp_path / "callout.pdf", page_count=1)
+    with pikepdf.open(path, allow_overwriting_input=True) as pdf:
+        drawn = entry(
+            "/FreeText",
+            [149, 699, 500, 770],
+            IT=pikepdf.Name("/FreeTextCallout"),
+            CL=pikepdf.Array([150, 700, 288, 755, 300, 755]),
+            RD=pikepdf.Array([151, 41, 0, 0]),
+            LE=pikepdf.Name.OpenArrow,
+            Contents=pikepdf.String("Old callout"),
+            DA=pikepdf.String("0 g /Helv 11 Tf"),
+            C=pikepdf.Array([0.6, 0.757, 0.945]),
+            IC=pikepdf.Array([0.944, 0.966, 0.992]),  # Penfold's soft background
+        )
+        pdf.pages[0].obj.Annots = pdf.make_indirect(pikepdf.Array([pdf.make_indirect(drawn)]))
+        pdf.save(path)
+    assert open_and_wait(window, path)
+    return window
+
+
+def test_a_callout_has_the_menu_and_the_format_of_a_text_box(callout_window: "PenfoldWindow") -> None:
+    from penfold.ui.annotation_editing import WITH_TEXT, _reshape_label
+
+    window = callout_window
+    old = annotation(window, Kind.CALLOUT)
+    assert old.foreign_look == ()
+    right_click(window, 219, 727.5)  # On its line, halfway.
+    assert window.annotation_editing.annotation is old
+    assert (old.kind in WITH_TEXT, _reshape_label(old)) == (True, "_Move")  # Its handles come later.
+    assert window.annotation_editing.menu is not None
+    window.annotation_editing.menu.popdown()
+    process_pending_events()
+    popover = open_format(window, 400, 755)  # In its box.
+    rows = rows_of(popover)
+    assert list(rows) == ["Letter Size", "Background", "Border"]
+    size = rows["Letter Size"]
+    assert isinstance(size, Adw.ComboRow)
+    size.set_selected(3)  # Very large: it grows downwards.
+    drawn = annotation(window, Kind.CALLOUT)
+    assert (drawn.managed, drawn.style.font_size, bool(drawn.drawing)) == (True, 18.0, True)
+    left, top, _right, bottom = drawn.rectangle
+    assert (left, top) == pytest.approx(old.rectangle[:2])
+    assert bottom > old.rectangle[3]
+    assert drawn.callout[:2] == old.callout[:2]  # Its tip and its knee stay; its line joins it where it should.
+    assert drawn.callout[2] == pytest.approx((left, (top + bottom) / 2))
+
+
+def test_edit_text_writes_a_callout_with_its_line_shown(callout_window: "PenfoldWindow") -> None:
+    window = callout_window
+    old = annotation(window, Kind.CALLOUT)
+    right_click(window, 400, 755)
+    window.activate_action("win.edit-annotation-text")
+    process_pending_events()
+    view = window.document_view
+    editor = view.text_editor
+    assert editor is not None
+    assert editor.text == "Old callout"
+    assert view._hidden is old
+    assert view._preview is not None
+    assert (view._preview.callout, view._preview.text) == (old.callout, "")  # Its line alone, where it was.
+    editor.text_view.get_buffer().set_text("A new text, long enough to need a few more lines in this box. " * 3)
+    editor.finish(apply=True)
+    process_pending_events()
+    changed = annotation(window, Kind.CALLOUT)
+    assert (view._hidden is None, view._preview is None) == (True, True)
+    assert changed.text.startswith("A new text")
+    assert changed.rectangle[3] > old.rectangle[3]
+    assert changed.callout[2][1] == pytest.approx((changed.rectangle[1] + changed.rectangle[3]) / 2)
+
+
+def test_a_callout_of_another_look_is_changed_only_after_a_warning(window: "PenfoldWindow", tmp_path: Path) -> None:
+    path = make_pdf(tmp_path / "callout.pdf", page_count=1)
+    with pikepdf.open(path, allow_overwriting_input=True) as pdf:
+        drawn = entry(
+            "/FreeText",
+            [149, 699, 500, 770],
+            IT=pikepdf.Name("/FreeTextCallout"),
+            CL=pikepdf.Array([150, 700, 288, 755, 300, 755]),
+            RD=pikepdf.Array([151, 41, 0, 0]),
+            LE=pikepdf.Name.OpenArrow,
+            DA=pikepdf.String("1 0 0 rg /F2 12 Tf"),  # Red, as the user's other program writes it.
+            C=pikepdf.Array([1, 1, 1]),  # A white background.
+        )
+        pdf.pages[0].obj.Annots = pdf.make_indirect(pikepdf.Array([pdf.make_indirect(drawn)]))
+        pdf.save(path)
+    assert open_and_wait(window, path)
+    read = annotation(window, Kind.CALLOUT)
+    assert (read.color, read.foreign_look) == ((1.0, 0.0, 0.0), ("font", "fill colour"))
+    right_click(window, 400, 755)
+    window.activate_action("win.annotation-menu-color", GLib.Variant.new_string(GREEN))
+    process_pending_events()
+    assert annotation(window, Kind.CALLOUT) is read  # Not yet: the warning asks first.
+
+
+def test_a_callout_changed_is_as_tall_as_its_text_needs(callout_window: "PenfoldWindow") -> None:
+    window = callout_window
+    old = annotation(window, Kind.CALLOUT)
+    right_click(window, 400, 755)
+    window.activate_action("win.annotation-menu-color", GLib.Variant.new_string(GREEN))
+    process_pending_events()
+    changed = annotation(window, Kind.CALLOUT)
+    left, top, right, bottom = changed.rectangle
+    assert (left, top, right) == pytest.approx(old.rectangle[:3])
+    assert bottom - top == pytest.approx(text_height("Old callout", 200))  # Not as its other program made it.
+    assert changed.callout[2] == pytest.approx((left, (top + bottom) / 2))

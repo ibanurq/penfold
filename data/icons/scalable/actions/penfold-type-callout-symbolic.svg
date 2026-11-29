@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Callout: a box with an A (as Text Box), and a straight arrow from its corner to the bottom left. Drawn for Penfold. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16">
+  <rect x="5.75" y="0.75" width="9.5" height="9.5" rx="2" stroke-width="1.5" stroke="rgb(0,0,0)" fill="none" class="foreground-stroke transparent-fill"/>
+  <path d="M 8.25 8 L 10.5 3.1 L 12.75 8 M 9.06 6.24 L 11.94 6.24" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" stroke="rgb(0,0,0)" fill="none" class="foreground-stroke transparent-fill"/>
+  <path d="M 5.4 10.6 L 1.25 14.75 M 1.25 11.75 L 1.25 14.75 L 4.25 14.75" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" stroke="rgb(0,0,0)" fill="none" class="foreground-stroke transparent-fill"/>
+</svg>
