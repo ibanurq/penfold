@@ -22,6 +22,7 @@ from penfold.rendering.text_search import ContextReader
 from penfold.ui.annotating import Annotating
 from penfold.ui.annotation_editing import AnnotationEditing
 from penfold.ui.annotation_toolbar import (
+    BAR_MARGIN,
     ZOOM_LIFT_GAP,
     AnnotationToolbar,
     Tool,
@@ -705,6 +706,11 @@ class PenfoldWindow(Adw.ApplicationWindow):
             "visible",
             GObject.BindingFlags.SYNC_CREATE | GObject.BindingFlags.INVERT_BOOLEAN,
         )
+        # Before the panel's width, which leaves room for it.
+        self.annotation_toolbar = AnnotationToolbar()
+        self.document_overlay.add_overlay(self.annotation_toolbar)
+        self.document_overlay.connect("get-child-position", self._place_overlay_child)
+        self.annotation_toolbar.connect("notify::visible", self._on_annotation_toolbar_shown)
         self._chosen_sidebar_width = clamp_width(self._settings.get_int("sidebar-width"))
         self._fit_sidebar_width()
         # The window's new width is known as soon as it is asked for (default-width); maximized and full-screen
@@ -726,10 +732,6 @@ class PenfoldWindow(Adw.ApplicationWindow):
         self.bookmark_editing = BookmarkEditing(
             self, self.bookmarks_view, self.document_view, lambda: self.document, self._show_undo_toast
         )
-        self.annotation_toolbar = AnnotationToolbar()
-        self.document_overlay.add_overlay(self.annotation_toolbar)
-        self.document_overlay.connect("get-child-position", self._place_overlay_child)
-        self.annotation_toolbar.connect("notify::visible", self._on_annotation_toolbar_shown)
         self.annotating = Annotating(
             self,
             self.annotation_toolbar,
@@ -762,12 +764,17 @@ class PenfoldWindow(Adw.ApplicationWindow):
         self._fit_sidebar_width()
 
     def _widest_sidebar(self) -> int:
-        """The widest the panel can be in this window: the document keeps the room its header needs."""
+        """The widest the panel can be in this window: the document keeps the room its header and the bar need.
+
+        The room for the annotation bar, with a margin at each side as below it, is kept whether it is shown or not:
+        showing it does not narrow the panel.
+        """
         content = self.split_view.get_content()
         document_minimum = content.measure(Gtk.Orientation.HORIZONTAL, -1)[0] if content is not None else 0
         free = not (self.is_maximized() or self.is_fullscreen())
         window_width = self.get_default_size()[0] if free else self.get_width()
-        return clamp_width(window_width - document_minimum - DOCUMENT_ROOM)
+        room = max(document_minimum + DOCUMENT_ROOM, self.annotation_toolbar.natural_width() + 2 * BAR_MARGIN)
+        return clamp_width(window_width - room)
 
     def _fit_sidebar_width(self) -> bool:
         """Give the panel the width chosen, or less if the window is too narrow for it (it is not forgotten)."""

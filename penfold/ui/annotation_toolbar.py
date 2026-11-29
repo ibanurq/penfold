@@ -24,6 +24,8 @@ UP_ARROW_ICON = "pan-up-symbolic"
 # The room the zoom buttons take at the right of the document, which the bar leaves free.
 ZOOM_BUTTONS_ROOM = 72
 BAR_MARGIN = 18
+# The padding style.css gives the bar on each side.
+BAR_PADDING = 6
 # The space left between the bar and the zoom buttons when they rise above it.
 ZOOM_LIFT_GAP = 12
 
@@ -138,6 +140,12 @@ class AnnotationToolbar(Gtk.Box):
         # Without a name of its own, screen readers would read the names of the colours in its open palette.
         self.color_button.update_property([Gtk.AccessibleProperty.LABEL], [_("Color")])
         self.append(self.color_button)
+
+    def natural_width(self) -> int:
+        """How wide the bar is, shown or hidden: its buttons and its padding (GTK measures a hidden one as nothing)."""
+        layout = self.get_layout_manager()
+        assert layout is not None
+        return layout.measure(self, Gtk.Orientation.HORIZONTAL, -1)[1] + 2 * BAR_PADDING
 
     def show_color(self, value: str) -> None:
         """Show the colour chosen on the colour button."""

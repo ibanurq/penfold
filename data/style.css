@@ -147,7 +147,7 @@ textview.form-field > text {
 /* The floating annotation bar: the grey of the side panel, light or dark, with a thin edge
    and a soft shadow to stand out on a white page. */
 .annotation-bar {
-  padding: 6px;
+  padding: 6px; /* BAR_PADDING in annotation_toolbar.py, which measures the bar while it is hidden. */
   border-radius: 14px;
   background-color: var(--sidebar-bg-color);
   color: var(--sidebar-fg-color);

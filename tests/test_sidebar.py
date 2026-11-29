@@ -317,12 +317,12 @@ def test_find_lists_matches_and_goes_to_them(window: "PenfoldWindow", tmp_path: 
 
 def test_dragging_the_panel_edge_fits_the_zoom_once_released(window: "PenfoldWindow", tmp_path: Path) -> None:
     open_and_wait(window, make_pdf(tmp_path / "plain.pdf"))
-    window.set_default_size(1400, 800)  # wide enough for a 500-pixel panel
+    window.set_default_size(1400, 800)  # wide enough for a 400-pixel panel, and the annotation bar beside it
     view = window.document_view
     wait_until_stable(lambda: (window.get_width(), view.get_width(), view.zoom))
     zoom = view.zoom
     window.sidebar.emit("resize-started")
-    window.sidebar.emit("resized", 500)
+    window.sidebar.emit("resized", 400)
     wait_until_stable(view.get_width)
     assert view.zoom == zoom  # not while dragging
     window.sidebar.emit("resize-finished")
@@ -331,7 +331,7 @@ def test_dragging_the_panel_edge_fits_the_zoom_once_released(window: "PenfoldWin
 
     from penfold import config
 
-    assert Gio.Settings(schema_id=config.APP_ID).get_int("sidebar-width") == 500
+    assert Gio.Settings(schema_id=config.APP_ID).get_int("sidebar-width") == 400
 
 
 def test_the_panel_edge_stays_highlighted_while_it_is_dragged(window: "PenfoldWindow", tmp_path: Path) -> None:
@@ -358,6 +358,27 @@ def test_the_panel_leaves_room_for_the_document(window: "PenfoldWindow", tmp_pat
     assert window.split_view.get_max_sidebar_width() < widest
     window.set_default_size(1400, 800)
     assert window.split_view.get_max_sidebar_width() == widest  # the chosen width comes back
+
+
+def test_the_panel_leaves_room_for_the_annotation_bar_shown_or_not(window: "PenfoldWindow", tmp_path: Path) -> None:
+    open_and_wait(window, make_pdf(tmp_path / "plain.pdf"))
+    window.set_default_size(1200, 800)  # Narrower than the screen of the tests.
+    bar = window.annotation_toolbar
+    assert not bar.get_visible()
+    window.sidebar.emit("resize-started")
+    window.sidebar.emit("resized", 1300)
+    window.sidebar.emit("resize-finished")
+    widest = window.split_view.get_max_sidebar_width()
+    assert widest <= 1200 - bar.natural_width()  # Its room is kept while it is hidden.
+    bar.set_visible(True)
+    wait_until_stable(lambda: (window.get_width(), bar.get_width(), window.split_view.get_max_sidebar_width()))
+    assert window.split_view.get_max_sidebar_width() == widest  # Showing it does not narrow the panel.
+    assert bar.get_preferred_size()[1].width == bar.natural_width()
+    overlay = window.document_overlay
+    found, bounds = bar.compute_bounds(overlay)
+    assert found
+    assert bounds.get_width() == bar.natural_width()
+    assert 0 <= bounds.get_x() <= bounds.get_x() + bounds.get_width() <= overlay.get_width()  # Not cut.
 
 
 def test_thumbnails_keep_their_size_and_the_columns_follow_the_panel(window: "PenfoldWindow", tmp_path: Path) -> None:
