@@ -16,6 +16,7 @@ from penfold.document.annotations import (  # noqa: E402
     Hit,
     Kind,
     Style,
+    Typeface,
     hit,
     managed_copy,
     new_annotation,
@@ -99,7 +100,7 @@ def test_one_of_another_program_is_read_with_its_line_its_box_and_its_colour(tmp
     )
     assert read.color == (1.0, 0.0, 0.0)  # The red of its line and border, in /DA: its /C is its background.
     assert (read.style.background, read.style.border, read.style.font_size) == (Background.WHITE, True, 12.0)
-    assert read.foreign_look == ("font",)  # Arial: not yet drawn as it is.
+    assert (read.style.typeface, read.foreign_look) == (Typeface.SANS, ())  # Arial, drawn as its twin.
     assert managed_copy(read).managed
 
 

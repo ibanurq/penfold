@@ -13,6 +13,7 @@ from penfold.document.annotations import (  # noqa: E402
     Background,
     Kind,
     Style,
+    Typeface,
     new_annotation,
     read_annotations,
 )
@@ -109,6 +110,27 @@ def test_its_format_is_saved(tmp_path: Path) -> None:
         assert float(entry.BS.W) == 0  # no border
 
 
+def test_one_in_liberation_mono_is_saved_and_read_again(tmp_path: Path) -> None:
+    document = OpenDocument.open(make_pdf(tmp_path / "one.pdf", page_count=1))
+    mono = Style(typeface=Typeface.MONO)
+    document.execute(AddAnnotations(document, [text_box(0, (72, 100), 200, style=mono)]))
+    target = tmp_path / "saved.pdf"
+    save(document.save_plan(target))
+    with pikepdf.open(target) as pdf:
+        entry = pdf.pages[0].Annots[0]
+        assert (str(entry.DA), str(entry.DS)) == ("0 g /Cour 11 Tf", "font: 11pt 'Liberation Mono'; color: #000000")
+        fonts = entry.AP.N.Resources.Font
+        names = [font_name(fonts[name]) for name in fonts.keys()]  # noqa: SIM118 (a PDF dictionary)
+        assert any("LiberationMono" in name for name in names)  # Inside, as Liberation Sans is.
+        (read,) = read_annotations(pdf)
+    assert (read.style.typeface, read.foreign_look) == (Typeface.MONO, ())
+
+
+def test_liberation_mono_is_wider_than_liberation_sans() -> None:
+    """Each letter of Liberation Mono as wide as the widest: the same text needs more lines in the same width."""
+    assert text_height(TEXT, 160, typeface=Typeface.MONO) > text_height(TEXT, 160)
+
+
 @pytest.mark.parametrize(
     ("background", "inside"),
     [(Background.FAINT, [0.944, 0.966, 0.992]), (Background.WHITE, [1, 1, 1]), (Background.NONE, [])],
@@ -133,6 +155,8 @@ def test_its_background_is_saved_and_read_again(tmp_path: Path, background: Back
         (90, 180, None),
         (0, 0, Style(font_size=14, background=Background.NONE)),
         (0, 0, Style(background=Background.WHITE)),
+        (0, 0, Style(typeface=Typeface.MONO)),
+        (0, 0, Style(background=Background.NONE, border=False)),
     ],
 )
 def test_the_screen_shows_what_is_saved(

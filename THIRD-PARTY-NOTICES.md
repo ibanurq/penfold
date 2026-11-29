@@ -19,10 +19,11 @@ following third-party works, each under its own license, which is compatible wit
 - Also: the outline of `comment`, by Jakub Steiner, is the speech bubble drawn on the page for a comment
   annotation, and written into the PDFs saved, in `penfold/document/appearance.py` (`BUBBLE`).
 
-## Liberation Sans
+## Liberation Sans and Liberation Mono
 
 - Project: https://github.com/liberationfonts/liberation-fonts — Copyright Red Hat, Inc.
-- License: SIL Open Font License 1.1, which allows embedding the font in documents.
-- Not included in Penfold: it comes with the system (Debian's `fonts-liberation`) or with the GNOME runtime of the
-  Flatpak. Text boxes are drawn with it, and the characters they use are embedded in the PDFs saved; characters
-  it lacks are drawn, and embedded, with other fonts of the system.
+- License: SIL Open Font License 1.1, which allows embedding the fonts in documents.
+- Not included in Penfold: they come with the system (Debian's `fonts-liberation`) or with the GNOME runtime of the
+  Flatpak. Text boxes are drawn with Liberation Sans, and those of other programs in Courier New (or Courier) with
+  Liberation Mono, which has its measures; the characters they use are embedded in the PDFs saved, and characters
+  they lack are drawn, and embedded, with other fonts of the system.

@@ -33,6 +33,7 @@ from penfold.document.annotations import (
     Kind,
     LineEnds,
     Style,
+    Typeface,
     tint,
 )
 from penfold.document.callouts import drawn_line
@@ -42,6 +43,8 @@ from penfold.document.page_frame import PageFrame
 
 # The line width of the comment's outline, in points (the others are in each annotation's style).
 COMMENT_LINE_WIDTH = 1.5
+# In a text box's default appearance (/DA), the standard font with the measures of its own (Helvetica, Courier).
+STANDARD_FONTS = {Typeface.SANS: "Helv", Typeface.MONO: "Cour"}
 # The arrowhead: the length of its two strokes with a line of 1 point, how much more for each point wider, and their
 # angle with the line.
 ARROWHEAD_LENGTH = 10.0
@@ -168,8 +171,8 @@ def _text_box(pdf: pikepdf.Pdf, annotation: Annotation, frame: PageFrame) -> tup
     entries: dict[str, object] = {
         "/Rect": bounds,
         "/BS": _border(style.line_width if style.border else 0),
-        "/DA": pikepdf.String(f"0 g /Helv {style.font_size:g} Tf"),
-        "/DS": pikepdf.String(f"font: {style.font_size:g}pt 'Liberation Sans'; color: #000000"),
+        "/DA": pikepdf.String(f"0 g /{STANDARD_FONTS[style.typeface]} {style.font_size:g} Tf"),
+        "/DS": pikepdf.String(f"font: {style.font_size:g}pt '{style.typeface.value}'; color: #000000"),
         "/Q": 0,
     }
     # Without a background, an /IC without a colour (transparent, as /C, 12.5.2): else its /C would read as one.

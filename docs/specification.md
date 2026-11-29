@@ -429,7 +429,11 @@ Preferences as `/T` (`Penfold` if it is empty). Text in `/Contents` is UTF-16.
 - **Text box:** written **directly in the box, on the page**, which grows downwards as the text needs; Ctrl+Enter or a
   click outside accept, Esc cancels; empty, nothing is made. The text is laid out with Pango and saved as a drawing with
   the glyphs embedded (Liberation Sans, under the SIL Open Font License, allows it); characters it lacks are drawn, and
-  embedded, with other fonts of the system. `/Contents` keeps the plain text. Its background is faint (a 14 % tint of
+  embedded, with other fonts of the system. `/Contents` keeps the plain text. Those of other programs in Arial or
+  Helvetica are drawn in Liberation Sans, and those in Courier New or Courier (a typewriter’s) in Liberation Mono
+  (also under the SIL Open Font License), their twins with the same measures, and keep their font when changed: the
+  font is the one their default style (`/DS`) names, else the one of `/DA`; Penfold writes `/Helv` or `/Cour` in
+  `/DA` and the Liberation font in `/DS`. Any other font, or letters not black, is warned of. Its background is faint (a 14 % tint of
   the color), white or none (Format), saved in `/IC`; none is an `/IC` without a color (`[]`, transparent), since
   viewers paint the color (`/C`) as the background of a text box without `/IC`. Text boxes of other programs may have their color in their
   default appearance (`/DA`, as the border’s) and their background in `/C`, as callouts; a color of letters in `/DA` is

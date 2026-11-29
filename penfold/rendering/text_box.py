@@ -1,5 +1,7 @@
 """The drawing of a text box: a faint background and a border in its colour, and black Liberation Sans.
 
+Text boxes of other programs in Courier New, as a typewriter's, are drawn in Liberation Mono, which has its measures.
+
 New ones have both and 11-point letters; its Format panel can make the background white or take it away, take away the
 border and change the size of the letters.
 
@@ -14,14 +16,13 @@ from dataclasses import replace
 import cairo
 from gi.repository import Pango, PangoCairo
 
-from penfold.document.annotations import TEXT_BOX_FONT_SIZE, Annotation, Style
+from penfold.document.annotations import TEXT_BOX_FONT_SIZE, Annotation, Style, Typeface
 from penfold.document.appearance import background_color
 from penfold.document.callouts import rejoined
 from penfold.document.geometry import Size, turn_point, turned_size
 from penfold.document.reshaping import Handle, Point
 from penfold.rendering.layout import ShownPage
 
-FONT_FAMILY = "Liberation Sans"
 FONT_SIZE = TEXT_BOX_FONT_SIZE
 # Measures in points: inner space and border.
 PADDING = 6.0
@@ -34,9 +35,10 @@ NARROWEST = 2 * (PADDING + BORDER) + FONT_SIZE
 Color = tuple[float, float, float]
 
 
-def text_height(text: str, width: float, font_size: float = FONT_SIZE) -> float:
+def text_height(text: str, width: float, font_size: float = FONT_SIZE, typeface: Typeface = Typeface.SANS) -> float:
     """The height of a text box of this width with this text, in points: it grows with the text."""
-    layout = _layout(cairo.Context(cairo.ImageSurface(cairo.FORMAT_ARGB32, 1, 1)), text, width, font_size)
+    context = cairo.Context(cairo.ImageSurface(cairo.FORMAT_ARGB32, 1, 1))
+    layout = _layout(context, text, width, font_size, typeface)
     _ink, logical = layout.get_extents()
     return 2 * (PADDING + BORDER) + logical.height / Pango.SCALE
 
@@ -63,7 +65,7 @@ def paint_text_box(
         context.stroke()
     context.set_source_rgb(*BLACK)
     context.move_to(BORDER + PADDING, BORDER + PADDING)
-    PangoCairo.show_layout(context, _layout(context, text, width, style.font_size))
+    PangoCairo.show_layout(context, _layout(context, text, width, style.font_size, style.typeface))
     context.restore()
 
 
@@ -152,7 +154,7 @@ def _framed(annotation: Annotation, corner: Point, width: float, source_size: Si
     A callout's line then joins it where it should (document/callouts.py).
     """
     left, top = corner
-    height = text_height(annotation.text, width, annotation.style.font_size)
+    height = text_height(annotation.text, width, annotation.style.font_size, annotation.style.typeface)
     written = ShownPage(annotation.page, source_size, annotation.text_turn)
     corners = [written.to_source(left, top), written.to_source(left + width, top + height)]
     rectangle = (
@@ -164,7 +166,7 @@ def _framed(annotation: Annotation, corner: Point, width: float, source_size: Si
     return rejoined(replace(annotation, rectangle=rectangle))
 
 
-def _layout(context: cairo.Context, text: str, width: float, font_size: float) -> Pango.Layout:
+def _layout(context: cairo.Context, text: str, width: float, font_size: float, typeface: Typeface) -> Pango.Layout:
     """The text laid out for a box of this width, split into lines by words (or within a word too long)."""
     options = cairo.FontOptions()
     # Measures that do not depend on the screen, so that the lines break as in the PDF at any zoom.
@@ -175,7 +177,7 @@ def _layout(context: cairo.Context, text: str, width: float, font_size: float) -
     # Glyphs placed to the fraction of a point, not rounded to whole units (points, in the PDF).
     layout.get_context().set_round_glyph_positions(False)
     layout.context_changed()
-    font = Pango.FontDescription.from_string(FONT_FAMILY)
+    font = Pango.FontDescription.from_string(typeface.value)
     font.set_absolute_size(font_size * Pango.SCALE)
     layout.set_font_description(font)
     layout.set_width(round(max(1.0, width - 2 * (PADDING + BORDER)) * Pango.SCALE))

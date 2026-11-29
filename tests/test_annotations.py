@@ -15,6 +15,7 @@ from penfold.document.annotations import (
     Kind,
     LineEnds,
     Style,
+    Typeface,
     default_style,
     group_of,
     hit,
@@ -185,7 +186,7 @@ def test_a_text_box_with_its_colour_in_its_default_appearance_has_its_background
         DS=pikepdf.String("font-family:Arial;font-size:12pt;color:#000000;"),
     )
     assert (users.color, users.style.background, users.style.border) == ((1.0, 0.0, 0.0), Background.WHITE, True)
-    assert users.foreign_look == ("font",)  # Arial; its white is drawn as it is.
+    assert users.foreign_look == ()  # Arial, drawn as its twin, Liberation Sans; and its white.
     soft = read_one(tmp_path, "/FreeText", DA=pikepdf.String("1 0 0 rg /Helv 12 Tf"), C=pikepdf.Array([1, 0.86, 0.86]))
     assert (soft.color, soft.style.background, soft.foreign_look) == ((1.0, 0.0, 0.0), Background.FAINT, ())
     typewriter = read_one(tmp_path, "/FreeText", DA=pikepdf.String("0 0 0 rg /Helv 12 Tf"), BS=pikepdf.Dictionary(W=0))
@@ -204,6 +205,37 @@ def test_a_text_box_with_coloured_letters_keeps_them_its_letters_colour(tmp_path
     assert "font" in red_letters.foreign_look  # Red letters, which Penfold does not draw.
 
 
+@pytest.mark.parametrize(
+    ("appearance", "style", "typeface"),
+    [
+        ("0 g /Helv 12 Tf", None, Typeface.SANS),
+        ("0 g /Cour 12 Tf", None, Typeface.MONO),
+        ("0 0 0 rg /F1 12 Tf", "font-family:Courier New;font-size:12pt;color:#000000;", Typeface.MONO),
+        ("0 0 0 rg /F2 12 Tf", "font-family:Arial;font-size:12pt;color:#000000;", Typeface.SANS),
+        ("0 g /F0 12 Tf", "font: Helvetica,sans-serif 12.0pt; text-align:left; color:#000000", Typeface.SANS),
+        ("0 g /Helv 11 Tf", "font: 11pt 'Liberation Sans'; color: #000000", Typeface.SANS),
+        ("0 g /Cour 11 Tf", "font: 11pt 'Liberation Mono'; color: #000000", Typeface.MONO),
+        ("0 g /ABCDEF+ArialMT 12 Tf", None, Typeface.SANS),
+    ],
+)
+def test_a_text_box_in_a_twin_of_penfold_s_fonts_is_drawn_in_it(
+    tmp_path: Path, appearance: str, style: str | None, typeface: Typeface
+) -> None:
+    """Arial and Helvetica as Liberation Sans, Courier New and Courier as Liberation Mono: the same measures."""
+    entries = {"DA": pikepdf.String(appearance)} | ({"DS": pikepdf.String(style)} if style else {})
+    read = read_one(tmp_path, "/FreeText", **entries)
+    assert (read.style.typeface, read.foreign_look) == (typeface, ())
+
+
+def test_a_text_box_in_another_font_is_drawn_in_liberation_sans(tmp_path: Path) -> None:
+    times = read_one(tmp_path, "/FreeText", DA=pikepdf.String("0 g /F1 12 Tf"), DS=pikepdf.String("font-family:Times"))
+    assert (times.style.typeface, times.foreign_look) == (Typeface.SANS, ("font",))
+    bold = read_one(
+        tmp_path, "/FreeText", DA=pikepdf.String("0 g /Helv 12 Tf"), DS=pikepdf.String("font: bold 12pt Arial")
+    )
+    assert bold.foreign_look == ("font",)  # Bold, which Penfold does not draw.
+
+
 def test_what_penfold_cannot_draw_again_is_noted(tmp_path: Path) -> None:
     cloudy = read_one(
         tmp_path,
@@ -213,7 +245,7 @@ def test_what_penfold_cannot_draw_again_is_noted(tmp_path: Path) -> None:
         IC=pikepdf.Array([0, 0, 1]),
     )
     assert cloudy.foreign_look == ("cloudy border", "fill colour")
-    text_box = read_one(tmp_path, "/FreeText", DA=pikepdf.String("/Cour 9 Tf 1 0 0 rg"))
+    text_box = read_one(tmp_path, "/FreeText", DA=pikepdf.String("/TiRo 9 Tf 0 g"))  # Times
     assert (text_box.style.font_size, text_box.style.background, text_box.foreign_look) == (
         9,
         Background.NONE,

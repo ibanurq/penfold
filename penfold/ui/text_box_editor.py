@@ -12,7 +12,7 @@ from gi.repository import Gdk, GLib, Graphene, Gsk, Gtk
 
 from penfold.document.annotations import WHITE, Style
 from penfold.document.appearance import background_color
-from penfold.rendering.text_box import BORDER, FONT_FAMILY, PADDING, Color, text_height
+from penfold.rendering.text_box import BORDER, PADDING, Color, text_height
 from penfold.ui.palette import color_to_hex
 
 
@@ -89,7 +89,8 @@ class TextBoxEditor:
         A text view lays out a text given at once line by line, and meanwhile measures it too short or too tall.
         """
         text = self.text_view.get_buffer().props.text
-        return math.ceil(text_height(text, self.width, self._style_of_box.font_size) * zoom)
+        style = self._style_of_box
+        return math.ceil(text_height(text, self.width, style.font_size, style.typeface) * zoom)
 
     def snapshot(self, snapshot: Gtk.Snapshot) -> None:
         """Draw the box over the page."""
@@ -123,7 +124,7 @@ class TextBoxEditor:
         # Without a border, the space stays, transparent, so that the text does not move (rendering/text_box.py).
         border = color_to_hex(self._color) if style.border else "transparent"
         self._style.load_from_string(
-            f".{self._class} {{ font-family: '{FONT_FAMILY}'; font-size: {style.font_size * zoom:.3f}px;"
+            f".{self._class} {{ font-family: '{style.typeface.value}'; font-size: {style.font_size * zoom:.3f}px;"
             f" padding: {PADDING * zoom:.3f}px; caret-color: black;"
             f" border: {BORDER * zoom:.3f}px solid {border}; background: {fill}; }}"
             f" .{self._class} text {{ background: {fill}; color: black; }}"

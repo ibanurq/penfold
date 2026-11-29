@@ -52,8 +52,11 @@ CALLOUT_INTENT = "FreeTextCallout"
 CALLOUT_HEAD = "OpenArrow"
 # In a default appearance (/DA), a colour: grey ("g", "G") or red, green and blue ("rg", "RG"); capitals, of lines.
 DA_COLOR = re.compile(r"(?:^|\s)((?:[\d.]+\s+){2})?([\d.]+)\s+(rg|RG|g|G)(?=\s|$)")
-# In a text box's default style (/DS, CSS), the colour of its letters ("color: #ff0000").
+# In a text box's default style (/DS, CSS), the colour of its letters ("color: #ff0000"), and its font, alone
+# ("font-family: Arial") or with its size ("font: 11pt 'Liberation Sans'"), whose sizes are left out (DS_SIZE).
 DS_COLOR = re.compile(r"(?:^|[;\s])color\s*:\s*#([0-9a-fA-F]{6})\b")
+DS_FONT = re.compile(r"(?:^|[;\s])font(?:-family)?\s*:\s*([^;]+)")
+DS_SIZE = re.compile(r"(?<![\w.])[\d.]+(?:pt|px)?(?![\w.])")
 
 Point = tuple[float, float]
 
@@ -123,6 +126,21 @@ class Background(enum.Enum):
     NONE = "none"
 
 
+class Typeface(enum.Enum):
+    """The font of a text box's letters: Liberation Sans, or Liberation Mono (a typewriter's, of other programs)."""
+
+    SANS = "Liberation Sans"
+    MONO = "Liberation Mono"
+
+
+# The fonts of other programs that Penfold draws with its own: their twins, with the same measures (names without
+# spaces, hyphens or quotes, in lower case).
+TYPEFACES = {
+    **dict.fromkeys(("helv", "helvetica", "arial", "arialmt", "liberationsans"), Typeface.SANS),
+    **dict.fromkeys(("cour", "courier", "couriernew", "couriernewpsmt", "liberationmono"), Typeface.MONO),
+}
+
+
 class LineEnds(enum.Enum):
     """Where an arrow or a polyline has arrowheads: at its end, at both ends, or none."""
 
@@ -137,7 +155,8 @@ class Style:
 
     Each type uses only some of it: the opacity (/CA) all but comments; the line width and the dashes (/BS)
     rectangles, circles, polygons, arrows and polylines; the fill (/IC, a soft tint of the colour) the first three;
-    the arrowheads (/LE) the last two; the font size (/DA), the background and the border text boxes and callouts.
+    the arrowheads (/LE) the last two; the font size (/DA), the font (/DS), the background and the border text boxes
+    and callouts.
     """
 
     opacity: float = 1.0
@@ -146,6 +165,7 @@ class Style:
     filled: bool = False
     line_ends: LineEnds = LineEnds.END
     font_size: float = TEXT_BOX_FONT_SIZE
+    typeface: Typeface = Typeface.SANS
     background: Background = Background.FAINT
     border: bool = True
 
@@ -544,7 +564,9 @@ class _Look:
         self._reversed = False
         line_ends = self._line_ends() if kind in {Kind.ARROW, Kind.POLYLINE} else LineEnds.END
         boxed = kind in TEXT_BOXES
-        font_size = self._font_size(colored=colored_appearance) if boxed else TEXT_BOX_FONT_SIZE
+        font_size, typeface = (
+            self._letters(colored=colored_appearance) if boxed else (TEXT_BOX_FONT_SIZE, Typeface.SANS)
+        )
         if kind is Kind.COMMENT and name(annotation.get("/Name")) not in {"", "Comment", "Note"}:
             self.foreign.append("icon")
         if "/RD" in annotation and kind in {Kind.RECTANGLE, Kind.CIRCLE, Kind.TEXT_BOX}:
@@ -561,6 +583,7 @@ class _Look:
             filled=filled,
             line_ends=line_ends,
             font_size=font_size,
+            typeface=typeface,
             background=self._text_box_background(color, apart=colored_appearance) if boxed else Background.FAINT,
             border=not boxed or width > 0,
         )
@@ -651,21 +674,30 @@ class _Look:
             self._reversed = True  # Its only head at the start: the same arrow, from its end.
         return LineEnds.END if any(heads) else LineEnds.NONE
 
-    def _font_size(self, *, colored: bool = False) -> float:
-        """The size of a text box's letters (/DA); another font or colour than black has a foreign look.
+    def _letters(self, *, colored: bool = False) -> tuple[float, Typeface]:
+        """The size of a text box's letters (/DA) and their font; another font or colour than black has a foreign look.
 
+        The font is the one its default style (/DS) names, else the one of /DA: Penfold's, or a twin (TYPEFACES).
         The colour of a callout's /DA may be that of its line and border instead (colored): its letters' is not there.
         """
         appearance = text(self._annotation.get("/DA"))
         found = FONT_SETTING.search(appearance)
-        if found is None:
-            return TEXT_BOX_FONT_SIZE
-        font, size = found.groups()
-        if font not in {"Helv", "Helvetica", "LiberationSans"} or not (colored or BLACK_TEXT.search(appearance)):
+        font = _ds_font(text(self._annotation.get("/DS"))) or (found.group(1) if found else "Helv")
+        typeface = TYPEFACES.get(re.sub(r"[\s'\"_-]", "", font.split("+")[-1]).lower())
+        if typeface is None or not (colored or found is None or BLACK_TEXT.search(appearance)):
             self.foreign.append("font")
         if "/RC" in self._annotation:
             self.foreign.append("rich text")
-        return float(size) if float(size) > 0 else TEXT_BOX_FONT_SIZE
+        size = float(found.group(2)) if found else TEXT_BOX_FONT_SIZE
+        return (size if size > 0 else TEXT_BOX_FONT_SIZE), typeface or Typeface.SANS
+
+
+def _ds_font(style: str) -> str:
+    """The first font a default style (/DS) names, without its size; "" if it names none."""
+    found = DS_FONT.search(style)
+    if found is None:
+        return ""
+    return DS_SIZE.sub("", found.group(1)).split(",")[0].strip(" '\"")
 
 
 def _quads(value: object, frame: PageFrame) -> tuple[tuple[float, float, float, float], ...]:
