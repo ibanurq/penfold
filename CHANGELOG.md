@@ -5,6 +5,29 @@ All notable changes to Penfold are listed here. The format follows [Keep a Chang
 Version numbers: the second number goes up when features are added (0.5 → 0.6); the third one (0.6.1, 0.6.2…) only
 for visual polish, translations and bug fixes.
 
+## 1.1.0-alpha.7 — 2026-11-29
+
+Seventh alpha of Penfold 1.1: callouts.
+
+### Added
+- Callout, after Text Box in the annotation bar: a text box with a line that points at something, ending in an open
+  arrowhead. It is put with three clicks: its tip, its knee, and where its line joins its box, which goes beyond, away
+  from the knee; then its text is written in the box, as in a text box. Esc cancels it and Backspace takes away the
+  last click. Its box looks like a text box’s; its line is 1 pt wide, in its color, and joins the middle of the side of
+  the box that faces the knee.
+- Callouts are saved as the standard keeps them (`/FreeText` with `/IT /FreeTextCallout`, their line in `/CL`, their
+  box in `/RD`, an open arrowhead in `/LE`) with their own drawing, so every viewer shows them alike.
+- Callouts can be edited like text boxes: color, Edit Text…, Format… (letter size, background, border), Move and
+  Reshape (a handle at the tip and at the knee of its line, and one on each side of its box; dragging the box or the
+  line moves it whole) and Delete. When the box grows with its text, its line follows it.
+- Callouts made in other programs are understood: their line, their knee (one without it gets it in the middle) and
+  their color, also when it is in their default appearance. One whose arrowhead, font or background Penfold cannot
+  draw is warned of before it is drawn again, and is then as tall as its text needs.
+- Callouts are listed in Text Elements, with an icon of their own.
+
+### Fixed
+- A callout made in another program no longer loses its line and its arrowhead when it is changed.
+
 ## 1.1.0-alpha.6 — 2026-11-28
 
 Sixth alpha of Penfold 1.1: polygons.
