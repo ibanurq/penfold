@@ -108,7 +108,7 @@ def test_the_image_tool_has_a_group_of_its_own_before_the_colour(image_window: "
     button = bar.tool_buttons[Tool.IMAGE]
     before, after = button.get_prev_sibling(), button.get_next_sibling()
     assert isinstance(before, Gtk.Separator)
-    assert before.get_prev_sibling() is bar.tool_buttons[Tool.TEXT_BOX]
+    assert before.get_prev_sibling() is bar.tool_buttons[Tool.CALLOUT]  # The last of the texts.
     assert after is bar.tool_buttons[Tool.STAMP]
     separator = after.get_next_sibling()
     assert isinstance(separator, Gtk.Separator)

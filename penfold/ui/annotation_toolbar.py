@@ -44,6 +44,7 @@ class Tool(enum.Enum):
     FREEHAND = "freehand"
     COMMENT = "comment"
     TEXT_BOX = "text-box"
+    CALLOUT = "callout"
     IMAGE = "image"
     STAMP = "stamp"
 
@@ -66,6 +67,7 @@ TOOL_KINDS = {
     Tool.FREEHAND: Kind.FREEHAND,
     Tool.COMMENT: Kind.COMMENT,
     Tool.TEXT_BOX: Kind.TEXT_BOX,
+    Tool.CALLOUT: Kind.CALLOUT,
     Tool.IMAGE: Kind.IMAGE,
     Tool.STAMP: Kind.STAMP,
 }
@@ -74,7 +76,7 @@ TOOL_GROUPS = (
     (Tool.SELECT,),
     (Tool.HIGHLIGHT, Tool.UNDERLINE, Tool.SQUIGGLY, Tool.STRIKE_OUT),
     (Tool.RECTANGLE, Tool.CIRCLE, Tool.POLYGON, Tool.ARROW, Tool.POLYLINE, Tool.FREEHAND),
-    (Tool.COMMENT, Tool.TEXT_BOX),
+    (Tool.COMMENT, Tool.TEXT_BOX, Tool.CALLOUT),
     (Tool.IMAGE, Tool.STAMP),
 )
 
