@@ -25,6 +25,7 @@ from penfold.document.annotations import (
     topmost,
 )
 from penfold.document.pdf_values import date
+from penfold.document.reshaping import moved
 from tests.sample_pdfs import make_pdf
 
 
@@ -335,6 +336,24 @@ def test_a_dimension_line_is_only_moved(tmp_path: Path) -> None:
     assert measured.only_moved
     arrow = read_one(tmp_path, "/Line", L=line, IT=pikepdf.Name("/LineArrow"))  # A plain arrow, as PDF 2.0 says.
     assert (arrow.foreign_look, arrow.only_moved) == ((), False)
+
+
+def test_a_dimension_line_is_clicked_where_it_draws_its_line(tmp_path: Path) -> None:
+    """It draws its line /LL away from the points it measures (to the left from its start), joined by leader lines."""
+    measured = {"L": pikepdf.Array([110, 110, 190, 110]), "IT": pikepdf.Name("/LineDimension"), "LLE": 5, "LLO": 2}
+    above = read_one(tmp_path, "/Line", LL=20, **measured)  # Its points 732 down the page as shown, its line at 712.
+    assert above.strokes == (
+        ((110.0, 730.0), (110.0, 707.0)),
+        ((190.0, 730.0), (190.0, 707.0)),
+        ((110.0, 712.0), (190.0, 712.0)),
+    )
+    on = [hit(above, x, y, 2) for x, y in ((150, 713), (110, 720), (189, 708), (150, 732), (150, 700))]
+    assert on == [Hit.ON, Hit.ON, Hit.ON, Hit.NONE, Hit.NONE]  # Its lines; not between its points, nor past its ends.
+    below = read_one(tmp_path, "/Line", LL=-20, **measured)  # To the right from its start.
+    assert (hit(below, 150, 752, 2), hit(below, 150, 712, 2)) == (Hit.ON, Hit.NONE)
+    assert hit(moved(below, (10, 0), (595, 842)), 195, 752, 2) is Hit.ON  # Its lines move with it.
+    plain = read_one(tmp_path, "/Line", L=measured["L"], IT=pikepdf.Name("/LineDimension"))  # Drawn on its points.
+    assert (plain.strokes, hit(plain, 150, 732, 2)) == ((), Hit.ON)
 
 
 def test_arrowheads_are_read_and_a_head_at_the_start_turns_the_line_round(tmp_path: Path) -> None:

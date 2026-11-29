@@ -213,9 +213,10 @@ class Annotation:
     squiggly) and strikethroughs; the line goes from its start to its end (x, y, x, y) for arrows; the vertices of a
     polyline are its points, from its start to its end, joined by straight lines, and those of a polygon too, the last
     joined to the first; the strokes are the paths of a freehand drawing, each the points it goes through in order (one
-    alone is a dot). An image has no colour. A stamp has its name (/Name: "Approved", "Draft"…). A callout is a text
-    box, whose rectangle is its box, and its callout line: its tip (with an arrowhead), its knee and the point where it
-    joins the box (document/callouts.py).
+    alone is a dot), or the lines a dimension line of another program draws away from the points it measures (its
+    leader lines and the line between them, where it is clicked). An image has no colour. A stamp has its name (/Name:
+    "Approved", "Draft"…). A callout is a text box, whose rectangle is its box, and its callout line: its tip (with an
+    arrowhead), its knee and the point where it joins the box (document/callouts.py).
 
     A managed annotation is drawn and written by Penfold, with a unique name (/NM), its creation date and, once changed,
     the date it was changed (/M; else the creation date). Its foreign look is what of its look as read from a PDF
@@ -414,7 +415,12 @@ def hit(annotation: Annotation, x: float, y: float, reach: float) -> Hit:
 
 
 def _open_lines(annotation: Annotation) -> tuple[tuple[Point, ...], ...]:
-    """The lines an arrow, a polyline or a freehand drawing is made of, each through its points; none for the rest."""
+    """The lines an arrow, a polyline or a freehand drawing is made of, each through its points; none for the rest.
+
+    A dimension line of another program draws its line away from the points it measures: its lines are what it draws.
+    """
+    if annotation.kind is Kind.ARROW and annotation.strokes:
+        return annotation.strokes
     if annotation.kind is Kind.ARROW and annotation.line is not None:
         return ((annotation.line[:2], annotation.line[2:]),)
     if annotation.kind is Kind.POLYLINE and annotation.vertices:
@@ -556,6 +562,8 @@ def _read_annotation(annotation: pikepdf.Dictionary, page: int, origin: int, fra
         annotation, kind, line_color or color, colored_appearance=line_color is not None, highlighter=highlighter
     )
     color = line_color or color
+    if kind is Kind.ARROW and "measurement" in look.foreign:
+        strokes = _dimension_lines(annotation, frame)
     if kind in {Kind.RECTANGLE, Kind.CIRCLE, *TEXT_BOXES} and "cloudy border" not in look.foreign:
         area = _inner_box(annotation, frame) or area  # Its drawing, inside its inner margins (a callout's box).
     return Annotation(
@@ -780,6 +788,32 @@ def _strokes(value: object, frame: PageFrame) -> tuple[tuple[Point, ...], ...]:
         if points:
             strokes.append(points)
     return tuple(strokes)
+
+
+def _dimension_lines(annotation: pikepdf.Dictionary, frame: PageFrame) -> tuple[tuple[Point, ...], ...]:
+    """The lines a dimension line draws away from the points it measures, on the page as shown; none if it draws none.
+
+    Its leader lines (ISO 32000-1, 12.5.6.7) go from its points, /LLO away, square to its line (/L), /LL long and then
+    /LLE beyond, and the line it draws joins them /LL away: to the left from its start to its end if /LL is positive.
+    """
+    ends = numbers(annotation.get("/L"))
+    length = number(annotation.get("/LL")) or 0.0
+    if ends is None or len(ends) != 4 or not length:  # noqa: PLR2004 (two points)
+        return ()
+    start_x, start_y, end_x, end_y = ends
+    span = math.hypot(end_x - start_x, end_y - start_y)
+    if not span:
+        return ()
+    left = (-(end_y - start_y) / span, (end_x - start_x) / span)
+    side = math.copysign(1.0, length)
+    gap = side * max(0.0, number(annotation.get("/LLO")) or 0.0)
+    beyond = length + side * max(0.0, number(annotation.get("/LLE")) or 0.0)
+
+    def away(x: float, y: float, distance: float) -> Point:
+        return frame.point(x + left[0] * distance, y + left[1] * distance)
+
+    leaders = tuple((away(x, y, gap), away(x, y, beyond)) for x, y in ((start_x, start_y), (end_x, end_y)))
+    return (*leaders, (away(start_x, start_y, length), away(end_x, end_y, length)))
 
 
 def _vertices(value: object, frame: PageFrame) -> tuple[Point, ...]:

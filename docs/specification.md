@@ -560,8 +560,9 @@ Delete
   `/IT /LineDimension`, `/IT /PolyLineDimension`, `/IT /PolygonDimension` or `/Measure`, or a polyline or polygon
   with any other `/IT`, such as a cloud) are only moved or deleted: Penfold does not draw them, and would lose their
   bumps or their number. Their menu has Move and Delete; colors, Edit Text… and Format… are grayed out. A cloud’s
-  inner margins hold its bumps: they stay in its rectangle. Annotations of other types can be seen and listed, but
-  not edited.
+  inner margins hold its bumps: they stay in its rectangle. A dimension line drawn away from the points it measures
+  (`/LL`, with its leader lines) is picked where it draws its lines, not on those points. Annotations of other types
+  can be seen and listed, but not edited.
 
 ### Bookmarks
 
