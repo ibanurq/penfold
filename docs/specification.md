@@ -429,7 +429,12 @@ Preferences as `/T` (`Penfold` if it is empty). Text in `/Contents` is UTF-16.
 - **Text box:** written **directly in the box, on the page**, which grows downwards as the text needs; Ctrl+Enter or a
   click outside accept, Esc cancels; empty, nothing is made. The text is laid out with Pango and saved as a drawing with
   the glyphs embedded (Liberation Sans, under the SIL Open Font License, allows it); characters it lacks are drawn, and
-  embedded, with other fonts of the system. `/Contents` keeps the plain text.
+  embedded, with other fonts of the system. `/Contents` keeps the plain text. Its background is faint (a 14 % tint of
+  the color), white or none (Format), saved in `/IC`; none is an `/IC` without a color (`[]`, transparent), since
+  viewers paint the color (`/C`) as the background of a text box without `/IC`. Text boxes of other programs may have their color in their
+  default appearance (`/DA`, as the border’s) and their background in `/C`, as callouts; a color of letters in `/DA` is
+  taken as the border’s only if their default style (`/DS`) does not give the letters a color. A white background is
+  read as White.
 - **Callout:** a text box with a callout line (`/CL`), from its tip, which has an open arrowhead as an arrow’s
   (`/LE /OpenArrow`), to its knee, and from there to the middle of the side of the box that faces the knee (left or
   right when the knee is to that side; top or bottom when it is just above or below). The line is 1 pt wide, in the
@@ -438,7 +443,7 @@ Preferences as `/T` (`Penfold` if it is empty). Text in `/Contents` is UTF-16.
   stay, and only the point where the line joins the box moves. Callouts of other programs may have their color in
   their default appearance (`/DA`, as the line’s and border’s) and their background in `/C`; one with two points in
   `/CL` gets its knee in the middle of its line, so it looks the same. One with another arrowhead (or none), another
-  font or another background is warned of before Penfold draws it.
+  font or another background (neither white nor Penfold’s faint one) is warned of before Penfold draws it.
   It is put with **three clicks**: the first where the arrowhead points (a line, with its arrowhead, then follows the
   pointer), the second where the knee goes (from there another line and the empty box follow the pointer), and the
   third where the line joins the box, which goes beyond it, away from the knee (beside it; above or below it when the
@@ -488,7 +493,7 @@ Delete
   | Freehand | Line Width · Opacity |
   | Image | Opacity; it has no color, so the six colors are grayed out (also in the right-click menu) |
   | Stamp | Opacity; its color goes with the stamp, so the six colors are grayed out (also in the right-click menu) |
-  | Text box, callout | Letter Size (Small 9 · Normal 11 · Large 14 · Very Large 18 pt) · Background · Border; the color is the background’s, the border’s and a callout line’s, the text is always black |
+  | Text box, callout | Letter Size (Small 9 · Normal 11 · Large 14 · Very Large 18 pt) · Background (Faint · White · None) · Border; the color is the background’s, the border’s and a callout line’s, the text is always black |
 
 - **Move and Resize:** handles on the annotation: corners for rectangles and circles; for freehand drawings, whose
   strokes stretch or shrink to fill the new frame without being mirrored, while their line keeps its width; for

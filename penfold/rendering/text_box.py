@@ -1,7 +1,7 @@
 """The drawing of a text box: a faint background and a border in its colour, and black Liberation Sans.
 
-New ones have both and 11-point letters; its Format panel can take away the background or the border and change the size
-of the letters.
+New ones have both and 11-point letters; its Format panel can make the background white or take it away, take away the
+border and change the size of the letters.
 
 The same drawing is shown on the screen and saved in the PDF: Pango lays out the text in both, with the same font and
 the same measures, so the lines break in the same places. Characters Liberation Sans lacks are drawn with other fonts
@@ -14,8 +14,8 @@ from dataclasses import replace
 import cairo
 from gi.repository import Pango, PangoCairo
 
-from penfold.document.annotations import TEXT_BOX_BACKGROUND, TEXT_BOX_FONT_SIZE, Annotation, Style
-from penfold.document.appearance import tint
+from penfold.document.annotations import TEXT_BOX_FONT_SIZE, Annotation, Style
+from penfold.document.appearance import background_color
 from penfold.document.callouts import rejoined
 from penfold.document.geometry import Size, turn_point, turned_size
 from penfold.document.reshaping import Handle, Point
@@ -23,21 +23,15 @@ from penfold.rendering.layout import ShownPage
 
 FONT_FAMILY = "Liberation Sans"
 FONT_SIZE = TEXT_BOX_FONT_SIZE
-# Measures in points: inner space, border, and how much of the colour the background has.
+# Measures in points: inner space and border.
 PADDING = 6.0
 BORDER = 1.0
-BACKGROUND_STRENGTH = TEXT_BOX_BACKGROUND
 BLACK = (0.0, 0.0, 0.0)
 # The width a text box gets with a click instead of a drag, and the narrowest one, in points.
 DEFAULT_WIDTH = 200.0
 NARROWEST = 2 * (PADDING + BORDER) + FONT_SIZE
 
 Color = tuple[float, float, float]
-
-
-def background(color: Color) -> Color:
-    """The faint colour of the background: the colour at 14 % over white."""
-    return tint(color, BACKGROUND_STRENGTH)
 
 
 def text_height(text: str, width: float, font_size: float = FONT_SIZE) -> float:
@@ -57,8 +51,9 @@ def paint_text_box(
     style = style or Style()
     width, height = size
     context.save()
-    if style.background:
-        context.set_source_rgb(*background(color))
+    behind = background_color(color, style.background)
+    if behind is not None:
+        context.set_source_rgb(*behind)
         context.rectangle(0, 0, width, height)
         context.fill()
     if style.border:

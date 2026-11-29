@@ -19,6 +19,7 @@ from penfold.document.annotations import (
     Annotation,
     Kind,
     LineEnds,
+    tint,
 )
 from penfold.document.appearance import (
     BUBBLE,
@@ -30,7 +31,6 @@ from penfold.document.appearance import (
     dashes,
     squiggle,
     stroke_curves,
-    tint,
 )
 from penfold.document.callouts import drawn_line
 from penfold.document.geometry import Rectangle

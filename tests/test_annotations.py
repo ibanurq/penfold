@@ -10,6 +10,7 @@ import pytest
 from penfold.document.annotations import (
     Annotation,
     AnnotationGroup,
+    Background,
     Hit,
     Kind,
     LineEnds,
@@ -174,6 +175,35 @@ def test_the_look_of_other_programs_is_read(tmp_path: Path) -> None:
     assert (old.style.line_width, old.style.dashed, old.style.filled) == (2, False, False)
 
 
+def test_a_text_box_with_its_colour_in_its_default_appearance_has_its_background_in_its_colour(tmp_path: Path) -> None:
+    """As the user's other program makes them: red in /DA, a white background in /C, its letters black in /DS."""
+    users = read_one(
+        tmp_path,
+        "/FreeText",
+        DA=pikepdf.String("1 0 0 rg /F2 12 Tf"),
+        C=pikepdf.Array([1, 1, 1]),
+        DS=pikepdf.String("font-family:Arial;font-size:12pt;color:#000000;"),
+    )
+    assert (users.color, users.style.background, users.style.border) == ((1.0, 0.0, 0.0), Background.WHITE, True)
+    assert users.foreign_look == ("font",)  # Arial; its white is drawn as it is.
+    soft = read_one(tmp_path, "/FreeText", DA=pikepdf.String("1 0 0 rg /Helv 12 Tf"), C=pikepdf.Array([1, 0.86, 0.86]))
+    assert (soft.color, soft.style.background, soft.foreign_look) == ((1.0, 0.0, 0.0), Background.FAINT, ())
+    typewriter = read_one(tmp_path, "/FreeText", DA=pikepdf.String("0 0 0 rg /Helv 12 Tf"), BS=pikepdf.Dictionary(W=0))
+    assert (typewriter.color, typewriter.style.background, typewriter.style.border) == (None, Background.NONE, False)
+
+
+def test_a_text_box_with_coloured_letters_keeps_them_its_letters_colour(tmp_path: Path) -> None:
+    red_letters = read_one(
+        tmp_path,
+        "/FreeText",
+        DA=pikepdf.String("1 0 0 rg /Helv 12 Tf"),
+        DS=pikepdf.String("font: Helvetica 12pt; color: #FF0000"),
+        C=pikepdf.Array([0, 0, 1]),
+    )
+    assert red_letters.color == (0.0, 0.0, 1.0)  # Its /C, as before: red is the colour of its letters.
+    assert "font" in red_letters.foreign_look  # Red letters, which Penfold does not draw.
+
+
 def test_what_penfold_cannot_draw_again_is_noted(tmp_path: Path) -> None:
     cloudy = read_one(
         tmp_path,
@@ -184,11 +214,15 @@ def test_what_penfold_cannot_draw_again_is_noted(tmp_path: Path) -> None:
     )
     assert cloudy.foreign_look == ("cloudy border", "fill colour")
     text_box = read_one(tmp_path, "/FreeText", DA=pikepdf.String("/Cour 9 Tf 1 0 0 rg"))
-    assert (text_box.style.font_size, text_box.style.background, text_box.foreign_look) == (9, False, ("font",))
+    assert (text_box.style.font_size, text_box.style.background, text_box.foreign_look) == (
+        9,
+        Background.NONE,
+        ("font",),
+    )
     helvetica = read_one(tmp_path, "/FreeText", DA=pikepdf.String("0 g /Helv 14 Tf"), IC=pikepdf.Array([1, 1, 0.9]))
-    assert (helvetica.style.font_size, helvetica.style.background, helvetica.foreign_look) == (14, True, ())
+    assert (helvetica.style.font_size, helvetica.style.background, helvetica.foreign_look) == (14, Background.FAINT, ())
     filled = read_one(tmp_path, "/FreeText", C=pikepdf.Array([0.5, 0.7, 1]))  # The colour, painted as background.
-    assert (filled.style.background, filled.foreign_look) == (True, ("fill colour",))
+    assert (filled.style.background, filled.foreign_look) == (Background.FAINT, ("fill colour",))
     bubble = read_one(tmp_path, "/Text", Name=pikepdf.Name.Help)
     assert bubble.foreign_look == ("icon",)
 

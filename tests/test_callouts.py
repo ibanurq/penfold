@@ -12,6 +12,7 @@ gi.require_foreign("cairo")
 from penfold.document.annotations import (  # noqa: E402
     Annotation,
     AnnotationGroup,
+    Background,
     Hit,
     Kind,
     Style,
@@ -97,8 +98,8 @@ def test_one_of_another_program_is_read_with_its_line_its_box_and_its_colour(tmp
         [79.76, 842 - 515.555, 115.611, 842 - 495.996, 127.611, 842 - 495.996]  # Tip, knee and joint.
     )
     assert read.color == (1.0, 0.0, 0.0)  # The red of its line and border, in /DA: its /C is its background.
-    assert (read.style.background, read.style.border, read.style.font_size) == (True, True, 12.0)
-    assert read.foreign_look == ("font", "fill colour")  # Arial, and white: not yet drawn as they are.
+    assert (read.style.background, read.style.border, read.style.font_size) == (Background.WHITE, True, 12.0)
+    assert read.foreign_look == ("font",)  # Arial: not yet drawn as it is.
     assert managed_copy(read).managed
 
 
@@ -122,7 +123,7 @@ def test_what_penfold_cannot_draw_of_one_is_noted(tmp_path: Path) -> None:
     plain = users_callout(tmp_path, C=pikepdf.Array([0.2, 0.4, 0.6]), DA=pikepdf.String("0 g /Helv 12 Tf"))
     assert (plain.color, plain.foreign_look) == ((0.2, 0.4, 0.6), ("fill colour",))  # As a text box's.
     without_background = users_callout(tmp_path, C=None, DA=pikepdf.String("1 0 0 RG /Helv 12 Tf"))
-    assert (without_background.color, without_background.style.background) == ((1.0, 0.0, 0.0), False)
+    assert (without_background.color, without_background.style.background) == ((1.0, 0.0, 0.0), Background.NONE)
     assert without_background.foreign_look == ()
 
 
@@ -212,7 +213,12 @@ def test_poppler_reads_it_as_a_text_box(tmp_path: Path) -> None:
 
 @pytest.mark.parametrize(
     ("turned_before", "turned_after", "style"),
-    [(0, 0, None), (90, 0, None), (0, 90, None), (0, 270, Style(font_size=14, background=False, border=False))],
+    [
+        (0, 0, None),
+        (90, 0, None),
+        (0, 90, None),
+        (0, 270, Style(font_size=14, background=Background.NONE, border=False)),
+    ],
 )
 def test_the_screen_shows_what_is_saved(
     tmp_path: Path, turned_before: int, turned_after: int, style: Style | None
@@ -247,7 +253,12 @@ def test_the_screen_shows_what_is_saved(
 
 def test_its_line_alone_shows_while_its_box_is_written() -> None:
     alone = line_alone(callout())
-    assert (alone.managed, alone.text, alone.style.background, alone.style.border) == (True, "", False, False)
+    assert (alone.managed, alone.text, alone.style.background, alone.style.border) == (
+        True,
+        "",
+        Background.NONE,
+        False,
+    )
     assert alone.callout == callout().callout
 
 

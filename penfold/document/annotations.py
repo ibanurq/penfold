@@ -35,6 +35,8 @@ FILL_STRENGTH = 0.25
 TEXT_BOX_BACKGROUND = 0.14
 # Colours read from a PDF closer than this to Penfold's, in each component, are taken as Penfold's.
 COLOR_TOLERANCE = 0.02
+BLACK = (0.0, 0.0, 0.0)
+WHITE = (1.0, 1.0, 1.0)
 # In a text box's default appearance (/DA): its font and size ("/Helv 11 Tf"), and black letters ("0 g").
 FONT_SETTING = re.compile(r"/([^\s/]+)\s+([\d.]+)\s+Tf")
 BLACK_TEXT = re.compile(r"(?:^|\s)(?:0(?:\.0*)?\s+g|0(?:\.0*)?\s+0(?:\.0*)?\s+0(?:\.0*)?\s+rg)(?:\s|$)")
@@ -50,6 +52,8 @@ CALLOUT_INTENT = "FreeTextCallout"
 CALLOUT_HEAD = "OpenArrow"
 # In a default appearance (/DA), a colour: grey ("g", "G") or red, green and blue ("rg", "RG"); capitals, of lines.
 DA_COLOR = re.compile(r"(?:^|\s)((?:[\d.]+\s+){2})?([\d.]+)\s+(rg|RG|g|G)(?=\s|$)")
+# In a text box's default style (/DS, CSS), the colour of its letters ("color: #ff0000").
+DS_COLOR = re.compile(r"(?:^|[;\s])color\s*:\s*#([0-9a-fA-F]{6})\b")
 
 Point = tuple[float, float]
 
@@ -111,6 +115,14 @@ def group_of(annotation: pikepdf.Dictionary) -> AnnotationGroup | None:
     return SUBTYPE_GROUPS.get(subtype, AnnotationGroup.OTHERS)
 
 
+class Background(enum.Enum):
+    """What is behind a text box's letters: a faint tint of its colour, white, or nothing (the page shows)."""
+
+    FAINT = "faint"
+    WHITE = "white"
+    NONE = "none"
+
+
 class LineEnds(enum.Enum):
     """Where an arrow or a polyline has arrowheads: at its end, at both ends, or none."""
 
@@ -134,7 +146,7 @@ class Style:
     filled: bool = False
     line_ends: LineEnds = LineEnds.END
     font_size: float = TEXT_BOX_FONT_SIZE
-    background: bool = True
+    background: Background = Background.FAINT
     border: bool = True
 
 
@@ -482,7 +494,7 @@ def _read_annotation(annotation: pikepdf.Dictionary, page: int, origin: int, fra
         else:
             drawing = stamp_drawing(annotation, frame.rotation)
     color = None if kind is Kind.IMAGE else _color(annotation.get("/C"))
-    line_color = _da_color(annotation) if kind is Kind.CALLOUT else None
+    line_color = _da_color(annotation) if kind in TEXT_BOXES else None
     look = _Look(annotation, kind, line_color or color, colored_appearance=line_color is not None)
     color = line_color or color
     return Annotation(
@@ -512,7 +524,8 @@ def _read_annotation(annotation: pikepdf.Dictionary, page: int, origin: int, fra
 class _Look:
     """How an annotation of a PDF looks: its style, and what of it Penfold cannot draw again.
 
-    A callout whose colour is in its default appearance (/DA) has its background in its colour entry (/C).
+    A text box or a callout whose colour is in its default appearance (/DA) has its background in its colour entry
+    (/C).
     """
 
     def __init__(
@@ -548,7 +561,7 @@ class _Look:
             filled=filled,
             line_ends=line_ends,
             font_size=font_size,
-            background=not boxed or self._text_box_background(color, apart=colored_appearance),
+            background=self._text_box_background(color, apart=colored_appearance) if boxed else Background.FAINT,
             border=not boxed or width > 0,
         )
 
@@ -588,32 +601,41 @@ class _Look:
         inside = _color(self._annotation.get("/IC"))
         if inside is None or kind not in {Kind.RECTANGLE, Kind.CIRCLE, Kind.POLYGON}:
             return False
-        soft = [1 - FILL_STRENGTH + FILL_STRENGTH * component for component in color or (0.0, 0.0, 0.0)]
-        if any(abs(a - b) > COLOR_TOLERANCE for a, b in zip(inside, soft, strict=True)):
+        if not _near(inside, tint(color or BLACK, FILL_STRENGTH)):
             self.foreign.append("fill colour")
         return True
 
-    def _text_box_background(self, color: tuple[float, float, float] | None, *, apart: bool = False) -> bool:
-        """Whether a text box has a background: its /IC, or else its colour (/C), which viewers paint as one.
+    def _text_box_background(self, color: tuple[float, float, float] | None, *, apart: bool = False) -> Background:
+        """What a text box has behind its letters: its /IC, or else its colour (/C), which viewers paint as one.
 
-        Penfold paints a soft tint of the colour: a background of the colour itself has a foreign look. A callout's
-        colour may be apart from its background (in /DA, apart): its /IC or /C is then its background, and one other
-        than Penfold's tint has a foreign look.
+        Penfold paints a faint tint of the colour, or white: a background of the colour itself has a foreign look. A
+        text box's colour may be apart from its background (in /DA, apart): its /IC or /C is then its background, and
+        one other than white or Penfold's tint has a foreign look. An /IC without a colour (an empty array, which the
+        standard reads as transparent) is no background: Penfold writes it so, as its colour alone would read as one.
         """
+        if numbers(self._annotation.get("/IC")) == []:
+            return Background.NONE
+        inside = _color(self._annotation.get("/IC"))
         if apart:
-            background = _color(self._annotation.get("/IC")) or _color(self._annotation.get("/C"))
-            if background is None:
-                return False
-            soft = [1 - TEXT_BOX_BACKGROUND + TEXT_BOX_BACKGROUND * component for component in color or (0.0,) * 3]
-            if any(abs(a - b) > COLOR_TOLERANCE for a, b in zip(background, soft, strict=True)):
-                self.foreign.append("fill colour")
-            return True
+            return self._painted_background(inside or _color(self._annotation.get("/C")), color)
         if "/IC" in self._annotation:
-            return True
+            return Background.WHITE if inside is not None and _near(inside, WHITE) else Background.FAINT
         if color is None:
-            return False
+            return Background.NONE
         self.foreign.append("fill colour")
-        return True
+        return Background.FAINT
+
+    def _painted_background(
+        self, painted: tuple[float, float, float] | None, color: tuple[float, float, float] | None
+    ) -> Background:
+        """A background apart from the colour: white, Penfold's faint tint, or another, which has a foreign look."""
+        if painted is None:
+            return Background.NONE
+        if _near(painted, WHITE):
+            return Background.WHITE
+        if not _near(painted, tint(color or BLACK, TEXT_BOX_BACKGROUND)):
+            self.foreign.append("fill colour")
+        return Background.FAINT
 
     def _line_ends(self) -> LineEnds:
         """The arrowheads (/LE); any other than an open one is drawn open, and has a foreign look."""
@@ -716,10 +738,11 @@ def _callout_box(annotation: pikepdf.Dictionary, frame: PageFrame) -> tuple[floa
 
 
 def _da_color(annotation: pikepdf.Dictionary) -> tuple[float, float, float] | None:
-    """The colour of a callout's line and border when its default appearance (/DA) has it; else None.
+    """The colour of a text box's border (and a callout's line) when its default appearance (/DA) has it; else None.
 
     That of lines (G, RG) first; else one of letters (g, rg) other than black, which some programs use so (their text,
-    black, is then in /DS). Its background is then in its colour entry (/C).
+    black, is then in /DS), unless /DS gives the letters a colour: then it is theirs. Its background is then in its
+    colour entry (/C).
     """
     found = [
         (operator, [float(value) for value in [*(first or "").split(), last]])
@@ -727,8 +750,27 @@ def _da_color(annotation: pikepdf.Dictionary) -> tuple[float, float, float] | No
     ]
     lines = [values for operator, values in found if operator in {"G", "RG"}]
     letters = [values for operator, values in found if operator in {"g", "rg"} and any(values)]
+    if not lines and _colored_letters(annotation):
+        return None
     chosen = lines or letters
     return _components(chosen[-1]) if chosen else None
+
+
+def _colored_letters(annotation: pikepdf.Dictionary) -> bool:
+    """Whether a text box's default style (/DS) gives its letters a colour other than black."""
+    found = DS_COLOR.search(text(annotation.get("/DS")))
+    return found is not None and int(found.group(1), 16) != 0
+
+
+def tint(color: tuple[float, float, float], strength: float) -> tuple[float, float, float]:
+    """A colour at some strength over white: the soft fill of shapes and the faint background of text boxes."""
+    red, green, blue = (1 - strength + strength * component for component in color)
+    return red, green, blue
+
+
+def _near(color: tuple[float, float, float], other: tuple[float, float, float]) -> bool:
+    """Whether a colour read from a PDF is taken as another: as close as COLOR_TOLERANCE in each component."""
+    return all(abs(a - b) <= COLOR_TOLERANCE for a, b in zip(color, other, strict=True))
 
 
 def _color(value: object) -> tuple[float, float, float] | None:

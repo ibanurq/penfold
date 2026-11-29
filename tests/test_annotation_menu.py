@@ -7,7 +7,7 @@ import pikepdf
 import pytest
 from gi.repository import Adw, Gdk, GLib, Gtk
 
-from penfold.document.annotations import Annotation, Kind, LineEnds
+from penfold.document.annotations import Annotation, Background, Kind, LineEnds
 from penfold.rendering.text_box import text_height
 from penfold.ui.palette import color_to_hex
 from tests.gtk_helpers import process_pending_events, wait_until
@@ -263,6 +263,13 @@ def open_format(window: "PenfoldWindow", x: float, y: float) -> "FormatPopover":
     return popover
 
 
+def labels_of(row: Adw.ComboRow) -> list[str]:
+    """The options of a drop-down row, as it shows them."""
+    labels = row.get_model()
+    assert isinstance(labels, Gtk.StringList)
+    return [labels.get_string(index) or "" for index in range(labels.get_n_items())]
+
+
 def rows_of(popover: "FormatPopover") -> dict[str, Gtk.Widget]:
     """The rows of the panel, by their title."""
     rows: dict[str, Gtk.Widget] = {}
@@ -309,9 +316,7 @@ def test_shapes_rows_and_a_value_of_another_program(annotated_window: "PenfoldWi
     assert list(rows) == ["Line Width", "Line", "Arrowheads", "Opacity"]
     width = rows["Line Width"]
     assert isinstance(width, Adw.ComboRow)
-    labels = width.get_model()
-    assert isinstance(labels, Gtk.StringList)
-    assert [labels.get_string(index) for index in range(labels.get_n_items())] == ["Thin", "Medium", "3 pt", "Thick"]
+    assert labels_of(width) == ["Thin", "Medium", "3 pt", "Thick"]
     assert width.get_selected() == 2  # Its own width, kept until another is chosen.
     width.set_selected(3)
     heads = rows["Arrowheads"]
@@ -329,11 +334,13 @@ def test_a_text_box_grows_with_its_letters(annotated_window: "PenfoldWindow") ->
     assert list(rows) == ["Letter Size", "Background", "Border"]
     size, background = rows["Letter Size"], rows["Background"]
     assert isinstance(size, Adw.ComboRow)
-    assert isinstance(background, Adw.SwitchRow)
+    assert isinstance(background, Adw.ComboRow)
+    assert labels_of(background) == ["Faint", "White", "None"]
+    assert background.get_selected() == 0  # Faint, as new ones are.
     size.set_selected(3)  # Very large.
-    background.set_active(False)
+    background.set_selected(2)  # None.
     box = annotation(window, Kind.TEXT_BOX)
-    assert (box.style.font_size, box.style.background, bool(box.drawing)) == (18.0, False, True)
+    assert (box.style.font_size, box.style.background, bool(box.drawing)) == (18.0, Background.NONE, True)
     assert box.rectangle[3] - box.rectangle[1] == pytest.approx(text_height("Old box", 200, 18))  # As its text needs.
     assert box.rectangle[:3] == pytest.approx(old.rectangle[:3])
 
@@ -753,7 +760,7 @@ def test_a_callout_of_another_look_is_changed_only_after_a_warning(window: "Penf
         pdf.save(path)
     assert open_and_wait(window, path)
     read = annotation(window, Kind.CALLOUT)
-    assert (read.color, read.foreign_look) == ((1.0, 0.0, 0.0), ("font", "fill colour"))
+    assert (read.color, read.foreign_look) == ((1.0, 0.0, 0.0), ("font",))  # Arial: white is drawn as it is.
     right_click(window, 400, 755)
     window.activate_action("win.annotation-menu-color", GLib.Variant.new_string(GREEN))
     process_pending_events()

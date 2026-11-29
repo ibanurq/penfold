@@ -8,8 +8,8 @@ are shown:
 - arrows and polylines: line width, line style, arrowheads and opacity;
 - freehand drawings: line width and opacity;
 - images: opacity (they have no colour: the colour circles are greyed out);
-- text boxes and callouts: letter size, background and border (their colours are those of the background, the border
-  and a callout's line).
+- text boxes and callouts: letter size, background (faint, white or none) and border (their colours are those of the
+  faint background, the border and a callout's line).
 
 A value read from another program that is not one of the options (a line of 3 points) is shown as one more option,
 chosen, and kept while another is not chosen.
@@ -18,16 +18,18 @@ chosen, and kept while another is not chosen.
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import replace
 from gettext import gettext as _
+from gettext import pgettext
 
 from gi.repository import Adw, Gio, GLib, Gtk
 
-from penfold.document.annotations import TEXT_BOXES, TEXT_MARKUPS, Annotation, Kind, LineEnds, Style
+from penfold.document.annotations import TEXT_BOXES, TEXT_MARKUPS, Annotation, Background, Kind, LineEnds, Style
 from penfold.ui.palette import ANNOTATION_COLORS, color_circle, color_to_hex, hex_to_color
 
 # The options of the rows: line widths and letter sizes in points.
 LINE_WIDTHS = (1.0, 2.0, 4.0)
 FONT_SIZES = (9.0, 11.0, 14.0, 18.0)
 LINE_ENDS = (LineEnds.END, LineEnds.BOTH, LineEnds.NONE)
+BACKGROUNDS = (Background.FAINT, Background.WHITE, Background.NONE)
 # The opacity slider, in per cent.
 LEAST_OPACITY = 10
 OPACITY_STEP = 5
@@ -99,7 +101,7 @@ class FormatPopover(Gtk.Popover):
         if kind in TEXT_BOXES:
             return [
                 self._font_size_row(style),
-                self._switch_row(_("Background"), "background", active=style.background),
+                self._background_row(style),
                 self._switch_row(_("Border"), "border", active=style.border),
             ]
         rows: list[Gtk.Widget] = []
@@ -129,6 +131,14 @@ class FormatPopover(Gtk.Popover):
     def _line_style_row(self, style: Style) -> Gtk.Widget:
         names = {False: _("Solid"), True: _("Dashed")}
         return self._choice_row(_("Line"), [False, True], style.dashed, "dashed", names)
+
+    def _background_row(self, style: Style) -> Gtk.Widget:
+        names = {
+            Background.FAINT: _("Faint"),
+            Background.WHITE: _("White"),
+            Background.NONE: pgettext("background", "None"),
+        }
+        return self._choice_row(_("Background"), list(BACKGROUNDS), style.background, "background", names)
 
     def _line_ends_row(self, style: Style) -> Gtk.Widget:
         names = {LineEnds.END: _("At the End"), LineEnds.BOTH: _("At Both Ends"), LineEnds.NONE: _("None")}

@@ -12,7 +12,7 @@ Points and rectangles are those of the annotations: in points of the page as sho
 
 from dataclasses import replace
 
-from penfold.document.annotations import Annotation, Kind, Point
+from penfold.document.annotations import Annotation, Background, Kind, Point
 from penfold.document.geometry import Rectangle, Size, bounds
 
 
@@ -96,7 +96,7 @@ def drawn_line(annotation: Annotation) -> list[Point]:
 
 def line_alone(annotation: Annotation) -> Annotation:
     """A callout as only its line is drawn, by Penfold: to show it while its box is written over."""
-    style = replace(annotation.style, background=False, border=False)
+    style = replace(annotation.style, background=Background.NONE, border=False)
     return replace(annotation, managed=True, text="", style=style)
 
 

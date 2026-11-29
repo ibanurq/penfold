@@ -27,10 +27,13 @@ from penfold.document.annotations import (
     KEPT_DRAWINGS,
     LINE_WIDTH,
     TEXT_BOX_BACKGROUND,
+    WHITE,
     Annotation,
+    Background,
     Kind,
     LineEnds,
     Style,
+    tint,
 )
 from penfold.document.callouts import drawn_line
 from penfold.document.geometry import HALF_TURN, Rectangle
@@ -169,8 +172,9 @@ def _text_box(pdf: pikepdf.Pdf, annotation: Annotation, frame: PageFrame) -> tup
         "/DS": pikepdf.String(f"font: {style.font_size:g}pt 'Liberation Sans'; color: #000000"),
         "/Q": 0,
     }
-    if style.background:
-        entries["/IC"] = pikepdf.Array(_rounded(tint(annotation.color or (0.0, 0.0, 0.0), TEXT_BOX_BACKGROUND)))
+    # Without a background, an /IC without a colour (transparent, as /C, 12.5.2): else its /C would read as one.
+    behind = background_color(annotation.color or (0.0, 0.0, 0.0), style.background)
+    entries["/IC"] = pikepdf.Array(_rounded(behind) if behind is not None else [])
     return entries, appearance
 
 
@@ -522,15 +526,16 @@ def squiggle(lower_left: Point, lower_right: Point, upper_left: Point, line_widt
     return points
 
 
+def background_color(color: tuple[float, float, float], background: Background) -> tuple[float, float, float] | None:
+    """The colour behind a text box's letters: a faint tint of its colour, white, or none."""
+    if background is Background.NONE:
+        return None
+    return WHITE if background is Background.WHITE else tint(color, TEXT_BOX_BACKGROUND)
+
+
 def dashes(style: Style) -> list[float]:
     """The dash pattern of a line: a dash and a gap, as long as the line is wide; none for a solid line."""
     return [DASH * style.line_width, GAP * style.line_width] if style.dashed else []
-
-
-def tint(color: tuple[float, float, float], strength: float) -> tuple[float, float, float]:
-    """A colour at some strength over white: the soft fill of shapes and the background of text boxes."""
-    red, green, blue = (1 - strength + strength * component for component in color)
-    return red, green, blue
 
 
 def _line_style(annotation: Annotation) -> str:

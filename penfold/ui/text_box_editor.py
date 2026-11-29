@@ -10,8 +10,9 @@ from collections.abc import Callable
 
 from gi.repository import Gdk, GLib, Graphene, Gsk, Gtk
 
-from penfold.document.annotations import Style
-from penfold.rendering.text_box import BORDER, FONT_FAMILY, PADDING, Color, background, text_height
+from penfold.document.annotations import WHITE, Style
+from penfold.document.appearance import background_color
+from penfold.rendering.text_box import BORDER, FONT_FAMILY, PADDING, Color, text_height
 from penfold.ui.palette import color_to_hex
 
 
@@ -118,7 +119,7 @@ class TextBoxEditor:
         """
         self._zoom = zoom
         style = self._style_of_box
-        fill = color_to_hex(background(self._color)) if style.background else "white"
+        fill = color_to_hex(background_color(self._color, style.background) or WHITE)
         # Without a border, the space stays, transparent, so that the text does not move (rendering/text_box.py).
         border = color_to_hex(self._color) if style.border else "transparent"
         self._style.load_from_string(

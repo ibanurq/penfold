@@ -8,7 +8,14 @@ import pytest
 
 gi.require_foreign("cairo")
 
-from penfold.document.annotations import Annotation, Kind, Style, new_annotation  # noqa: E402
+from penfold.document.annotations import (  # noqa: E402
+    Annotation,
+    Background,
+    Kind,
+    Style,
+    new_annotation,
+    read_annotations,
+)
 from penfold.document.commands.annotations import AddAnnotations  # noqa: E402
 from penfold.document.commands.pages import RotatePages  # noqa: E402
 from penfold.document.document import OpenDocument  # noqa: E402
@@ -28,6 +35,7 @@ from penfold.rendering.text_box import (  # noqa: E402
     written_height,
 )
 from tests.sample_pdfs import make_pdf  # noqa: E402
+from tests.test_appearance import floats  # noqa: E402
 
 BLUE = (0.6, 0.757, 0.945)
 A4_SIZE = (595.0, 842.0)
@@ -89,7 +97,7 @@ def test_it_is_saved_with_its_entries_and_its_fonts_inside(tmp_path: Path) -> No
 
 def test_its_format_is_saved(tmp_path: Path) -> None:
     document = OpenDocument.open(make_pdf(tmp_path / "one.pdf", page_count=1))
-    plain = Style(font_size=18, background=False, border=False)
+    plain = Style(font_size=18, background=Background.NONE, border=False)
     document.execute(AddAnnotations(document, [text_box(0, (72, 100), 200, style=plain)]))
     target = tmp_path / "saved.pdf"
     save(document.save_plan(target))
@@ -97,13 +105,35 @@ def test_its_format_is_saved(tmp_path: Path) -> None:
         entry = pdf.pages[0].Annots[0]
         assert str(entry.DA) == "0 g /Helv 18 Tf"
         assert "18pt" in str(entry.DS)
-        assert "/IC" not in entry  # no background
+        assert floats(entry.IC) == []  # No background: transparent, else its colour would read as one.
         assert float(entry.BS.W) == 0  # no border
 
 
 @pytest.mark.parametrize(
+    ("background", "inside"),
+    [(Background.FAINT, [0.944, 0.966, 0.992]), (Background.WHITE, [1, 1, 1]), (Background.NONE, [])],
+)
+def test_its_background_is_saved_and_read_again(tmp_path: Path, background: Background, inside: list[float]) -> None:
+    document = OpenDocument.open(make_pdf(tmp_path / "one.pdf", page_count=1))
+    document.execute(AddAnnotations(document, [text_box(0, (72, 100), 200, style=Style(background=background))]))
+    target = tmp_path / "saved.pdf"
+    save(document.save_plan(target))
+    with pikepdf.open(target) as pdf:
+        assert floats(pdf.pages[0].Annots[0].IC) == pytest.approx(inside)
+        (read,) = read_annotations(pdf)
+    assert (read.style.background, read.foreign_look) == (background, ())
+
+
+@pytest.mark.parametrize(
     ("turned_before", "turned_after", "style"),
-    [(0, 0, None), (90, 0, None), (0, 90, None), (90, 180, None), (0, 0, Style(font_size=14, background=False))],
+    [
+        (0, 0, None),
+        (90, 0, None),
+        (0, 90, None),
+        (90, 180, None),
+        (0, 0, Style(font_size=14, background=Background.NONE)),
+        (0, 0, Style(background=Background.WHITE)),
+    ],
 )
 def test_the_screen_shows_what_is_saved(
     tmp_path: Path, turned_before: int, turned_after: int, style: Style | None

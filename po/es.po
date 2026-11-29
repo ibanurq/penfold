@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: penfold\n"
 "Report-Msgid-Bugs-To: https://github.com/ibanurq/penfold/issues\n"
-"POT-Creation-Date: 2026-11-29 07:01+0100\n"
+"POT-Creation-Date: 2026-11-29 08:00+0100\n"
 "PO-Revision-Date: 2026-11-18 16:00+0100\n"
 "Last-Translator: ibanurq\n"
 "Language-Team: Spanish\n"
@@ -142,8 +142,8 @@ msgid ""
 "the knee of their line, also those made in other programs."
 msgstr ""
 "Séptima alfa de Penfold 1.1: globos, cuadros de texto con una línea que "
-"señala algo, que se ponen con tres clics y cuya forma se cambia con asas en la "
-"punta y el codo de su línea, también los hechos con otros programas."
+"señala algo, que se ponen con tres clics y cuya forma se cambia con asas en "
+"la punta y el codo de su línea, también los hechos con otros programas."
 
 #: data/io.github.ibanurq.Penfold.metainfo.xml.in:82
 msgid ""
@@ -259,7 +259,7 @@ msgstr "Dónde"
 msgid "At the Start"
 msgstr "Al principio"
 
-#: data/ui/dialogs/add_pages_dialog.blp:95 penfold/ui/format_popover.py:134
+#: data/ui/dialogs/add_pages_dialog.blp:95 penfold/ui/format_popover.py:144
 msgid "At the End"
 msgstr "Al final"
 
@@ -1116,89 +1116,102 @@ msgstr "Imágenes"
 msgid "Insert Image"
 msgstr "Insertar imagen"
 
-#: penfold/ui/format_popover.py:102
-msgid "Background"
-msgstr "Fondo"
-
-#: penfold/ui/format_popover.py:103
+#: penfold/ui/format_popover.py:105
 msgid "Border"
 msgstr "Borde"
 
-#: penfold/ui/format_popover.py:111
+#: penfold/ui/format_popover.py:113
 msgid "Fill"
 msgstr "Relleno"
 
-#: penfold/ui/format_popover.py:118
+#: penfold/ui/format_popover.py:120
 msgid "Thin"
 msgstr "Fino"
 
-#: penfold/ui/format_popover.py:118
+#: penfold/ui/format_popover.py:120
 msgid "Medium"
 msgstr "Medio"
 
-#: penfold/ui/format_popover.py:118
+#: penfold/ui/format_popover.py:120
 msgid "Thick"
 msgstr "Grueso"
 
-#: penfold/ui/format_popover.py:120
+#: penfold/ui/format_popover.py:122
 msgid "Line Width"
 msgstr "Grosor"
 
-#: penfold/ui/format_popover.py:124
+#: penfold/ui/format_popover.py:126
 msgid "Small"
 msgstr "Pequeña"
 
-#: penfold/ui/format_popover.py:124
+#: penfold/ui/format_popover.py:126
 msgid "Normal"
 msgstr "Normal"
 
-#: penfold/ui/format_popover.py:124
+#: penfold/ui/format_popover.py:126
 msgid "Large"
 msgstr "Grande"
 
-#: penfold/ui/format_popover.py:124
+#: penfold/ui/format_popover.py:126
 msgid "Very Large"
 msgstr "Muy grande"
 
-#: penfold/ui/format_popover.py:126
+#: penfold/ui/format_popover.py:128
 msgid "Letter Size"
 msgstr "Tamaño de letra"
 
-#: penfold/ui/format_popover.py:130
+#: penfold/ui/format_popover.py:132
 msgid "Solid"
 msgstr "Continua"
 
-#: penfold/ui/format_popover.py:130
+#: penfold/ui/format_popover.py:132
 msgid "Dashed"
 msgstr "Discontinua"
 
-#: penfold/ui/format_popover.py:131
+#: penfold/ui/format_popover.py:133
 msgid "Line"
 msgstr "Línea"
 
-#: penfold/ui/format_popover.py:134
+#: penfold/ui/format_popover.py:137
+msgid "Faint"
+msgstr "Tenue"
+
+#: penfold/ui/format_popover.py:138
+msgid "White"
+msgstr "Blanco"
+
+#: penfold/ui/format_popover.py:139
+msgctxt "background"
+msgid "None"
+msgstr "Ninguno"
+
+#: penfold/ui/format_popover.py:141
+msgid "Background"
+msgstr "Fondo"
+
+#: penfold/ui/format_popover.py:144
 msgid "At Both Ends"
 msgstr "En los dos extremos"
 
-#: penfold/ui/format_popover.py:134
+#: penfold/ui/format_popover.py:144
 msgid "None"
 msgstr "Ninguna"
 
-#: penfold/ui/format_popover.py:135
+#: penfold/ui/format_popover.py:145
 msgid "Arrowheads"
 msgstr "Puntas"
 
-#: penfold/ui/format_popover.py:141
+#: penfold/ui/format_popover.py:151
 #, python-brace-format
 msgid "{size:g} pt"
 msgstr "{size:g} pt"
 
-#: penfold/ui/format_popover.py:158
+#: penfold/ui/format_popover.py:168
 #, python-brace-format
 msgid "{percent} %"
 msgstr "{percent} %"
 
-#: penfold/ui/format_popover.py:160 penfold/ui/format_popover.py:162
+#: penfold/ui/format_popover.py:170 penfold/ui/format_popover.py:172
 msgid "Opacity"
 msgstr "Opacidad"
 
