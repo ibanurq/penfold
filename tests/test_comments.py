@@ -98,6 +98,19 @@ def test_on_a_turned_page_the_comment_is_shown_centred_on_the_click(comment_wind
     assert view.comment_at(*widget_point(window, 0, 315, 100)) is None
 
 
+def test_right_after_another_pdf_opens_the_pointer_is_over_its_pages(window: "PenfoldWindow", tmp_path: Path) -> None:
+    # GTK may ask for a tooltip before the view is allocated again: the pages of the PDF before are not there any more.
+    assert open_and_wait(window, make_pdf(tmp_path / "book.pdf", page_count=12))
+    view = window.document_view
+    view.go_to(10)
+    process_pending_events()
+    point = widget_point(window, 10, 200, 300)
+    assert window.open_file(make_pdf(tmp_path / "leaflet.pdf", page_count=1))
+    assert view.comment_at(*point) is None
+    assert view.annotation_at(*point) is None
+    assert view.link_at(*point) is None
+
+
 def test_a_long_comment_is_cut_in_its_tooltip() -> None:
     from penfold.ui.document_view import TOOLTIP_CHARACTERS, TOOLTIP_LINES, tooltip_text
 

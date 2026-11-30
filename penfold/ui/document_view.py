@@ -313,6 +313,8 @@ class DocumentView(Gtk.Widget, Gtk.Scrollable):
             GLib.timeout_add(START_HOLD_MILLISECONDS, self._release_start, start)
         self._start_pending = True
         self._allocated_width = 0
+        # Placed now, not when the view is allocated again: GTK may ask what is under the pointer before that.
+        self._layout()
         self.queue_allocate()
         self.emit("current-page-changed")
 
