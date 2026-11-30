@@ -4,7 +4,7 @@
 
 # Penfold
 
-A simple PDF reader that can also add annotations and work with pages.
+A PDF reader that also annotates documents, fills in forms and organizes their pages.
 
 I made it because I wanted a single, simple, free-licensed tool that lets me do everything I have needed to do with PDF
 files on my personal computer over quite a few years.

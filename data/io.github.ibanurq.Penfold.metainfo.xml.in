@@ -11,7 +11,7 @@
     <name translate="no">ibanurq</name>
   </developer>
   <description>
-    <p>Penfold is a simple PDF reader that can also add annotations and work with pages.</p>
+    <p>Penfold is a PDF reader that also annotates documents, fills in forms and organizes their pages.</p>
     <ul>
       <li>Add pages from other PDFs, and blank pages</li>
       <li>Merge files into a single file</li>
