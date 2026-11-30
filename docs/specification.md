@@ -265,7 +265,9 @@ What the three list views share:
 
 - Header: “Bookmarks” · **Add** (takes the selected text as title, or “Page N”) · **Collapse All** · **Expand All**
   (each grayed out when there is nothing to do).
-- A tree with an arrow to expand each branch, the page number on the right, and bold, italic and color visible. The
+- A tree with an arrow to expand each branch, the page number on the right, and bold, italic and color visible. A long
+  title takes as many lines as it needs, never cut, with the arrow and the page number centered beside it; every row
+  keeps the same gap to the next, whatever its number of lines. The
   bookmark of the section being read is marked with a vertical bar in the accent color on the left of its row (not a
   background, so it is not mistaken for the selection), and kept in view.
 - **Drag** before, after or inside another bookmark (top 30 % of a row: before; bottom 30 %: after; the middle:

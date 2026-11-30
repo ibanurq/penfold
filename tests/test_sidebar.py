@@ -16,7 +16,7 @@ from tests.test_page_content import make_text_pdf
 
 if TYPE_CHECKING:
     from penfold.application import PenfoldApplication
-    from penfold.ui.sidebar.bookmarks_view import BookmarksView
+    from penfold.ui.sidebar.bookmarks_view import BookmarkRow, BookmarksView
     from penfold.ui.sidebar.pages_view import PagesView
     from penfold.ui.window import PenfoldWindow
 
@@ -220,6 +220,32 @@ def test_there_is_room_for_the_counter_after_the_last_bookmark(window: "PenfoldW
     wait_until(lambda: _rows_with_room(bookmarks) == {4: room})
     bookmarks.collapse_all()  # one row fewer: the room goes to the new last one
     wait_until(lambda: _rows_with_room(bookmarks) == {3: room})
+
+
+def test_a_long_bookmark_takes_the_lines_it_needs_as_far_from_the_next_as_a_short_one(
+    window: "PenfoldWindow", tmp_path: Path
+) -> None:
+    path = make_pdf(tmp_path / "long.pdf")
+    long_title = "Chapter 1. General conditions of the lease of a dwelling used as a habitual residence"
+    with pikepdf.open(path, allow_overwriting_input=True) as pdf:
+        with pdf.open_outline() as outline:
+            outline.root.extend([pikepdf.OutlineItem("Cover", 0), pikepdf.OutlineItem(long_title, 1)])
+        pdf.save(path)
+    open_and_wait(window, path)
+    window.sidebar.show_view("bookmarks")
+    view = window.bookmarks_view
+    wait_until(lambda: len(view._rows) == 2 and all(row.get_height() > 0 for row in view._rows.values()))
+    short, long = sorted(view._rows.values(), key=lambda row: len(row.title.get_text()))
+    layout = long.title.get_layout()
+    assert (layout.is_ellipsized(), layout.get_line_count() > 1) == (False, True)  # Whole, never cut.
+
+    def gap(row: "BookmarkRow") -> int:
+        """The height of the row of GTK's that holds it, less the height of its text."""
+        list_row = row.get_parent()
+        assert list_row is not None
+        return list_row.get_height() - row.title.get_layout().get_pixel_size()[1]
+
+    assert gap(short) == gap(long) > 0
 
 
 def test_annotations_are_grouped_and_filtered(window: "PenfoldWindow", tmp_path: Path) -> None:

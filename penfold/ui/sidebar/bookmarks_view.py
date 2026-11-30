@@ -137,16 +137,19 @@ def bookmarks_menu_model() -> Gio.Menu:
 
 
 class BookmarkRow(Gtk.Box):
-    """Expander arrow, title and page label."""
+    """Expander arrow, title and page label; a long title takes as many lines as it needs, never cut."""
 
     __gtype_name__ = "PenfoldBookmarkRow"
 
     def __init__(self) -> None:
         """Create the row's widgets."""
         super().__init__(spacing=6)
+        # Room above and below, so rows of several lines stand as far apart as rows of one.
+        self.add_css_class("bookmark-row")
         self.bookmark: Bookmark | None = None
         self.expander = Gtk.TreeExpander(hexpand=True)
-        self.title = Gtk.Label(xalign=0, ellipsize=Pango.EllipsizeMode.END)
+        # Expanded, it wraps at the width of the panel, not at the width of its text.
+        self.title = Gtk.Label(xalign=0, wrap=True, wrap_mode=Pango.WrapMode.WORD_CHAR, hexpand=True)
         self.expander.set_child(self.title)
         self.page = Gtk.Label(xalign=1)
         self.page.add_css_class("dim-label")
