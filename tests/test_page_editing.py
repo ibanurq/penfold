@@ -298,7 +298,7 @@ def test_pdfs_that_deny_assembling_can_be_saved_but_not_rearranged(
 def unsaved_question(window: "PenfoldWindow") -> Adw.AlertDialog:
     dialog = window.get_visible_dialog()
     assert isinstance(dialog, Adw.AlertDialog)
-    assert dialog.get_heading() == "Save changes to “five.pdf”?"
+    assert dialog.get_heading() == "Save Changes?"
     return dialog
 
 

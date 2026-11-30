@@ -626,8 +626,10 @@ Delete
 - **Unsaved changes:** the history remembers the point where the document was saved; undoing back to it leaves nothing
   to save. A merged document is unsaved until it is saved.
 - **Before the document is replaced** (opening another one, merging) **or the window is closed** (also when quitting),
-  Penfold asks, first, “Save changes to “name”?” with Cancel, Discard (destructive) and Save. Save saves (or asks where)
-  and then goes ahead; if saving fails or is canceled, nothing is replaced. Without unsaved changes nothing is asked.
+  Penfold asks, first, “Save Changes?” (“The document contains unsaved changes. If you don’t save them, they will be
+  permanently lost.”) with Cancel, Discard (destructive) and Save; the window is brought to the front, and its title
+  names the document. Save saves (or asks where) and then goes ahead; if saving fails or is canceled, nothing is
+  replaced. Without unsaved changes nothing is asked.
 - Quitting (Ctrl+Q) asks in every window with changes, in turn; Cancel in any of them stops quitting.
 
 ### Printing

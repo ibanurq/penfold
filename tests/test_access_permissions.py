@@ -70,7 +70,7 @@ def test_changes_to_a_pdf_that_denies_something_are_offered_to_be_saved(locked_w
     locked_window.confirm_discard(lambda _proceed: None)
     dialog = locked_window.get_visible_dialog()
     assert isinstance(dialog, Adw.AlertDialog)
-    assert dialog.get_heading() == "Save changes to “locked.pdf”?"
+    assert dialog.get_heading() == "Save Changes?"
     dialog.force_close()
 
 

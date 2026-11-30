@@ -1146,7 +1146,7 @@ class PenfoldWindow(Adw.ApplicationWindow):
         if document is None or not document.is_modified:
             then(True)
             return
-        dialog = _save_question(document.file_name)
+        dialog = _save_question()
         dialog.connect("response", self._on_unsaved_response, then)
         self.present()
         dialog.present(self)
@@ -1236,11 +1236,15 @@ class PenfoldWindow(Adw.ApplicationWindow):
         self.document_view.grab_focus()
 
 
-def _save_question(name: str) -> Adw.AlertDialog:
-    """Save, discard or keep the unsaved changes of a document."""
+def _save_question() -> Adw.AlertDialog:
+    """Save, discard or keep the unsaved changes of a document.
+
+    The document's name is in the title of the window behind. In the heading, a long name would wrap, and GTK warns
+    about a heading that wraps.
+    """
     dialog = Adw.AlertDialog(
-        heading=_("Save changes to “{name}”?").format(name=name),
-        body=_("If you don’t save, your changes will be lost."),
+        heading=_("Save Changes?"),
+        body=_("The document contains unsaved changes. If you don’t save them, they will be permanently lost."),
         close_response=RESPONSE_CANCEL,
         default_response=RESPONSE_SAVE,
     )

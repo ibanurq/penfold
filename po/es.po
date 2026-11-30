@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: penfold\n"
 "Report-Msgid-Bugs-To: https://github.com/ibanurq/penfold/issues\n"
-"POT-Creation-Date: 2026-11-30 16:00+0100\n"
+"POT-Creation-Date: 2026-11-30 16:57+0100\n"
 "PO-Revision-Date: 2026-11-18 16:00+0100\n"
 "Last-Translator: ibanurq\n"
 "Language-Team: Spanish\n"
@@ -147,8 +147,8 @@ msgid ""
 "programs are changed without a warning."
 msgstr ""
 "Segunda versión estable: subrayados ondulados, dibujos a mano alzada, "
-"imágenes, sellos, polilíneas, polígonos y globos, y las anotaciones hechas con "
-"otros programas se cambian sin avisos."
+"imágenes, sellos, polilíneas, polígonos y globos, y las anotaciones hechas "
+"con otros programas se cambian sin avisos."
 
 #: data/io.github.ibanurq.Penfold.metainfo.xml.in:82
 msgid ""
@@ -168,7 +168,7 @@ msgstr "Añadir páginas"
 #: data/ui/dialogs/save_as_dialog.blp:22 penfold/ui/comment_popover.py:37
 #: penfold/ui/dialogs/password_question.py:49
 #: penfold/ui/dialogs/text_question.py:20 penfold/ui/extraction.py:87
-#: penfold/ui/window.py:1247
+#: penfold/ui/window.py:1250
 msgid "_Cancel"
 msgstr "_Cancelar"
 
@@ -399,7 +399,7 @@ msgid "_Print…"
 msgstr "_Imprimir…"
 
 #: data/ui/document_header.blp:86 penfold/ui/bookmark_editing.py:173
-#: penfold/ui/window.py:1249
+#: penfold/ui/window.py:1252
 msgid "_Save"
 msgstr "_Guardar"
 
@@ -1532,15 +1532,18 @@ msgid_plural "PDFs merged: {count} pages"
 msgstr[0] "PDF combinados: {count} página"
 msgstr[1] "PDF combinados: {count} páginas"
 
-#: penfold/ui/window.py:1242
-#, python-brace-format
-msgid "Save changes to “{name}”?"
-msgstr "¿Guardar los cambios de «{name}»?"
+#: penfold/ui/window.py:1245
+msgid "Save Changes?"
+msgstr "¿Guardar los cambios?"
 
-#: penfold/ui/window.py:1243
-msgid "If you don’t save, your changes will be lost."
-msgstr "Si no los guardas, se perderán."
+#: penfold/ui/window.py:1246
+msgid ""
+"The document contains unsaved changes. If you don’t save them, they will be "
+"permanently lost."
+msgstr ""
+"El documento contiene cambios sin guardar. Si no los guardas, se perderán "
+"permanentemente."
 
-#: penfold/ui/window.py:1248
+#: penfold/ui/window.py:1251
 msgid "_Discard"
 msgstr "_Descartar"
