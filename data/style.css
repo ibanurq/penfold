@@ -18,11 +18,15 @@
   padding-left: 9px;
 }
 
-/* Room above and below every bookmark row: a row of one line keeps about the height of the list's rows (36px),
-   and one of several lines, the same gap to the next. */
+/* Room above and below every bookmark row, the same whatever its number of lines. The rows of the list lose their
+   minimum height (36px), which made the gap of a row of one line depend on the height of the letters. */
 .bookmark-row {
   padding-top: 9px;
   padding-bottom: 9px;
+}
+
+.bookmarks-list > row {
+  min-height: 0;
 }
 
 /* Background behind the pages: a soft grey, so their edges show in light and dark mode. */

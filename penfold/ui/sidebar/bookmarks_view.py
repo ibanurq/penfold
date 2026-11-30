@@ -144,7 +144,7 @@ class BookmarkRow(Gtk.Box):
     def __init__(self) -> None:
         """Create the row's widgets."""
         super().__init__(spacing=6)
-        # Room above and below, so rows of several lines stand as far apart as rows of one.
+        # Room above and below, so rows of several lines stand as far apart as rows of one (style.css).
         self.add_css_class("bookmark-row")
         self.bookmark: Bookmark | None = None
         self.expander = Gtk.TreeExpander(hexpand=True)
@@ -207,6 +207,7 @@ class BookmarksView(Gtk.Box):
         factory.connect("unbind", self._on_unbind)
         self.list = Gtk.ListView(model=self.selection, factory=factory)
         self.list.add_css_class("navigation-sidebar")
+        self.list.add_css_class("bookmarks-list")
         # The bookmarks selected, to select them again when the outline is shown again (after undo, for example).
         self._selected: list[Bookmark] = []
         for signal in ("selection-changed", "items-changed"):
