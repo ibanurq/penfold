@@ -153,8 +153,9 @@ With → Penfold” in the file manager, and also with a document already open.
 - show or hide the side panel (F9); the pencil, which shows or hides the annotation bar (grayed out when the PDF does
   not allow annotating); Undo and Redo (grayed out when there is nothing to undo or redo);
 - in the center, the document’s title and, under it, the file name; with only the file name when the PDF has no
-  title. A “• ” in front of the title marks unsaved changes. For a PDF with user access permissions, a red closed
-  padlock goes in front (see “Passwords and user access permissions”);
+  title. A “• ” in front of the title marks unsaved changes. For a PDF with user access permissions, a padlock goes in
+  front: red and closed while they are respected, gray and open while they are ignored (see “Passwords and user access
+  permissions”);
 - the page box and, next to it, “of N” or “(n of N)”; the document menu ⋮; the window buttons.
 
 There is no Save button: saving is Ctrl+S or the document menu.
@@ -646,8 +647,9 @@ annotating, assembling (changing pages), copying text, modifying.
 
 - **A PDF with permissions** (encrypted without an open password) opens without a notice. With “Respect Document
   Permissions” on (the default), whatever it allows can be used and the rest is grayed out. A **red closed padlock** in
-  front of the title shows it; its tooltip says “User access permissions of this PDF:”, what is not allowed, and that
-  they can be ignored from Preferences. With the option off, there is no padlock and everything is allowed.
+  front of the title shows it; its tooltip says “This document has the following access permissions:”, what is not
+  allowed, and “They can be ignored in Preferences.” With the option off, everything is allowed, and a **gray open
+  padlock** says the same, ending with “They have been ignored as set in Preferences.”
 - **A PDF with an open password:** an alert “Protected Document” asks for it (“Opening “file.pdf” requires its
   password.”), with a password box that can show the text, and Cancel · Open (grayed out while the box is empty). A
   wrong password says “Incorrect password” in red and empties the box. The password is never remembered: it lives only

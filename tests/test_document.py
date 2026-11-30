@@ -100,11 +100,13 @@ def test_a_document_that_ignores_permissions_allows_everything_and_says_so(tmp_p
     document = OpenDocument.open(make_pdf_with_permissions(tmp_path / "locked.pdf"))
     changes: list[Change] = []
     document.add_listener(changes.append)
+    assert (document.denies_anything, document.ignores_permissions) == (True, False)
     document.respect_permissions(False)
     assert (document.permissions, document.denies_anything) == (AccessPermissions(), False)
+    assert document.ignores_permissions
     assert document.access_permissions.denied == ["print", "fill_forms", "annotate", "assemble", "copy", "modify"]
     document.respect_permissions(False)
     document.respect_permissions(True)
-    assert document.denies_anything
+    assert (document.denies_anything, document.ignores_permissions) == (True, False)
     assert changes == [Change.PERMISSIONS, Change.PERMISSIONS]
     document.close()

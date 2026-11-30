@@ -76,6 +76,8 @@ def test_the_owner_password_allows_everything_and_saving_keeps_both_passwords(se
     assert document.opened_by_owner
     assert not document.denies_anything
     assert document.access_permissions.denied == ["annotate", "assemble", "copy", "modify"]  # what others get
+    document.respect_permissions(False)
+    assert not document.ignores_permissions  # They do not apply: there is nothing to ignore.
     document.execute(RotatePages(document, [0], 90))
     plan = document.save_plan()
     save(plan)

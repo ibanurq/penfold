@@ -157,6 +157,14 @@ class OpenDocument:
         return self.permissions.denies_anything
 
     @property
+    def ignores_permissions(self) -> bool:
+        """Whether the PDF denies something that Penfold allows because "Respect Document Permissions" is off.
+
+        Opened with its owner password, nothing is ignored: its permissions do not apply.
+        """
+        return not self.opened_by_owner and not self._respects_permissions and self.access_permissions.denies_anything
+
+    @property
     def file_name(self) -> str:
         """Name of the file, without its folder."""
         return self.path.name

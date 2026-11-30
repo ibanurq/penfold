@@ -14,6 +14,9 @@ from penfold.ui.page_entry import PenfoldPageEntry
 
 # In front of the title while the document has unsaved changes.
 UNSAVED_MARK = "• "
+# The lock in front of the title of a PDF with permissions that deny something: (icon, style class).
+RESPECTED_LOCK = ("changes-prevent-symbolic", "error")
+IGNORED_LOCK = ("changes-allow-symbolic", "dim-label")
 
 
 @Gtk.Template(resource_path=f"{config.RESOURCE_BASE_PATH}/ui/document_header.ui")
@@ -35,11 +38,16 @@ class PenfoldDocumentHeader(Adw.Bin):
     def show_document(self, document: OpenDocument) -> None:
         """Show the title of the PDF and, under it, the file name; without a title, only the file name.
 
-        With unsaved changes, the title starts with "• "; a PDF with permissions that deny something has a red lock in
-        front, whose tooltip says what they do not allow.
+        With unsaved changes, the title starts with "• ". A PDF with permissions that deny something has a lock in
+        front, whose tooltip says what they do not allow: red and closed while they are respected, gray and open while
+        they are ignored.
         """
-        self.protected_icon.set_visible(document.denies_anything)
-        self.protected_icon.set_tooltip_text(describe_denied_permissions(document.permissions))
+        ignored = document.ignores_permissions
+        self.protected_icon.set_visible(document.denies_anything or ignored)
+        icon_name, style = IGNORED_LOCK if ignored else RESPECTED_LOCK
+        self.protected_icon.set_from_icon_name(icon_name)
+        self.protected_icon.set_css_classes([style])
+        self.protected_icon.set_tooltip_text(describe_denied_permissions(document.access_permissions, ignored=ignored))
         mark = UNSAVED_MARK if document.is_modified else ""
         if document.title:
             self.title_widget.set_title(mark + document.title)
@@ -49,12 +57,13 @@ class PenfoldDocumentHeader(Adw.Bin):
             self.title_widget.set_subtitle("")
 
 
-def describe_denied_permissions(permissions: AccessPermissions) -> str:
+def describe_denied_permissions(permissions: AccessPermissions, *, ignored: bool) -> str:
     """Say what the user access permissions of a PDF do not allow, one line each (the tooltip of the lock)."""
     lines = [f"• {sentence}" for sentence in denied_sentences(permissions.denied)]
-    heading = _("User access permissions of this PDF:")
-    # An empty line on each side of the list; the last line says that the option exists.
-    return "\n".join([heading, "", *lines, "", _("They can be ignored in Preferences.")])
+    heading = _("This document has the following access permissions:")
+    ending = _("They have been ignored as set in Preferences.") if ignored else _("They can be ignored in Preferences.")
+    # An empty line on each side of the list.
+    return "\n".join([heading, "", *lines, "", ending])
 
 
 def denied_sentences(denied: list[str]) -> list[str]:

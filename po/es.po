@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: penfold\n"
 "Report-Msgid-Bugs-To: https://github.com/ibanurq/penfold/issues\n"
-"POT-Creation-Date: 2026-11-30 16:57+0100\n"
+"POT-Creation-Date: 2026-11-30 17:21+0100\n"
 "PO-Revision-Date: 2026-11-18 16:00+0100\n"
 "Last-Translator: ibanurq\n"
 "Language-Team: Spanish\n"
@@ -168,7 +168,7 @@ msgstr "Añadir páginas"
 #: data/ui/dialogs/save_as_dialog.blp:22 penfold/ui/comment_popover.py:37
 #: penfold/ui/dialogs/password_question.py:49
 #: penfold/ui/dialogs/text_question.py:20 penfold/ui/extraction.py:87
-#: penfold/ui/window.py:1250
+#: penfold/ui/window.py:1251
 msgid "_Cancel"
 msgstr "_Cancelar"
 
@@ -385,37 +385,37 @@ msgstr "Deshacer"
 msgid "Redo"
 msgstr "Rehacer"
 
-#: data/ui/document_header.blp:59 data/ui/sidebar/sidebar.blp:27
+#: data/ui/document_header.blp:55 data/ui/sidebar/sidebar.blp:27
 #: data/ui/window.blp:26
 msgid "Main Menu"
 msgstr "Menú principal"
 
-#: data/ui/document_header.blp:66
+#: data/ui/document_header.blp:62
 msgid "Document Menu"
 msgstr "Menú del documento"
 
-#: data/ui/document_header.blp:77
+#: data/ui/document_header.blp:73
 msgid "_Print…"
 msgstr "_Imprimir…"
 
-#: data/ui/document_header.blp:86 penfold/ui/bookmark_editing.py:173
-#: penfold/ui/window.py:1252
+#: data/ui/document_header.blp:82 penfold/ui/bookmark_editing.py:173
+#: penfold/ui/window.py:1253
 msgid "_Save"
 msgstr "_Guardar"
 
-#: data/ui/document_header.blp:91
+#: data/ui/document_header.blp:87
 msgid "Save _As…"
 msgstr "Guardar _como…"
 
-#: data/ui/document_header.blp:98
+#: data/ui/document_header.blp:94
 msgid "_Continuous"
 msgstr "C_ontinuo"
 
-#: data/ui/document_header.blp:104
+#: data/ui/document_header.blp:100
 msgid "_Two Pages"
 msgstr "_Dos páginas"
 
-#: data/ui/document_header.blp:112
+#: data/ui/document_header.blp:108
 msgid "_Properties"
 msgstr "_Propiedades"
 
@@ -967,36 +967,39 @@ msgstr "{paper}, {size}"
 msgid "%B %-d, %Y, %H:%M"
 msgstr "%-d de %B de %Y, %H:%M"
 
-#: penfold/ui/document_header.py:55
-msgid "User access permissions of this PDF:"
-msgstr "Permisos de acceso del usuario de este PDF:"
+#: penfold/ui/document_header.py:63
+msgid "This document has the following access permissions:"
+msgstr "Este documento tiene los siguientes permisos de acceso:"
 
-#. An empty line on each side of the list; the last line says that the option exists.
-#: penfold/ui/document_header.py:57
+#: penfold/ui/document_header.py:64
+msgid "They have been ignored as set in Preferences."
+msgstr "Se han ignorado de acuerdo a lo indicado en Preferencias."
+
+#: penfold/ui/document_header.py:64
 msgid "They can be ignored in Preferences."
 msgstr "Se pueden ignorar desde Preferencias."
 
-#: penfold/ui/document_header.py:63
+#: penfold/ui/document_header.py:72
 msgid "It cannot be printed"
 msgstr "No se puede imprimir"
 
-#: penfold/ui/document_header.py:64
+#: penfold/ui/document_header.py:73
 msgid "Its forms cannot be filled in"
 msgstr "No se pueden rellenar sus formularios"
 
-#: penfold/ui/document_header.py:65
+#: penfold/ui/document_header.py:74
 msgid "It cannot be annotated"
 msgstr "No se puede anotar"
 
-#: penfold/ui/document_header.py:66
+#: penfold/ui/document_header.py:75
 msgid "Its pages and bookmarks cannot be changed"
 msgstr "No se pueden cambiar sus páginas ni sus marcadores"
 
-#: penfold/ui/document_header.py:67
+#: penfold/ui/document_header.py:76
 msgid "Its text cannot be copied"
 msgstr "No se puede copiar su texto"
 
-#: penfold/ui/document_header.py:68
+#: penfold/ui/document_header.py:77
 msgid "Its form cannot be flattened"
 msgstr "No se puede aplanar su formulario"
 
@@ -1532,11 +1535,11 @@ msgid_plural "PDFs merged: {count} pages"
 msgstr[0] "PDF combinados: {count} página"
 msgstr[1] "PDF combinados: {count} páginas"
 
-#: penfold/ui/window.py:1245
+#: penfold/ui/window.py:1246
 msgid "Save Changes?"
 msgstr "¿Guardar los cambios?"
 
-#: penfold/ui/window.py:1246
+#: penfold/ui/window.py:1247
 msgid ""
 "The document contains unsaved changes. If you don’t save them, they will be "
 "permanently lost."
@@ -1544,6 +1547,6 @@ msgstr ""
 "El documento contiene cambios sin guardar. Si no los guardas, se perderán "
 "permanentemente."
 
-#: penfold/ui/window.py:1251
+#: penfold/ui/window.py:1252
 msgid "_Discard"
 msgstr "_Descartar"
