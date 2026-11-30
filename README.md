@@ -18,9 +18,9 @@ files on my personal computer over quite a few years.
 - **Add pages** from other PDFs, and blank pages.
 - **Merge files** into a single file.
 - **Pages**: reorder, extract, delete and rotate.
-- **Bookmarks**: add, rename, reorder.
-- **Annotations**: highlights, underlines (also squiggly) and strikethroughs.
-- **Graphic elements**: comments, text boxes, callouts, rectangles, circles, polygons, arrows, polylines, freehand drawings, images and stamps.
+- **Bookmarks**: add, rename, reorder and delete.
+- **Annotations**: add, edit and delete highlights, underlines (also squiggly) and strikethroughs.
+- **Graphic elements**: add, edit and delete comments, text boxes, callouts, rectangles, circles, polygons, arrows, polylines, freehand drawings, images and stamps.
 - **Forms**.
 
 ## Screenshots
