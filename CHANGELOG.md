@@ -5,6 +5,26 @@ All notable changes to Penfold are listed here. The format follows [Keep a Chang
 Version numbers: the second number goes up when features are added (0.5 → 0.6); the third one (0.6.1, 0.6.2…) only
 for visual polish, translations and bug fixes.
 
+## 1.1.0 — 2026-11-30
+
+Second stable version of Penfold: new kinds of annotations, images and stamps, and editing the annotations of other
+programs without a warning. Its alphas, beta and release candidate are listed below. Compared with 1.0, it brings:
+
+- Squiggly underlines and freehand drawings.
+- Images from files (JPEG, PNG, WebP, GIF, BMP and TIFF), which can be resized and turned.
+- Eight stamps (Approved, Final, Received, Paid, Draft, For Comment, Not Approved and Confidential), each of which can
+  be changed for another.
+- Polylines and polygons, drawn click by click and reshaped vertex by vertex.
+- Callouts: text boxes with a line that points at something.
+- A new group of annotations, Images and Stamps, in the annotation bar, the filter, the side panel and printing.
+- Annotations made in other programs are changed without a warning, taking Penfold’s look, which Undo gives back.
+  Highlighter marks stay highlighters, and text boxes keep a white background and their Arial or Courier New letters;
+  clouds and measures can only be moved or deleted.
+
+### Changed
+- Penfold is described as a PDF reader that also annotates documents, fills in forms and organizes their pages, no
+  longer as a simple one. The README lists what can be done with bookmarks and annotations, and shows the new tools.
+
 ## 1.1.0-rc.1 — 2026-11-29
 
 First release candidate of Penfold 1.1: fixes found in the first beta.
