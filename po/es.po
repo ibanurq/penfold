@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: penfold\n"
 "Report-Msgid-Bugs-To: https://github.com/ibanurq/penfold/issues\n"
-"POT-Creation-Date: 2026-12-01 06:08+0100\n"
+"POT-Creation-Date: 2026-12-01 17:34+0100\n"
 "PO-Revision-Date: 2026-11-18 16:00+0100\n"
 "Last-Translator: ibanurq\n"
 "Language-Team: Spanish\n"
@@ -142,15 +142,24 @@ msgstr "Elegir qué anotaciones se imprimen"
 
 #: data/io.github.ibanurq.Penfold.metainfo.xml.in:77
 msgid ""
+"First alpha of Penfold 1.2: the filter of the Annotations panel looks like a "
+"menu, with a tick for each group shown."
+msgstr ""
+"Primera alfa de Penfold 1.2: el filtro del panel Anotaciones se ve como un "
+"menú, con una marca en cada grupo que se muestra."
+
+#: data/io.github.ibanurq.Penfold.metainfo.xml.in:82
+msgid ""
 "Fixes and small improvements: long bookmark titles are shown whole, a gray "
 "open lock for ignored permissions, clearer icons for highlights and "
 "polygons, and a simpler question about unsaved changes."
 msgstr ""
-"Arreglos y pequeñas mejoras: los marcadores largos se ven enteros, un candado "
-"abierto gris para los permisos ignorados, iconos más claros para resaltar y "
-"polígonos, y una pregunta más sencilla sobre los cambios sin guardar."
+"Arreglos y pequeñas mejoras: los marcadores largos se ven enteros, un "
+"candado abierto gris para los permisos ignorados, iconos más claros para "
+"resaltar y polígonos, y una pregunta más sencilla sobre los cambios sin "
+"guardar."
 
-#: data/io.github.ibanurq.Penfold.metainfo.xml.in:82
+#: data/io.github.ibanurq.Penfold.metainfo.xml.in:87
 msgid ""
 "Second stable version: squiggly underlines, freehand drawings, images, "
 "stamps, polylines, polygons and callouts, and annotations made in other "
@@ -160,7 +169,7 @@ msgstr ""
 "imágenes, sellos, polilíneas, polígonos y globos, y las anotaciones hechas "
 "con otros programas se cambian sin avisos."
 
-#: data/io.github.ibanurq.Penfold.metainfo.xml.in:87
+#: data/io.github.ibanurq.Penfold.metainfo.xml.in:92
 msgid ""
 "First stable version: read, annotate and organize PDFs, merge files, extract "
 "pages and fill in forms."
@@ -319,7 +328,7 @@ msgid "Annotations to Print"
 msgstr "Anotaciones que se imprimen"
 
 #: data/ui/dialogs/print_dialog.blp:42
-#: penfold/ui/sidebar/annotations_view.py:44
+#: penfold/ui/sidebar/annotations_view.py:45
 msgid "Text Highlights"
 msgstr "Resaltados de texto"
 
@@ -328,7 +337,7 @@ msgid "Underlines, strikethroughs, highlights, etc."
 msgstr "Subrayados, tachados, resaltados, etc."
 
 #: data/ui/dialogs/print_dialog.blp:48
-#: penfold/ui/sidebar/annotations_view.py:45
+#: penfold/ui/sidebar/annotations_view.py:46
 msgid "Shapes"
 msgstr "Formas geométricas"
 
@@ -337,7 +346,7 @@ msgid "Circles, rectangles, arrows, etc."
 msgstr "Círculos, rectángulos, flechas, etc."
 
 #: data/ui/dialogs/print_dialog.blp:54
-#: penfold/ui/sidebar/annotations_view.py:46
+#: penfold/ui/sidebar/annotations_view.py:47
 msgid "Text Elements"
 msgstr "Elementos con texto"
 
@@ -346,7 +355,7 @@ msgid "Comments, text boxes, etc."
 msgstr "Comentarios, cuadros de texto, etc."
 
 #: data/ui/dialogs/print_dialog.blp:60
-#: penfold/ui/sidebar/annotations_view.py:47
+#: penfold/ui/sidebar/annotations_view.py:48
 msgid "Images and Stamps"
 msgstr "Imágenes y sellos"
 
@@ -355,7 +364,7 @@ msgid "Photos, logos, stamps, etc."
 msgstr "Fotos, logotipos, sellos, etc."
 
 #: data/ui/dialogs/print_dialog.blp:66
-#: penfold/ui/sidebar/annotations_view.py:48
+#: penfold/ui/sidebar/annotations_view.py:49
 msgid "Other Types"
 msgstr "Otros tipos"
 
@@ -462,7 +471,7 @@ msgid "Go to Page"
 msgstr "Ir a la página"
 
 #: data/ui/preferences_dialog.blp:13 data/ui/sidebar/sidebar.blp:69
-#: penfold/ui/shortcuts_dialog.py:46 penfold/ui/sidebar/annotations_view.py:161
+#: penfold/ui/shortcuts_dialog.py:46 penfold/ui/sidebar/annotations_view.py:162
 msgid "Annotations"
 msgstr "Anotaciones"
 
@@ -738,7 +747,7 @@ msgid "Color"
 msgstr "Color"
 
 #: penfold/ui/bookmark_editing.py:125
-#: penfold/ui/sidebar/annotations_view.py:169
+#: penfold/ui/sidebar/annotations_view.py:170
 #: penfold/ui/sidebar/bookmarks_view.py:655
 #: penfold/ui/sidebar/pages_view.py:261 penfold/ui/sidebar/search_view.py:108
 #, python-brace-format
@@ -1345,27 +1354,27 @@ msgstr "Estilo claro"
 msgid "Dark Style"
 msgstr "Estilo oscuro"
 
-#: penfold/ui/sidebar/annotations_view.py:134
+#: penfold/ui/sidebar/annotations_view.py:135
 msgid "No text"
 msgstr "Sin texto"
 
-#: penfold/ui/sidebar/annotations_view.py:157
+#: penfold/ui/sidebar/annotations_view.py:158
 msgid "Filter"
 msgstr "Filtro"
 
-#: penfold/ui/sidebar/annotations_view.py:260
+#: penfold/ui/sidebar/annotations_view.py:261
 msgid "No annotations of the types shown"
 msgstr "Ninguna anotación de los tipos elegidos"
 
-#: penfold/ui/sidebar/annotations_view.py:260
+#: penfold/ui/sidebar/annotations_view.py:261
 msgid "This PDF has no annotations"
 msgstr "Este PDF no tiene anotaciones"
 
-#: penfold/ui/sidebar/annotations_view.py:338
+#: penfold/ui/sidebar/annotations_view.py:339
 msgid "(External)"
 msgstr "(Externa)"
 
-#: penfold/ui/sidebar/annotations_view.py:446
+#: penfold/ui/sidebar/annotations_view.py:447
 #, python-brace-format
 msgid "{group} ({count})"
 msgstr "{group} ({count})"

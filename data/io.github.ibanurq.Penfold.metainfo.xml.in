@@ -72,6 +72,11 @@
   <url type="donation">https://ko-fi.com/ibanurq</url>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="1.2.0-alpha.1" date="2026-12-01" type="development">
+      <description>
+        <p>First alpha of Penfold 1.2: the filter of the Annotations panel looks like a menu, with a tick for each group shown.</p>
+      </description>
+    </release>
     <release version="1.1.1" date="2026-12-01" type="stable">
       <description>
         <p>Fixes and small improvements: long bookmark titles are shown whole, a gray open lock for ignored permissions, clearer icons for highlights and polygons, and a simpler question about unsaved changes.</p>

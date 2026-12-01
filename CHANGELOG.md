@@ -5,6 +5,15 @@ All notable changes to Penfold are listed here. The format follows [Keep a Chang
 Version numbers: the second number goes up when features are added (0.5 → 0.6); the third one (0.6.1, 0.6.2…) only
 for visual polish, translations and bug fixes.
 
+## 1.2.0-alpha.1 — 2026-12-01
+
+First alpha of Penfold 1.2: the filter of the Annotations panel, with the look of a menu.
+
+### Changed
+- The filter of the Annotations panel looks like a menu: each group is a row with a tick at its left while it is
+  shown, instead of a check box. Like before, it stays open while groups are ticked or unticked; Esc or a click
+  outside close it, and the arrow keys, Space and Enter work in it.
+
 ## 1.1.1 — 2026-12-01
 
 Fixes and small improvements to Penfold 1.1.
