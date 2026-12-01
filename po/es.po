@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: penfold\n"
 "Report-Msgid-Bugs-To: https://github.com/ibanurq/penfold/issues\n"
-"POT-Creation-Date: 2026-12-01 18:15+0100\n"
+"POT-Creation-Date: 2026-12-01 18:39+0100\n"
 "PO-Revision-Date: 2026-11-18 16:00+0100\n"
 "Last-Translator: ibanurq\n"
 "Language-Team: Spanish\n"
@@ -142,13 +142,21 @@ msgstr "Elegir qué anotaciones se imprimen"
 
 #: data/io.github.ibanurq.Penfold.metainfo.xml.in:77
 msgid ""
+"Second alpha of Penfold 1.2: choose the tools shown in the annotation bar, "
+"from a list behind its last button."
+msgstr ""
+"Segunda alfa de Penfold 1.2: elegir qué herramientas salen en la barra de "
+"anotaciones, en una lista tras su último botón."
+
+#: data/io.github.ibanurq.Penfold.metainfo.xml.in:82
+msgid ""
 "First alpha of Penfold 1.2: the filter of the Annotations panel looks like a "
 "menu, with a tick for each group shown."
 msgstr ""
 "Primera alfa de Penfold 1.2: el filtro del panel Anotaciones se ve como un "
 "menú, con una marca en cada grupo que se muestra."
 
-#: data/io.github.ibanurq.Penfold.metainfo.xml.in:82
+#: data/io.github.ibanurq.Penfold.metainfo.xml.in:87
 msgid ""
 "Fixes and small improvements: long bookmark titles are shown whole, a gray "
 "open lock for ignored permissions, clearer icons for highlights and "
@@ -159,7 +167,7 @@ msgstr ""
 "resaltar y polígonos, y una pregunta más sencilla sobre los cambios sin "
 "guardar."
 
-#: data/io.github.ibanurq.Penfold.metainfo.xml.in:87
+#: data/io.github.ibanurq.Penfold.metainfo.xml.in:92
 msgid ""
 "Second stable version: squiggly underlines, freehand drawings, images, "
 "stamps, polylines, polygons and callouts, and annotations made in other "
@@ -169,7 +177,7 @@ msgstr ""
 "imágenes, sellos, polilíneas, polígonos y globos, y las anotaciones hechas "
 "con otros programas se cambian sin avisos."
 
-#: data/io.github.ibanurq.Penfold.metainfo.xml.in:92
+#: data/io.github.ibanurq.Penfold.metainfo.xml.in:97
 msgid ""
 "First stable version: read, annotate and organize PDFs, merge files, extract "
 "pages and fill in forms."

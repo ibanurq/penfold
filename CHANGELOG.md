@@ -5,6 +5,20 @@ All notable changes to Penfold are listed here. The format follows [Keep a Chang
 Version numbers: the second number goes up when features are added (0.5 → 0.6); the third one (0.6.1, 0.6.2…) only
 for visual polish, translations and bug fixes.
 
+## 1.2.0-alpha.2 — 2026-12-01
+
+Second alpha of Penfold 1.2: choosing the tools of the annotation bar.
+
+### Added
+- A last button in the annotation bar, three dots, opens the list of its tools, by group, with the look of a menu:
+  ticking or unticking a tool shows or hides it in the bar at once, and the list stays open. Select Text is always in
+  the bar. The choice is remembered and shared by every window. A group with no tool shown leaves out its separator,
+  and hiding the tool in use goes back to Select Text. Annotations of hidden types are still shown, edited, listed
+  and printed, and H and U still work.
+
+### Changed
+- By default, Squiggly Underline, Strike Through, Polyline, Freehand and Stamp are left out of the bar.
+
 ## 1.2.0-alpha.1 — 2026-12-01
 
 First alpha of Penfold 1.2: the filter of the Annotations panel, with the look of a menu.
