@@ -197,7 +197,7 @@ buttons rise just above the bar. It looks like GNOME’s side panel: light gray 
 border and a soft shadow, so it stands out from white paper. While it is shown, toasts appear just above it.
 
 ```
-[Select Text] | [Highlight] [Underline] [Squiggly Underline] [Strike Through] | [Rectangle] [Circle] [Polygon] [Arrow] [Polyline] [Freehand] | [Comment] [Text Box] [Callout] | [Image] [Stamp] | [Color] | [⋯]
+[Select Text] | [Highlight] [Underline] [Squiggly Underline] [Strike Through] | [Rectangle] [Circle] [Polygon] [Cloud] [Arrow] [Polyline] [Freehand] | [Comment] [Text Box] [Callout] | [Image] [Stamp] | [Color] | [⋯]
 ```
 
 - The separators mark the groups of annotations (see “Annotation groups”).
@@ -381,7 +381,7 @@ System, Light or Dark; the choice is saved and applied at once to every window. 
 
 ### Annotation types and how they are saved
 
-Penfold makes fifteen types. Each is saved with its own `/AP` (a Form XObject in `/AP /N`),
+Penfold makes sixteen types. Each is saved with its own `/AP` (a Form XObject in `/AP /N`),
 the entries the standard asks for (`/NM`, dates, `/F` with the print flag, color, border style…) and the author of
 Preferences as `/T` (`Penfold` if it is empty). Text in `/Contents` is UTF-16.
 
@@ -394,6 +394,7 @@ Preferences as `/T` (`Penfold` if it is empty). Text in `/Contents` is UTF-16.
 | Rectangle | `/Square` | Dragging | A 1 pt line, hollow |
 | Circle | `/Circle` | Dragging (four Bézier curves) | A 1 pt line, hollow |
 | Polygon | `/Polygon` | Clicking at each of its vertices | A 1 pt line from vertex to vertex (`/Vertices`) and back to the first, with round corners, as a polyline’s; hollow |
+| Cloud | `/Polygon`, `/BE << /S /C /I 1 >>`, `/IT /PolygonCloud` | Clicking at each of its vertices | A 1 pt row of small bumps round its vertices (see “Clouds”), solid; hollow |
 | Arrow | `/Line` | Dragging from its start to its end | A 1 pt line with an open arrowhead at the end (`/LE`) |
 | Polyline | `/PolyLine` | Clicking at each of its vertices | A 1 pt line from vertex to vertex (`/Vertices`), with round corners; no arrowheads (`/LE`), which can be chosen as an arrow’s |
 | Freehand | `/Ink` | Dragging; each stroke is one annotation | A 2 pt line through the points of the stroke (`/InkList`), drawn as a smooth curve (Catmull-Rom, as Bézier curves), with round ends and corners |
@@ -403,15 +404,15 @@ Preferences as `/T` (`Penfold` if it is empty). Text in `/Contents` is UTF-16.
 | Image | `/Stamp`, `/IT /StampImage` | Choosing its file, then clicking | The image, as big as it is printed (see “Images from files”); if bigger than the page, shrunk to fit an inch inside its edges |
 | Stamp | `/Stamp`, `/IT /Stamp`, `/Name` | Choosing it in the menu, then clicking | A word in a double rounded border, in its color (see “Penfold’s stamps”) |
 
-- **Clouds** (1.2, in progress: drawn, saved and edited, not yet made with a tool). A cloud is a polygon whose line is a
-  row of bumps: `/Polygon` with `/BE << /S /C /I 1 >>` and `/IT /PolygonCloud`, its vertices in `/Vertices` and its
-  `/Rect` holding its bumps. The standard does not say how the bumps are drawn; Penfold draws them as another program
-  does: circles of the same size with their centres on the outline, one on each vertex and, between, a whole number on
-  each side, evenly spaced about 6.9 pt apart with a 1 pt line (more apart as the line grows: twice with 4 pt); their
-  radius is the spacing divided by 1.6, so that neighbours overlap; each bump is the part of its circle outside its two
-  neighbours, on the outside of the polygon (whichever way it goes round), and they meet in a point. At an inward
-  corner, bumps that would go backwards or be almost hidden (turning less than 45°) are left out and their neighbours
-  meet. The line is always solid, with round corners; inside, nothing or the soft tint (`/IC`).
+- **Clouds** (1.2). A cloud is a polygon whose line is a row of bumps: `/Polygon` with `/BE << /S /C /I 1 >>` and `/IT
+  /PolygonCloud`, its vertices in `/Vertices` and its `/Rect` holding its bumps. The standard does not say how the bumps
+  are drawn; Penfold draws them as another program does: circles of the same size with their centres on the outline, one
+  on each vertex and, between, a whole number on each side, evenly spaced about 6.9 pt apart with a 1 pt line (more
+  apart as the line grows: twice with 4 pt); their radius is the spacing divided by 1.6, so that neighbours overlap;
+  each bump is the part of its circle outside its two neighbours, on the outside of the polygon (whichever way it goes
+  round), and they meet in a point. At an inward corner, bumps that would go backwards or be almost hidden (turning less
+  than 45°) are left out and their neighbours meet. The line is always solid, with round corners; inside, nothing or the
+  soft tint (`/IC`).
 - **Images.** The standard has no image type: an image is a stamp (`/Stamp`) whose drawing is an image. A stamp counts
   as one when it says so (`/IT /StampImage`, PDF 2.0) or when its drawing does nothing but paint one image (clipping,
   moving, scaling and opacity aside). Penfold keeps its drawing as it is and stretches it to its rectangle, as viewers
@@ -460,6 +461,7 @@ Preferences as `/T` (`Penfold` if it is empty). Text in `/Contents` is UTF-16.
 - **Polygon:** drawn as a polyline, but seen closed as it is drawn: the stretch to the pointer goes back to the first
   vertex. A click on the first vertex (within 9 px) also finishes it, without putting a vertex. With fewer than three
   vertices, nothing is made. New polygons are hollow.
+- **Cloud:** drawn as a polygon, seen closed and with its bumps as it is drawn. New clouds are hollow, with a 1 pt line.
 - **Comment:** a popover pointing at the place, with a multi-line box and Cancel · Apply (Enter: new line; Ctrl+Enter:
   Apply; Esc: Cancel; empty: nothing is made). On hover, its text in a tooltip (at most ten lines and about 500
   characters; longer, with “…” at the end). No `/Popup` is written.
@@ -575,7 +577,7 @@ Delete
   seen; its width and height swap. If it no longer fits in the page, it is shrunk to fit, keeping its proportion, and
   it is moved in from the edges as far as it needs. Its drawing is kept, turned. One undo step.
 - **Delete:** no question; a toast “Annotation deleted” with “Undo”.
-- **Annotations from other programs** of the fifteen types are edited like Penfold’s, **without asking**, and have
+- **Annotations from other programs** of the sixteen types are edited like Penfold’s, **without asking**, and have
   handles from the start (a freehand drawing without strokes, `/InkList`, a polyline without two vertices,
   `/Vertices`, or a polygon without three, counts as another type; a polygon that repeats its first vertex at its end
   has it once; a stamp without its drawing is only moved or changed for one of Penfold’s). What is not touched does

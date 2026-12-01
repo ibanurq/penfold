@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: penfold\n"
 "Report-Msgid-Bugs-To: https://github.com/ibanurq/penfold/issues\n"
-"POT-Creation-Date: 2026-12-01 19:04+0100\n"
+"POT-Creation-Date: 2026-12-01 19:32+0100\n"
 "PO-Revision-Date: 2026-11-18 16:00+0100\n"
 "Last-Translator: ibanurq\n"
 "Language-Team: Spanish\n"
@@ -241,7 +241,7 @@ msgstr "Dónde"
 msgid "At the Start"
 msgstr "Al principio"
 
-#: data/ui/dialogs/add_pages_dialog.blp:95 penfold/ui/format_popover.py:147
+#: data/ui/dialogs/add_pages_dialog.blp:95 penfold/ui/format_popover.py:151
 msgid "At the End"
 msgstr "Al final"
 
@@ -564,7 +564,7 @@ msgstr "Licencia SIL Open Font 1.1."
 msgid "Icons"
 msgstr "Iconos"
 
-#: penfold/ui/annotating.py:272 penfold/ui/annotating.py:289
+#: penfold/ui/annotating.py:275 penfold/ui/annotating.py:292
 msgid "The image could not be opened"
 msgstr "No se pudo abrir la imagen"
 
@@ -749,17 +749,17 @@ msgstr "Vendido"
 msgid "Top Secret"
 msgstr "Alto secreto"
 
-#: penfold/ui/annotation_toolbar.py:110
+#: penfold/ui/annotation_toolbar.py:112
 msgid "Select Text"
 msgstr "Seleccionar texto"
 
 #. Without a name of its own, screen readers would read the names of the colours in its open palette.
-#: penfold/ui/annotation_toolbar.py:160 penfold/ui/annotation_toolbar.py:167
+#: penfold/ui/annotation_toolbar.py:162 penfold/ui/annotation_toolbar.py:169
 msgid "Color"
 msgstr "Color"
 
 #. Translators: tooltip of the button of the annotation bar that lists its tools, to choose those shown.
-#: penfold/ui/annotation_toolbar.py:186
+#: penfold/ui/annotation_toolbar.py:188
 msgid "Choose Tools"
 msgstr "Elegir herramientas"
 
@@ -1094,102 +1094,102 @@ msgstr "Imágenes"
 msgid "Insert Image"
 msgstr "Insertar imagen"
 
-#: penfold/ui/format_popover.py:106
+#: penfold/ui/format_popover.py:110
 msgid "Border"
 msgstr "Borde"
 
-#: penfold/ui/format_popover.py:116
+#: penfold/ui/format_popover.py:120
 msgid "Fill"
 msgstr "Relleno"
 
-#: penfold/ui/format_popover.py:123
+#: penfold/ui/format_popover.py:127
 msgid "Thin"
 msgstr "Fino"
 
-#: penfold/ui/format_popover.py:123
+#: penfold/ui/format_popover.py:127
 msgid "Medium"
 msgstr "Medio"
 
-#: penfold/ui/format_popover.py:123
+#: penfold/ui/format_popover.py:127
 msgid "Thick"
 msgstr "Grueso"
 
-#: penfold/ui/format_popover.py:125
+#: penfold/ui/format_popover.py:129
 msgid "Line Width"
 msgstr "Grosor"
 
-#: penfold/ui/format_popover.py:129
+#: penfold/ui/format_popover.py:133
 msgid "Small"
 msgstr "Pequeña"
 
-#: penfold/ui/format_popover.py:129
+#: penfold/ui/format_popover.py:133
 msgid "Normal"
 msgstr "Normal"
 
-#: penfold/ui/format_popover.py:129
+#: penfold/ui/format_popover.py:133
 msgid "Large"
 msgstr "Grande"
 
-#: penfold/ui/format_popover.py:129
+#: penfold/ui/format_popover.py:133
 msgid "Very Large"
 msgstr "Muy grande"
 
-#: penfold/ui/format_popover.py:131
+#: penfold/ui/format_popover.py:135
 msgid "Letter Size"
 msgstr "Tamaño de letra"
 
-#: penfold/ui/format_popover.py:135
+#: penfold/ui/format_popover.py:139
 msgid "Solid"
 msgstr "Continua"
 
-#: penfold/ui/format_popover.py:135
+#: penfold/ui/format_popover.py:139
 msgid "Dashed"
 msgstr "Discontinua"
 
-#: penfold/ui/format_popover.py:136
+#: penfold/ui/format_popover.py:140
 msgid "Line"
 msgstr "Línea"
 
-#: penfold/ui/format_popover.py:140
+#: penfold/ui/format_popover.py:144
 msgid "Faint"
 msgstr "Tenue"
 
-#: penfold/ui/format_popover.py:141
+#: penfold/ui/format_popover.py:145
 msgid "White"
 msgstr "Blanco"
 
-#: penfold/ui/format_popover.py:142
+#: penfold/ui/format_popover.py:146
 msgctxt "background"
 msgid "None"
 msgstr "Ninguno"
 
-#: penfold/ui/format_popover.py:144
+#: penfold/ui/format_popover.py:148
 msgid "Background"
 msgstr "Fondo"
 
-#: penfold/ui/format_popover.py:147
+#: penfold/ui/format_popover.py:151
 msgid "At Both Ends"
 msgstr "En los dos extremos"
 
-#: penfold/ui/format_popover.py:147
+#: penfold/ui/format_popover.py:151
 msgid "None"
 msgstr "Ninguna"
 
-#: penfold/ui/format_popover.py:148
+#: penfold/ui/format_popover.py:152
 msgid "Arrowheads"
 msgstr "Puntas"
 
-#: penfold/ui/format_popover.py:154
+#: penfold/ui/format_popover.py:158
 #, python-brace-format
 msgid "{size:g} pt"
 msgstr "{size:g} pt"
 
-#: penfold/ui/format_popover.py:171
+#: penfold/ui/format_popover.py:175
 #, python-brace-format
 msgid "{percent} %"
 msgstr "{percent} %"
 
-#: penfold/ui/format_popover.py:173 penfold/ui/format_popover.py:175
+#: penfold/ui/format_popover.py:177 penfold/ui/format_popover.py:179
 msgid "Opacity"
 msgstr "Opacidad"
 

@@ -8,15 +8,15 @@ is released. H and U mark the text selected without changing the tool, or else c
 and arrows are drawn by dragging, from where the drag starts to where it ends; a freehand stroke follows the drag, and
 is smoothed a little when the mouse is released (document/freehand.py). A polyline is drawn click by click, a vertex at
 each, and finished with a double click or Enter (ui/vertex_drawing.py); so is a polygon, which is shown closed as it is
-drawn and is also finished by a click on its first vertex. A click places a comment, whose text is written in a popover.
-A drag sets the width of a text box (a click gives it a usual width), whose text is written on the page. A callout is
-put with three clicks: its tip, where its arrowhead points, its knee, and where its line joins its box, which goes
-beyond, the usual width of a text box (document/callouts.py); its text is then written on the page as a text box's, its
-line shown and following the box as it grows. The image tool first asks for the image's file; then a frame of its size
-follows the pointer, and a click puts it on the page (ui/image_placing.py). Once it is put, or if the file is not chosen
-or cannot be read, or with Esc, the tool chosen before comes back. The stamp tool does the same with the stamp chosen in
-its menu (ui/annotation_toolbar.py), in its own colour, with its word in the interface's language; closing the menu
-without choosing one brings the tool before back.
+drawn and is also finished by a click on its first vertex, and so is a cloud, shown with its bumps. A click places a
+comment, whose text is written in a popover. A drag sets the width of a text box (a click gives it a usual width), whose
+text is written on the page. A callout is put with three clicks: its tip, where its arrowhead points, its knee, and
+where its line joins its box, which goes beyond, the usual width of a text box (document/callouts.py); its text is then
+written on the page as a text box's, its line shown and following the box as it grows. The image tool first asks for the
+image's file; then a frame of its size follows the pointer, and a click puts it on the page (ui/image_placing.py). Once
+it is put, or if the file is not chosen or cannot be read, or with Esc, the tool chosen before comes back. The stamp
+tool does the same with the stamp chosen in its menu (ui/annotation_toolbar.py), in its own colour, with its word in the
+interface's language; closing the menu without choosing one brings the tool before back.
 """
 
 from collections.abc import Callable, Collection
@@ -63,6 +63,7 @@ DRAWING_TOOLS = frozenset(
         Tool.RECTANGLE,
         Tool.CIRCLE,
         Tool.POLYGON,
+        Tool.CLOUD,
         Tool.ARROW,
         Tool.POLYLINE,
         Tool.FREEHAND,
@@ -78,7 +79,9 @@ PLACING_TOOLS = frozenset({Tool.IMAGE, Tool.STAMP})
 MARKING_TOOLS = frozenset({Tool.HIGHLIGHT, Tool.UNDERLINE, Tool.SQUIGGLY, Tool.STRIKE_OUT})
 SHAPE_TOOLS = frozenset({Tool.RECTANGLE, Tool.CIRCLE, Tool.ARROW})
 # The tools that draw click by click, a vertex at each.
-VERTEX_TOOLS = frozenset({Tool.POLYLINE, Tool.POLYGON})
+VERTEX_TOOLS = frozenset({Tool.POLYLINE, Tool.POLYGON, Tool.CLOUD})
+# Those whose shape is closed: shown so as they are drawn, and finished by a click on their first vertex too.
+CLOSED_TOOLS = frozenset({Tool.POLYGON, Tool.CLOUD})
 # A callout is put with three clicks: its tip, its knee and where its line joins its box.
 CALLOUT_CLICKS = 3
 
@@ -237,7 +240,7 @@ class Annotating:
         }
         self._document_view.set_shape_maker(makers.get(self.tool))
         if self.tool in VERTEX_TOOLS:
-            closed = self.tool is Tool.POLYGON
+            closed = self.tool in CLOSED_TOOLS
             self._document_view.draw_by_vertices(self._vertex_shape, self._put_vertex_shape, closed=closed)
         elif self.tool is Tool.CALLOUT:
             self._document_view.draw_by_vertices(self._callout_shape, self._put_callout, clicks=CALLOUT_CLICKS)
@@ -344,18 +347,18 @@ class Annotating:
         return new_annotation(Kind.FREEHAND, page.source, rectangle, self.color, self._author(), strokes=(stroke,))
 
     def _vertex_shape(self, page: ShownPage, shown: list[Point]) -> Annotation:
-        """The polyline or polygon through vertices of a page (points as shown), as new ones look.
+        """The polyline, polygon or cloud through vertices of a page (points as shown), as new ones look.
 
-        A polyline has no arrowheads, a polygon no fill. A polygon of two vertices yet shows as its one stretch.
+        A polyline has no arrowheads, a polygon or a cloud no fill. One of two vertices yet shows as its one stretch.
         """
         vertices = tuple(page.to_source(*point) for point in shown)
         rectangle = bounds([(x, y, x, y) for x, y in vertices])
-        polygon = self.tool is Tool.POLYGON and len(vertices) >= FEWEST_POLYGON_VERTICES
-        kind = Kind.POLYGON if polygon else Kind.POLYLINE
+        closed = self.tool in CLOSED_TOOLS and len(vertices) >= FEWEST_POLYGON_VERTICES
+        kind = (Kind.CLOUD if self.tool is Tool.CLOUD else Kind.POLYGON) if closed else Kind.POLYLINE
         return new_annotation(kind, page.source, rectangle, self.color, self._author(), vertices=vertices)
 
     def _put_vertex_shape(self, page: ShownPage, shown: list[Point]) -> None:
-        """Make the polyline or polygon finished on a page, through its vertices (points as shown); the tool stays."""
+        """Make the polyline, polygon or cloud finished on a page, through its vertices (as shown); the tool stays."""
         document = self._document()
         if document is not None and self.allowed:
             document.execute(AddAnnotations(document, [self._vertex_shape(page, shown)]))

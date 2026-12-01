@@ -17,10 +17,10 @@ if TYPE_CHECKING:
 __all__ = ["shape_window", "window"]
 
 
-def test_it_comes_after_the_circle_and_before_the_arrow() -> None:
+def test_it_comes_after_the_circle_and_before_the_cloud() -> None:
     shapes = next(group for group in TOOL_GROUPS if Tool.CIRCLE in group)
     assert shapes.index(Tool.POLYGON) == shapes.index(Tool.CIRCLE) + 1
-    assert shapes.index(Tool.ARROW) == shapes.index(Tool.POLYGON) + 1
+    assert shapes.index(Tool.CLOUD) == shapes.index(Tool.POLYGON) + 1
 
 
 def test_it_shows_closed_as_it_is_drawn_and_a_double_click_finishes_it(shape_window: "PenfoldWindow") -> None:

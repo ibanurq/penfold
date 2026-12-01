@@ -43,6 +43,7 @@
         <choice value="rectangle"/>
         <choice value="circle"/>
         <choice value="polygon"/>
+        <choice value="cloud"/>
         <choice value="arrow"/>
         <choice value="polyline"/>
         <choice value="freehand"/>
