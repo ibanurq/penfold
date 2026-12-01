@@ -201,6 +201,13 @@ border and a soft shadow, so it stands out from white paper. While it is shown, 
 ```
 
 - The separators mark the groups of annotations (see “Annotation groups”).
+- **Tools shown.** Select Text is always in the bar; the other tools only if they are not hidden. By default
+  Squiggly Underline, Strike Through, Polyline, Freehand and Stamp are hidden (the final default is chosen before
+  1.2.0). The hidden tools are a setting shared by every window, so a change shows in all of them at once; the
+  button to choose them is still being made (1.2). A group with none of its tools shown leaves out its separator too,
+  so two separators never stand together; with all hidden, Select Text, a separator and the color remain. Hiding
+  the tool in use goes back to Select Text. Annotations of hidden types are still shown, edited, listed, filtered
+  and printed: only the button to make them is gone. The side panel can be as wide as the bar shown leaves room for.
 - One tool at a time; Select Text is the default; the initial color is yellow. **The tool stays active** after an
   annotation is made, and the cursor shows which one it is (but for Image and Stamp). Each annotation made can be undone and
   redone.
@@ -685,7 +692,8 @@ Main menu → Preferences (Ctrl+,): an `AdwPreferencesDialog`, one page, no OK o
   remembered. **Start With Last Document** (on).
 
 Settings are kept with **GSettings** (`data/io.github.ibanurq.Penfold.gschema.xml`): window size and maximized state,
-side panel width, thumbnail size, style, author name and the switches above.
+side panel width, thumbnail size, style, the tools left out of the annotation bar, author name and the switches
+above.
 
 ### Keyboard shortcuts
 

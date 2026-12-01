@@ -2,12 +2,14 @@
 
 It floats at the bottom of the document, centred, left of the zoom buttons. The pencil of the header shows and hides
 it. The tools and the colour are the window's actions "annotation-tool" and "annotation-color", whose states it shows.
+Select Text is always in it; the other tools only if they are not hidden (the setting "hidden-annotation-tools",
+shared by every window), and a group with none of its tools shown leaves out its separator too.
 The stamp tool's button has an arrow: chosen, it opens the menu of Penfold's stamps above it, in their three groups;
 each item is the window's action "put-stamp" with the stamp's name.
 """
 
 import enum
-from collections.abc import Callable
+from collections.abc import Callable, Collection, Iterable
 from gettext import gettext as _
 
 from gi.repository import GLib, Gtk
@@ -19,6 +21,8 @@ from penfold.ui.palette import ANNOTATION_COLORS, color_circle, color_swatch, sh
 TOOL_ACTION = "win.annotation-tool"
 COLOR_ACTION = "win.annotation-color"
 STAMP_ACTION = "win.put-stamp"
+# The setting with the tools left out of the bar: a list of their values.
+HIDDEN_TOOLS_KEY = "hidden-annotation-tools"
 # The arrow of the buttons that open something above them, as the colour button's.
 UP_ARROW_ICON = "pan-up-symbolic"
 # The room the zoom buttons take at the right of the document, which the bar leaves free.
@@ -83,6 +87,12 @@ TOOL_GROUPS = (
 )
 
 
+def hidden_tools(values: Iterable[str]) -> frozenset[Tool]:
+    """The tools that the setting's values hide; never Select Text, and a value that names no tool is left out."""
+    tools = {tool.value: tool for tool in Tool if tool is not Tool.SELECT}
+    return frozenset(tools[value] for value in values if value in tools)
+
+
 def tool_icon(tool: Tool) -> str:
     """The icon of a tool: that of the annotation type it makes."""
     return KIND_ICONS[tool.kind] if tool.kind else SELECT_TEXT_ICON
@@ -109,9 +119,13 @@ class AnnotationToolbar(Gtk.Box):
         self.add_css_class("annotation-bar")
         names = tool_names()
         self.tool_buttons: dict[Tool, Gtk.ToggleButton] = {}
+        # The separator in front of each group but the first.
+        self._group_separators: list[Gtk.Separator] = []
         for index, group in enumerate(TOOL_GROUPS):
             if index:
-                self.append(Gtk.Separator(orientation=Gtk.Orientation.VERTICAL))
+                separator = Gtk.Separator(orientation=Gtk.Orientation.VERTICAL)
+                self._group_separators.append(separator)
+                self.append(separator)
             for tool in group:
                 button = Gtk.ToggleButton(icon_name=tool_icon(tool), tooltip_text=names[tool], action_name=TOOL_ACTION)
                 button.set_action_target_value(GLib.Variant.new_string(tool.value))
@@ -140,6 +154,16 @@ class AnnotationToolbar(Gtk.Box):
         # Without a name of its own, screen readers would read the names of the colours in its open palette.
         self.color_button.update_property([Gtk.AccessibleProperty.LABEL], [_("Color")])
         self.append(self.color_button)
+
+    def show_tools(self, hidden: Collection[Tool]) -> None:
+        """Show the buttons of the tools that are not hidden, and the separator of each group that has one shown.
+
+        Select Text, alone in the first group, is always shown: so a separator never stands first, or by another.
+        """
+        for tool, button in self.tool_buttons.items():
+            button.set_visible(tool is Tool.SELECT or tool not in hidden)
+        for separator, group in zip(self._group_separators, TOOL_GROUPS[1:], strict=True):
+            separator.set_visible(any(tool not in hidden for tool in group))
 
     def natural_width(self) -> int:
         """How wide the bar is, shown or hidden: its buttons and its padding (GTK measures a hidden one as nothing)."""

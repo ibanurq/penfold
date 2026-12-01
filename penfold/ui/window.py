@@ -23,11 +23,13 @@ from penfold.ui.annotating import Annotating
 from penfold.ui.annotation_editing import AnnotationEditing
 from penfold.ui.annotation_toolbar import (
     BAR_MARGIN,
+    HIDDEN_TOOLS_KEY,
     ZOOM_LIFT_GAP,
     AnnotationToolbar,
     Tool,
     bar_position,
     fits_beside_zoom_buttons,
+    hidden_tools,
 )
 from penfold.ui.bookmark_editing import BookmarkEditing
 
@@ -708,6 +710,7 @@ class PenfoldWindow(Adw.ApplicationWindow):
         )
         # Before the panel's width, which leaves room for it.
         self.annotation_toolbar = AnnotationToolbar()
+        self.annotation_toolbar.show_tools(self._hidden_tools())
         self.document_overlay.add_overlay(self.annotation_toolbar)
         self.document_overlay.connect("get-child-position", self._place_overlay_child)
         self.annotation_toolbar.connect("notify::visible", self._on_annotation_toolbar_shown)
@@ -740,6 +743,7 @@ class PenfoldWindow(Adw.ApplicationWindow):
             lambda: self._settings.get_string(AUTHOR_NAME_KEY),
             notify=lambda message: self.toast_overlay.add_toast(Adw.Toast(title=message)),
         )
+        self._settings.connect(f"changed::{HIDDEN_TOOLS_KEY}", self._on_hidden_tools_changed)
         self.annotation_editing = AnnotationEditing(
             self, self.document_view, lambda: self.document, self._show_undo_toast
         )
@@ -761,6 +765,16 @@ class PenfoldWindow(Adw.ApplicationWindow):
 
     def _on_sidebar_resized(self, _sidebar: PenfoldSidebar, width: int) -> None:
         self._chosen_sidebar_width = min(clamp_width(width), self._widest_sidebar())
+        self._fit_sidebar_width()
+
+    def _hidden_tools(self) -> frozenset[Tool]:
+        return hidden_tools(self._settings.get_strv(HIDDEN_TOOLS_KEY))
+
+    def _on_hidden_tools_changed(self, _settings: Gio.Settings, _key: str) -> None:
+        """Every window shows the tools chosen at once; with a narrower bar, the panel may be wider."""
+        hidden = self._hidden_tools()
+        self.annotation_toolbar.show_tools(hidden)
+        self.annotating.leave_hidden_tools(hidden)
         self._fit_sidebar_width()
 
     def _widest_sidebar(self) -> int:

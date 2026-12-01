@@ -19,7 +19,7 @@ its menu (ui/annotation_toolbar.py), in its own colour, with its word in the int
 without choosing one brings the tool before back.
 """
 
-from collections.abc import Callable
+from collections.abc import Callable, Collection
 from dataclasses import replace
 from gettext import gettext as _
 from pathlib import Path
@@ -176,6 +176,13 @@ class Annotating:
         if tool is not Tool.SELECT and not self.bar_shown:
             self._annotate.change_state(GLib.Variant.new_boolean(True))
         self._tool.change_state(GLib.Variant.new_string(tool.value))
+
+    def leave_hidden_tools(self, hidden: Collection[Tool]) -> None:
+        """Once tools are left out of the bar, go from one of them back to Select Text, as after putting an image."""
+        if self._before_placing in hidden:
+            self._before_placing = Tool.SELECT
+        if self.tool in hidden:
+            self.choose(Tool.SELECT)
 
     def leave_tool(self) -> None:
         """Esc: from the image and stamp tools, back to the tool chosen before; from the others, to Select Text."""

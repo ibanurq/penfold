@@ -9,7 +9,16 @@ from gi.repository import Gio, GLib, Gtk
 from penfold import config
 from penfold.document.annotations import Kind
 from penfold.ui.annotation_icons import KIND_ICONS, SELECT_TEXT_ICON
-from penfold.ui.annotation_toolbar import ZOOM_BUTTONS_ROOM, ZOOM_LIFT_GAP, Tool, bar_position, fits_beside_zoom_buttons
+from penfold.ui.annotation_toolbar import (
+    HIDDEN_TOOLS_KEY,
+    TOOL_GROUPS,
+    ZOOM_BUTTONS_ROOM,
+    ZOOM_LIFT_GAP,
+    Tool,
+    bar_position,
+    fits_beside_zoom_buttons,
+    hidden_tools,
+)
 from penfold.ui.palette import ANNOTATION_COLORS
 from tests.gtk_helpers import process_pending_events, wait_until_stable
 from tests.sample_pdfs import make_pdf, make_pdf_with_permissions
@@ -30,6 +39,41 @@ def bar_at_start() -> "Iterator[None]":
     settings.set_boolean("show-annotation-bar", True)
     yield
     settings.reset("show-annotation-bar")
+
+
+@pytest.fixture
+def settings() -> "Iterator[Gio.Settings]":
+    """The settings, with the tools of the bar back to their default afterwards (settings are shared)."""
+    shared = Gio.Settings(schema_id=config.APP_ID)
+    yield shared
+    shared.reset(HIDDEN_TOOLS_KEY)
+
+
+def hide(settings: Gio.Settings, *tools: Tool) -> None:
+    settings.set_strv(HIDDEN_TOOLS_KEY, [tool.value for tool in tools])
+
+
+def shown_tools(window: "PenfoldWindow") -> list[Tool]:
+    return [tool for tool, button in window.annotation_toolbar.tool_buttons.items() if button.get_visible()]
+
+
+def shown_separators(window: "PenfoldWindow") -> int:
+    """How many separators the bar shows, the one in front of the colour included."""
+    bar = window.annotation_toolbar
+    return sum(1 for child in children(bar) if isinstance(child, Gtk.Separator) and child.get_visible())
+
+
+def children(widget: Gtk.Widget) -> "list[Gtk.Widget]":
+    found = []
+    child = widget.get_first_child()
+    while child is not None:
+        found.append(child)
+        child = child.get_next_sibling()
+    return found
+
+
+def tool_in_use(window: "PenfoldWindow") -> Tool:
+    return window.annotating.tool
 
 
 def choose(window: "PenfoldWindow", tool: Tool) -> None:
@@ -173,3 +217,70 @@ def test_a_pdf_that_may_not_be_annotated_opens_without_the_bar(window: "PenfoldW
     assert open_and_wait(window, make_pdf_with_permissions(tmp_path / "locked.pdf", "modify_form"))
     process_pending_events()
     assert (window.annotation_toolbar.get_visible(), action_enabled(window, "annotate")) == (False, False)
+
+
+def test_the_setting_hides_tools_but_never_select_text() -> None:
+    assert hidden_tools(["arrow", "select", "nothing", "stamp"]) == {Tool.ARROW, Tool.STAMP}
+
+
+def test_by_default_five_tools_are_left_out_of_the_bar(window: "PenfoldWindow") -> None:
+    default = {Tool.SQUIGGLY, Tool.STRIKE_OUT, Tool.POLYLINE, Tool.FREEHAND, Tool.STAMP}
+    assert hidden_tools(Gio.Settings(schema_id=config.APP_ID).get_strv(HIDDEN_TOOLS_KEY)) == default
+    assert shown_tools(window) == [tool for tool in Tool if tool not in default]
+    assert shown_separators(window) == len(TOOL_GROUPS)  # Every group has a tool shown, and then the colour.
+
+
+def test_hiding_tools_changes_the_bar_of_every_window_at_once(window: "PenfoldWindow", settings: Gio.Settings) -> None:
+    from penfold.ui.window import PenfoldWindow
+
+    application = window.get_application()
+    assert application is not None
+    other = PenfoldWindow(application)
+    try:
+        hide(settings, Tool.CIRCLE, Tool.COMMENT)
+        everything_but = [tool for tool in Tool if tool not in {Tool.CIRCLE, Tool.COMMENT}]
+        assert shown_tools(window) == shown_tools(other) == everything_but
+        settings.reset(HIDDEN_TOOLS_KEY)
+        assert Tool.STAMP not in shown_tools(other)
+    finally:
+        other.destroy()
+
+
+def test_a_group_without_a_tool_shown_leaves_out_its_separator(window: "PenfoldWindow", settings: Gio.Settings) -> None:
+    hide(settings, Tool.IMAGE, Tool.STAMP, Tool.COMMENT, Tool.TEXT_BOX, Tool.CALLOUT)
+    assert shown_separators(window) == len(TOOL_GROUPS) - 2
+    hide(settings, *(tool for tool in Tool if tool is not Tool.SELECT))
+    # Select Text, a separator and the colour.
+    assert shown_tools(window) == [Tool.SELECT]
+    assert shown_separators(window) == 1
+
+
+def test_hiding_the_tool_in_use_goes_back_to_select_text(
+    window: "PenfoldWindow", tmp_path: Path, settings: Gio.Settings
+) -> None:
+    assert open_and_wait(window, make_pdf(tmp_path / "plain.pdf"))
+    window.activate_action("win.annotate", None)
+    choose(window, Tool.ARROW)
+    hide(settings, Tool.CIRCLE)
+    assert tool_in_use(window) is Tool.ARROW
+    hide(settings, Tool.ARROW)
+    assert tool_in_use(window) is Tool.SELECT
+    assert window.annotation_toolbar.tool_buttons[Tool.SELECT].get_active()
+    assert window.annotation_toolbar.get_visible()  # The bar stays.
+
+
+def test_the_panel_leaves_room_for_the_tools_shown(
+    window: "PenfoldWindow", tmp_path: Path, settings: Gio.Settings
+) -> None:
+    every_tool_but_select = [tool for tool in Tool if tool is not Tool.SELECT]
+    hide(settings, *every_tool_but_select)
+    assert open_and_wait(window, make_pdf(tmp_path / "plain.pdf"))
+    window.set_default_size(1000, 700)
+    window.sidebar.emit("resized", 1300)
+    widest = window.split_view.get_max_sidebar_width()
+    narrow_bar = window.annotation_toolbar.natural_width()
+    hide(settings)
+    assert window.annotation_toolbar.natural_width() > narrow_bar
+    assert window.split_view.get_max_sidebar_width() < widest  # Narrower, for the wider bar.
+    hide(settings, *every_tool_but_select)
+    assert window.split_view.get_max_sidebar_width() == widest  # The width chosen comes back.
