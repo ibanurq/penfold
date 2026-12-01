@@ -403,15 +403,15 @@ Preferences as `/T` (`Penfold` if it is empty). Text in `/Contents` is UTF-16.
 | Image | `/Stamp`, `/IT /StampImage` | Choosing its file, then clicking | The image, as big as it is printed (see “Images from files”); if bigger than the page, shrunk to fit an inch inside its edges |
 | Stamp | `/Stamp`, `/IT /Stamp`, `/Name` | Choosing it in the menu, then clicking | A word in a double rounded border, in its color (see “Penfold’s stamps”) |
 
-- **Clouds** (1.2, in progress: drawn and saved, not yet made with a tool). A cloud is a polygon whose line is a row
-  of bumps: `/Polygon` with `/BE << /S /C /I 1 >>` and `/IT /PolygonCloud`, its vertices in `/Vertices` and its
+- **Clouds** (1.2, in progress: drawn, saved and edited, not yet made with a tool). A cloud is a polygon whose line is a
+  row of bumps: `/Polygon` with `/BE << /S /C /I 1 >>` and `/IT /PolygonCloud`, its vertices in `/Vertices` and its
   `/Rect` holding its bumps. The standard does not say how the bumps are drawn; Penfold draws them as another program
   does: circles of the same size with their centres on the outline, one on each vertex and, between, a whole number on
-  each side, evenly spaced about 6.9 pt apart with a 1 pt line (more apart as the line grows: twice with 4 pt);
-  their radius is the spacing divided by 1.6, so that neighbours overlap; each bump is the part of its circle outside
-  its two neighbours, on the outside of the polygon (whichever way it goes round), and they meet in a point. At an
-  inward corner, bumps that would go backwards or be almost hidden (turning less than 45°) are left out and their
-  neighbours meet. The line is always solid, with round corners; inside, nothing or the soft tint (`/IC`).
+  each side, evenly spaced about 6.9 pt apart with a 1 pt line (more apart as the line grows: twice with 4 pt); their
+  radius is the spacing divided by 1.6, so that neighbours overlap; each bump is the part of its circle outside its two
+  neighbours, on the outside of the polygon (whichever way it goes round), and they meet in a point. At an inward
+  corner, bumps that would go backwards or be almost hidden (turning less than 45°) are left out and their neighbours
+  meet. The line is always solid, with round corners; inside, nothing or the soft tint (`/IC`).
 - **Images.** The standard has no image type: an image is a stamp (`/Stamp`) whose drawing is an image. A stamp counts
   as one when it says so (`/IT /StampImage`, PDF 2.0) or when its drawing does nothing but paint one image (clipping,
   moving, scaling and opacity aside). Penfold keeps its drawing as it is and stretches it to its rectangle, as viewers
@@ -518,7 +518,7 @@ A right click elsewhere does nothing. When the PDF does not allow annotating, ev
 Edit Text…                              comments, text boxes and callouts
 Format…                                 every type but comments (grayed out for stamps without a drawing)
 Change Stamp ▸                          stamps: Penfold’s eight, the stamp’s own marked
-Move and Resize                         “Move and Reshape” for polylines, polygons and callouts; “Move” for comments and stamps without a drawing; “Adjust Ends” for text markups
+Move and Resize                         “Move and Reshape” for polylines, polygons, clouds and callouts; “Move” for comments and stamps without a drawing; “Adjust Ends” for text markups
 Rotate Left                             images
 Rotate Right                            images
 Delete
@@ -533,6 +533,7 @@ Delete
   |---|---|
   | Highlight, underline, squiggly underline, strikethrough | Opacity |
   | Rectangle, circle, polygon | Line Width (Thin 1 pt · Medium 2 pt · Thick 4 pt) · Line (Solid · Dashed) · Fill (a soft tint of the color) · Opacity (10–100 %) |
+  | Cloud | Line Width (its bumps grow with it) · Fill · Opacity; no Line: always solid, or its bumps would be lost |
   | Highlighter’s rectangle (of another program) | Opacity; its color fills it, without a line |
   | Arrow, polyline | Line Width · Line · Arrowheads (At the End · At Both Ends · None) · Opacity |
   | Freehand (also a highlighter’s, of another program) | Line Width · Opacity |
@@ -547,14 +548,15 @@ Delete
   which change only its width (the height follows the text, live); the ends of an arrow; for text markups, drop-shaped
   handles at the start and the end, which follow the text letter by letter within the page (grayed out where there is
   no text under them). Dragging inside moves it. Enter or a click outside accept, Esc cancels; one undo step.
-- **Move** (comments; clouds, for now (1.2 in progress); rectangles and circles with a cloudy border and measures of
-  other programs; stamps without their drawing): no handles. The frame, in
+- **Move** (comments; rectangles and circles with a cloudy border and measures of other programs; stamps without
+  their drawing): no handles. The frame, in
   the accent color, goes 6 pixels outside all of its drawing, so that it shows over any drawing, and dragging from
   anywhere inside the frame moves it (with the move pointer), not only from its line. Enter or a click outside
   accept, Esc cancels; one undo step.
-- **Move and Reshape** (polylines and polygons): a handle on each vertex, which moves only that vertex, within the page
+- **Move and Reshape** (polylines, polygons and clouds): a handle on each vertex, which moves only that vertex, within the page
   (the stretches that reach it follow; it does nothing if the whole shape would be smaller than 3 pt). Dragging its
-  line, away from the handles, moves it whole, keeping its shape, and so does dragging the inside of a filled polygon;
+  line (a cloud's bumps), away from the handles, moves it whole, keeping its shape, and so does dragging the inside of
+  a filled polygon or cloud;
   as with an arrow, no frame is drawn and a press elsewhere accepts. Vertices are not added or taken away. Enter or a
   click outside accept, Esc cancels; one undo step.
 - **Move and Reshape** (callouts): a handle at the tip of its line and one at its knee, which go anywhere in the page
@@ -585,9 +587,8 @@ Delete
   margins (`/RD`: a rectangle’s, circle’s or text box’s line inside its `/Rect`) are left out of their rectangle, so
   they are drawn where they were.
   **Clouds** (polygons with a cloudy border, `/BE /S /C`, with or without `/IT /PolygonCloud`) are listed as Cloud,
-  with their own icon, and changed like the others: Penfold draws them again with its own bumps (see “Clouds” below);
-  bigger bumps (`/I 2`) or a dashed line become Penfold’s small bumps and solid line. For now (1.2 in progress) their
-  color is changed and they are moved; handles and Format… are to come. **Other cloudy borders and measures** (a
+  with their own icon, and changed like the others: Penfold draws them again with its own bumps (see “Clouds” above);
+  bigger bumps (`/I 2`) or a dashed line become Penfold’s small bumps and solid line. **Other cloudy borders and measures** (a
   cloudy border on a rectangle, circle or text box; a line, polyline or polygon that measures,
   `/IT /LineDimension`, `/IT /PolyLineDimension`, `/IT /PolygonDimension` or `/Measure`, or a polyline or polygon
   with any other `/IT` but `/PolygonCloud`) are only moved or deleted: Penfold does not draw them, and would lose

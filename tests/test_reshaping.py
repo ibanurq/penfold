@@ -51,6 +51,9 @@ def test_which_types_move_and_which_change_their_size() -> None:
     polygon = new_annotation(Kind.POLYGON, 0, (10, 10, 30, 30), RED, "Iban", vertices=((10, 10), (30, 30), (10, 30)))
     assert (can_move(polygon), can_resize(polygon)) == (True, True)
     assert moved(polygon, (5, 7), PAGE).vertices == ((15, 17), (35, 37), (15, 37))
+    cloud = replace(polygon, kind=Kind.CLOUD)
+    assert (can_move(cloud), can_resize(cloud)) == (True, True)
+    assert vertex_handles(cloud) == {Vertex(0): (10, 10), Vertex(1): (30, 30), Vertex(2): (10, 30)}
 
 
 def test_moving_takes_everything_along_and_keeps_the_rest() -> None:

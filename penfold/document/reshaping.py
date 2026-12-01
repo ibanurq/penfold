@@ -1,8 +1,8 @@
 """Moving annotations and changing their size with handles.
 
 Rectangles, circles, freehand drawings, images and stamps have a handle at each corner (images and stamps keep their
-proportion; a stamp without its drawing is only moved), arrows one at each end, polylines and polygons one at each
-vertex (which moves only that vertex: its shape changes); text boxes have one at each side, which change only their
+proportion; a stamp without its drawing is only moved), arrows one at each end, polylines, polygons and clouds one at
+each vertex (which moves only that vertex: its shape changes); text boxes have one at each side, which change only their
 width (rendering/text_box.py: their height follows the text), and so do callouts, which have one at the tip and the
 knee of their line too (callouts.py). Comments are only moved. Marks on text
 (highlights, underlines, strikethroughs) have one where they start and one where they end, and they cover the text from
@@ -52,6 +52,7 @@ RESIZABLE = frozenset(
         Kind.RECTANGLE,
         Kind.CIRCLE,
         Kind.POLYGON,
+        Kind.CLOUD,
         Kind.ARROW,
         Kind.POLYLINE,
         Kind.FREEHAND,
@@ -151,12 +152,12 @@ def end_handles(annotation: Annotation) -> dict[Handle, Point]:
 
 
 def vertex_handles(annotation: Annotation) -> dict[Vertex, Point]:
-    """Where the handles of a polyline or a polygon are: its vertices."""
+    """Where the handles of a polyline, a polygon or a cloud are: its vertices."""
     return {Vertex(index): vertex for index, vertex in enumerate(annotation.vertices)}
 
 
 def with_vertex(annotation: Annotation, vertex: Vertex, point: Point, page_size: Size) -> Annotation:
-    """A polyline or polygon with one of its vertices taken to a point of its page; the others stay where they were.
+    """A polyline, polygon or cloud with one of its vertices taken to a point of its page; the others stay put.
 
     Its rectangle is then that of its vertices, as an arrow's is that of its ends. If its vertices would all be closer
     together than SMALLEST_SIZE (it would hardly be seen), it stays as it was.

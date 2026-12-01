@@ -10,14 +10,14 @@ proportion); text boxes one at each side, which change only their width: the tex
 and the box is as tall as it needs (text_box.py); callouts too, and one at the tip and one at the knee of their line,
 which go anywhere in the page but the knee not into the box (document/callouts.py); they move when their box or their
 line is dragged, and their frame goes round their box; arrows one at each end, and they move when their line is dragged
-(anywhere else, a press accepts the change); polylines and polygons one at each vertex, which moves only that vertex,
-and they move as arrows do (a filled polygon also when its inside is dragged). Comments have no handles: they keep
-their size, and are only moved; so are rectangles and circles with a cloudy border and measures of other programs,
-and stamps without their drawing. Those
-moved without handles have their frame a little outside all their drawing, so that it shows, and move when dragged
-from anywhere inside it. Marks on text have a handle where they start and one where they end: each covers the
-text up to the other, letter by letter, as a selection does; they do not move. Theirs are drops, as the touch selection
-handles of GNOME: the start one above the first letter, the end one below the last.
+(anywhere else, a press accepts the change); polylines, polygons and clouds one at each vertex, which moves only that
+vertex, and they move as arrows do (a filled polygon or cloud also when its inside is dragged; a cloud by its bumps).
+Comments have no handles: they keep their size, and are only moved; so are rectangles and circles with a cloudy border
+and measures of other programs, and stamps without their drawing. Those moved without handles have their frame a little
+outside all their drawing, so that it shows, and move when dragged from anywhere inside it. Marks on text have a handle
+where they start and one where they end: each covers the text up to the other, letter by letter, as a selection does;
+they do not move. Theirs are drops, as the touch selection handles of GNOME: the start one above the first letter, the
+end one below the last.
 """
 
 import math
@@ -62,7 +62,7 @@ WHITE = (1.0, 1.0, 1.0, 1.0)
 CORNER_KINDS = frozenset({Kind.RECTANGLE, Kind.CIRCLE, Kind.FREEHAND, Kind.IMAGE, Kind.STAMP})
 SIDE_KINDS = frozenset({Kind.TEXT_BOX, Kind.CALLOUT})
 END_KINDS = frozenset({Kind.ARROW})
-VERTEX_KINDS = frozenset({Kind.POLYLINE, Kind.POLYGON})
+VERTEX_KINDS = frozenset({Kind.POLYLINE, Kind.POLYGON, Kind.CLOUD})
 # Those moved only by dragging what they draw (their line; a polygon's fill too; a callout's box too): elsewhere, a
 # press accepts the change.
 LINE_KINDS = END_KINDS | VERTEX_KINDS | {Kind.CALLOUT}

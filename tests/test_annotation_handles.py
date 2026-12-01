@@ -17,6 +17,7 @@ from tests.gtk_helpers import process_pending_events, wait_until
 from tests.test_annotation_menu import (
     annotated_window,
     callout_window,
+    cloud_window,
     freehand_window,
     highlighter_window,
     make_annotated_pdf,
@@ -34,6 +35,7 @@ if TYPE_CHECKING:
 __all__ = [
     "annotated_window",
     "callout_window",
+    "cloud_window",
     "freehand_window",
     "highlighter_window",
     "panel_window",
@@ -300,6 +302,37 @@ def test_a_vertex_of_a_polygon_moves_alone_as_one_edit(polygon_window: "PenfoldW
     window.activate_action("win.undo", None)
     process_pending_events()
     assert annotation_of(window, Kind.POLYGON) is original
+
+
+def test_a_vertex_of_a_cloud_moves_alone_and_its_bumps_follow(cloud_window: "PenfoldWindow") -> None:
+    from penfold.ui.annotation_editing import _reshape_label
+
+    window = cloud_window
+    original = annotation_of(window, Kind.CLOUD)
+    assert _reshape_label(original) == "_Move and Reshape"
+    editor = start_editing(window, (250, 842 - 770))
+    assert editor.handle_at(*widget_point(window, 0, 101, 842 - 751)) == Vertex(0)  # At its vertices.
+    assert editor.cursor_at(*widget_point(window, 0, 200, 842 - 745)) == "move"  # On its bumps, outside its base.
+    drag(window, 0, (200, 842 - 790), (200, 842 - 820))  # Its top vertex, higher.
+    press_key(window, Gdk.KEY_Return)
+    reshaped = annotation_of(window, Kind.CLOUD)
+    assert reshaped.managed  # Penfold draws it again, with its own bumps.
+    assert [value for vertex in reshaped.vertices for value in vertex] == pytest.approx([100, 92, 200, 22, 300, 92])
+    assert (reshaped.kind, reshaped.style.line_width, reshaped.color) == (Kind.CLOUD, 2.0, original.color)
+    window.activate_action("win.undo", None)
+    process_pending_events()
+    assert annotation_of(window, Kind.CLOUD) is original
+
+
+def test_a_cloud_moves_when_its_bumps_are_dragged(cloud_window: "PenfoldWindow") -> None:
+    window = cloud_window
+    editor = start_editing(window, (250, 842 - 770))
+    assert editor.cursor_at(*widget_point(window, 0, 200, 842 - 765)) is None  # Inside it, empty: nothing is drawn.
+    drag(window, 0, (200, 842 - 745), (210, 842 - 725))
+    press_key(window, Gdk.KEY_Return)
+    moved = annotation_of(window, Kind.CLOUD)
+    assert moved.moved_as_is  # Keeping its own drawing.
+    assert [value for vertex in moved.vertices for value in vertex] == pytest.approx([110, 112, 210, 72, 310, 112])
 
 
 def test_a_vertex_of_a_polyline_moves_alone_as_one_edit(polyline_window: "PenfoldWindow") -> None:

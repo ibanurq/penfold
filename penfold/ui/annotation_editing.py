@@ -43,7 +43,7 @@ from penfold.ui.palette import ANNOTATION_COLORS, color_to_hex, hex_to_color
 NO_COLOR = ""
 WITH_TEXT = frozenset({Kind.COMMENT, *TEXT_BOXES})
 # Types whose handles move their vertices (or a callout's tip and knee), changing their shape: Move and Reshape.
-RESHAPED = frozenset({Kind.POLYLINE, Kind.POLYGON, Kind.CALLOUT})
+RESHAPED = frozenset({Kind.POLYLINE, Kind.POLYGON, Kind.CLOUD, Kind.CALLOUT})
 # Types that turn a quarter at a time.
 TURNABLE = frozenset({Kind.IMAGE})
 # The separators between the groups of stamps in Change Stamp (widgets of the menu's own, as its other separator).
@@ -402,7 +402,7 @@ def _can_resize(annotation: Annotation) -> bool:
 def _reshape_label(annotation: Annotation) -> str | None:
     """The menu item that shows the handles, or None for a type without them.
 
-    Move and Resize; Move and Reshape for polylines, polygons and callouts, whose handles move their vertices (a
+    Move and Resize; Move and Reshape for polylines, polygons, clouds and callouts, whose handles move their vertices (a
     callout's tip and knee); Move for one of a fixed size (a comment) or only moved (a cloudy rectangle, a measure);
     Adjust Ends for the marks on text, which follow the text instead of moving.
     """

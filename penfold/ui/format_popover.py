@@ -6,6 +6,8 @@ are shown:
 - highlights, underlines and strikethroughs: opacity;
 - rectangles, circles and polygons: line width, line style, fill and opacity (a highlighter's rectangle, which its
   colour fills without a line: opacity);
+- clouds: line width (their bumps grow with it), fill and opacity; their line is always solid, or its bumps would be
+  lost;
 - arrows and polylines: line width, line style, arrowheads and opacity;
 - freehand drawings: line width and opacity (also a highlighter's);
 - images: opacity (they have no colour: the colour circles are greyed out);
@@ -36,9 +38,11 @@ LEAST_OPACITY = 10
 OPACITY_STEP = 5
 OPACITY_WIDTH = 150
 SHAPES = frozenset({Kind.RECTANGLE, Kind.CIRCLE, Kind.POLYGON})
+# Closed shapes that can be filled: the shapes, and clouds.
+FILLED = SHAPES | {Kind.CLOUD}
 # Lines with arrowheads.
 OPEN_LINES = frozenset({Kind.ARROW, Kind.POLYLINE})
-FORMATTED = frozenset({*TEXT_MARKUPS, *SHAPES, *OPEN_LINES, Kind.FREEHAND, *TEXT_BOXES, Kind.IMAGE, Kind.STAMP})
+FORMATTED = frozenset({*TEXT_MARKUPS, *FILLED, *OPEN_LINES, Kind.FREEHAND, *TEXT_BOXES, Kind.IMAGE, Kind.STAMP})
 # Types whose colour is not chosen: images have none, and each stamp has its own.
 UNCOLORED = frozenset({Kind.IMAGE, Kind.STAMP})
 # No colour circle is ringed for a colour that is not one of the palette's.
@@ -108,11 +112,11 @@ class FormatPopover(Gtk.Popover):
         if self.annotation.highlighter and kind is Kind.RECTANGLE:
             return [self._opacity_row(style)]
         rows: list[Gtk.Widget] = []
-        if kind in SHAPES or kind in OPEN_LINES or kind is Kind.FREEHAND:
+        if kind in FILLED or kind in OPEN_LINES or kind is Kind.FREEHAND:
             rows.append(self._line_width_row(style))
         if kind in SHAPES or kind in OPEN_LINES:
             rows.append(self._line_style_row(style))
-        if kind in SHAPES:
+        if kind in FILLED:
             rows.append(self._switch_row(_("Fill"), "filled", active=style.filled))
         if kind in OPEN_LINES:
             rows.append(self._line_ends_row(style))

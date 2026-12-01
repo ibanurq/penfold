@@ -523,6 +523,58 @@ def test_a_polygon_has_the_format_of_a_rectangle(polygon_window: "PenfoldWindow"
     assert window.annotation_editing.menu is None
 
 
+@pytest.fixture
+def cloud_window(window: "PenfoldWindow", tmp_path: Path) -> "PenfoldWindow":
+    """A page with a cloud of another program near its top: a triangle pointing up, its base at the bottom.
+
+    It is 2 points wide, red, with the bigger bumps of the standard (/I 2), and not filled.
+    """
+    path = make_pdf(tmp_path / "cloud.pdf", page_count=1)
+    with pikepdf.open(path, allow_overwriting_input=True) as pdf:
+        drawn = entry(
+            "/Polygon",
+            [88, 738, 312, 802],
+            Vertices=pikepdf.Array([100, 750, 200, 790, 300, 750]),
+            BS=pikepdf.Dictionary(W=2),
+            BE=pikepdf.Dictionary(S=pikepdf.Name.C, I=2),
+            IT=pikepdf.Name("/PolygonCloud"),
+            C=pikepdf.Array([1, 0, 0]),
+        )
+        pdf.pages[0].obj.Annots = pdf.make_indirect(pikepdf.Array([pdf.make_indirect(drawn)]))
+        pdf.save(path)
+    assert open_and_wait(window, path)
+    return window
+
+
+def test_a_cloud_has_the_format_of_a_polygon_but_its_line(cloud_window: "PenfoldWindow") -> None:
+    window = cloud_window
+    assert window.document is not None
+    assert annotation(window, Kind.CLOUD).foreign_look == ("bump size",)  # It takes Penfold's bumps when changed.
+    popover = open_format(window, 200, 751)  # On its base.
+    rows = rows_of(popover)
+    assert list(rows) == ["Line Width", "Fill", "Opacity"]  # Always solid: dashed, its bumps would be lost.
+    width, fill = rows["Line Width"], rows["Fill"]
+    assert isinstance(width, Adw.ComboRow)
+    assert isinstance(fill, Adw.SwitchRow)
+    assert (width.get_selected(), fill.get_active()) == (1, False)  # 2 pt, empty.
+    width.set_selected(2)
+    fill.set_active(True)
+    popover.activate_action("format.color", GLib.Variant.new_string(GREEN))
+    drawn = annotation(window, Kind.CLOUD)
+    assert (drawn.managed, color_to_hex(drawn.color or (0, 0, 0))) == (True, GREEN)
+    assert (drawn.style.line_width, drawn.style.dashed, drawn.style.filled) == (4.0, False, True)
+    assert [item.kind for item in window.document.replaced_annotations] == [Kind.CLOUD]  # Penfold draws it.
+    popover.popdown()
+    process_pending_events()
+    right_click(window, 200, 742)  # On its bumps, under its base: they are its line.
+    assert window.annotation_editing.annotation == drawn
+    assert window.annotation_editing.menu is not None
+    window.annotation_editing.menu.popdown()
+    process_pending_events()
+    right_click(window, 110, 790)  # Outside it, inside its rectangle: nothing.
+    assert window.annotation_editing.menu is None
+
+
 def test_a_polyline_has_the_format_of_an_arrow(polyline_window: "PenfoldWindow") -> None:
     window = polyline_window
     assert window.document is not None
