@@ -197,17 +197,21 @@ buttons rise just above the bar. It looks like GNOME’s side panel: light gray 
 border and a soft shadow, so it stands out from white paper. While it is shown, toasts appear just above it.
 
 ```
-[Select Text] | [Highlight] [Underline] [Squiggly Underline] [Strike Through] | [Rectangle] [Circle] [Polygon] [Arrow] [Polyline] [Freehand] | [Comment] [Text Box] [Callout] | [Image] [Stamp] | [Color]
+[Select Text] | [Highlight] [Underline] [Squiggly Underline] [Strike Through] | [Rectangle] [Circle] [Polygon] [Arrow] [Polyline] [Freehand] | [Comment] [Text Box] [Callout] | [Image] [Stamp] | [Color] | [⋯]
 ```
 
 - The separators mark the groups of annotations (see “Annotation groups”).
 - **Tools shown.** Select Text is always in the bar; the other tools only if they are not hidden. By default
   Squiggly Underline, Strike Through, Polyline, Freehand and Stamp are hidden (the final default is chosen before
-  1.2.0). The hidden tools are a setting shared by every window, so a change shows in all of them at once; the
-  button to choose them is still being made (1.2). A group with none of its tools shown leaves out its separator too,
-  so two separators never stand together; with all hidden, Select Text, a separator and the color remain. Hiding
-  the tool in use goes back to Select Text. Annotations of hidden types are still shown, edited, listed, filtered
-  and printed: only the button to make them is gone. The side panel can be as wide as the bar shown leaves room for.
+  1.2.0). The last button, **three dots** (tooltip “Choose Tools”), opens upwards a list with the look of a menu:
+  every tool but Select Text, by group with separators between them, text only, with a tick at the left of those
+  shown. A click ticks or unticks a tool and the bar changes at once; the list stays open (Esc or a click outside
+  close it). The hidden tools are a setting shared by every window, so a change shows in all of them at once; going
+  back to the default keeps the default, so a new default of a later version reaches it. A group with none of its
+  tools shown leaves out its separator too, so two separators never stand together; with all hidden, Select Text,
+  the color and the three dots remain. Hiding the tool in use goes back to Select Text. Annotations of hidden types
+  are still shown, edited, listed, filtered and printed: only the button to make them is gone. The side panel can be
+  as wide as the bar shown leaves room for.
 - One tool at a time; Select Text is the default; the initial color is yellow. **The tool stays active** after an
   annotation is made, and the cursor shows which one it is (but for Image and Stamp). Each annotation made can be undone and
   redone.
@@ -228,7 +232,7 @@ border and a soft shadow, so it stands out from white paper. While it is shown, 
 - **Color:** a button with the current color opens upwards a row of six color circles, with a ring around the one
   chosen; choosing a color closes it. Every palette in the app looks like this.
 - **H and U:** with text selected, they highlight or underline it without changing the tool; with nothing selected,
-  they choose the Highlight or Underline tool.
+  they choose the Highlight or Underline tool. They work even if that tool is hidden from the bar.
 - **Drawing and selecting are separate.** A left click never selects an annotation, so selecting highlighted text is
   easy; annotations are edited with the right click (see “Editing annotations”). Form fields only respond with Select
   Text.

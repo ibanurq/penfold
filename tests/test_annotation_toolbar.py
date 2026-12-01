@@ -18,8 +18,10 @@ from penfold.ui.annotation_toolbar import (
     bar_position,
     fits_beside_zoom_buttons,
     hidden_tools,
+    tool_names,
 )
 from penfold.ui.palette import ANNOTATION_COLORS
+from penfold.ui.tick_list import TickList
 from tests.gtk_helpers import process_pending_events, wait_until_stable
 from tests.sample_pdfs import make_pdf, make_pdf_with_permissions
 from tests.test_document_window import action_enabled, open_and_wait, window
@@ -58,7 +60,7 @@ def shown_tools(window: "PenfoldWindow") -> list[Tool]:
 
 
 def shown_separators(window: "PenfoldWindow") -> int:
-    """How many separators the bar shows, the one in front of the colour included."""
+    """How many separators the bar shows, those in front of the colour and of the three dots included."""
     bar = window.annotation_toolbar
     return sum(1 for child in children(bar) if isinstance(child, Gtk.Separator) and child.get_visible())
 
@@ -227,7 +229,8 @@ def test_by_default_five_tools_are_left_out_of_the_bar(window: "PenfoldWindow") 
     default = {Tool.SQUIGGLY, Tool.STRIKE_OUT, Tool.POLYLINE, Tool.FREEHAND, Tool.STAMP}
     assert hidden_tools(Gio.Settings(schema_id=config.APP_ID).get_strv(HIDDEN_TOOLS_KEY)) == default
     assert shown_tools(window) == [tool for tool in Tool if tool not in default]
-    assert shown_separators(window) == len(TOOL_GROUPS)  # Every group has a tool shown, and then the colour.
+    # Every group has a tool shown, then the colour and the three dots.
+    assert shown_separators(window) == len(TOOL_GROUPS) + 1
 
 
 def test_hiding_tools_changes_the_bar_of_every_window_at_once(window: "PenfoldWindow", settings: Gio.Settings) -> None:
@@ -248,11 +251,11 @@ def test_hiding_tools_changes_the_bar_of_every_window_at_once(window: "PenfoldWi
 
 def test_a_group_without_a_tool_shown_leaves_out_its_separator(window: "PenfoldWindow", settings: Gio.Settings) -> None:
     hide(settings, Tool.IMAGE, Tool.STAMP, Tool.COMMENT, Tool.TEXT_BOX, Tool.CALLOUT)
-    assert shown_separators(window) == len(TOOL_GROUPS) - 2
+    assert shown_separators(window) == len(TOOL_GROUPS) - 1
     hide(settings, *(tool for tool in Tool if tool is not Tool.SELECT))
-    # Select Text, a separator and the colour.
+    # Select Text, the colour and the three dots, with a separator between each.
     assert shown_tools(window) == [Tool.SELECT]
-    assert shown_separators(window) == 1
+    assert shown_separators(window) == 2
 
 
 def test_hiding_the_tool_in_use_goes_back_to_select_text(
@@ -284,3 +287,47 @@ def test_the_panel_leaves_room_for_the_tools_shown(
     assert window.split_view.get_max_sidebar_width() < widest  # Narrower, for the wider bar.
     hide(settings, *every_tool_but_select)
     assert window.split_view.get_max_sidebar_width() == widest  # The width chosen comes back.
+
+
+def tool_list(window: "PenfoldWindow") -> TickList:
+    ticks = window.annotation_toolbar.tools_button.get_popover()
+    assert isinstance(ticks, TickList)
+    return ticks
+
+
+def test_the_three_dots_at_the_end_list_the_tools_by_group_but_select_text(window: "PenfoldWindow") -> None:
+    bar = window.annotation_toolbar
+    *_rest, separator, button = children(bar)
+    assert (isinstance(separator, Gtk.Separator), button) == (True, bar.tools_button)
+    assert bar.tools_button.get_icon_name() == "view-more-horizontal-symbolic"
+    ticks = tool_list(window)
+    names = tool_names()
+    assert [row.get_label() for row in ticks.rows] == [names[tool] for tool in Tool if tool is not Tool.SELECT]
+    column = ticks.get_child()
+    assert column is not None
+    assert sum(isinstance(child, Gtk.Separator) for child in children(column)) == len(TOOL_GROUPS) - 2
+    # The tools hidden by default are not ticked.
+    ticked = [row.get_active() for row in ticks.rows]
+    assert ticked == [tool in shown_tools(window) for tool in Tool if tool is not Tool.SELECT]
+
+
+def test_ticking_a_tool_in_the_list_shows_it_and_keeps_it(window: "PenfoldWindow", settings: Gio.Settings) -> None:
+    rows = {row.get_label(): row for row in tool_list(window).rows}
+    names = tool_names()
+    rows[names[Tool.STAMP]].activate()
+    assert Tool.STAMP in shown_tools(window)
+    assert Tool.STAMP not in hidden_tools(settings.get_strv(HIDDEN_TOOLS_KEY))
+    rows[names[Tool.ARROW]].activate()
+    assert Tool.ARROW not in shown_tools(window)
+    assert not rows[names[Tool.ARROW]].get_active()
+    # Back to the default, the setting is left at its default, so that a new default reaches it.
+    rows[names[Tool.ARROW]].activate()
+    rows[names[Tool.STAMP]].activate()
+    assert settings.get_user_value(HIDDEN_TOOLS_KEY) is None
+
+
+def test_the_list_follows_the_setting(window: "PenfoldWindow", settings: Gio.Settings) -> None:
+    hide(settings, Tool.HIGHLIGHT)
+    assert [row.get_active() for row in tool_list(window).rows] == [
+        tool is not Tool.HIGHLIGHT for tool in Tool if tool is not Tool.SELECT
+    ]

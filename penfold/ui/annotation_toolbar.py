@@ -3,7 +3,8 @@
 It floats at the bottom of the document, centred, left of the zoom buttons. The pencil of the header shows and hides
 it. The tools and the colour are the window's actions "annotation-tool" and "annotation-color", whose states it shows.
 Select Text is always in it; the other tools only if they are not hidden (the setting "hidden-annotation-tools",
-shared by every window), and a group with none of its tools shown leaves out its separator too.
+shared by every window), and a group with none of its tools shown leaves out its separator too. The last button,
+three dots, opens the list of the tools to tick those shown, by group (the actions "bar-tools.arrow"…).
 The stamp tool's button has an arrow: chosen, it opens the menu of Penfold's stamps above it, in their three groups;
 each item is the window's action "put-stamp" with the stamp's name.
 """
@@ -12,17 +13,22 @@ import enum
 from collections.abc import Callable, Collection, Iterable
 from gettext import gettext as _
 
-from gi.repository import GLib, Gtk
+from gi.repository import Gio, GLib, Gtk
 
 from penfold.document.annotations import Kind
 from penfold.ui.annotation_icons import KIND_ICONS, SELECT_TEXT_ICON, kind_names, stamp_menu
 from penfold.ui.palette import ANNOTATION_COLORS, color_circle, color_swatch, show_color
+from penfold.ui.tick_list import TickList
 
 TOOL_ACTION = "win.annotation-tool"
 COLOR_ACTION = "win.annotation-color"
 STAMP_ACTION = "win.put-stamp"
 # The setting with the tools left out of the bar: a list of their values.
 HIDDEN_TOOLS_KEY = "hidden-annotation-tools"
+# The bar's actions to show or hide each tool but Select Text, with a true or false state: "bar-tools.arrow".
+SHOWN_TOOLS_ACTIONS = "bar-tools"
+# The button that opens the list of the tools.
+CHOOSE_TOOLS_ICON = "view-more-horizontal-symbolic"
 # The arrow of the buttons that open something above them, as the colour button's.
 UP_ARROW_ICON = "pan-up-symbolic"
 # The room the zoom buttons take at the right of the document, which the bar leaves free.
@@ -112,9 +118,15 @@ class AnnotationToolbar(Gtk.Box):
 
     __gtype_name__ = "PenfoldAnnotationToolbar"
 
-    def __init__(self) -> None:
-        """Create the bar, hidden until the pencil shows it."""
+    def __init__(self, choose_hidden: Callable[[frozenset[Tool]], None]) -> None:
+        """Create the bar, hidden until the pencil shows it, with every tool until show_tools leaves some out.
+
+        Ticking or unticking a tool in its list asks choose_hidden to hide the tools given (to keep them in the
+        setting); the bar changes once show_tools is told.
+        """
         super().__init__(spacing=4, halign=Gtk.Align.START, valign=Gtk.Align.END, visible=False)
+        self._choose_hidden = choose_hidden
+        self._hidden: frozenset[Tool] = frozenset()
         self.set_margin_bottom(BAR_MARGIN)
         self.add_css_class("annotation-bar")
         names = tool_names()
@@ -154,14 +166,44 @@ class AnnotationToolbar(Gtk.Box):
         # Without a name of its own, screen readers would read the names of the colours in its open palette.
         self.color_button.update_property([Gtk.AccessibleProperty.LABEL], [_("Color")])
         self.append(self.color_button)
+        self.append(Gtk.Separator(orientation=Gtk.Orientation.VERTICAL))
+        self.tools_button = self._tools_button(names)
+        self.append(self.tools_button)
+
+    def _tools_button(self, names: dict[Tool, str]) -> Gtk.MenuButton:
+        """The three dots: the list of the tools but Select Text, by group, to tick those shown in the bar."""
+        actions = Gio.SimpleActionGroup()
+        self._shown_actions: dict[Tool, Gio.SimpleAction] = {}
+        for tool in Tool:
+            if tool is not Tool.SELECT:
+                action = Gio.SimpleAction.new_stateful(tool.value, None, GLib.Variant.new_boolean(True))
+                action.connect("change-state", self._on_tool_ticked, tool)
+                actions.add_action(action)
+                self._shown_actions[tool] = action
+        self.insert_action_group(SHOWN_TOOLS_ACTIONS, actions)
+        groups = [[(names[tool], f"{SHOWN_TOOLS_ACTIONS}.{tool.value}") for tool in group] for group in TOOL_GROUPS[1:]]
+        # Translators: tooltip of the button of the annotation bar that lists its tools, to choose those shown.
+        name = _("Choose Tools")
+        button = Gtk.MenuButton(
+            icon_name=CHOOSE_TOOLS_ICON, tooltip_text=name, popover=TickList(groups), direction=Gtk.ArrowType.UP
+        )
+        button.add_css_class("flat")
+        button.update_property([Gtk.AccessibleProperty.LABEL], [name])
+        return button
+
+    def _on_tool_ticked(self, _action: Gio.SimpleAction, shown: GLib.Variant, tool: Tool) -> None:
+        self._choose_hidden(self._hidden - {tool} if shown.get_boolean() else self._hidden | {tool})
 
     def show_tools(self, hidden: Collection[Tool]) -> None:
         """Show the buttons of the tools that are not hidden, and the separator of each group that has one shown.
 
         Select Text, alone in the first group, is always shown: so a separator never stands first, or by another.
         """
+        self._hidden = frozenset(hidden)
         for tool, button in self.tool_buttons.items():
             button.set_visible(tool is Tool.SELECT or tool not in hidden)
+        for tool, action in self._shown_actions.items():
+            action.set_state(GLib.Variant.new_boolean(tool not in hidden))
         for separator, group in zip(self._group_separators, TOOL_GROUPS[1:], strict=True):
             separator.set_visible(any(tool not in hidden for tool in group))
 

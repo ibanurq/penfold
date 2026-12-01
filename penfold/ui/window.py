@@ -709,7 +709,7 @@ class PenfoldWindow(Adw.ApplicationWindow):
             GObject.BindingFlags.SYNC_CREATE | GObject.BindingFlags.INVERT_BOOLEAN,
         )
         # Before the panel's width, which leaves room for it.
-        self.annotation_toolbar = AnnotationToolbar()
+        self.annotation_toolbar = AnnotationToolbar(self._choose_hidden_tools)
         self.annotation_toolbar.show_tools(self._hidden_tools())
         self.document_overlay.add_overlay(self.annotation_toolbar)
         self.document_overlay.connect("get-child-position", self._place_overlay_child)
@@ -769,6 +769,15 @@ class PenfoldWindow(Adw.ApplicationWindow):
 
     def _hidden_tools(self) -> frozenset[Tool]:
         return hidden_tools(self._settings.get_strv(HIDDEN_TOOLS_KEY))
+
+    def _choose_hidden_tools(self, hidden: frozenset[Tool]) -> None:
+        """Keep the tools hidden in the setting; the default is kept as such, so that a new default reaches it."""
+        values = [tool.value for tool in Tool if tool in hidden]
+        default = self._settings.get_default_value(HIDDEN_TOOLS_KEY)
+        if default is not None and set(default.get_strv()) == set(values):
+            self._settings.reset(HIDDEN_TOOLS_KEY)
+        else:
+            self._settings.set_strv(HIDDEN_TOOLS_KEY, values)
 
     def _on_hidden_tools_changed(self, _settings: Gio.Settings, _key: str) -> None:
         """Every window shows the tools chosen at once; with a narrower bar, the panel may be wider."""
