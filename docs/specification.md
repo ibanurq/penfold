@@ -283,8 +283,9 @@ What the three list views share:
 
 **Annotations**
 
-- Header: “Annotations” · **Filter**: a popover with one check box per group, which stays open while ticking (Esc or a
-  click outside close it). All five are ticked by default.
+- Header: “Annotations” · **Filter**: a popover with the look of a menu, one row per group with a tick at its left
+  while the group is shown. Unlike a menu, it stays open while rows are ticked or unticked (Esc or a click outside
+  close it). All five are ticked by default.
 - The list has the five sections of the groups, each with a count (“Text Elements (2)”), sorted by page and position.
   Every annotation type the PDF has falls into one of them.
 - **Each row:** a small icon of the type on the left; “Page N” in bold and the author on the right in gray (or

@@ -9,6 +9,7 @@ import pytest
 from gi.repository import Gdk, Gio, Graphene, Gtk
 
 from penfold.ui.sidebar.pages_view import column_count
+from penfold.ui.tick_list import TickList
 from tests.gtk_helpers import process_pending_events, wait_until, wait_until_stable
 from tests.sample_pdfs import make_pdf
 from tests.test_bookmarks import add_outline
@@ -272,10 +273,8 @@ def test_annotations_are_grouped_and_filtered(window: "PenfoldWindow", tmp_path:
     # All five groups are shown by default.
     assert view.shown_groups == set(AnnotationGroup)
     popover = view.filter_button.get_popover()
-    assert popover is not None
-    column = popover.get_child()
-    assert column is not None
-    boxes = [box for box in column if isinstance(box, Gtk.CheckButton)]
+    assert isinstance(popover, TickList)
+    boxes = popover.rows
     assert [box.get_label() for box in boxes] == [
         "Text Highlights",
         "Shapes",

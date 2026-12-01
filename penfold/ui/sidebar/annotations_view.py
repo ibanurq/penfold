@@ -25,6 +25,7 @@ from penfold.ui.sidebar.view_header import (
     unselect_on_empty_click,
     view_header,
 )
+from penfold.ui.tick_list import TickList
 
 # Foreign annotations without a colour, or white, are shown in this orange so they can be seen.
 FALLBACK_COLOR = (0xC6 / 255, 0x46 / 255, 0)
@@ -457,12 +458,9 @@ class AnnotationsView(Gtk.Box):
             actions.add_action(action)
         return actions
 
-    def _filter_popover(self) -> Gtk.Popover:
-        """A box for each group. Unlike a menu, it stays open to tick several; Esc or a click outside close it."""
-        boxes = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2, margin_top=6, margin_bottom=6)
-        for group, name in group_names().items():
-            boxes.append(Gtk.CheckButton(label=name, action_name=f"{FILTER_ACTIONS}.{group.value}"))
-        return Gtk.Popover(child=boxes)
+    def _filter_popover(self) -> TickList:
+        """A row to tick for each group, in a list that stays open to tick several (Esc or a click outside close it)."""
+        return TickList([[(name, f"{FILTER_ACTIONS}.{group.value}") for group, name in group_names().items()]])
 
     def _on_group_toggled(self, action: Gio.SimpleAction, state: GLib.Variant, group: AnnotationGroup) -> None:
         action.set_state(state)
