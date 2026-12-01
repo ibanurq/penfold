@@ -33,6 +33,7 @@ from penfold.document.appearance import (
     stroke_curves,
 )
 from penfold.document.callouts import drawn_line
+from penfold.document.clouds import cloud_bumps
 from penfold.document.geometry import Rectangle
 from penfold.rendering.image_look import paint_kept_drawing
 from penfold.rendering.layout import ShownPage
@@ -115,8 +116,8 @@ def _paint_on_unturned_page(context: cairo.Context, annotation: Annotation) -> N
             _paint_squiggles(context, annotation)
         case Kind.RECTANGLE | Kind.CIRCLE:
             _paint_shape(context, annotation)
-        case Kind.POLYGON:
-            _paint_polygon(context, annotation)
+        case Kind.POLYGON | Kind.CLOUD:
+            _paint_closed_shape(context, annotation)
         case Kind.ARROW:
             if annotation.line is not None:
                 _paint_open_line(context, annotation, [annotation.line[:2], annotation.line[2:]])
@@ -184,18 +185,36 @@ def _paint_shape(context: cairo.Context, annotation: Annotation) -> None:
     _fill_and_stroke(context, annotation)
 
 
-def _paint_polygon(context: cairo.Context, annotation: Annotation) -> None:
-    """Straight lines from vertex to vertex, the last back to the first, with round corners, as in the PDF."""
+def _paint_closed_shape(context: cairo.Context, annotation: Annotation) -> None:
+    """A polygon or a cloud, with round corners, as in the PDF."""
     if not annotation.vertices:
         return
-    context.set_dash(dashes(annotation.style))
     context.set_line_join(cairo.LINE_JOIN_ROUND)
+    if annotation.kind is Kind.CLOUD:
+        _cloud_path(context, annotation)
+    else:
+        _polygon_path(context, annotation)
+    context.close_path()
+    _fill_and_stroke(context, annotation)
+
+
+def _polygon_path(context: cairo.Context, annotation: Annotation) -> None:
+    """Straight lines from vertex to vertex (the last back to the first, as it is closed), solid or dashed."""
+    context.set_dash(dashes(annotation.style))
     start, *others = annotation.vertices
     context.move_to(*start)
     for vertex in others:
         context.line_to(*vertex)
-    context.close_path()
-    _fill_and_stroke(context, annotation)
+
+
+def _cloud_path(context: cairo.Context, annotation: Annotation) -> None:
+    """Its bumps round its vertices, always solid (document/clouds.py).
+
+    Each starts where the one before ended; where one was left out, a straight line joins them.
+    """
+    for bump in cloud_bumps(annotation.vertices, annotation.style.line_width):
+        draw_arc = context.arc if bump.sweep > 0 else context.arc_negative
+        draw_arc(*bump.centre, bump.radius, bump.start, bump.end)
 
 
 def _fill_and_stroke(context: cairo.Context, annotation: Annotation) -> None:

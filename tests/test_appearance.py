@@ -37,6 +37,8 @@ FREEHAND_STROKES = (((350, 380), (380, 330), (410, 390), (440, 325), (470, 395),
 POLYLINE_VERTICES = ((72.0, 500.0), (150.0, 420.0), (170.0, 490.0), (300.0, 430.0))
 # A polygon: four corners, none of them square.
 POLYGON_VERTICES = ((350.0, 520.0), (400.0, 420.0), (500.0, 450.0), (470.0, 520.0))
+# A cloud: four corners, one of them inward.
+CLOUD_VERTICES = ((80.0, 545.0), (200.0, 535.0), (150.0, 560.0), (250.0, 585.0), (110.0, 590.0))
 # A highlighter's freehand drawing: two strokes that cross.
 MARKER_STROKES = (((350.0, 600.0), (500.0, 650.0)), ((350.0, 650.0), (500.0, 600.0)))
 
@@ -54,6 +56,7 @@ def every_kind(page: int) -> list[Annotation]:
         new_annotation(Kind.FREEHAND, page, (350, 320, 500, 400), RED, "Iban", strokes=FREEHAND_STROKES),
         new_annotation(Kind.COMMENT, page, (400, 72, 420, 92), YELLOW, "Iban", text="Ñandú → ✓ (a) \\ 😀"),
         new_annotation(Kind.POLYGON, page, (350, 420, 500, 520), RED, "Iban", vertices=POLYGON_VERTICES),
+        new_annotation(Kind.CLOUD, page, (80, 535, 250, 590), RED, "Iban", vertices=CLOUD_VERTICES),
     ]
 
 
@@ -79,6 +82,7 @@ def restyled(annotations: list[Annotation]) -> list[Annotation]:
         Kind.RECTANGLE: shape,
         Kind.CIRCLE: shape,
         Kind.POLYGON: shape,
+        Kind.CLOUD: replace(shape, dashed=False),  # Never dashed: its bumps would be lost.
         Kind.ARROW: replace(shape, filled=False, line_ends=LineEnds.BOTH),
         Kind.POLYLINE: replace(shape, filled=False, line_ends=LineEnds.BOTH),
         Kind.FREEHAND: Style(opacity=0.5, line_width=4.0),
@@ -136,9 +140,19 @@ def test_every_type_is_written_with_the_standards_entries(document: OpenDocument
             assert str(entry.M).endswith("Z")
             assert entry.P.objgen == pdf.pages[1].obj.objgen
             assert entry.AP.N.Subtype == pikepdf.Name.Form
-        highlight, underline, squiggly, _strike, rectangle, _circle, arrow, polyline, freehand, comment, polygon = (
-            written[index] for index in range(11)
-        )
+        (
+            highlight,
+            underline,
+            squiggly,
+            _strike,
+            rectangle,
+            _circle,
+            arrow,
+            polyline,
+            freehand,
+            comment,
+            polygon,
+        ) = (written[index] for index in range(11))
         assert float(highlight.CA) == 0.75
         assert floats(highlight.QuadPoints) == [72, 770, 300, 770, 72, 752, 300, 752]
         assert floats(rectangle.Rect) == [72, 562, 200, 642]
@@ -169,6 +183,32 @@ def test_every_type_is_written_with_the_standards_entries(document: OpenDocument
         assert "/Contents" not in underline
         assert floats(squiggly.QuadPoints) == [72, 682, 300, 682, 72, 664, 300, 664]
         assert "/Popup" not in comment
+    assert pikepdf.open(target).check() == []
+
+
+def test_a_cloud_is_written_as_a_polygon_with_its_bumps(document: OpenDocument, tmp_path: Path) -> None:
+    add(document, every_kind(1)[-1:])
+    target = tmp_path / "saved.pdf"
+    save(document.save_plan(target))
+    with pikepdf.open(target) as pdf:
+        cloud = pdf.pages[1].Annots[0]
+        assert floats(cloud.Vertices) == [80, 297, 200, 307, 150, 282, 250, 257, 110, 252]
+        assert (str(cloud.Subtype), str(cloud.IT), str(cloud.BE.S), int(cloud.BE.I)) == (
+            "/Polygon",
+            "/PolygonCloud",
+            "/C",
+            1,
+        )
+        assert (float(cloud.BS.W), str(cloud.BS.S)) == (1.0, "/S")
+        left, bottom, right, top = floats(cloud.Rect)
+        reach = 6.9 / 1.6 + 1  # Its bumps, and its line around.
+        assert (left, bottom, right, top) == pytest.approx(
+            (80 - reach, 252 - reach, 250 + reach, 307 + reach), abs=1e-3
+        )
+        assert "/IC" not in cloud
+        cloud_drawing = cloud.AP.N.read_bytes().decode()
+        assert " c " in cloud_drawing.replace("\n", " ")  # Its bumps, curves.
+        assert cloud_drawing.endswith(" h\nS")
     assert pikepdf.open(target).check() == []
 
 
@@ -258,10 +298,11 @@ def test_they_are_read_back_where_they_were_made(document: OpenDocument, tmp_pat
         read = read_annotations(pdf)
     by_name = {annotation.kind: annotation for annotation in read}
     for annotation in annotations:
-        if annotation.kind not in {Kind.ARROW, Kind.POLYLINE, Kind.POLYGON, Kind.FREEHAND}:  # Theirs hold their line.
+        if annotation.kind not in {Kind.ARROW, Kind.POLYLINE, Kind.POLYGON, Kind.CLOUD, Kind.FREEHAND}:  # Their line.
             assert by_name[annotation.kind].rectangle == pytest.approx(annotation.rectangle)
     assert by_name[Kind.POLYLINE].vertices == POLYLINE_VERTICES  # Whole points: nothing is lost in rounding.
     assert by_name[Kind.POLYGON].vertices == POLYGON_VERTICES
+    assert by_name[Kind.CLOUD].vertices == CLOUD_VERTICES
     freehand = by_name[Kind.FREEHAND]
     assert [value for stroke in freehand.strokes for point in stroke for value in point] == pytest.approx(
         [value for stroke in FREEHAND_STROKES for point in stroke for value in point]
@@ -323,8 +364,9 @@ def test_their_format_is_written_as_the_standard_keeps_it(document: OpenDocument
             freehand,
             comment,
             polygon,
+            cloud,
             line,
-        ) = (written[index] for index in range(12))
+        ) = (written[index] for index in range(13))
         assert float(highlight.CA) == 0.5
         assert str(highlight.AP.N.Resources.ExtGState.Look.BM) == "/Multiply"
         for shape in (rectangle, circle, polygon, arrow, polyline):
@@ -334,6 +376,9 @@ def test_their_format_is_written_as_the_standard_keeps_it(document: OpenDocument
         assert floats(rectangle.IC) == [0.991, 0.845, 0.83]  # a soft red inside
         assert floats(polygon.IC) == [0.991, 0.845, 0.83]
         assert polygon.AP.N.read_bytes().decode().endswith(" h\nB")  # Filled, then its line.
+        assert (float(cloud.BS.W), str(cloud.BS.S), float(cloud.CA)) == (4.0, "/S", 0.5)  # Solid.
+        assert floats(cloud.IC) == [0.991, 0.845, 0.83]
+        assert int(cloud.BE.I) == 1  # Its bumps grow with its line, not with /I.
         assert [str(arrow.LE[index]) for index in range(2)] == ["/OpenArrow", "/OpenArrow"]
         assert [str(line.LE[index]) for index in range(2)] == ["/None", "/None"]
         assert [str(polyline.LE[index]) for index in range(2)] == ["/OpenArrow", "/OpenArrow"]

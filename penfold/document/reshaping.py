@@ -36,6 +36,7 @@ MOVABLE = frozenset(
         Kind.RECTANGLE,
         Kind.CIRCLE,
         Kind.POLYGON,
+        Kind.CLOUD,
         Kind.ARROW,
         Kind.POLYLINE,
         Kind.FREEHAND,

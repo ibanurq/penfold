@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Cloud: a closed outline made of big bumps, as a cloud annotation's line is (a row of bumps round its vertices).
+     Drawn for Penfold, with the same method as the bumps of the clouds. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16">
+  <path d="M 3.500 8.000 C 2.158 7.875 0.995 6.947 0.697 5.639 C 0.399 4.330 1.045 2.990 2.255 2.409 C 3.464 1.828 4.915 2.160 5.750 3.210 C 6.295 2.525 7.124 2.125 8.000 2.125 C 8.876 2.125 9.705 2.525 10.250 3.210 C 11.085 2.160 12.536 1.828 13.745 2.409 C 14.955 2.990 15.601 4.330 15.303 5.639 C 15.005 6.947 13.842 7.875 12.500 7.875 C 13.842 8.125 15.005 9.053 15.303 10.361 C 15.601 11.670 14.955 13.010 13.745 13.591 C 12.536 14.172 11.085 13.840 10.250 12.790 C 9.705 13.475 8.876 13.875 8.000 13.875 C 7.124 13.875 6.295 13.475 5.750 12.790 C 4.915 13.840 3.464 14.172 2.255 13.591 C 1.045 13.010 0.399 11.670 0.697 10.361 C 0.995 9.053 2.158 8.125 3.500 8.125 Z" stroke-width="1.5" stroke-linejoin="round" stroke="rgb(0,0,0)" fill="none" class="foreground-stroke transparent-fill"/>
+</svg>

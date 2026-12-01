@@ -12,8 +12,8 @@ Penfold does not make only have Delete; a stamp of a PDF without its drawing is 
 that does not allow annotating shows the menu with everything greyed out.
 
 An annotation of a PDF is changed without asking, even if Penfold cannot draw all of its look (its foreign look): it
-takes Penfold's look, and Undo gives it back. One with what Penfold does not make at all (a cloud, a measure) is only
-moved or deleted: the rest of its menu is greyed out.
+takes Penfold's look, and Undo gives it back. One with what Penfold does not make at all (a rectangle or a circle with
+a cloudy border, a measure) is only moved or deleted: the rest of its menu is greyed out.
 """
 
 from collections.abc import Callable
@@ -110,7 +110,7 @@ class AnnotationEditing:
         if self.menu is not None:
             self.menu.popdown()
         allowed = document.permissions.annotate
-        changed = allowed and not annotation.only_moved  # A cloud or a measure is only moved or deleted.
+        changed = allowed and not annotation.only_moved  # A cloudy rectangle or a measure is only moved or deleted.
         colored = annotation.kind is not Kind.OTHER
         self.annotation = annotation
         color = color_to_hex(annotation.color) if annotation.color else NO_COLOR
@@ -378,7 +378,7 @@ class AnnotationEditing:
         )
 
     def _change(self, annotation: Annotation, change: Callable[[Annotation], Annotation]) -> None:
-        """Change an annotation as a managed copy: one of a PDF takes Penfold's look (a cloud or a measure is not)."""
+        """Change an annotation as a managed copy: one of a PDF takes Penfold's look (unless it is only moved)."""
         document = self._document()
         if document is None or not document.permissions.annotate or annotation.only_moved:
             return
@@ -403,8 +403,8 @@ def _reshape_label(annotation: Annotation) -> str | None:
     """The menu item that shows the handles, or None for a type without them.
 
     Move and Resize; Move and Reshape for polylines, polygons and callouts, whose handles move their vertices (a
-    callout's tip and knee); Move for one of a fixed size (a comment) or only moved (a cloud, a measure); Adjust Ends
-    for the marks on text, which follow the text instead of moving.
+    callout's tip and knee); Move for one of a fixed size (a comment) or only moved (a cloudy rectangle, a measure);
+    Adjust Ends for the marks on text, which follow the text instead of moving.
     """
     if _can_resize(annotation):
         if annotation.kind in TEXT_MARKUPS:

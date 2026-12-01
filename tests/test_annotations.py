@@ -446,10 +446,53 @@ def test_what_penfold_cannot_draw_of_a_polygon_is_noted(tmp_path: Path) -> None:
     vertices = pikepdf.Array([110, 190, 150, 150, 190, 170])
     area = read_one(tmp_path, "/Polygon", Vertices=vertices, IT=pikepdf.Name("/PolygonDimension"))
     assert area.foreign_look == ("measurement",)
-    cloud = read_one(tmp_path, "/Polygon", Vertices=vertices, BE=pikepdf.Dictionary(S=pikepdf.Name.C, I=1))
-    assert cloud.foreign_look == ("cloudy border",)
     painted = read_one(tmp_path, "/Polygon", Vertices=vertices, C=pikepdf.Array([1, 0, 0]), IC=pikepdf.Array([0, 0, 1]))
     assert (painted.style.filled, painted.foreign_look) == (True, ("fill colour",))
+
+
+def test_polygons_with_a_cloudy_border_are_clouds_that_can_be_changed(tmp_path: Path) -> None:
+    coordinates = [110, 190, 150, 150, 190, 170]
+    small_bumps = pikepdf.Dictionary(S=pikepdf.Name.C, I=1)
+    cloud = read_one(
+        tmp_path,
+        "/Polygon",
+        Vertices=pikepdf.Array(coordinates),
+        BE=small_bumps,
+        IT=pikepdf.Name("/PolygonCloud"),
+        C=pikepdf.Array([1, 0, 0]),
+        BS=pikepdf.Dictionary(W=2),
+    )
+    assert (cloud.kind, cloud.subtype, cloud.group) == (Kind.CLOUD, "Polygon", AnnotationGroup.SHAPES)
+    assert cloud.vertices == ((110.0, 652.0), (150.0, 692.0), (190.0, 672.0))
+    assert cloud.rectangle == (100.0, 642.0, 200.0, 742.0)  # Its /Rect: its bumps are there.
+    assert (cloud.style, cloud.foreign_look, cloud.only_moved) == (Style(line_width=2.0), (), False)
+    assert managed_copy(cloud).managed
+    # Without its intent, it is a cloud all the same: its cloudy border draws it.
+    assert read_one(tmp_path, "/Polygon", Vertices=pikepdf.Array(coordinates), BE=small_bumps).kind is Kind.CLOUD
+    plain = read_one(tmp_path, "/Polygon", Vertices=pikepdf.Array(coordinates), IT=pikepdf.Name("/PolygonCloud"))
+    assert (plain.kind, plain.foreign_look) == (Kind.POLYGON, ())  # The intent alone draws no bumps; no measure.
+
+
+def test_what_penfold_cannot_draw_of_a_cloud_is_noted(tmp_path: Path) -> None:
+    vertices = pikepdf.Array([110, 190, 150, 150, 190, 170])
+    big = read_one(tmp_path, "/Polygon", Vertices=vertices, BE=pikepdf.Dictionary(S=pikepdf.Name.C, I=2))
+    assert (big.kind, big.foreign_look, big.only_moved) == (Kind.CLOUD, ("bump size",), False)  # It takes Penfold's.
+    dashed = read_one(
+        tmp_path,
+        "/Polygon",
+        Vertices=vertices,
+        BE=pikepdf.Dictionary(S=pikepdf.Name.C, I=1),
+        BS=pikepdf.Dictionary(W=1, S=pikepdf.Name.D),
+    )
+    assert (dashed.style.dashed, dashed.foreign_look) == (False, ("border style",))  # Penfold draws it solid.
+    area = read_one(
+        tmp_path,
+        "/Polygon",
+        Vertices=vertices,
+        BE=pikepdf.Dictionary(S=pikepdf.Name.C, I=1),
+        Measure=pikepdf.Dictionary(Type=pikepdf.Name.Measure),
+    )
+    assert (area.kind, area.only_moved) == (Kind.CLOUD, True)  # It would lose its measure.
 
 
 def test_pdf_dates() -> None:
@@ -486,6 +529,9 @@ def test_what_a_point_is_on() -> None:
     assert on_polygon == [Hit.ON, Hit.ON, Hit.INSIDE, Hit.NONE]  # Closed: its line goes back to its start.
     filled_polygon = replace(polygon, style=Style(filled=True))
     assert (hit(filled_polygon, 70, 30, 2), hit(filled_polygon, 30, 70, 2)) == (Hit.ON, Hit.NONE)
+    cloud = replace(polygon, kind=Kind.CLOUD)
+    on_cloud = [hit(cloud, x, y, 2) for x, y in ((50, -6), (50, -8), (70, 30), (30, 70))]
+    assert on_cloud == [Hit.ON, Hit.NONE, Hit.INSIDE, Hit.NONE]  # Its bumps, outside its vertices, too.
 
 
 def test_a_polygon_that_crosses_itself_is_inside_where_it_is_filled() -> None:

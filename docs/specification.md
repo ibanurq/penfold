@@ -71,7 +71,7 @@ penfold/
 │   ├── document.py           OpenDocument: an open PDF and everything that can be edited in it, with its history.
 │   ├── sources.py            The source PDFs whose pages make up the document (the opened one and those added).
 │   ├── pages.py, page_labels.py, page_frame.py, geometry.py
-│   ├── annotations.py, appearance.py, reshaping.py, callouts.py, freehand.py, images.py, image_files.py, stamps.py
+│   ├── annotations.py, appearance.py, reshaping.py, callouts.py, clouds.py, freehand.py, images.py, image_files.py, stamps.py
 │   ├── bookmarks.py, forms.py, form_filling.py, access_permissions.py, properties.py, pdf_values.py
 │   ├── history.py, commands/ Undo and redo, and one command class per kind of change.
 │   └── saving.py, extracting.py
@@ -337,8 +337,8 @@ Enter confirms and Esc cancels.
 ### Icons
 
 Adwaita’s symbolic icons; where there is no suitable one, an icon from the GNOME design team’s icon-development-kit,
-included in the app; where neither has one, an icon drawn for Penfold (the squiggly underline, polygon, polyline,
-freehand, text box, callout and stamp types, Collapse All and Expand All). Images have Adwaita’s `image-x-generic`. See `THIRD-PARTY-NOTICES.md`. Each
+included in the app; where neither has one, an icon drawn for Penfold (the squiggly underline, polygon, cloud,
+polyline, freehand, text box, callout and stamp types, Collapse All and Expand All). Images have Adwaita’s `image-x-generic`. See `THIRD-PARTY-NOTICES.md`. Each
 annotation type has the same icon in the
 annotation bar and in the panel. Right-click menus have text, no icons.
 
@@ -403,6 +403,15 @@ Preferences as `/T` (`Penfold` if it is empty). Text in `/Contents` is UTF-16.
 | Image | `/Stamp`, `/IT /StampImage` | Choosing its file, then clicking | The image, as big as it is printed (see “Images from files”); if bigger than the page, shrunk to fit an inch inside its edges |
 | Stamp | `/Stamp`, `/IT /Stamp`, `/Name` | Choosing it in the menu, then clicking | A word in a double rounded border, in its color (see “Penfold’s stamps”) |
 
+- **Clouds** (1.2, in progress: drawn and saved, not yet made with a tool). A cloud is a polygon whose line is a row
+  of bumps: `/Polygon` with `/BE << /S /C /I 1 >>` and `/IT /PolygonCloud`, its vertices in `/Vertices` and its
+  `/Rect` holding its bumps. The standard does not say how the bumps are drawn; Penfold draws them as another program
+  does: circles of the same size with their centres on the outline, one on each vertex and, between, a whole number on
+  each side, evenly spaced about 6.9 pt apart with a 1 pt line (more apart as the line grows: twice with 4 pt);
+  their radius is the spacing divided by 1.6, so that neighbours overlap; each bump is the part of its circle outside
+  its two neighbours, on the outside of the polygon (whichever way it goes round), and they meet in a point. At an
+  inward corner, bumps that would go backwards or be almost hidden (turning less than 45°) are left out and their
+  neighbours meet. The line is always solid, with round corners; inside, nothing or the soft tint (`/IC`).
 - **Images.** The standard has no image type: an image is a stamp (`/Stamp`) whose drawing is an image. A stamp counts
   as one when it says so (`/IT /StampImage`, PDF 2.0) or when its drawing does nothing but paint one image (clipping,
   moving, scaling and opacity aside). Penfold keeps its drawing as it is and stretches it to its rectangle, as viewers
@@ -491,7 +500,7 @@ Preferences as `/T` (`Penfold` if it is empty). Text in `/Contents` is UTF-16.
 - **Annotation groups.** Annotations are grouped the same way everywhere (the bar, the panel’s filter and sections,
   printing):
   - **Text Highlights:** highlights, underlines (also squiggly), strikethroughs;
-  - **Shapes:** rectangles, circles, arrows and lines, polygons, polylines, freehand drawings;
+  - **Shapes:** rectangles, circles, arrows and lines, polygons (also clouds), polylines, freehand drawings;
   - **Text Elements:** comments, text boxes (also callouts), insert-text marks;
   - **Images and Stamps:** images (stamps whose drawing is an image) and the other stamps;
   - **Other Types:** everything else that is listed (attachments, sounds, redactions, watermarks…). Links, form fields
@@ -538,7 +547,8 @@ Delete
   which change only its width (the height follows the text, live); the ends of an arrow; for text markups, drop-shaped
   handles at the start and the end, which follow the text letter by letter within the page (grayed out where there is
   no text under them). Dragging inside moves it. Enter or a click outside accept, Esc cancels; one undo step.
-- **Move** (comments, clouds and measures of other programs, stamps without their drawing): no handles. The frame, in
+- **Move** (comments; clouds, for now (1.2 in progress); rectangles and circles with a cloudy border and measures of
+  other programs; stamps without their drawing): no handles. The frame, in
   the accent color, goes 6 pixels outside all of its drawing, so that it shows over any drawing, and dragging from
   anywhere inside the frame moves it (with the move pointer), not only from its line. Enter or a click outside
   accept, Esc cancels; one undo step.
@@ -574,11 +584,15 @@ Delete
   another comment icon, Penfold’s; another font, black Liberation Sans. Undo gives back their own look. Their inner
   margins (`/RD`: a rectangle’s, circle’s or text box’s line inside its `/Rect`) are left out of their rectangle, so
   they are drawn where they were.
-  **Clouds and measures** (a cloudy border, `/BE /S /C`, on any shape; a line, polyline or polygon that measures,
+  **Clouds** (polygons with a cloudy border, `/BE /S /C`, with or without `/IT /PolygonCloud`) are listed as Cloud,
+  with their own icon, and changed like the others: Penfold draws them again with its own bumps (see “Clouds” below);
+  bigger bumps (`/I 2`) or a dashed line become Penfold’s small bumps and solid line. For now (1.2 in progress) their
+  color is changed and they are moved; handles and Format… are to come. **Other cloudy borders and measures** (a
+  cloudy border on a rectangle, circle or text box; a line, polyline or polygon that measures,
   `/IT /LineDimension`, `/IT /PolyLineDimension`, `/IT /PolygonDimension` or `/Measure`, or a polyline or polygon
-  with any other `/IT`, such as a cloud) are only moved or deleted: Penfold does not draw them, and would lose their
-  bumps or their number. Their menu has Move and Delete; colors, Edit Text… and Format… are grayed out. A cloud’s
-  inner margins hold its bumps: they stay in its rectangle. A dimension line drawn away from the points it measures
+  with any other `/IT` but `/PolygonCloud`) are only moved or deleted: Penfold does not draw them, and would lose
+  their bumps or their number. Their menu has Move and Delete; colors, Edit Text… and Format… are grayed out. A
+  cloudy border’s inner margins hold its bumps: they stay in its rectangle; so does a cloud’s `/Rect`. A dimension line drawn away from the points it measures
   (`/LL`, with its leader lines) is picked where it draws its lines, not on those points. Annotations of other types
   can be seen and listed, but not edited.
 
@@ -767,7 +781,7 @@ the credits for the icons, and the libraries and font used with their licenses.
   images without hiding them; a fill can be chosen.
 - **Annotations from other programs are edited without asking:** what is not touched is kept and moving keeps their
   drawing; changed, they take Penfold’s look, and Undo gives theirs back. Only what Penfold does not make at all
-  (clouds and measures) is only moved, so that nothing that can be read is lost.
+  (cloudy rectangles and circles, and measures) is only moved, so that nothing that can be read is lost.
 - **Undo instead of confirmations:** deleting asks nothing, because it can be undone.
 - **Right-click menus instead of buttons that appear on hover:** the left click selects text or draws, the right click
   edits; the three list views of the panel work alike.

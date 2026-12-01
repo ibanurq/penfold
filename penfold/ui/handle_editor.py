@@ -12,7 +12,8 @@ which go anywhere in the page but the knee not into the box (document/callouts.p
 line is dragged, and their frame goes round their box; arrows one at each end, and they move when their line is dragged
 (anywhere else, a press accepts the change); polylines and polygons one at each vertex, which moves only that vertex,
 and they move as arrows do (a filled polygon also when its inside is dragged). Comments have no handles: they keep
-their size, and are only moved; so are clouds and measures of other programs, and stamps without their drawing. Those
+their size, and are only moved; so are rectangles and circles with a cloudy border and measures of other programs,
+and stamps without their drawing. Those
 moved without handles have their frame a little outside all their drawing, so that it shows, and move when dragged
 from anywhere inside it. Marks on text have a handle where they start and one where they end: each covers the
 text up to the other, letter by letter, as a selection does; they do not move. Theirs are drops, as the touch selection

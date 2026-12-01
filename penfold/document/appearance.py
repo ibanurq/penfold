@@ -5,10 +5,11 @@ change them.
 
 New ones look as docs/specification.md describes ("Annotation types and how they are saved"); the comment is the speech
 bubble of GNOME's icon collection. Their style changes the opacity, the lines, the fill, the arrowheads and the text
-box's letters, background and border. Texts are written in UTF-16, so that no character can break the file. An image
-is written with the drawing it keeps (images.py), stretched to its rectangle, and so is a stamp of another program. A
-callout is a text box with its line and arrowhead drawn round it (callouts.py). A highlighter's colour (a rectangle's
-or a freehand drawing's of another program) multiplies the text under it, as a highlight's does.
+box's letters, background and border. Texts are written in UTF-16, so that no character can break the file. An image is
+written with the drawing it keeps (images.py), stretched to its rectangle, and so is a stamp of another program. A
+callout is a text box with its line and arrowhead drawn round it (callouts.py); a cloud, a polygon with its bumps drawn
+round it (clouds.py). A highlighter's colour (a rectangle's or a freehand drawing's of another program) multiplies the
+text under it, as a highlight's does.
 """
 
 import io
@@ -39,6 +40,7 @@ from penfold.document.annotations import (
     tint,
 )
 from penfold.document.callouts import drawn_line
+from penfold.document.clouds import CLOUD_INTENSITY, CLOUD_INTENT, SAME_POINT, Bump, cloud_bumps, cloud_reach
 from penfold.document.geometry import HALF_TURN, Rectangle
 from penfold.document.images import DRAWING, STAMP_IMAGE
 from penfold.document.page_frame import PageFrame
@@ -127,6 +129,7 @@ def _drawn(pdf: pikepdf.Pdf, annotation: Annotation, frame: PageFrame) -> tuple[
         Kind.RECTANGLE: _rectangle_or_circle,
         Kind.CIRCLE: _rectangle_or_circle,
         Kind.POLYGON: _polygon,
+        Kind.CLOUD: _cloud,
         Kind.ARROW: _arrow,
         Kind.POLYLINE: _polyline,
         Kind.FREEHAND: _freehand,
@@ -398,6 +401,54 @@ def _polygon(annotation: Annotation, frame: PageFrame) -> _Written:
         "/BS": _border(style.line_width, dashed=style.dashed),
     }
     return _filled(annotation, _Written(entries, [_line_style(annotation), "1 j", f"{_path(vertices)} h"]))
+
+
+def _cloud(annotation: Annotation, frame: PageFrame) -> _Written:
+    """A polygon (/Vertices) with a cloudy border (/BE, /IT /PolygonCloud): its bumps round it, with round corners.
+
+    Its line is solid; inside, a soft tint of the colour (/IC) or nothing. Its /Rect holds its bumps.
+    """
+    if len(annotation.vertices) < FEWEST_POLYGON_VERTICES:
+        message = "a cloud needs three vertices or more"
+        raise ValueError(message)
+    vertices = [frame.pdf_point(*vertex) for vertex in annotation.vertices]
+    width = annotation.style.line_width
+    margin = cloud_reach(width) + width / 2
+    xs, ys = [x for x, _y in vertices], [y for _x, y in vertices]
+    entries: dict[str, object] = {
+        "/Rect": pikepdf.Array(_rounded((min(xs) - margin, min(ys) - margin, max(xs) + margin, max(ys) + margin))),
+        "/Vertices": pikepdf.Array([value for vertex in vertices for value in _rounded(vertex)]),
+        "/BS": _border(width),
+        "/BE": pikepdf.Dictionary(S=pikepdf.Name.C, I=CLOUD_INTENSITY),
+        "/IT": pikepdf.Name(f"/{CLOUD_INTENT}"),
+    }
+    line = f"{_color(annotation)} RG {width:g} w [] 0 d"
+    return _filled(
+        annotation, _Written(entries, [line, "1 j", f"{_bumps_path(cloud_bumps(tuple(vertices), width))} h"])
+    )
+
+
+def _bumps_path(bumps: Sequence[Bump]) -> str:
+    """The path of a cloud's bumps, one after the other: each arc as Bézier curves of at most a quarter turn."""
+    if not bumps:
+        return ""
+    end = bumps[0].point(bumps[0].start)
+    operations = [f"{_numbers(end)} m"]
+    for bump in bumps:
+        start = bump.point(bump.start)
+        if math.dist(start, end) > SAME_POINT:
+            operations.append(f"{_numbers(start)} l")  # Where a bump was left out, the one before ends apart.
+        end = bump.point(bump.end)
+        pieces = max(1, math.ceil(abs(bump.sweep) / (math.pi / 2)))
+        step = bump.sweep / pieces
+        reach = 4 / 3 * math.tan(step / 4) * bump.radius  # How far the control points are from the ends.
+        for piece in range(pieces):
+            first, second = bump.start + step * piece, bump.start + step * (piece + 1)
+            (x0, y0), (x3, y3) = bump.point(first), bump.point(second)
+            control_1 = (x0 - reach * math.sin(first), y0 + reach * math.cos(first))
+            control_2 = (x3 + reach * math.sin(second), y3 - reach * math.cos(second))
+            operations.append(f"{_numbers((*control_1, *control_2, x3, y3))} c")
+    return " ".join(operations)
 
 
 def _filled(annotation: Annotation, written: _Written) -> _Written:

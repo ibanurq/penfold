@@ -3,9 +3,10 @@
 The annotations of the PDF are read and shown as they are; Poppler draws them. The ones made in Penfold are managed:
 Penfold draws them and writes them into the PDF when it is saved. An annotation of the PDF of a type Penfold makes
 becomes managed when it is changed; one deleted or changed is taken out of its page when the PDF is saved. Links, form
-fields and pop-up windows are not annotations to list. Stamps are listed as images when their drawing is one, and
-as stamps otherwise (images.py); text boxes with a callout line (/IT /FreeTextCallout) as callouts. Rectangles and
-freehand drawings made with a highlighter pen by other programs (/IT /Highlight, /InkHighlight) stay highlighters.
+fields and pop-up windows are not annotations to list. Stamps are listed as images when their drawing is one, and as
+stamps otherwise (images.py); text boxes with a callout line (/IT /FreeTextCallout) as callouts; polygons with a cloudy
+border (/BE << /S /C >>) as clouds (clouds.py). Rectangles and freehand drawings made with a highlighter pen by other
+programs (/IT /Highlight, /InkHighlight) stay highlighters.
 """
 
 import enum
@@ -18,6 +19,7 @@ from itertools import pairwise
 
 import pikepdf
 
+from penfold.document.clouds import CLOUD_INTENSITY, CLOUD_INTENT, cloud_reach
 from penfold.document.images import image_drawing, stamp_drawing
 from penfold.document.page_frame import PageFrame
 from penfold.document.pdf_values import date, name, number, numbers, text
@@ -88,6 +90,7 @@ class Kind(enum.Enum):
     RECTANGLE = "Square"
     CIRCLE = "Circle"
     POLYGON = "Polygon"
+    CLOUD = "PolygonCloud"
     ARROW = "Line"
     POLYLINE = "PolyLine"
     FREEHAND = "Ink"
@@ -97,8 +100,8 @@ class Kind(enum.Enum):
 
     @property
     def subtype(self) -> str:
-        """The annotation type (/Subtype) annotations of this type have: images are stamps, callouts text boxes."""
-        return {Kind.IMAGE: "Stamp", Kind.CALLOUT: "FreeText"}.get(self, self.value)
+        """The annotation type (/Subtype) of this type: images are stamps, callouts text boxes, clouds polygons."""
+        return {Kind.IMAGE: "Stamp", Kind.CALLOUT: "FreeText", Kind.CLOUD: "Polygon"}.get(self, self.value)
 
 
 class AnnotationGroup(enum.Enum):
@@ -107,7 +110,7 @@ class AnnotationGroup(enum.Enum):
     TEXT_MARKUPS = "text-markups"
     """Highlights, underlines (also squiggly), strikethroughs."""
     SHAPES = "shapes"
-    """Rectangles, circles, arrows and lines, polygons, polylines and freehand drawings."""
+    """Rectangles, circles, arrows and lines, polygons (also clouds), polylines and freehand drawings."""
     TEXT_ELEMENTS = "text-elements"
     """Comments, text boxes (also callouts) and insert-text marks."""
     IMAGES_AND_STAMPS = "images-and-stamps"
@@ -167,10 +170,10 @@ class LineEnds(enum.Enum):
 class Style:
     """How an annotation looks, as its Format panel changes it, and as the standard keeps it.
 
-    Each type uses only some of it: the opacity (/CA) all but comments; the line width and the dashes (/BS)
-    rectangles, circles, polygons, arrows and polylines; the fill (/IC, a soft tint of the colour) the first three;
-    the arrowheads (/LE) the last two; the font size (/DA), the font (/DS), the background and the border text boxes
-    and callouts.
+    Each type uses only some of it: the opacity (/CA) all but comments; the line width and the dashes (/BS) rectangles,
+    circles, polygons, arrows and polylines, and clouds the line width; the fill (/IC, a soft tint of the colour) the
+    first three and clouds; the arrowheads (/LE) the last two; the font size (/DA), the font (/DS), the background and
+    the border text boxes and callouts.
     """
 
     opacity: float = 1.0
@@ -195,13 +198,17 @@ def default_style(kind: Kind) -> Style:
     return Style()
 
 
-SUBTYPE_KINDS = {f"/{kind.subtype}": kind for kind in Kind if kind not in {Kind.OTHER, Kind.IMAGE, Kind.CALLOUT}}
+SUBTYPE_KINDS = {
+    f"/{kind.subtype}": kind for kind in Kind if kind not in {Kind.OTHER, Kind.IMAGE, Kind.CALLOUT, Kind.CLOUD}
+}
 # Marks on text, whose list row shows the marked text when they have no text of their own.
 TEXT_MARKUPS = frozenset({Kind.HIGHLIGHT, Kind.UNDERLINE, Kind.SQUIGGLY, Kind.STRIKE_OUT})
 # The types that keep their drawing (images.py), painted stretched to their rectangle; a stamp only if it has one.
 KEPT_DRAWINGS = frozenset({Kind.IMAGE, Kind.STAMP})
 # Text boxes, with or without a callout line: their box is drawn, written and edited alike (rendering/text_box.py).
 TEXT_BOXES = frozenset({Kind.TEXT_BOX, Kind.CALLOUT})
+# Closed shapes through their vertices: polygons, and clouds, whose line is a row of bumps round them (clouds.py).
+CLOSED_SHAPES = frozenset({Kind.POLYGON, Kind.CLOUD})
 
 
 @dataclass(frozen=True)
@@ -209,28 +216,28 @@ class Annotation:
     """One annotation of a page.
 
     The rectangle is in PDF points from the top left corner of the page as shown (page_frame.py): left, top, right,
-    bottom. The quads are the areas of the text it marks, in the same units, for highlights, underlines (also
-    squiggly) and strikethroughs; the line goes from its start to its end (x, y, x, y) for arrows; the vertices of a
-    polyline are its points, from its start to its end, joined by straight lines, and those of a polygon too, the last
-    joined to the first; the strokes are the paths of a freehand drawing, each the points it goes through in order (one
-    alone is a dot), or the lines a dimension line of another program draws away from the points it measures (its
-    leader lines and the line between them, where it is clicked). An image has no colour. A stamp has its name (/Name:
-    "Approved", "Draft"…). A callout is a text box, whose rectangle is its box, and its callout line: its tip (with an
-    arrowhead), its knee and the point where it joins the box (document/callouts.py).
+    bottom. The quads are the areas of the text it marks, in the same units, for highlights, underlines (also squiggly)
+    and strikethroughs; the line goes from its start to its end (x, y, x, y) for arrows; the vertices of a polyline are
+    its points, from its start to its end, joined by straight lines, and those of a polygon too, the last joined to the
+    first (and a cloud's, with its bumps round them); the strokes are the paths of a freehand drawing, each the points
+    it goes through in order (one alone is a dot), or the lines a dimension line of another program draws away from the
+    points it measures (its leader lines and the line between them, where it is clicked). An image has no colour. A
+    stamp has its name (/Name: "Approved", "Draft"…). A callout is a text box, whose rectangle is its box, and its
+    callout line: its tip (with an arrowhead), its knee and the point where it joins the box (document/callouts.py).
 
     A managed annotation is drawn and written by Penfold, with a unique name (/NM), its creation date and, once changed,
     the date it was changed (/M; else the creation date). Its foreign look is what of its look as read from a PDF
-    Penfold cannot draw again (a cloudy border, a closed arrowhead, another font…): changed, it takes Penfold's look
-    instead, but for what Penfold does not make at all (a cloud, a measure: ONLY_MOVED_LOOKS), which is only moved.
-    Its rectangle is that of its drawing: its /Rect less its inner margins (/RD), but for a cloud's (its bumps are
-    there). One read from a PDF knows its origin, its place in the /Annots of its page there, so that
-    saving can take it out of the page when it is deleted or changed (written again), and its drawn place, its place
-    among the annotations of its type on the page, so that Poppler can find it (with its name, if it has one) and leave
-    it out when Penfold draws it instead (Poppler skips those it cannot read, so the place among all of them would not
-    do); those made in Penfold have neither. A text box reads turned clockwise by text_turn degrees from the page as
-    shown (the turn Penfold gave the page when it was written, so that it was upright), and keeps its saved drawing: a
-    one-page PDF with the fonts it uses inside. An image keeps its drawing too, as images.py makes it, and so does a
-    stamp of a PDF that has one (one that has none is only moved, as it is).
+    Penfold cannot draw again (a cloudy border but a polygon's, a closed arrowhead, another font…): changed, it takes
+    Penfold's look instead, but for what Penfold does not make at all (a rectangle or a circle with a cloudy border, a
+    measure: ONLY_MOVED_LOOKS), which is only moved. Its rectangle is that of its drawing: its /Rect less its inner
+    margins (/RD), but for a cloudy border's (its bumps are there). One read from a PDF knows its origin, its place in
+    the /Annots of its page there, so that saving can take it out of the page when it is deleted or changed (written
+    again), and its drawn place, its place among the annotations of its type on the page, so that Poppler can find it
+    (with its name, if it has one) and leave it out when Penfold draws it instead (Poppler skips those it cannot read,
+    so the place among all of them would not do); those made in Penfold have neither. A text box reads turned clockwise
+    by text_turn degrees from the page as shown (the turn Penfold gave the page when it was written, so that it was
+    upright), and keeps its saved drawing: a one-page PDF with the fonts it uses inside. An image keeps its drawing too,
+    as images.py makes it, and so does a stamp of a PDF that has one (one that has none is only moved, as it is).
 
     One read from a PDF that was only moved is not drawn again: it keeps the drawing its program made, moved by moved_by
     on its page (as its rectangle is), and saving moves it in its page instead of writing it again. A text box of
@@ -276,7 +283,7 @@ class Annotation:
 
     @property
     def only_moved(self) -> bool:
-        """Whether it is one of a PDF that Penfold only moves: a cloud, or one that measures (it would lose that)."""
+        """Whether it is one of a PDF that Penfold only moves: a cloudy border but a cloud's, or one that measures."""
         return not self.managed and not ONLY_MOVED_LOOKS.isdisjoint(self.foreign_look)
 
     @property
@@ -404,7 +411,7 @@ def hit(annotation: Annotation, x: float, y: float, reach: float) -> Hit:
     if lines:
         width = annotation.style.line_width / 2 + reach
         return Hit.ON if _distance_to_strokes(lines, x, y) <= width else Hit.NONE
-    if annotation.kind is Kind.POLYGON and annotation.vertices:
+    if annotation.kind in CLOSED_SHAPES and annotation.vertices:
         return _polygon_hit(annotation, x, y, reach)
     on_callout_line = annotation.kind is Kind.CALLOUT and bool(annotation.callout)
     if on_callout_line and _distance_to_strokes((annotation.callout,), x, y) <= LINE_WIDTH / 2 + reach:
@@ -449,9 +456,10 @@ def _shape_hit(annotation: Annotation, x: float, y: float, reach: float) -> Hit:
 
 
 def _polygon_hit(annotation: Annotation, x: float, y: float, reach: float) -> Hit:
-    """On a polygon's line, all round (or anywhere inside, filled), or in its empty inside."""
+    """On a polygon's line, all round (or anywhere inside, filled), or in its empty inside; a cloud's bumps too."""
     vertices = annotation.vertices
-    width = annotation.style.line_width / 2 + reach
+    line_width = annotation.style.line_width
+    width = (cloud_reach(line_width) if annotation.kind is Kind.CLOUD else line_width / 2) + reach
     if _distance_to_strokes(((*vertices, vertices[0]),), x, y) <= width:
         return Hit.ON
     if not _inside_polygon(vertices, x, y):
@@ -544,11 +552,7 @@ def _read_annotation(annotation: pikepdf.Dictionary, page: int, origin: int, fra
     strokes = _strokes(annotation.get("/InkList"), frame) if kind is Kind.FREEHAND else ()
     if kind is Kind.FREEHAND and not strokes:
         kind = Kind.OTHER  # Without its strokes, Penfold cannot draw it.
-    vertices = _vertices(annotation.get("/Vertices"), frame) if kind in {Kind.POLYLINE, Kind.POLYGON} else ()
-    if kind is Kind.POLYGON:
-        vertices = _without_closing_vertex(vertices)
-    if len(vertices) < {Kind.POLYLINE: FEWEST_VERTICES, Kind.POLYGON: FEWEST_POLYGON_VERTICES}.get(kind, 0):
-        kind, vertices = Kind.OTHER, ()  # Without a stretch of line, or an area, there is nothing to draw.
+    kind, vertices = _with_vertices(annotation, kind, frame)
     callout = _callout(annotation, frame) if kind is Kind.TEXT_BOX else ()
     if callout:
         kind = Kind.CALLOUT
@@ -564,7 +568,7 @@ def _read_annotation(annotation: pikepdf.Dictionary, page: int, origin: int, fra
     color = line_color or color
     if kind is Kind.ARROW and "measurement" in look.foreign:
         strokes = _dimension_lines(annotation, frame)
-    if kind in {Kind.RECTANGLE, Kind.CIRCLE, *TEXT_BOXES} and "cloudy border" not in look.foreign:
+    if kind in {Kind.RECTANGLE, Kind.CIRCLE, *TEXT_BOXES} and not _cloudy(annotation):
         area = _inner_box(annotation, frame) or area  # Its drawing, inside its inner margins (a callout's box).
     return Annotation(
         page=page,
@@ -590,6 +594,27 @@ def _read_annotation(annotation: pikepdf.Dictionary, page: int, origin: int, fra
         typewriter=kind is Kind.TEXT_BOX and name(annotation.get("/IT")) == TYPEWRITER_INTENT,
         highlighter=highlighter,
     )
+
+
+def _with_vertices(annotation: pikepdf.Dictionary, kind: Kind, frame: PageFrame) -> tuple[Kind, tuple[Point, ...]]:
+    """A polyline's or polygon's type (a cloud, with a cloudy border) and its vertices; none for the other types.
+
+    Without a stretch of line, or an area, there is nothing to draw: it is of another type.
+    """
+    if kind not in {Kind.POLYLINE, Kind.POLYGON}:
+        return kind, ()
+    vertices = _vertices(annotation.get("/Vertices"), frame)
+    if kind is Kind.POLYGON:
+        vertices = _without_closing_vertex(vertices)
+    if len(vertices) < (FEWEST_POLYGON_VERTICES if kind is Kind.POLYGON else FEWEST_VERTICES):
+        return Kind.OTHER, ()
+    return (Kind.CLOUD if kind is Kind.POLYGON and _cloudy(annotation) else kind), vertices
+
+
+def _cloudy(annotation: pikepdf.Dictionary) -> bool:
+    """Whether an annotation has a cloudy border (/BE << /S /C >>)."""
+    effect = annotation.get("/BE")
+    return isinstance(effect, pikepdf.Dictionary) and name(effect.get("/S")) == "C"
 
 
 def _with_drawing(annotation: pikepdf.Dictionary, kind: Kind, rotation: int) -> tuple[Kind, bytes | None]:
@@ -619,7 +644,7 @@ class _Look:
         self._annotation = annotation
         self.foreign: list[str] = []
         opacity = number(annotation.get("/CA"))
-        width, dashed = self._border()
+        width, dashed = self._border(kind)
         filled = not highlighter and self._fill(kind, color)
         self._reversed = False
         line_ends = self._line_ends() if kind in {Kind.ARROW, Kind.POLYLINE} else LineEnds.END
@@ -634,11 +659,11 @@ class _Look:
         intent = name(annotation.get("/IT"))
         if (
             "/Measure" in annotation
-            or (kind in {Kind.POLYLINE, Kind.POLYGON} and intent)
+            or (kind in {Kind.POLYLINE, *CLOSED_SHAPES} and intent not in {"", CLOUD_INTENT})
             or (kind is Kind.ARROW and intent == LINE_DIMENSION_INTENT)
         ):
             # A dimension line, perimeter or area (/IT /LineDimension, /PolyLineDimension, /PolygonDimension), with
-            # its measure; a cloud.
+            # its measure.
             self.foreign.append("measurement")
         self.style = Style(
             opacity=min(1.0, max(0.0, opacity)) if opacity is not None else 1.0,
@@ -666,27 +691,32 @@ class _Look:
         """A polyline's vertices from its start to its end (turned round if its only arrowhead was at its start)."""
         return vertices[::-1] if self._reversed else vertices
 
-    def _border(self) -> tuple[float, bool]:
-        """The width of the line and whether it is dashed (/BS; else the older /Border); 1 point, solid, if none."""
-        effect = self._annotation.get("/BE")
-        if isinstance(effect, pikepdf.Dictionary) and name(effect.get("/S")) == "C":
+    def _border(self, kind: Kind) -> tuple[float, bool]:
+        """The width of the line and whether it is dashed (/BS; else the older /Border); 1 point, solid, if none.
+
+        A cloud's line is never dashed (its bumps would be lost); its bumps are Penfold's if they are small (/I 1).
+        """
+        if kind is Kind.CLOUD:
+            if number(self._annotation.BE.get("/I")) != CLOUD_INTENSITY:
+                self.foreign.append("bump size")
+        elif _cloudy(self._annotation):
             self.foreign.append("cloudy border")
         border = self._annotation.get("/BS")
         if isinstance(border, pikepdf.Dictionary):
             width = number(border.get("/W"))
             style = name(border.get("/S")) or "S"
-            if style not in {"S", "D"}:
+            if style not in {"S", "D"} or (kind is Kind.CLOUD and style != "S"):
                 self.foreign.append("border style")
-            return (LINE_WIDTH if width is None else max(0.0, width)), style == "D"
+            return (LINE_WIDTH if width is None else max(0.0, width)), style == "D" and kind is not Kind.CLOUD
         old = numbers(self._annotation.get("/Border"))
         if old is not None and len(old) >= 3:  # noqa: PLR2004 (corner radii, then width)
             return max(0.0, old[2]), False
         return LINE_WIDTH, False
 
     def _fill(self, kind: Kind, color: tuple[float, float, float] | None) -> bool:
-        """Whether a rectangle, circle or polygon is filled; one not filled with Penfold's soft tint looks foreign."""
+        """Whether a closed shape is filled (rectangle, circle, polygon, cloud); with another tint, it looks foreign."""
         inside = _color(self._annotation.get("/IC"))
-        if inside is None or kind not in {Kind.RECTANGLE, Kind.CIRCLE, Kind.POLYGON}:
+        if inside is None or kind not in {Kind.RECTANGLE, Kind.CIRCLE, *CLOSED_SHAPES}:
             return False
         if not _near(inside, tint(color or BLACK, FILL_STRENGTH)):
             self.foreign.append("fill colour")
