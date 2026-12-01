@@ -32,6 +32,7 @@ install_data(
   'style_selector.py',
   'text_box_editor.py',
   'text_selection.py',
+  'tick_list.py',
   'vertex_drawing.py',
   'welcome_page.py',
   'window.py',

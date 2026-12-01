@@ -227,6 +227,39 @@ textview.form-field > text {
   margin: 6px 0;
 }
 
+/* The lists of items to tick (tick_list.py): check buttons with the look of the items of a menu, as libadwaita draws
+   them (popover.menu modelbutton), with the tick where a menu has it. */
+popover.menu > contents > .tick-list {
+  padding: 6px;
+}
+
+popover.menu checkbutton.tick-row {
+  min-height: 32px;
+  padding: 0 12px;
+  border-radius: 9px;
+  border-spacing: 0;
+  outline: none;
+}
+
+popover.menu checkbutton.tick-row:hover,
+popover.menu checkbutton.tick-row:focus-visible {
+  background-color: color-mix(in srgb, currentColor 10%, transparent);
+}
+
+popover.menu checkbutton.tick-row:active {
+  background-color: color-mix(in srgb, currentColor 19%, transparent);
+}
+
+popover.menu checkbutton.tick-row > check:dir(ltr) {
+  margin-left: -2px;
+  margin-right: 6px;
+}
+
+popover.menu checkbutton.tick-row > check:dir(rtl) {
+  margin-left: 6px;
+  margin-right: -2px;
+}
+
 /* The Author row in Preferences: the title small on top, the entry flat under it, and the row marked while the
    entry has the focus, like an entry row of libadwaita (the row itself takes the focus when the dialogue opens). */
 row.author-row {
