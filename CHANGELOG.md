@@ -5,6 +5,28 @@ All notable changes to Penfold are listed here. The format follows [Keep a Chang
 Version numbers: the second number goes up when features are added (0.5 → 0.6); the third one (0.6.1, 0.6.2…) only
 for visual polish, translations and bug fixes.
 
+## 1.1.1 — 2026-12-01
+
+Fixes and small improvements to Penfold 1.1.
+
+### Changed
+- Bookmark titles too long for the side panel take as many lines as they need, no longer cut with “…”, and every
+  bookmark stands as far from the next, whatever its number of lines.
+- A PDF whose permissions are ignored (“Respect Document Permissions” off) has a gray open lock in front of its title,
+  whose tooltip lists them and says they have been ignored as set in Preferences. The tooltip of both locks starts with
+  “This document has the following access permissions:”.
+- The question about unsaved changes no longer names the file in its heading: “Save Changes?”, then “The document
+  contains unsaved changes. If you don’t save them, they will be permanently lost.” The window behind names it.
+- New icons for highlights, a letter a on a block, like underlines and strikethroughs show a letter a (it was a
+  pencil, as the button that shows the annotation bar), and for polygons, an irregular shape (it was a regular
+  pentagon).
+
+### Fixed
+- The question about unsaved changes of a file with a long name no longer makes GTK warn “Trying to measure GtkLabel…”
+  in the terminal.
+- Opening another PDF with the pointer on a page the new one does not have could write an error (`IndexError`) in the
+  terminal.
+
 ## 1.1.0 — 2026-11-30
 
 Second stable version of Penfold: new kinds of annotations, images and stamps, and editing the annotations of other

@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: penfold\n"
 "Report-Msgid-Bugs-To: https://github.com/ibanurq/penfold/issues\n"
-"POT-Creation-Date: 2026-11-30 17:21+0100\n"
+"POT-Creation-Date: 2026-12-01 06:08+0100\n"
 "PO-Revision-Date: 2026-11-18 16:00+0100\n"
 "Last-Translator: ibanurq\n"
 "Language-Team: Spanish\n"
@@ -142,6 +142,16 @@ msgstr "Elegir qué anotaciones se imprimen"
 
 #: data/io.github.ibanurq.Penfold.metainfo.xml.in:77
 msgid ""
+"Fixes and small improvements: long bookmark titles are shown whole, a gray "
+"open lock for ignored permissions, clearer icons for highlights and "
+"polygons, and a simpler question about unsaved changes."
+msgstr ""
+"Arreglos y pequeñas mejoras: los marcadores largos se ven enteros, un candado "
+"abierto gris para los permisos ignorados, iconos más claros para resaltar y "
+"polígonos, y una pregunta más sencilla sobre los cambios sin guardar."
+
+#: data/io.github.ibanurq.Penfold.metainfo.xml.in:82
+msgid ""
 "Second stable version: squiggly underlines, freehand drawings, images, "
 "stamps, polylines, polygons and callouts, and annotations made in other "
 "programs are changed without a warning."
@@ -150,7 +160,7 @@ msgstr ""
 "imágenes, sellos, polilíneas, polígonos y globos, y las anotaciones hechas "
 "con otros programas se cambian sin avisos."
 
-#: data/io.github.ibanurq.Penfold.metainfo.xml.in:82
+#: data/io.github.ibanurq.Penfold.metainfo.xml.in:87
 msgid ""
 "First stable version: read, annotate and organize PDFs, merge files, extract "
 "pages and fill in forms."
@@ -173,7 +183,7 @@ msgid "_Cancel"
 msgstr "_Cancelar"
 
 #: data/ui/dialogs/add_pages_dialog.blp:27 penfold/ui/bookmark_editing.py:126
-#: penfold/ui/sidebar/bookmarks_view.py:192
+#: penfold/ui/sidebar/bookmarks_view.py:195
 #: penfold/ui/sidebar/pages_view.py:283
 msgid "_Add"
 msgstr "_Añadir"
@@ -284,7 +294,7 @@ msgid "_Add PDFs…"
 msgstr "_Añadir PDF…"
 
 #: data/ui/dialogs/merge_dialog.blp:96 data/ui/sidebar/sidebar.blp:58
-#: penfold/ui/sidebar/bookmarks_view.py:191
+#: penfold/ui/sidebar/bookmarks_view.py:194
 msgid "Bookmarks"
 msgstr "Marcadores"
 
@@ -729,7 +739,7 @@ msgstr "Color"
 
 #: penfold/ui/bookmark_editing.py:125
 #: penfold/ui/sidebar/annotations_view.py:169
-#: penfold/ui/sidebar/bookmarks_view.py:651
+#: penfold/ui/sidebar/bookmarks_view.py:655
 #: penfold/ui/sidebar/pages_view.py:261 penfold/ui/sidebar/search_view.py:108
 #, python-brace-format
 msgid "Page {label}"
@@ -1392,19 +1402,19 @@ msgstr "_Sangrar"
 msgid "Decrea_se Indent"
 msgstr "_Desangrar"
 
-#: penfold/ui/sidebar/bookmarks_view.py:182
+#: penfold/ui/sidebar/bookmarks_view.py:185
 msgid "Collapse All"
 msgstr "Plegar todo"
 
-#: penfold/ui/sidebar/bookmarks_view.py:186
+#: penfold/ui/sidebar/bookmarks_view.py:189
 msgid "Expand All"
 msgstr "Desplegar todo"
 
-#: penfold/ui/sidebar/bookmarks_view.py:222
+#: penfold/ui/sidebar/bookmarks_view.py:226
 msgid "This PDF has no bookmarks"
 msgstr "Este PDF no tiene marcadores"
 
-#: penfold/ui/sidebar/bookmarks_view.py:397
+#: penfold/ui/sidebar/bookmarks_view.py:401
 #, python-brace-format
 msgctxt "bookmarks"
 msgid "{count} selected"
