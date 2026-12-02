@@ -5,6 +5,27 @@ All notable changes to Penfold are listed here. The format follows [Keep a Chang
 Version numbers: the second number goes up when features are added (0.5 → 0.6); the third one (0.6.1, 0.6.2…) only
 for visual polish, translations and bug fixes.
 
+## 1.2.0-alpha.3 — 2026-12-02
+
+Third alpha of Penfold 1.2: clouds.
+
+### Added
+- A Cloud tool in the annotation bar, after Polygon: a cloud is drawn as a polygon, clicking at each of its vertices,
+  and its line is a row of small bumps round them, as other programs draw clouds. Its handles move each vertex, and
+  its Format panel has its line width (the bumps grow with it), fill and opacity.
+- Cloudy is a line style: the Line of rectangles, circles and polygons can be Solid, Dashed or Cloudy (a polygon with
+  a cloudy line is a cloud, and back), and the Border of text boxes and callouts None, Solid or Cloudy. The bumps go
+  round the shape or the box, outside it, and the box keeps its size.
+
+### Changed
+- Clouds, and rectangles, circles, text boxes and callouts with a cloudy border, made by other programs, can be
+  changed like the others, taking Penfold's bumps, instead of only being moved.
+- While the text of a callout is written, its line follows its box as it grows.
+
+### Fixed
+- A stray line that sometimes appeared when a circle or a cloud was changed, from a text box to it: a bug that had not
+  been reproduced before.
+
 ## 1.2.0-alpha.2 — 2026-12-01
 
 Second alpha of Penfold 1.2: choosing the tools of the annotation bar.
