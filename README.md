@@ -20,25 +20,25 @@ files on my personal computer over quite a few years.
 - **Pages**: reorder, extract, delete and rotate.
 - **Bookmarks**: add, rename, reorder and delete.
 - **Annotations**: add, edit and delete highlights, underlines (also squiggly) and strikethroughs.
-- **Graphic elements**: add, edit and delete comments, text boxes, callouts, rectangles, circles, polygons, arrows, polylines, freehand drawings, images and stamps.
+- **Graphic elements**: add, edit and delete comments, text boxes, callouts, rectangles, circles, polygons, arrows, polylines, clouds, freehand drawings, images and stamps.
 - **Forms**.
 
 ## Screenshots
 
 <p align="center">
-  <img src="docs/images/bookmarks.png" width="90%" alt="Bookmarks panel and two-page view">
+  <img src="docs/images/bookmarks.png" width="95%" alt="Bookmarks panel">
 </p>
 
 <p align="center">
-  <img src="docs/images/pages.png" width="90%" alt="Thumbnail view">
+  <img src="docs/images/pages.png" width="95%" alt="Thumbnail view">
 </p>
 
 <p align="center">
-  <img src="docs/images/annotations.png" width="90%" alt="Annotations panel">
+  <img src="docs/images/annotations.png" width="95%" alt="Annotations panel and two-page view">
 </p>
 
 <p align="center">
-  <img src="docs/images/forms.png" width="90%" alt="Forms">
+  <img src="docs/images/night_mode.png" width="95%" alt="Night mode">
 </p>
 
 <p align="center">
@@ -52,7 +52,8 @@ files on my personal computer over quite a few years.
 - Drag and drop with the mouse to reorder the files to merge, and to reorder pages in the thumbnail view and bookmarks.
 - Keyboard shortcuts (the list opens with `Ctrl + ?`).
 - Multiple selection (Shift or Ctrl) of pages in the thumbnail view and of bookmarks.
-- Light and dark mode (the document's pages are not inverted).
+- Light and dark mode, following the system.
+- Night mode, with different filters for the pages and the images.
 - Resizable left panel.
 - Whether to respect the document's permissions is up to the user (ISO 32000).
 - The thumbnail view fits as many thumbnails as the panel's width allows, and you can zoom them in or out.

@@ -39,7 +39,7 @@
   </provides>
   <screenshots>
     <screenshot type="default">
-      <caption>Bookmarks panel and two-page view</caption>
+      <caption>Bookmarks panel</caption>
       <image>https://raw.githubusercontent.com/ibanurq/penfold/main/docs/images/bookmarks.png</image>
     </screenshot>
     <screenshot>
@@ -47,12 +47,12 @@
       <image>https://raw.githubusercontent.com/ibanurq/penfold/main/docs/images/pages.png</image>
     </screenshot>
     <screenshot>
-      <caption>Annotations panel</caption>
+      <caption>Annotations panel and two-page view</caption>
       <image>https://raw.githubusercontent.com/ibanurq/penfold/main/docs/images/annotations.png</image>
     </screenshot>
     <screenshot>
-      <caption>Filling in a form</caption>
-      <image>https://raw.githubusercontent.com/ibanurq/penfold/main/docs/images/forms.png</image>
+      <caption>Night mode</caption>
+      <image>https://raw.githubusercontent.com/ibanurq/penfold/main/docs/images/night_mode.png</image>
     </screenshot>
     <screenshot>
       <caption>Merging PDFs</caption>
