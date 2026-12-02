@@ -24,7 +24,7 @@ from gettext import ngettext
 from gi.repository import Gio, GLib, Gtk
 
 from penfold.document.annotations import TEXT_BOXES, TEXT_MARKUPS, Annotation, Kind, managed_copy
-from penfold.document.callouts import line_alone
+from penfold.document.callouts import framing_alone
 from penfold.document.commands.annotations import ChangeAnnotation, DeleteAnnotations
 from penfold.document.document import OpenDocument
 from penfold.document.history import Command
@@ -327,7 +327,7 @@ class AnnotationEditing:
     def _edit_text_box(self, annotation: Annotation) -> None:
         """Write over the text box, upright as it was written, with its format and text; it is hidden meanwhile.
 
-        A callout's line shows meanwhile, where it was.
+        What goes round its box shows meanwhile (a callout's line, a cloudy border), and follows the box as it grows.
         """
         view, document = self._document_view, self._document()
         renderer = view.renderer
@@ -344,17 +344,26 @@ class AnnotationEditing:
             corner = (left, top)
         color = annotation.color or (0.0, 0.0, 0.0)
         view.set_hidden(annotation)
-        if annotation.kind is Kind.CALLOUT:
-            view.set_preview(line_alone(annotation))
         if not annotation.managed:
             renderer.hide_annotations([*document.replaced_annotations, annotation])
         editor = view.write_text_box(position, corner, width, color, style=annotation.style, text=annotation.text)
+        buffer = editor.text_view.get_buffer()
+        framed = annotation.kind is Kind.CALLOUT or annotation.style.cloudy
+
+        def show_framing() -> None:
+            view.set_preview(framing_alone(with_text(box, buffer.props.text, source_size)))
+
+        if framed:
+            show_framing()
+        changed = buffer.connect("changed", lambda _buffer: show_framing()) if framed else None
         done = editor.on_done
 
         def write(text: str | None) -> None:
+            if changed is not None:
+                buffer.disconnect(changed)
             done(text)
             view.set_hidden(None)
-            if annotation.kind is Kind.CALLOUT:
+            if framed:
                 view.set_preview(None)
             renderer.hide_annotations(document.replaced_annotations)
             if text and text != annotation.text:

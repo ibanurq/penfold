@@ -3,7 +3,9 @@
 Text boxes of other programs in Courier New, as a typewriter's, are drawn in Liberation Mono, which has its measures.
 
 New ones have both and 11-point letters; its Format panel can make the background white or take it away, take away the
-border and change the size of the letters.
+border or make it cloudy, and change the size of the letters. A cloudy border is drawn round the box, outside it, as a
+cloudy rectangle's (rendering/annotation_painter.py, document/appearance.py), filled with the background: the box
+itself then has only its text.
 
 The same drawing is shown on the screen and saved in the PDF: Pango lays out the text in both, with the same font and
 the same measures, so the lines break in the same places. Characters Liberation Sans lacks are drawn with other fonts
@@ -57,17 +59,18 @@ def paint_text_box(
 ) -> None:
     """Paint a text box from the context's origin, measured in points: background, border and text.
 
-    The border keeps its place without a border, so that taking it away does not move the text.
+    The border keeps its place without a border, so that taking it away does not move the text; a cloudy border, and the
+    background inside it, are painted round the box apart.
     """
     style = style or Style()
     width, height = size
     context.save()
-    behind = background_color(color, style.background)
+    behind = None if style.cloudy else background_color(color, style.background)
     if behind is not None:
         context.set_source_rgb(*behind)
         context.rectangle(0, 0, width, height)
         context.fill()
-    if style.border:
+    if style.border and not style.cloudy:
         context.set_source_rgb(*color)
         context.set_line_width(BORDER)
         context.rectangle(BORDER / 2, BORDER / 2, width - BORDER, height - BORDER)

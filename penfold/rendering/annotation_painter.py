@@ -15,6 +15,7 @@ from penfold.document.annotations import (
     FILL_STRENGTH,
     KEPT_DRAWINGS,
     LINE_WIDTH,
+    TEXT_BOX_BORDER,
     TEXT_BOXES,
     Annotation,
     Kind,
@@ -28,12 +29,13 @@ from penfold.document.appearance import (
     COMMENT_SIZE,
     arrowhead_wings,
     arrowheads,
+    background_color,
     dashes,
     squiggle,
     stroke_curves,
 )
 from penfold.document.callouts import drawn_line
-from penfold.document.clouds import Bump, cloud_bumps, ellipse_bumps
+from penfold.document.clouds import Bump, cloud_bumps, ellipse_bumps, rectangle_bumps
 from penfold.document.geometry import Rectangle
 from penfold.rendering.image_look import paint_kept_drawing
 from penfold.rendering.layout import ShownPage
@@ -62,11 +64,11 @@ def paint_annotations(
         if annotation.kind is Kind.COMMENT:
             _paint_comment(context, page, annotation)  # Upright, whatever the turn.
         elif annotation.kind in TEXT_BOXES:
-            if annotation.kind is Kind.CALLOUT:
-                context.save()
-                context.transform(turn_matrix(page))
-                paint_callout_line(context, annotation)
-                context.restore()
+            context.save()
+            context.transform(turn_matrix(page))
+            paint_callout_line(context, annotation)
+            _paint_box_cloud(context, annotation)
+            context.restore()
             _paint_text_box(context, page, annotation)
         elif annotation.kind in KEPT_DRAWINGS:
             context.transform(turn_matrix(page))
@@ -175,10 +177,8 @@ def _paint_shape(context: cairo.Context, annotation: Annotation) -> None:
         left, top, right, bottom = annotation.rectangle
         width = annotation.style.line_width
         context.set_line_join(cairo.LINE_JOIN_ROUND)
-        if annotation.kind is Kind.RECTANGLE:
-            _cloud_path(context, cloud_bumps(((left, bottom), (right, bottom), (right, top), (left, top)), width))
-        else:
-            _cloud_path(context, ellipse_bumps((left, bottom, right, top), width))
+        shape_bumps = rectangle_bumps if annotation.kind is Kind.RECTANGLE else ellipse_bumps
+        _cloud_path(context, shape_bumps((left, bottom, right, top), width))
         context.close_path()
         _fill_and_stroke(context, annotation)
         return
@@ -295,7 +295,7 @@ def _paint_freehand(context: cairo.Context, annotation: Annotation) -> None:
 def paint_callout_line(context: cairo.Context, annotation: Annotation) -> None:
     """A callout's line, a point wide and in its colour, and its open arrowhead at its tip, as in the PDF.
 
-    The context is measured in the page's points unturned; its box is painted over it.
+    The context is measured in the page's points unturned; its box is painted over it. A text box has no line.
     """
     line = drawn_line(annotation)
     if not line:
@@ -315,6 +315,27 @@ def paint_callout_line(context: cairo.Context, annotation: Annotation) -> None:
         context.line_to(*tip)
         context.line_to(*second)
         context.stroke()
+
+
+def _paint_box_cloud(context: cairo.Context, annotation: Annotation) -> None:
+    """A text box's cloudy border, if it has one: its bumps round its box, filled with its background, as in the PDF.
+
+    The context is measured in the page's points unturned; the box is painted over it, without its background.
+    """
+    if not annotation.style.cloudy:
+        return
+    left, top, right, bottom = annotation.rectangle
+    color = annotation.color or BLACK
+    context.set_line_join(cairo.LINE_JOIN_ROUND)
+    _cloud_path(context, rectangle_bumps((left, bottom, right, top), TEXT_BOX_BORDER))
+    context.close_path()
+    behind = background_color(color, annotation.style.background)
+    if behind is not None:
+        context.set_source_rgb(*behind)
+        context.fill_preserve()
+    context.set_source_rgb(*color)
+    context.set_line_width(TEXT_BOX_BORDER)
+    context.stroke()
 
 
 def _paint_text_box(context: cairo.Context, page: ShownPage, annotation: Annotation) -> None:

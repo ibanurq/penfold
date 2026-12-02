@@ -36,7 +36,7 @@ from penfold.document.annotations import (
     new_annotation,
 )
 from penfold.document.appearance import COMMENT_SIZE
-from penfold.document.callouts import line_alone, placed_box, rejoined
+from penfold.document.callouts import framing_alone, placed_box, rejoined
 from penfold.document.commands.annotations import AddAnnotations
 from penfold.document.document import OpenDocument
 from penfold.document.freehand import freehand_rectangle, smoothed
@@ -430,7 +430,7 @@ class Annotating:
         buffer = editor.text_view.get_buffer()
 
         def show_line() -> None:  # It follows the box, which grows with the text.
-            view.set_preview(line_alone(self._callout(page, tip, knee, corner, buffer.props.text, drawn=False)))
+            view.set_preview(framing_alone(self._callout(page, tip, knee, corner, buffer.props.text, drawn=False)))
 
         show_line()
         changed = buffer.connect("changed", lambda _buffer: show_line())

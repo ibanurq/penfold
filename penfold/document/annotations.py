@@ -5,8 +5,8 @@ Penfold draws them and writes them into the PDF when it is saved. An annotation 
 becomes managed when it is changed; one deleted or changed is taken out of its page when the PDF is saved. Links, form
 fields and pop-up windows are not annotations to list. Stamps are listed as images when their drawing is one, and as
 stamps otherwise (images.py); text boxes with a callout line (/IT /FreeTextCallout) as callouts. A cloudy border
-(/BE << /S /C >>) is a line style, of closed shapes: a polygon with one is a cloud (clouds.py). Rectangles
-and freehand drawings made with a highlighter pen by other programs (/IT /Highlight, /InkHighlight) stay
+(/BE << /S /C >>) is a line style, of closed shapes and text boxes: a polygon with one is a cloud (clouds.py).
+Rectangles and freehand drawings made with a highlighter pen by other programs (/IT /Highlight, /InkHighlight) stay
 highlighters.
 """
 
@@ -163,7 +163,7 @@ TYPEFACES = {
 class LineStyle(enum.Enum):
     """How a line is drawn: solid, dashed, or as a row of bumps round its outline (clouds.py), always solid.
 
-    Only some types have a cloudy line (CLOUDY_KINDS): a polygon with one is a cloud.
+    Only some types have a cloudy line (CLOUDY_KINDS): a polygon with one is a cloud; a text box's is its border.
     """
 
     SOLID = "solid"
@@ -186,7 +186,7 @@ class Style:
     Each type uses only some of it: the opacity (/CA) all but comments; the line width and the line style (/BS, and
     /BE for a cloudy one, only of CLOUDY_KINDS) rectangles, circles, polygons, arrows and polylines; the fill (/IC,
     a soft tint of the colour) the first three; the arrowheads (/LE) the last two; the font size (/DA), the font
-    (/DS), the background and the border text boxes and callouts.
+    (/DS), the background and the border text boxes and callouts, whose border may be cloudy too (its line style).
     """
 
     opacity: float = 1.0
@@ -206,8 +206,8 @@ class Style:
 
     @property
     def cloudy(self) -> bool:
-        """Whether its line is a row of bumps (a cloud's)."""
-        return self.line_style is LineStyle.CLOUDY
+        """Whether its line is a row of bumps (a cloud's): a text box's only if it has a border."""
+        return self.border and self.line_style is LineStyle.CLOUDY
 
 
 def default_style(kind: Kind) -> Style:
@@ -232,8 +232,9 @@ TEXT_MARKUPS = frozenset({Kind.HIGHLIGHT, Kind.UNDERLINE, Kind.SQUIGGLY, Kind.ST
 KEPT_DRAWINGS = frozenset({Kind.IMAGE, Kind.STAMP})
 # Text boxes, with or without a callout line: their box is drawn, written and edited alike (rendering/text_box.py).
 TEXT_BOXES = frozenset({Kind.TEXT_BOX, Kind.CALLOUT})
-# The types whose line may be cloudy, a row of bumps round their outline (clouds.py): a polygon's makes it a cloud.
-CLOUDY_KINDS = frozenset({Kind.RECTANGLE, Kind.CIRCLE, Kind.POLYGON})
+# The types whose line may be cloudy, a row of bumps round their outline (clouds.py): a polygon's makes it a cloud; a
+# text box's is its border, round its box.
+CLOUDY_KINDS = frozenset({Kind.RECTANGLE, Kind.CIRCLE, Kind.POLYGON, *TEXT_BOXES})
 
 
 @dataclass(frozen=True)
@@ -253,10 +254,10 @@ class Annotation:
     A managed annotation is drawn and written by Penfold, with a unique name (/NM), its creation date and, once changed,
     the date it was changed (/M; else the creation date). Its foreign look is what of its look as read from a PDF
     Penfold cannot draw again (bigger bumps, a closed arrowhead, another font…): changed, it takes Penfold's look
-    instead, but for what Penfold does not make at all (a cloudy border of a type whose line is never cloudy, a text
-    box's for now; a measure: ONLY_MOVED_LOOKS), which is only moved. Its rectangle is that of its drawing: its /Rect
-    less its inner margins (/RD); a cloudy rectangle's or circle's is the outline its bumps go round (the ellipse it
-    holds), and they are in those margins; that of a cloudy border Penfold only moves is its /Rect, bumps and all. One
+    instead, but for what Penfold does not make at all (a cloudy border of a type whose line is never cloudy; a
+    measure: ONLY_MOVED_LOOKS), which is only moved. Its rectangle is that of its drawing: its /Rect less its inner
+    margins (/RD); a cloudy rectangle's, circle's or text box's is the outline its bumps go round (the ellipse it holds,
+    the box), and they are in those margins; that of a cloudy border Penfold only moves is its /Rect, bumps and all. One
     read from a PDF knows its origin, its place in the /Annots of its page there, so that saving can take it out of the
     page when it is deleted or changed (written again), and its drawn place, its place among the annotations of its type
     on the page, so that Poppler can find it (with its name, if it has one) and leave it out when Penfold draws it
@@ -445,7 +446,9 @@ def hit(annotation: Annotation, x: float, y: float, reach: float) -> Hit:
         return Hit.ON  # Its line, as wide as a point; or else its box, below.
     if annotation.kind in {Kind.RECTANGLE, Kind.CIRCLE}:
         return _shape_hit(annotation, x, y, reach)
-    return Hit.ON if _within(annotation.rectangle, x, y, 0.0) else Hit.NONE
+    # A cloudy text box's bumps, round its box.
+    bumps = cloud_reach(TEXT_BOX_BORDER) if annotation.kind in TEXT_BOXES and annotation.style.cloudy else 0.0
+    return Hit.ON if _within(annotation.rectangle, x, y, bumps) else Hit.NONE
 
 
 def _open_lines(annotation: Annotation) -> tuple[tuple[Point, ...], ...]:
@@ -603,8 +606,8 @@ def _read_annotation(annotation: pikepdf.Dictionary, page: int, origin: int, fra
     color = line_color or color
     if kind is Kind.ARROW and "measurement" in look.foreign:
         strokes = _dimension_lines(annotation, frame)
-    if kind in {Kind.RECTANGLE, Kind.CIRCLE, *TEXT_BOXES} and (kind in CLOUDY_KINDS or not _cloudy(annotation)):
-        # Its drawing, inside its inner margins (a callout's box; a cloudy shape's outline, its bumps round it).
+    if kind in {Kind.RECTANGLE, Kind.CIRCLE, *TEXT_BOXES}:
+        # Its drawing, inside its inner margins (a callout's box; a cloudy one's outline, its bumps round it).
         area = _inner_box(annotation, frame) or area
     return Annotation(
         page=page,
@@ -730,8 +733,9 @@ class _Look:
     def _border(self, kind: Kind) -> tuple[float, LineStyle]:
         """The width of the line and its style (/BS; else the older /Border; /BE); 1 point, solid, if none.
 
-        A cloudy border of a rectangle, a circle or a polygon is its line (CLOUDY_KINDS), never dashed (its bumps
-        would be lost), and its bumps are Penfold's if they are small (/I 1); that of another type is a foreign look.
+        A cloudy border of a rectangle, a circle, a polygon or a text box is its line (CLOUDY_KINDS), never dashed (its
+        bumps would be lost), and its bumps are Penfold's if they are small (/I 1); that of another type is a foreign
+        look.
         """
         cloud = kind in CLOUDY_KINDS and _cloudy(self._annotation)
         if cloud:

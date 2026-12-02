@@ -13,6 +13,7 @@ from penfold.document.annotations import (  # noqa: E402
     Annotation,
     Background,
     Kind,
+    LineStyle,
     Style,
     Typeface,
     new_annotation,
@@ -111,6 +112,31 @@ def test_its_format_is_saved(tmp_path: Path) -> None:
         assert float(entry.BS.W) == 0  # no border
 
 
+def test_a_cloudy_border_goes_round_its_box_in_its_inner_margins(tmp_path: Path) -> None:
+    document = OpenDocument.open(make_pdf(tmp_path / "one.pdf", page_count=1))
+    made = text_box(0, (72, 100), 200, style=Style(line_style=LineStyle.CLOUDY))
+    document.execute(AddAnnotations(document, [made]))
+    target = tmp_path / "saved.pdf"
+    save(document.save_plan(target))
+    left, top, right, bottom = made.rectangle
+    with pikepdf.open(target) as pdf:
+        entry = pdf.pages[0].Annots[0]
+        assert (str(entry.BE.S), int(entry.BE.I), float(entry.BS.W)) == ("/C", 1, 1.0)
+        margin = 6.9 / 1.6 + 1  # Its bumps, its line and half a line more, as a cloudy rectangle's.
+        assert floats(entry.RD) == pytest.approx([margin] * 4, abs=1e-3)
+        assert floats(entry.Rect) == pytest.approx(
+            [left - margin, 842 - bottom - margin, right + margin, 842 - top + margin], abs=1e-3
+        )
+        drawing = entry.AP.N.read_bytes().decode()
+        assert " c " in drawing.replace("\n", " ")  # Its bumps, curves,
+        assert "h B" in drawing.replace("\n", " ")  # filled with its background,
+        assert drawing.endswith("/Box Do Q")  # and its box over them.
+        (read,) = read_annotations(pdf)
+    assert (read.kind, read.style.cloudy, read.foreign_look) == (Kind.TEXT_BOX, True, ())
+    assert read.rectangle == pytest.approx(made.rectangle, abs=1e-3)  # Its box, as it was made.
+    assert pikepdf.open(target).check() == []
+
+
 def test_one_in_liberation_mono_is_saved_and_read_again(tmp_path: Path) -> None:
     document = OpenDocument.open(make_pdf(tmp_path / "one.pdf", page_count=1))
     mono = Style(typeface=Typeface.MONO)
@@ -166,6 +192,9 @@ def test_its_background_is_saved_and_read_again(tmp_path: Path, background: Back
         (0, 0, Style(background=Background.WHITE)),
         (0, 0, Style(typeface=Typeface.MONO)),
         (0, 0, Style(background=Background.NONE, border=False)),
+        (0, 0, Style(line_style=LineStyle.CLOUDY)),
+        (90, 0, Style(line_style=LineStyle.CLOUDY, background=Background.WHITE)),
+        (0, 90, Style(line_style=LineStyle.CLOUDY, background=Background.NONE)),
     ],
 )
 def test_the_screen_shows_what_is_saved(

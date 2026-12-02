@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: penfold\n"
 "Report-Msgid-Bugs-To: https://github.com/ibanurq/penfold/issues\n"
-"POT-Creation-Date: 2026-12-02 06:29+0100\n"
+"POT-Creation-Date: 2026-12-02 07:32+0100\n"
 "PO-Revision-Date: 2026-11-18 16:00+0100\n"
 "Last-Translator: ibanurq\n"
 "Language-Team: Spanish\n"
@@ -241,7 +241,7 @@ msgstr "Dónde"
 msgid "At the Start"
 msgstr "Al principio"
 
-#: data/ui/dialogs/add_pages_dialog.blp:95 penfold/ui/format_popover.py:162
+#: data/ui/dialogs/add_pages_dialog.blp:95 penfold/ui/format_popover.py:189
 msgid "At the End"
 msgstr "Al final"
 
@@ -568,50 +568,50 @@ msgstr "Iconos"
 msgid "The image could not be opened"
 msgstr "No se pudo abrir la imagen"
 
-#: penfold/ui/annotation_editing.py:377
+#: penfold/ui/annotation_editing.py:386
 #, python-brace-format
 msgid "Annotation deleted"
 msgid_plural "{count} annotations deleted"
 msgstr[0] "Anotación eliminada"
 msgstr[1] "{count} anotaciones eliminadas"
 
-#: penfold/ui/annotation_editing.py:411
+#: penfold/ui/annotation_editing.py:420
 msgid "_Adjust Ends"
 msgstr "_Ajustar extremos"
 
-#: penfold/ui/annotation_editing.py:412
+#: penfold/ui/annotation_editing.py:421
 msgid "_Move and Reshape"
 msgstr "_Mover y cambiar forma"
 
-#: penfold/ui/annotation_editing.py:412
+#: penfold/ui/annotation_editing.py:421
 msgid "_Move and Resize"
 msgstr "_Mover y cambiar tamaño"
 
-#: penfold/ui/annotation_editing.py:413
+#: penfold/ui/annotation_editing.py:422
 msgid "_Move"
 msgstr "_Mover"
 
-#: penfold/ui/annotation_editing.py:435
+#: penfold/ui/annotation_editing.py:444
 msgid "_Edit Text…"
 msgstr "E_ditar texto…"
 
-#: penfold/ui/annotation_editing.py:437
+#: penfold/ui/annotation_editing.py:446
 msgid "_Format…"
 msgstr "_Formato…"
 
-#: penfold/ui/annotation_editing.py:439
+#: penfold/ui/annotation_editing.py:448
 msgid "Change _Stamp"
 msgstr "Cambiar _sello"
 
-#: penfold/ui/annotation_editing.py:443 penfold/ui/sidebar/pages_view.py:85
+#: penfold/ui/annotation_editing.py:452 penfold/ui/sidebar/pages_view.py:85
 msgid "Rotate _Left"
 msgstr "Girar a la _izquierda"
 
-#: penfold/ui/annotation_editing.py:444 penfold/ui/sidebar/pages_view.py:86
+#: penfold/ui/annotation_editing.py:453 penfold/ui/sidebar/pages_view.py:86
 msgid "Rotate _Right"
 msgstr "Girar a la _derecha"
 
-#: penfold/ui/annotation_editing.py:447
+#: penfold/ui/annotation_editing.py:456
 #: penfold/ui/sidebar/bookmarks_view.py:133 penfold/ui/sidebar/pages_view.py:91
 msgid "_Delete"
 msgstr "_Eliminar"
@@ -1094,106 +1094,116 @@ msgstr "Imágenes"
 msgid "Insert Image"
 msgstr "Insertar imagen"
 
-#: penfold/ui/format_popover.py:120
-msgid "Border"
-msgstr "Borde"
-
-#: penfold/ui/format_popover.py:130
+#: penfold/ui/format_popover.py:133
 msgid "Fill"
 msgstr "Relleno"
 
-#: penfold/ui/format_popover.py:137
+#: penfold/ui/format_popover.py:140
 msgid "Thin"
 msgstr "Fino"
 
-#: penfold/ui/format_popover.py:137
+#: penfold/ui/format_popover.py:140
 msgid "Medium"
 msgstr "Medio"
 
-#: penfold/ui/format_popover.py:137
+#: penfold/ui/format_popover.py:140
 msgid "Thick"
 msgstr "Grueso"
 
-#: penfold/ui/format_popover.py:139
+#: penfold/ui/format_popover.py:142
 msgid "Line Width"
 msgstr "Grosor"
 
-#: penfold/ui/format_popover.py:143
+#: penfold/ui/format_popover.py:150
 msgid "Small"
 msgstr "Pequeña"
 
-#: penfold/ui/format_popover.py:143
+#: penfold/ui/format_popover.py:150
 msgid "Normal"
 msgstr "Normal"
 
-#: penfold/ui/format_popover.py:143
+#: penfold/ui/format_popover.py:150
 msgid "Large"
 msgstr "Grande"
 
-#: penfold/ui/format_popover.py:143
+#: penfold/ui/format_popover.py:150
 msgid "Very Large"
 msgstr "Muy grande"
 
-#: penfold/ui/format_popover.py:145
+#: penfold/ui/format_popover.py:152
 msgid "Letter Size"
 msgstr "Tamaño de letra"
 
-#: penfold/ui/format_popover.py:149
+#: penfold/ui/format_popover.py:160
 msgid "Solid"
 msgstr "Continua"
 
-#: penfold/ui/format_popover.py:149
+#: penfold/ui/format_popover.py:160
 msgid "Dashed"
 msgstr "Discontinua"
 
-#: penfold/ui/format_popover.py:149
+#: penfold/ui/format_popover.py:160 penfold/ui/format_popover.py:177
 msgid "Cloudy"
 msgstr "Nube"
 
-#: penfold/ui/format_popover.py:151
+#: penfold/ui/format_popover.py:162
 msgid "Line"
 msgstr "Línea"
 
-#: penfold/ui/format_popover.py:155
+#: penfold/ui/format_popover.py:166
 msgid "Faint"
 msgstr "Tenue"
 
-#: penfold/ui/format_popover.py:156
+#: penfold/ui/format_popover.py:167
 msgid "White"
 msgstr "Blanco"
 
-#: penfold/ui/format_popover.py:157
+#: penfold/ui/format_popover.py:168
 msgctxt "background"
 msgid "None"
 msgstr "Ninguno"
 
-#: penfold/ui/format_popover.py:159
+#: penfold/ui/format_popover.py:170
 msgid "Background"
 msgstr "Fondo"
 
-#: penfold/ui/format_popover.py:162
+#: penfold/ui/format_popover.py:175
+msgctxt "border"
+msgid "None"
+msgstr "Ninguno"
+
+#: penfold/ui/format_popover.py:176
+msgctxt "border"
+msgid "Solid"
+msgstr "Continuo"
+
+#: penfold/ui/format_popover.py:181
+msgid "Border"
+msgstr "Borde"
+
+#: penfold/ui/format_popover.py:189
 msgid "At Both Ends"
 msgstr "En los dos extremos"
 
-#: penfold/ui/format_popover.py:162
+#: penfold/ui/format_popover.py:189
 msgid "None"
 msgstr "Ninguna"
 
-#: penfold/ui/format_popover.py:163
+#: penfold/ui/format_popover.py:190
 msgid "Arrowheads"
 msgstr "Puntas"
 
-#: penfold/ui/format_popover.py:169
+#: penfold/ui/format_popover.py:201
 #, python-brace-format
 msgid "{size:g} pt"
 msgstr "{size:g} pt"
 
-#: penfold/ui/format_popover.py:186
+#: penfold/ui/format_popover.py:222
 #, python-brace-format
 msgid "{percent} %"
 msgstr "{percent} %"
 
-#: penfold/ui/format_popover.py:188 penfold/ui/format_popover.py:190
+#: penfold/ui/format_popover.py:224 penfold/ui/format_popover.py:226
 msgid "Opacity"
 msgstr "Opacidad"
 

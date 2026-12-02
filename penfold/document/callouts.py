@@ -94,9 +94,14 @@ def drawn_line(annotation: Annotation) -> list[Point]:
     return list(reversed(annotation.callout))
 
 
-def line_alone(annotation: Annotation) -> Annotation:
-    """A callout as only its line is drawn, by Penfold: to show it while its box is written over."""
-    style = replace(annotation.style, background=Background.NONE, border=False)
+def framing_alone(annotation: Annotation) -> Annotation:
+    """A text box as only what goes round its box is drawn, by Penfold: to show it while its box is written over.
+
+    That is a callout's line, and a cloudy border with the background inside it (the box's own is written over it).
+    """
+    style = annotation.style
+    if not style.cloudy:
+        style = replace(style, background=Background.NONE, border=False)
     return replace(annotation, managed=True, text="", style=style)
 
 

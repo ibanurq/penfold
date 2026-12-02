@@ -361,6 +361,47 @@ def test_a_text_box_grows_with_its_letters(annotated_window: "PenfoldWindow") ->
     assert box.rectangle[:3] == pytest.approx(old.rectangle[:3])
 
 
+def test_the_border_of_a_text_box_is_none_solid_or_cloudy(annotated_window: "PenfoldWindow") -> None:
+    window = annotated_window
+    old = annotation(window, Kind.TEXT_BOX)
+    border = rows_of(open_format(window, 420, 640))["Border"]
+    assert isinstance(border, Adw.ComboRow)
+    assert (labels_of(border), border.get_selected()) == (["None", "Solid", "Cloudy"], 1)
+    border.set_selected(2)  # Cloudy: its bumps go round its box, which stays as it was.
+    cloudy = annotation(window, Kind.TEXT_BOX)
+    assert (cloudy.style.border, cloudy.style.line_style) == (True, LineStyle.CLOUDY)
+    assert cloudy.rectangle[:3] == pytest.approx(old.rectangle[:3])
+    border.set_selected(0)
+    bare = annotation(window, Kind.TEXT_BOX)
+    assert (bare.style.border, bare.style.line_style) == (False, LineStyle.SOLID)
+    border.set_selected(2)
+    assert annotation(window, Kind.TEXT_BOX).style.cloudy
+
+
+def test_a_cloudy_text_box_shows_its_cloud_while_it_is_written(annotated_window: "PenfoldWindow") -> None:
+    window = annotated_window
+    popover = open_format(window, 420, 640)
+    border = rows_of(popover)["Border"]
+    assert isinstance(border, Adw.ComboRow)
+    border.set_selected(2)
+    popover.popdown()
+    process_pending_events()
+    cloudy = annotation(window, Kind.TEXT_BOX)
+    right_click(window, 420, 640)
+    window.activate_action("win.edit-annotation-text")
+    process_pending_events()
+    view = window.document_view
+    editor = view.text_editor
+    assert editor is not None
+    assert view._preview is not None
+    assert (view._preview.text, view._preview.style.cloudy, view._preview.rectangle) == ("", True, cloudy.rectangle)
+    editor.text_view.get_buffer().set_text("A new text, long enough to need a few more lines in this box. " * 3)
+    assert view._preview.rectangle[3] > cloudy.rectangle[3]  # It follows the box as it grows.
+    editor.finish(apply=True)
+    process_pending_events()
+    assert (view._preview is None, annotation(window, Kind.TEXT_BOX).style.cloudy) == (True, True)
+
+
 @pytest.fixture
 def freehand_window(window: "PenfoldWindow", tmp_path: Path) -> "PenfoldWindow":
     """A page with a freehand drawing of another program near its top: a stroke 3 points wide and a dot."""
@@ -961,8 +1002,12 @@ def test_edit_text_writes_a_callout_with_its_line_shown(callout_window: "Penfold
     assert editor.text == "Old callout"
     assert view._hidden is old
     assert view._preview is not None
-    assert (view._preview.callout, view._preview.text) == (old.callout, "")  # Its line alone, where it was.
+    shown = view._preview
+    # Its line alone: its tip and its knee where they were, joined to the box as tall as its text.
+    assert (shown.callout[:2], shown.text) == (old.callout[:2], "")
+    assert shown.callout[2][1] == pytest.approx((shown.rectangle[1] + shown.rectangle[3]) / 2)
     editor.text_view.get_buffer().set_text("A new text, long enough to need a few more lines in this box. " * 3)
+    assert view._preview.rectangle[3] > shown.rectangle[3]  # It follows the box as it grows.
     editor.finish(apply=True)
     process_pending_events()
     changed = annotation(window, Kind.CALLOUT)

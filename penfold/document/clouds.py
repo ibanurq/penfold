@@ -10,8 +10,9 @@ The bumps are as small as those of the other program with a line of 1 point, and
 the thickest of Penfold's lines (bump_spacing). Bumps that would go backwards or hardly forwards (at an inward corner,
 where the circles before and after cover this one) are left out, and their neighbours meet instead.
 
-An ellipse has no vertices: the centres of its bumps are evenly spaced along it, by length, at about the bump spacing
-(ellipse_bumps), each taken as a vertex of a polygon round which the bumps go as round any other.
+A rectangle's go round its four corners (rectangle_bumps). An ellipse has no vertices: the centres of its bumps are
+evenly spaced along it, by length, at about the bump spacing (ellipse_bumps), each taken as a vertex of a polygon round
+which the bumps go as round any other.
 
 Points are in points of the page, as those of the annotations: the same whether the page is measured from its top or
 its bottom, since the outside of the polygon is found from the way it goes round.
@@ -110,6 +111,16 @@ def cloud_bumps(vertices: tuple[Point, ...], line_width: float) -> tuple[Bump, .
             return tuple(bump for bump in bumps if bump is not None)
         # Those that would go backwards, or hardly forwards, are left out, and their neighbours meet instead.
         centres, outwards = [centres[index] for index in kept], [outwards[index] for index in kept]
+
+
+def rectangle_bumps(corners: tuple[float, float, float, float], line_width: float) -> tuple[Bump, ...]:
+    """The bumps of a cloudy rectangle (x and y of a corner, then of the opposite one), from the first corner.
+
+    They go round it as round a polygon of its four corners, first along the side from the first corner to the second's
+    x, as a rectangle's line is drawn (from its bottom left corner, going right).
+    """
+    first_x, first_y, second_x, second_y = corners
+    return cloud_bumps(((first_x, first_y), (second_x, first_y), (second_x, second_y), (first_x, second_y)), line_width)
 
 
 def ellipse_bumps(corners: tuple[float, float, float, float], line_width: float) -> tuple[Bump, ...]:

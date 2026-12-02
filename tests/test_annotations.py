@@ -522,6 +522,34 @@ def test_rectangles_with_a_cloudy_border_have_a_cloudy_line_and_can_be_changed(t
     assert read_one(tmp_path, "/Square", BE=small_bumps).rectangle == (100.0, 642.0, 200.0, 742.0)  # No margins.
 
 
+def test_text_boxes_with_a_cloudy_border_can_be_changed(tmp_path: Path) -> None:
+    """As the user's other program writes them: the box 5 points inside the /Rect, the bumps in those margins."""
+    cloudy = read_one(
+        tmp_path,
+        "/FreeText",
+        BE=pikepdf.Dictionary(S=pikepdf.Name.C, I=1),
+        RD=pikepdf.Array([5, 5, 5, 5]),
+        C=pikepdf.Array([1, 1, 1]),
+        DA=pikepdf.String("1 0 0 rg /F1 12 Tf"),
+        DS=pikepdf.String("font-family:Arial;font-size:12pt;color:#000000;"),
+    )
+    assert (cloudy.kind, cloudy.foreign_look, cloudy.only_moved) == (Kind.TEXT_BOX, (), False)
+    assert (cloudy.style.cloudy, cloudy.style.border, cloudy.style.background) == (True, True, Background.WHITE)
+    assert cloudy.rectangle == (105.0, 647.0, 195.0, 737.0)  # Its box, inside its bumps.
+    bare = read_one(tmp_path, "/FreeText", BE=pikepdf.Dictionary(S=pikepdf.Name.C), BS=pikepdf.Dictionary(W=0))
+    assert (bare.style.border, bare.style.cloudy) == (False, False)  # Bumps of no line: no border.
+
+
+def test_a_cloudy_text_box_is_on_its_bumps_too() -> None:
+    box = new_annotation(Kind.TEXT_BOX, 0, (100, 100, 200, 150), (1.0, 0.0, 0.0), "", text="Text")
+    cloudy = replace(box, style=Style(line_style=LineStyle.CLOUDY))
+    assert (hit(box, 103, 125, 0), hit(cloudy, 103, 125, 0)) == (Hit.ON, Hit.ON)  # In its box.
+    assert (hit(box, 96, 125, 0), hit(cloudy, 96, 125, 0)) == (Hit.NONE, Hit.ON)  # On its bumps, left of its box.
+    assert hit(cloudy, 90, 125, 0) is Hit.NONE  # Beyond them.
+    no_border = replace(box, style=Style(line_style=LineStyle.CLOUDY, border=False))
+    assert hit(no_border, 96, 125, 0) is Hit.NONE
+
+
 def test_pdf_dates() -> None:
     assert date(pikepdf.String("D:20261122103015Z")) == datetime(2026, 11, 22, 10, 30, 15, tzinfo=UTC)
     assert date(pikepdf.String("D:19990101120000-05'30'")) == datetime(

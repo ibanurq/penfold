@@ -15,6 +15,7 @@ from penfold.document.annotations import (  # noqa: E402
     Background,
     Hit,
     Kind,
+    LineStyle,
     Style,
     Typeface,
     hit,
@@ -24,8 +25,8 @@ from penfold.document.annotations import (  # noqa: E402
 )
 from penfold.document.callouts import (  # noqa: E402
     callout_bounds,
+    framing_alone,
     joint,
-    line_alone,
     outside,
     rejoined,
     with_knee,
@@ -219,6 +220,8 @@ def test_poppler_reads_it_as_a_text_box(tmp_path: Path) -> None:
         (90, 0, None),
         (0, 90, None),
         (0, 270, Style(font_size=14, background=Background.NONE, border=False)),
+        (0, 0, Style(line_style=LineStyle.CLOUDY)),
+        (90, 0, Style(line_style=LineStyle.CLOUDY, background=Background.NONE)),
     ],
 )
 def test_the_screen_shows_what_is_saved(
@@ -252,8 +255,8 @@ def test_the_screen_shows_what_is_saved(
     assert different / total < 0.05
 
 
-def test_its_line_alone_shows_while_its_box_is_written() -> None:
-    alone = line_alone(callout())
+def test_its_framing_alone_shows_while_its_box_is_written() -> None:
+    alone = framing_alone(callout())
     assert (alone.managed, alone.text, alone.style.background, alone.style.border) == (
         True,
         "",
@@ -261,6 +264,33 @@ def test_its_line_alone_shows_while_its_box_is_written() -> None:
         False,
     )
     assert alone.callout == callout().callout
+
+
+def test_a_cloudy_one_shows_its_cloud_too_while_its_box_is_written() -> None:
+    cloudy = Style(line_style=LineStyle.CLOUDY)
+    alone = framing_alone(callout(style=cloudy))
+    assert (alone.text, alone.style) == ("", cloudy)  # Its cloud, with the background inside it.
+
+
+def test_a_cloudy_one_has_its_bumps_round_its_box_and_its_line_beside(tmp_path: Path) -> None:
+    document = OpenDocument.open(make_pdf(tmp_path / "one.pdf", page_count=1))
+    made = callout(style=Style(line_style=LineStyle.CLOUDY))
+    document.execute(AddAnnotations(document, [made]))
+    target = tmp_path / "saved.pdf"
+    save(document.save_plan(target))
+    left, top, right, bottom = made.rectangle
+    margin = 6.9 / 1.6 + 1
+    with pikepdf.open(target) as pdf:
+        entry = pdf.pages[0].Annots[0]
+        assert (str(entry.BE.S), str(entry.IT)) == ("/C", "/FreeTextCallout")
+        rect, inner = floats(entry.Rect), floats(entry.RD)
+        assert (rect[2] - inner[2], rect[3] - inner[3]) == pytest.approx((right, 842 - top), abs=1e-3)  # Its box.
+        assert (inner[2], inner[3]) == pytest.approx((margin, margin), abs=1e-3)  # Its bumps, right and above.
+        assert min(inner[0], inner[1]) > margin  # Its line, left and below.
+        (read,) = read_annotations(pdf)
+    assert (read.kind, read.style.cloudy, read.foreign_look) == (Kind.CALLOUT, True, ())
+    assert read.rectangle == pytest.approx((left, top, right, bottom), abs=1e-3)
+    assert pikepdf.open(target).check() == []
 
 
 def test_its_tip_goes_anywhere_in_its_page() -> None:

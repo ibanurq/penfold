@@ -399,7 +399,7 @@ Preferences as `/T` (`Penfold` if it is empty). Text in `/Contents` is UTF-16.
 | Polyline | `/PolyLine` | Clicking at each of its vertices | A 1 pt line from vertex to vertex (`/Vertices`), with round corners; no arrowheads (`/LE`), which can be chosen as an arrow’s |
 | Freehand | `/Ink` | Dragging; each stroke is one annotation | A 2 pt line through the points of the stroke (`/InkList`), drawn as a smooth curve (Catmull-Rom, as Bézier curves), with round ends and corners |
 | Comment | `/Text` | Clicking, then writing its text | GNOME’s comment bubble, filled with the color |
-| Text box | `/FreeText` | Dragging to set its width, then writing on the page | A faint background (14 %) and a 1 pt border in the color; black Liberation Sans 11 pt |
+| Text box | `/FreeText` (cloudy border: `/BE << /S /C /I 1 >>` and `/RD`) | Dragging to set its width, then writing on the page | A faint background (14 %) and a 1 pt border in the color; black Liberation Sans 11 pt |
 | Callout | `/FreeText`, `/IT /FreeTextCallout` | Three clicks (its tip, its knee, where its line joins its box), then writing on the page | A text box, and a 1 pt line in the color from its box to what it points at, with a knee and an open arrowhead |
 | Image | `/Stamp`, `/IT /StampImage` | Choosing its file, then clicking | The image, as big as it is printed (see “Images from files”); if bigger than the page, shrunk to fit an inch inside its edges |
 | Stamp | `/Stamp`, `/IT /Stamp`, `/Name` | Choosing it in the menu, then clicking | A word in a double rounded border, in its color (see “Penfold’s stamps”) |
@@ -416,7 +416,11 @@ Preferences as `/T` (`Penfold` if it is empty). Text in `/Contents` is UTF-16.
   >>` and no intent, its `/Rect` holding its bumps and its inner margins (`/RD`, as wide as a cloud's margin) giving the
   rectangle they go round, where its handles are. A **cloudy circle** (`/Circle`, written alike) has them round the
   ellipse its rectangle holds, their centres evenly spaced along it by length, as near the spacing as a whole number
-  of them allows (at least three).
+  of them allows (at least three). A **text box or callout with a cloudy border** (Format… → Border: Cloudy) has the
+  bumps of a 1 pt line round its box, as a cloudy rectangle's, outside it, filled with its background; the box keeps
+  its size, so its text stays in place. It is written alike (`/BE << /S /C /I 1 >>` and `/RD` as wide as a cloud's
+  margin): its drawing has the bumps, and the box over them, without its own background. A callout's line goes on to
+  the box, under the bumps.
 - **Images.** The standard has no image type: an image is a stamp (`/Stamp`) whose drawing is an image. A stamp counts
   as one when it says so (`/IT /StampImage`, PDF 2.0) or when its drawing does nothing but paint one image (clipping,
   moving, scaling and opacity aside). Penfold keeps its drawing as it is and stretches it to its rectangle, as viewers
@@ -488,8 +492,8 @@ Preferences as `/T` (`Penfold` if it is empty). Text in `/Contents` is UTF-16.
 - **Callout:** a text box with a callout line (`/CL`), from its tip, which has an open arrowhead as an arrow’s
   (`/LE /OpenArrow`), to its knee, and from there to the middle of the side of the box that faces the knee (left or
   right when the knee is to that side; top or bottom when it is just above or below). The line is 1 pt wide, in the
-  color, under the box, with round corners, with or without a border. `/Rect` holds the box and the line, and the
-  inner margins (`/RD`) give the box inside it. When the box changes (its text, its letter size), the tip and the knee
+  color, under the box, with round corners, with or without a border (or a cloudy one). `/Rect` holds the box and the
+  line (and the bumps), and the inner margins (`/RD`) give the box inside it. When the box changes (its text, its letter size), the tip and the knee
   stay, and only the point where the line joins the box moves. Callouts of other programs may have their color in
   their default appearance (`/DA`, as the line’s and border’s) and their background in `/C`; one with two points in
   `/CL` gets its knee in the middle of its line, so it looks the same. One with another arrowhead (or none), another
@@ -531,7 +535,7 @@ Delete
 ```
 
 - **Edit Text…:** a comment in its popover; a text box or a callout by writing on the page, as when it was made (a
-  callout’s line stays shown meanwhile).
+  callout’s line and a cloudy border stay shown meanwhile, and follow the box as it grows).
 - **Format…:** a popover beside the annotation, without covering it: the six colors and rows for its type. Changes
   apply at once, without an Apply button; Esc or a click outside close it; everything changed is one undo step.
 
@@ -545,7 +549,7 @@ Delete
   | Freehand (also a highlighter’s, of another program) | Line Width · Opacity |
   | Image | Opacity; it has no color, so the six colors are grayed out (also in the right-click menu) |
   | Stamp | Opacity; its color goes with the stamp, so the six colors are grayed out (also in the right-click menu) |
-  | Text box, callout | Letter Size (Small 9 · Normal 11 · Large 14 · Very Large 18 pt) · Background (Faint · White · None) · Border; the color is the background’s, the border’s and a callout line’s, the text is always black |
+  | Text box, callout | Letter Size (Small 9 · Normal 11 · Large 14 · Very Large 18 pt) · Background (Faint · White · None) · Border (None · Solid · Cloudy: bumps round the box, outside it; see “Clouds”); the color is the background’s, the border’s and a callout line’s, the text is always black |
 
 - **Move and Resize:** handles on the annotation: corners for rectangles and circles; for freehand drawings, whose
   strokes stretch or shrink to fill the new frame without being mirrored, while their line keeps its width; for
@@ -554,7 +558,7 @@ Delete
   which change only its width (the height follows the text, live); the ends of an arrow; for text markups, drop-shaped
   handles at the start and the end, which follow the text letter by letter within the page (grayed out where there is
   no text under them). Dragging inside moves it. Enter or a click outside accept, Esc cancels; one undo step.
-- **Move** (comments; text boxes with a cloudy border and measures of other programs; stamps without
+- **Move** (comments; measures and other cloudy borders of other programs; stamps without
   their drawing): no handles. The frame, in
   the accent color, goes 6 pixels outside all of its drawing, so that it shows over any drawing, and dragging from
   anywhere inside the frame moves it (with the move pointer), not only from its line. Enter or a click outside
@@ -595,8 +599,9 @@ Delete
   **Clouds** (polygons with a cloudy border, `/BE /S /C`, with or without `/IT /PolygonCloud`) are listed as Cloud,
   with their own icon, and changed like the others: Penfold draws them again with its own bumps (see “Clouds” above);
   bigger bumps (`/I 2`) or a dashed line become Penfold’s small bumps and solid line. So are **cloudy rectangles and
-  circles**, listed as rectangles and circles: their rectangle is the outline their bumps go round, inside their inner
-  margins (`/RD`). **Other cloudy borders and measures** (a cloudy border on a text box, or on an open line; a line, polyline or polygon that measures,
+  circles**, listed as rectangles and circles, and **text boxes and callouts with a cloudy border**: their rectangle is
+  the outline their bumps go round (a text box's, its box), inside their inner margins (`/RD`). **Other cloudy borders
+  and measures** (a cloudy border on an open line; a line, polyline or polygon that measures,
   `/IT /LineDimension`, `/IT /PolyLineDimension`, `/IT /PolygonDimension` or `/Measure`, or a polyline or polygon
   with any other `/IT` but `/PolygonCloud`) are only moved or deleted: Penfold does not draw them, and would lose
   their bumps or their number. Their menu has Move and Delete; colors, Edit Text… and Format… are grayed out. A
@@ -789,7 +794,7 @@ the credits for the icons, and the libraries and font used with their licenses.
   images without hiding them; a fill can be chosen.
 - **Annotations from other programs are edited without asking:** what is not touched is kept and moving keeps their
   drawing; changed, they take Penfold’s look, and Undo gives theirs back. Only what Penfold does not make at all
-  (cloudy text boxes, and measures) is only moved, so that nothing that can be read is lost.
+  (measures, and cloudy borders of open lines) is only moved, so that nothing that can be read is lost.
 - **Undo instead of confirmations:** deleting asks nothing, because it can be undone.
 - **Right-click menus instead of buttons that appear on hover:** the left click selects text or draws, the right click
   edits; the three list views of the panel work alike.

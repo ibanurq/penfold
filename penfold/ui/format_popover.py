@@ -10,8 +10,8 @@ are shown:
 - arrows and polylines: line width, line style, arrowheads and opacity;
 - freehand drawings: line width and opacity (also a highlighter's);
 - images: opacity (they have no colour: the colour circles are greyed out);
-- text boxes and callouts: letter size, background (faint, white or none) and border (their colours are those of the
-  faint background, the border and a callout's line).
+- text boxes and callouts: letter size, background (faint, white or none) and border (none, solid or cloudy; their
+  colours are those of the faint background, the border and a callout's line).
 
 A value read from another program that is not one of the options (a line of 3 points) is shown as one more option,
 chosen, and kept while another is not chosen.
@@ -45,6 +45,8 @@ BACKGROUNDS = (Background.FAINT, Background.WHITE, Background.NONE)
 LINE_STYLES = (LineStyle.SOLID, LineStyle.DASHED)
 # Those of the types whose line may be cloudy.
 CLOUDY_LINE_STYLES = (*LINE_STYLES, LineStyle.CLOUDY)
+# The borders of text boxes: none, or a line, solid or cloudy (a text box's border is never dashed).
+BORDERS = (None, LineStyle.SOLID, LineStyle.CLOUDY)
 # The opacity slider, in per cent.
 LEAST_OPACITY = 10
 OPACITY_STEP = 5
@@ -118,7 +120,7 @@ class FormatPopover(Gtk.Popover):
             return [
                 self._font_size_row(style),
                 self._background_row(style),
-                self._switch_row(_("Border"), "border", active=style.border),
+                self._border_row(style),
             ]
         if self.annotation.highlighter and kind is Kind.RECTANGLE:
             return [self._opacity_row(style)]
@@ -137,19 +139,27 @@ class FormatPopover(Gtk.Popover):
     def _line_width_row(self, style: Style) -> Gtk.Widget:
         names = {1.0: _("Thin"), 2.0: _("Medium"), 4.0: _("Thick")}
         return self._choice_row(
-            _("Line Width"), _with_value(LINE_WIDTHS, style.line_width), style.line_width, "line_width", names
+            _("Line Width"),
+            _with_value(LINE_WIDTHS, style.line_width),
+            style.line_width,
+            names,
+            self._setter("line_width"),
         )
 
     def _font_size_row(self, style: Style) -> Gtk.Widget:
         names = {9.0: _("Small"), 11.0: _("Normal"), 14.0: _("Large"), 18.0: _("Very Large")}
         return self._choice_row(
-            _("Letter Size"), _with_value(FONT_SIZES, style.font_size), style.font_size, "font_size", names
+            _("Letter Size"),
+            _with_value(FONT_SIZES, style.font_size),
+            style.font_size,
+            names,
+            self._setter("font_size"),
         )
 
     def _line_style_row(self, kind: Kind, style: Style) -> Gtk.Widget:
         names = {LineStyle.SOLID: _("Solid"), LineStyle.DASHED: _("Dashed"), LineStyle.CLOUDY: _("Cloudy")}
         values = CLOUDY_LINE_STYLES if kind in CLOUDY_KINDS else LINE_STYLES
-        return self._choice_row(_("Line"), values, style.line_style, "line_style", names)
+        return self._choice_row(_("Line"), values, style.line_style, names, self._setter("line_style"))
 
     def _background_row(self, style: Style) -> Gtk.Widget:
         names = {
@@ -157,20 +167,45 @@ class FormatPopover(Gtk.Popover):
             Background.WHITE: _("White"),
             Background.NONE: pgettext("background", "None"),
         }
-        return self._choice_row(_("Background"), list(BACKGROUNDS), style.background, "background", names)
+        return self._choice_row(_("Background"), list(BACKGROUNDS), style.background, names, self._setter("background"))
+
+    def _border_row(self, style: Style) -> Gtk.Widget:
+        """None, solid or cloudy: whether it has a border (a line), and its line style."""
+        names = {
+            None: pgettext("border", "None"),
+            LineStyle.SOLID: pgettext("border", "Solid"),
+            LineStyle.CLOUDY: _("Cloudy"),
+        }
+        chosen = (LineStyle.CLOUDY if style.cloudy else LineStyle.SOLID) if style.border else None
+        return self._choice_row(
+            _("Border"),
+            BORDERS,
+            chosen,
+            names,
+            lambda line: self._change(border=line is not None, line_style=line or LineStyle.SOLID),
+        )
 
     def _line_ends_row(self, style: Style) -> Gtk.Widget:
         names = {LineEnds.END: _("At the End"), LineEnds.BOTH: _("At Both Ends"), LineEnds.NONE: _("None")}
-        return self._choice_row(_("Arrowheads"), list(LINE_ENDS), style.line_ends, "line_ends", names)
+        return self._choice_row(_("Arrowheads"), list(LINE_ENDS), style.line_ends, names, self._setter("line_ends"))
 
     def _choice_row[Value](
-        self, title: str, values: Sequence[Value], chosen: Value, field: str, names: Mapping[Value, str]
+        self,
+        title: str,
+        values: Sequence[Value],
+        chosen: Value,
+        names: Mapping[Value, str],
+        change: Callable[[Value], object],
     ) -> Gtk.Widget:
         """A drop-down row; a value without a name (one read from another program) shows as itself, in points."""
         labels = [names.get(value) or _("{size:g} pt").format(size=value) for value in values]
         row = Adw.ComboRow(title=title, model=Gtk.StringList.new(labels), selected=list(values).index(chosen))
-        row.connect("notify::selected", lambda combo, _spec: self._change(**{field: values[combo.get_selected()]}))
+        row.connect("notify::selected", lambda combo, _spec: change(values[combo.get_selected()]))
         return row
+
+    def _setter(self, field: str) -> Callable[[object], None]:
+        """What changes a field of the style to a value chosen."""
+        return lambda value: self._change(**{field: value})
 
     def _switch_row(self, title: str, field: str, *, active: bool) -> Gtk.Widget:
         row = Adw.SwitchRow(title=title, active=active)

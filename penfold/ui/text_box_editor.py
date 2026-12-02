@@ -1,8 +1,9 @@
 """Writing a text box on the page: a box of text over the page, as it will look.
 
-It has the font, the size, the background and the border of the text box, at the zoom of the view, and grows down as the
-text grows. Ctrl+Enter, or a click outside it, applies; Esc cancels; Enter starts a new line. Blank, nothing is made.
-Editing the text of a text box, it starts with that text and has its format.
+It has the font, the size, the background and the border of the text box, at the zoom of the view (a cloudy border goes
+round it, shown by the view), and grows down as the text grows. Ctrl+Enter, or a click outside it, applies; Esc
+cancels; Enter starts a new line. Blank, nothing is made. Editing the text of a text box, it starts with that text and
+has its format.
 """
 
 import math
@@ -121,8 +122,9 @@ class TextBoxEditor:
         self._zoom = zoom
         style = self._style_of_box
         fill = color_to_hex(background_color(self._color, style.background) or WHITE)
-        # Without a border, the space stays, transparent, so that the text does not move (rendering/text_box.py).
-        border = color_to_hex(self._color) if style.border else "transparent"
+        # Without a border, the space stays, transparent, so that the text does not move (rendering/text_box.py); a
+        # cloudy border is shown round the box, under it, by the view (document/callouts.py, framing_alone).
+        border = color_to_hex(self._color) if style.border and not style.cloudy else "transparent"
         self._style.load_from_string(
             f".{self._class} {{ font-family: '{style.typeface.value}'; font-size: {style.font_size * zoom:.3f}px;"
             f" padding: {PADDING * zoom:.3f}px; caret-color: black;"

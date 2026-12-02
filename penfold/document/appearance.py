@@ -8,8 +8,9 @@ bubble of GNOME's icon collection. Their style changes the opacity, the lines, t
 box's letters, background and border. Texts are written in UTF-16, so that no character can break the file. An image is
 written with the drawing it keeps (images.py), stretched to its rectangle, and so is a stamp of another program. A
 callout is a text box with its line and arrowhead drawn round it (callouts.py); a cloud, a polygon with its bumps drawn
-round it instead of its line (clouds.py), and so is a cloudy rectangle or circle. A highlighter's colour (a
-rectangle's or a freehand drawing's of another program) multiplies the text under it, as a highlight's does.
+round it instead of its line (clouds.py), and so is a cloudy rectangle or circle, and a text box with a cloudy border.
+A highlighter's colour (a rectangle's or a freehand drawing's of another program) multiplies the text under it, as a
+highlight's does.
 """
 
 import io
@@ -30,6 +31,7 @@ from penfold.document.annotations import (
     KEPT_DRAWINGS,
     LINE_WIDTH,
     TEXT_BOX_BACKGROUND,
+    TEXT_BOX_BORDER,
     WHITE,
     Annotation,
     Background,
@@ -48,6 +50,7 @@ from penfold.document.clouds import (
     cloud_bumps,
     cloud_reach,
     ellipse_bumps,
+    rectangle_bumps,
 )
 from penfold.document.geometry import HALF_TURN, Rectangle
 from penfold.document.images import DRAWING, STAMP_IMAGE
@@ -169,7 +172,26 @@ def _drawn(pdf: pikepdf.Pdf, annotation: Annotation, frame: PageFrame) -> tuple[
 
 
 def _text_box(pdf: pikepdf.Pdf, annotation: Annotation, frame: PageFrame) -> tuple[dict[str, object], pikepdf.Object]:
-    """A text box (FreeText): its entries, and its drawing made with Pango, with the fonts it uses inside.
+    """A text box (FreeText): its entries, and its drawing: its box's, or with its cloudy border round it.
+
+    A cloudy border's bumps go round the box, outside it: in its inner margins (/RD), as a cloudy rectangle's.
+    """
+    entries, box = _box(pdf, annotation, frame)
+    if not annotation.style.cloudy:
+        return entries, box
+    box_left, box_bottom, box_right, box_top = _pdf_box(annotation, frame)
+    margin = _cloud_margin(TEXT_BOX_BORDER)
+    entries["/Rect"] = pikepdf.Array(
+        _rounded((box_left - margin, box_bottom - margin, box_right + margin, box_top + margin))
+    )
+    entries["/RD"] = pikepdf.Array([margin] * 4)
+    entries["/BE"] = pikepdf.Dictionary(S=pikepdf.Name.C, I=CLOUD_INTENSITY)
+    drawing = [*_box_cloud(annotation, (box_left, box_bottom, box_right, box_top)), _placed_box(annotation, frame)]
+    return entries, _boxed_drawing(pdf, entries, drawing, box)
+
+
+def _box(pdf: pikepdf.Pdf, annotation: Annotation, frame: PageFrame) -> tuple[dict[str, object], pikepdf.Object]:
+    """A text box's entries, and the drawing of its box made with Pango, with the fonts it uses inside.
 
     The drawing is upright in its own box; its matrix turns it as the text reads on the page (12.5.5).
     """
@@ -209,8 +231,9 @@ def _callout(pdf: pikepdf.Pdf, annotation: Annotation, frame: PageFrame) -> tupl
     """A callout (FreeText, /IT /FreeTextCallout): a text box's entries and its line's, and its drawing.
 
     The drawing, in the page's units inside its /Rect, has the line, a point wide and in its colour (with or without a
-    border), and its open arrowhead at the tip, under the box, drawn as a text box's (12.5.6.6). The /Rect holds them
-    all; the box is inside it by its inner margins (/RD). The line (/CL) goes from the tip to the knee and the joint.
+    border), and its open arrowhead at the tip, under the box, drawn as a text box's (12.5.6.6), and its cloudy border
+    if it has one, round the box (its line ends at the box). The /Rect holds them all; the box is inside it by its
+    inner margins (/RD). The line (/CL) goes from the tip to the knee and the joint.
 
     Raises:
         ValueError: it has no line of three points, or no drawing.
@@ -218,17 +241,16 @@ def _callout(pdf: pikepdf.Pdf, annotation: Annotation, frame: PageFrame) -> tupl
     if len(annotation.callout) != 3:  # noqa: PLR2004 (tip, knee and joint)
         message = "a callout needs its tip, its knee and its joint"
         raise ValueError(message)
-    entries, box = _text_box(pdf, annotation, frame)
-    corners = _rectangle_points(annotation.rectangle, frame)
-    box_left, box_bottom = min(x for x, _y in corners), min(y for _x, y in corners)
-    box_right, box_top = max(x for x, _y in corners), max(y for _x, y in corners)
+    entries, box = _box(pdf, annotation, frame)
+    box_left, box_bottom, box_right, box_top = _pdf_box(annotation, frame)
     line = [frame.pdf_point(*point) for point in drawn_line(annotation)]
     ((tip, tail),) = arrowheads(line, LineEnds.END)
     wings = arrowhead_wings(tip, tail, LINE_WIDTH)
     xs, ys = [x for x, _y in (*line, *wings)], [y for _x, y in (*line, *wings)]
     margin = LINE_WIDTH
-    left, bottom = min(box_left, min(xs) - margin), min(box_bottom, min(ys) - margin)
-    right, top = max(box_right, max(xs) + margin), max(box_top, max(ys) + margin)
+    bumps = _cloud_margin(TEXT_BOX_BORDER) if annotation.style.cloudy else 0.0
+    left, bottom = min(box_left - bumps, min(xs) - margin), min(box_bottom - bumps, min(ys) - margin)
+    right, top = max(box_right + bumps, max(xs) + margin), max(box_top + bumps, max(ys) + margin)
     rectangle = _rounded((left, bottom, right, top))
     entries["/Rect"] = pikepdf.Array(rectangle)
     entries["/RD"] = pikepdf.Array(
@@ -237,22 +259,57 @@ def _callout(pdf: pikepdf.Pdf, annotation: Annotation, frame: PageFrame) -> tupl
     entries["/IT"] = pikepdf.Name(f"/{CALLOUT_INTENT}")
     entries["/CL"] = pikepdf.Array([value for point in reversed(line) for value in _rounded(point)])
     entries["/LE"] = pikepdf.Name(f"/{CALLOUT_HEAD}")
-    # The box is placed where it is turned by its matrix: from its own box to where it shows on the page.
-    (width, height), (cos, sin) = _upright_box(annotation, frame)
-    turned = [(cos * x - sin * y, sin * x + cos * y) for x, y in ((0, 0), (width, 0), (0, height), (width, height))]
-    shift = (box_left - min(x for x, _y in turned), box_bottom - min(y for _x, y in turned))
     drawing = [
         f"{_color(annotation)} RG {LINE_WIDTH:g} w [] 0 d 1 J 1 j",
         f"{_path(line)} S",
         f"{_path([wings[0], tip, wings[1]])} S",
-        f"q 1 0 0 1 {_numbers(shift)} cm /Box Do Q",
     ]
+    if annotation.style.cloudy:
+        entries["/BE"] = pikepdf.Dictionary(S=pikepdf.Name.C, I=CLOUD_INTENSITY)
+        drawing.extend(_box_cloud(annotation, (box_left, box_bottom, box_right, box_top)))
+    drawing.append(_placed_box(annotation, frame))
+    return entries, _boxed_drawing(pdf, entries, drawing, box)
+
+
+def _pdf_box(annotation: Annotation, frame: PageFrame) -> tuple[float, float, float, float]:
+    """Where a text box's box is in the PDF, in the page's units: left, bottom, right and top."""
+    corners = _rectangle_points(annotation.rectangle, frame)
+    xs, ys = [x for x, _y in corners], [y for _x, y in corners]
+    return min(xs), min(ys), max(xs), max(ys)
+
+
+def _box_cloud(annotation: Annotation, box: tuple[float, float, float, float]) -> list[str]:
+    """A text box's cloudy border: its bumps round its box (left, bottom, right, top), filled with its background.
+
+    Its line is as wide as a text box's border; the box is drawn over it, without its background (it is inside).
+    """
+    behind = background_color(annotation.color or (0.0, 0.0, 0.0), annotation.style.background)
+    path = f"{_bumps_path(rectangle_bumps(box, TEXT_BOX_BORDER))} h"
+    line = f"{_color(annotation)} RG {TEXT_BOX_BORDER:g} w [] 0 d 1 j"
+    if behind is None:
+        return [line, f"{path} S"]
+    return [line, f"{_numbers(behind)} rg", f"{path} B"]
+
+
+def _placed_box(annotation: Annotation, frame: PageFrame) -> str:
+    """Painting a text box's box (/Box) where it is, turned by its matrix: from its own box to where it shows."""
+    box_left, box_bottom, _right, _top = _pdf_box(annotation, frame)
+    (width, height), (cos, sin) = _upright_box(annotation, frame)
+    turned = [(cos * x - sin * y, sin * x + cos * y) for x, y in ((0, 0), (width, 0), (0, height), (width, height))]
+    shift = (box_left - min(x for x, _y in turned), box_bottom - min(y for _x, y in turned))
+    return f"q 1 0 0 1 {_numbers(shift)} cm /Box Do Q"
+
+
+def _boxed_drawing(
+    pdf: pikepdf.Pdf, entries: dict[str, object], drawing: list[str], box: pikepdf.Object
+) -> pikepdf.Object:
+    """The drawing of a text box with what goes round its box (a callout's line, a cloud), all inside its /Rect."""
     stream = pikepdf.Stream(pdf, "\n".join(drawing).encode())
     stream.Type = pikepdf.Name.XObject
     stream.Subtype = pikepdf.Name.Form
     stream.BBox = entries["/Rect"]
     stream.Resources = pikepdf.Dictionary(XObject=pikepdf.Dictionary(Box=box))
-    return entries, pdf.make_indirect(stream)
+    return pdf.make_indirect(stream)
 
 
 def _kept_drawing(
@@ -370,12 +427,8 @@ def _rectangle_or_circle(annotation: Annotation, frame: PageFrame) -> _Written:
     if annotation.style.cloudy:
         width = annotation.style.line_width
         corners = [(left, bottom), (right, bottom), (right, top), (left, top)]
-        bumps = (
-            cloud_bumps(tuple(corners), width)
-            if annotation.kind is Kind.RECTANGLE
-            else ellipse_bumps((left, bottom, right, top), width)
-        )
-        written = _cloudy_outline(annotation, corners, bumps)
+        shape_bumps = rectangle_bumps if annotation.kind is Kind.RECTANGLE else ellipse_bumps
+        written = _cloudy_outline(annotation, corners, shape_bumps((left, bottom, right, top), width))
         margin = _cloud_margin(width)
         written.entries["/RD"] = pikepdf.Array([margin] * 4)
         return written
