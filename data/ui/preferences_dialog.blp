@@ -70,9 +70,9 @@ template $PenfoldPreferencesDialog: Adw.PreferencesDialog {
       }
     }
 
-    // How the pages look while the app is in dark style; in light style they are always as they are.
+    // How the pages look in night mode, turned on and off in the main menu.
     Adw.PreferencesGroup {
-      title: _("Dark Style");
+      title: _("Night Mode");
 
       // In the order of PageLook (dark_pages.py).
       Adw.ComboRow pages_row {
@@ -80,7 +80,6 @@ template $PenfoldPreferencesDialog: Adw.PreferencesDialog {
 
         model: StringList {
           strings [
-            _("Unchanged"),
             _("Black"),
             _("Dark Gray"),
             _("Sepia"),

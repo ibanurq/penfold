@@ -8,6 +8,7 @@ from gi.repository import Adw, Gio, GLib, Gtk
 
 from penfold import config
 from penfold.ui.about import DONATION_URL, present_about_dialog
+from penfold.ui.dark_pages import NIGHT_MODE_KEY
 from penfold.ui.file_dialogs import pdf_file_dialog
 from penfold.ui.preferences_dialog import OPEN_LAST_DOCUMENT_KEY, PenfoldPreferencesDialog
 from penfold.ui.shortcuts_dialog import present_shortcuts_dialog
@@ -19,6 +20,7 @@ ACCELERATORS = {
     "app.quit": ["<Control>q"],
     "app.preferences": ["<Control>comma"],
     "app.shortcuts": ["<Control>question"],
+    "app.night-mode": ["<Control>i"],
     **WINDOW_ACCELERATORS,
 }
 
@@ -53,9 +55,10 @@ class PenfoldApplication(Adw.Application):
         )
 
     def do_startup(self) -> None:
-        """Show the style chosen in the main menu, and follow its changes."""
+        """Show the style and night mode chosen in the main menu, and follow their changes."""
         Adw.Application.do_startup(self)
         self._settings = Gio.Settings(schema_id=config.APP_ID)
+        self.add_action(self._settings.create_action(NIGHT_MODE_KEY))
         self.add_action(self._settings.create_action(STYLE_KEY))
         self._settings.connect(f"changed::{STYLE_KEY}", lambda settings, key: apply_style(settings.get_string(key)))
         apply_style(self._settings.get_string(STYLE_KEY))

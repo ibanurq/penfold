@@ -4,7 +4,7 @@ Poppler draws a page with the annotations of its PDF that are left as they are. 
 it manages (made or changed in Penfold) and those of the PDF moved as they are, with the drawing their program made. The
 page and its thumbnail paint the same ones the same way.
 
-In dark style they follow the look of the pages, and the images among them the look of the images (see dark_pages).
+In night mode they follow the look of the pages, and the images among them the look of the images (see dark_pages).
 """
 
 import itertools

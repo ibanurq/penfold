@@ -1,8 +1,8 @@
-"""How the pages look while the app is in dark style: as they are, black, dark gray or sepia; and their images.
+"""How the pages look in night mode: black, dark gray or sepia; and their images.
 
-The interface follows the dark style on its own; the pages of a PDF are left white unless asked otherwise in
-Preferences. Each look is a colour filter that GTK applies on the screen as it paints (a colour matrix): nothing of the
-document changes, so saving, printing and extracting never see it.
+Night mode is turned on and off in the main menu (Ctrl+I) and kept; it is apart from the style of the interface, light
+or dark, which never changes the pages. Each look is a colour filter that GTK applies on the screen as it paints (a
+colour matrix): nothing of the document changes, so saving, printing and extracting never see it.
 
 Every filter is affine (a matrix and an offset), so it can be applied to the page and, apart, to what is painted over
 it: blending a colour over the filtered page gives the same as filtering the blend. The images of a page can have a
@@ -14,7 +14,7 @@ from contextlib import contextmanager
 from dataclasses import dataclass
 from enum import StrEnum
 
-from gi.repository import Adw, Gio, Graphene, Gtk
+from gi.repository import Gio, Graphene, Gtk
 
 from penfold import config
 from penfold.document.annotations import Annotation
@@ -22,6 +22,7 @@ from penfold.document.document import OpenDocument
 from penfold.document.geometry import Rectangle, Size
 from penfold.rendering.layout import ShownPage
 
+NIGHT_MODE_KEY = "night-mode"
 PAGES_KEY = "dark-pages"
 IMAGES_KEY = "dark-images"
 # An image that covers this share of its page or more is taken as the page itself, so that a scanned page darkens.
@@ -37,16 +38,15 @@ type Matrix = tuple[Row, Row, Row]
 
 
 class PageLook(StrEnum):
-    """How the pages look in dark style (the values of the dark-pages setting)."""
+    """How the pages look in night mode (the values of the dark-pages setting)."""
 
-    UNCHANGED = "unchanged"
     BLACK = "black"
     DARK_GRAY = "dark-gray"
     SEPIA = "sepia"
 
 
 class ImageLook(StrEnum):
-    """How the images of the pages look in dark style (the values of the dark-images setting)."""
+    """How the images of the pages look in night mode (the values of the dark-images setting)."""
 
     SAME = "same"
     UNCHANGED = "unchanged"
@@ -113,8 +113,7 @@ INVERTED = _matrix([[-weight for weight in row] for row in HALF_TURN])
 # Some of its colour left, the rest gray.
 FADED = _matrix([[0.55 * (row == column) + 0.45 * LUMA[column] for column in range(3)] for row in range(3)])
 
-PAGE_FILTERS: dict[PageLook, ColorFilter | None] = {
-    PageLook.UNCHANGED: None,
+PAGE_FILTERS: dict[PageLook, ColorFilter] = {
     PageLook.BLACK: _between((0.0, 0.0, 0.0), (1.0, 1.0, 1.0), INVERTED, (1.0, 1.0, 1.0)),
     PageLook.DARK_GRAY: _between((0.14, 0.14, 0.15), (0.85, 0.85, 0.85), INVERTED, (1.0, 1.0, 1.0)),
     PageLook.SEPIA: _between((0.28, 0.2, 0.12), (0.96, 0.91, 0.8), FADED),
@@ -141,37 +140,23 @@ class DarkLooks:
 NO_LOOKS = DarkLooks()
 
 
-class DarkStyleWatch:
-    """Tells when the looks may have changed: a choice in Preferences, or the app turning light or dark."""
+class NightModeWatch:
+    """Tells when the looks may have changed: night mode turned on or off, or a choice in Preferences."""
 
     def __init__(self, changed: Callable[[], None]) -> None:
-        """Watch the settings at once; start and stop watch the style while the widget is in a window."""
-        self._changed = changed
+        """Watch the settings."""
         self._settings = Gio.Settings(schema_id=config.APP_ID)
-        for key in (PAGES_KEY, IMAGES_KEY):
+        for key in (NIGHT_MODE_KEY, PAGES_KEY, IMAGES_KEY):
             self._settings.connect(f"changed::{key}", lambda _settings, _key: changed())
-        self._style_handler = 0
-
-    def start(self) -> None:
-        """Follow the style, light or dark (when the widget is put in a window)."""
-        self._style_handler = Adw.StyleManager.get_default().connect(
-            "notify::dark", lambda _manager, _property: self._changed()
-        )
-
-    def stop(self) -> None:
-        """Stop following the style (when the widget leaves its window)."""
-        if self._style_handler:
-            Adw.StyleManager.get_default().disconnect(self._style_handler)
-            self._style_handler = 0
 
     def looks(self) -> DarkLooks:
         """The looks now."""
-        return dark_looks(self._settings)
+        return night_looks(self._settings)
 
 
-def dark_looks(settings: Gio.Settings) -> DarkLooks:
-    """The filters chosen in Preferences, while the app is in dark style (in light style, none)."""
-    if not Adw.StyleManager.get_default().get_dark():
+def night_looks(settings: Gio.Settings) -> DarkLooks:
+    """The filters chosen in Preferences, while night mode is on (off, none)."""
+    if not settings.get_boolean(NIGHT_MODE_KEY):
         return NO_LOOKS
     page = PAGE_FILTERS[PageLook(settings.get_string(PAGES_KEY))]
     images = {ImageLook.SAME: page, ImageLook.UNCHANGED: None, ImageLook.DIMMED: DIMMED}

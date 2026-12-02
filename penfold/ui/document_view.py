@@ -25,7 +25,7 @@ from penfold.rendering.renderer import Renderer, TileKey, grid, round_scale
 from penfold.rendering.text_box import Color
 from penfold.rendering.text_search import SearchResult
 from penfold.ui.annotation_layer import AnnotationLayer
-from penfold.ui.dark_pages import NO_LOOKS, DarkLooks, DarkStyleWatch, filtered, image_areas, paint_page
+from penfold.ui.dark_pages import NO_LOOKS, DarkLooks, NightModeWatch, filtered, image_areas, paint_page
 from penfold.ui.form_layer import FormLayer, ShownBox
 from penfold.ui.handle_editor import HandleEditor
 from penfold.ui.image_placing import ImagePlacer
@@ -191,7 +191,7 @@ class DocumentView(Gtk.Widget, Gtk.Scrollable):
 
     hscroll_policy = GObject.Property(type=Gtk.ScrollablePolicy, default=Gtk.ScrollablePolicy.MINIMUM)
     vscroll_policy = GObject.Property(type=Gtk.ScrollablePolicy, default=Gtk.ScrollablePolicy.MINIMUM)
-    # How the pages look now in dark style, found at each drawing (none until the first).
+    # How the pages look now in night mode, found at each drawing (none until the first).
     _looks: DarkLooks = NO_LOOKS
 
     def __init__(self) -> None:
@@ -257,8 +257,8 @@ class DocumentView(Gtk.Widget, Gtk.Scrollable):
         # the form fields again (GTK places child widgets only while allocating).
         self._fields_moved = False
         self._allocated_height = 0
-        # How the pages look in dark style: the looks are found at each drawing, and a change draws again.
-        self._dark_style = DarkStyleWatch(self.queue_draw)
+        # How the pages look in night mode: the looks are found at each drawing, and a change draws again.
+        self._night_mode = NightModeWatch(self.queue_draw)
         self.set_overflow(Gtk.Overflow.HIDDEN)
         self.set_focusable(True)
         self._add_controllers()
@@ -786,21 +786,11 @@ class DocumentView(Gtk.Widget, Gtk.Scrollable):
         surface = native.get_surface() if native else None
         return surface.get_scale() if surface else float(self.get_scale_factor())
 
-    def do_root(self) -> None:
-        """While in a window, the pages follow the style, light or dark (see dark_pages)."""
-        Gtk.Widget.do_root(self)
-        self._dark_style.start()
-
-    def do_unroot(self) -> None:
-        """Out of a window, the style is no longer followed."""
-        self._dark_style.stop()
-        Gtk.Widget.do_unroot(self)
-
     def do_snapshot(self, snapshot: Gtk.Snapshot) -> None:
         """Draw the visible pages and ask the renderer for the tiles they need."""
         if self.renderer is None or self._hadjustment is None or self._vadjustment is None:
             return
-        self._looks = self._dark_style.looks()
+        self._looks = self._night_mode.looks()
         offset_x, offset_y = self._hadjustment.get_value(), self._vadjustment.get_value()
         device_scale = self._device_scale()
         scale = round_scale(self.zoom * device_scale)
@@ -853,7 +843,7 @@ class DocumentView(Gtk.Widget, Gtk.Scrollable):
     def _draw_page(
         self, snapshot: Gtk.Snapshot, x: float, y: float, box: PageBox, draw_tiles: Callable[[Gtk.Snapshot], None]
     ) -> None:
-        """Draw the edge of a page, and its white paper with its tiles over it, with their looks in dark style.
+        """Draw the edge of a page, and its white paper with its tiles over it, with their looks in night mode.
 
         Only the page and its annotations take the looks: the selection, the matches, the handles and the frames keep
         their colours.

@@ -209,20 +209,20 @@ def test_the_last_document_option_follows_its_setting(
     assert not penfold_settings.get_boolean("open-last-document")
 
 
-def test_the_pages_in_dark_style_are_dark_gray_by_default_and_kept_at_once(
+def test_the_pages_in_night_mode_are_dark_gray_by_default_and_kept_at_once(
     dialog: "PenfoldPreferencesDialog", settings: Gio.Settings
 ) -> None:
     rows = dialog.pages_row.get_model()
     assert isinstance(rows, Gtk.StringList)
-    assert [rows.get_string(row) for row in range(rows.get_n_items())] == ["Unchanged", "Black", "Dark Gray", "Sepia"]
+    assert [rows.get_string(row) for row in range(rows.get_n_items())] == ["Black", "Dark Gray", "Sepia"]
     assert rows.get_string(dialog.pages_row.get_selected()) == "Dark Gray"
-    dialog.pages_row.set_selected(3)
+    dialog.pages_row.set_selected(2)
     assert settings.get_string("dark-pages") == "sepia"
     settings.set_string("dark-pages", "black")  # From another window: the row follows.
     assert rows.get_string(dialog.pages_row.get_selected()) == "Black"
 
 
-def test_the_images_in_dark_style_look_as_the_pages_by_default_and_are_kept_at_once(
+def test_the_images_in_night_mode_look_as_the_pages_by_default_and_are_kept_at_once(
     dialog: "PenfoldPreferencesDialog", settings: Gio.Settings
 ) -> None:
     rows = dialog.images_row.get_model()
@@ -235,7 +235,7 @@ def test_the_images_in_dark_style_look_as_the_pages_by_default_and_are_kept_at_o
     assert rows.get_string(dialog.images_row.get_selected()) == "Unchanged"
 
 
-def test_the_dark_style_group_has_no_explanation(dialog: "PenfoldPreferencesDialog") -> None:
+def test_the_night_mode_group_has_no_explanation(dialog: "PenfoldPreferencesDialog") -> None:
     group = dialog.pages_row.get_ancestor(Adw.PreferencesGroup)
     assert isinstance(group, Adw.PreferencesGroup)
-    assert (group.get_title(), group.get_description()) == ("Dark Style", "")
+    assert (group.get_title(), group.get_description()) == ("Night Mode", "")

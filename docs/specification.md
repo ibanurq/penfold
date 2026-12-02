@@ -171,7 +171,8 @@ choice) · Properties. Save, Save As… and Print are grayed out when they canno
 that does not allow printing.
 
 **Main menu ☰:** three circles to choose the style (follow the system, light or dark) · Open… (Ctrl+O), Merge PDFs…,
-New Window · Preferences (Ctrl+,), Keyboard Shortcuts (Ctrl+?), Donate (opens the Ko-fi page), About Penfold.
+New Window · Night Mode (Ctrl+I), with a tick while it is on · Preferences (Ctrl+,), Keyboard Shortcuts (Ctrl+?),
+Donate (opens the Ko-fi page), About Penfold.
 
 ### Document and zoom
 
@@ -347,22 +348,24 @@ annotation bar and in the panel. Right-click menus have text, no icons.
 By default the app follows the system, like every libadwaita app. The three circles at the top of the main menu choose
 System, Light or Dark; the choice is saved and applied at once to every window.
 
-**Pages in dark style** (1.2, in progress). In light style PDF pages are always shown as they are. In dark style they
-look as chosen in Preferences → Dark Style → Pages: **Unchanged**, **Black**, **Dark Gray** (the default) or **Sepia**.
-Black turns the lightness round and keeps each color’s hue (white paper turns black, black text white, an orange stays
-orange); Dark Gray does the same between a dark gray paper and a light gray text; Sepia gives beige paper and brown
-text. The images of the pages (pictures, not drawings: a chart drawn with lines stays with the page) look as chosen in
-Images: **Same as Pages** (the default, so that at first everything is dark, as in other readers), **Unchanged** or
-**Dimmed** (as they are, at 62 % of their brightness; an image with a white background then stays a light rectangle). A
-picture that covers 90 % of its page or more is taken as the page, so that a scanned page darkens like any other. Penfold
-finds the pictures in the content of the page itself, following the forms it draws (Poppler’s list of images has them
-in the wrong place on turned or cropped pages). Each look is a color filter that GTK applies on the screen as it paints
-(a color matrix), to the page and to the annotations painted over it, so that they look as they do on the page; image
-annotations (Image, and the images of other programs) take the look of the images. The thumbnails look as the pages.
-Form fields and the text box being written take the look of the page too, so that they look as what is on it (the text
-of the box is black, as it will be once written, whatever the style). The text selection, the matches of Find, the
-handles and the frames keep their colors. A change applies at once to every window. Only on the screen: saving,
-printing and extracting never change.
+**Night mode** (1.2, in progress), for reading in the dark: apart from the style, which is for the interface and never
+changes the pages (with a dark interface they stay white, as on paper). Main menu → Night Mode, or Ctrl+I, turns it on
+and off; it is kept when Penfold is closed and applies at once to every window. It never turns on by itself, not even
+with the system in dark style. While it is on, PDF pages look as chosen in Preferences → Night Mode → Pages: **Black**,
+**Dark Gray** (the default) or **Sepia**; to see them as they are, night mode is turned off. Black turns the lightness
+round and keeps each color’s hue (white paper turns black, black text white, an orange stays orange); Dark Gray does the
+same between a dark gray paper and a light gray text; Sepia gives beige paper and brown text. The images of the pages
+(pictures, not drawings: a chart drawn with lines stays with the page) look as chosen in Images: **Same as Pages** (the
+default, so that everything is dark, as in other readers), **Unchanged** or **Dimmed** (as they are, at 62 % of their
+brightness; an image with a white background then stays a light rectangle). A picture that covers 90 % of its page or
+more is taken as the page, so that a scanned page darkens like any other. Penfold finds the pictures in the content of
+the page itself, following the forms it draws (Poppler’s list of images has them in the wrong place on turned or cropped
+pages). Each look is a color filter that GTK applies on the screen as it paints (a color matrix), to the page and to the
+annotations painted over it, so that they look as they do on the page; image annotations (Image, and the images of other
+programs) take the look of the images. The thumbnails look as the pages. Form fields and the text box being written take
+the look of the page too, so that they look as what is on it (the text of the box is black, as it will be once written,
+whatever the style or night mode). The text selection, the matches of Find, the handles and the frames keep their
+colors. A change applies at once to every window. Only on the screen: saving, printing and extracting never change.
 
 ## Behavior
 
@@ -738,13 +741,13 @@ Main menu → Preferences (Ctrl+,): an `AdwPreferencesDialog`, one page, no OK o
   of each document are kept on the computer (`reading-positions.json` in the user’s data folder, never in the PDF), for
   the 200 most recently opened, written when the document is closed or replaced; a new unsaved document is not
   remembered. **Start With Last Document** (on).
-- **Dark Style** (1.2, in progress), with no explanation under it, two drop-down lists (`AdwComboRow`): **Pages**
-  (Unchanged, Black, Dark Gray —the default— or Sepia) and **Images** (Same as Pages —the default—, Unchanged or
-  Dimmed); see “Light and dark style”.
+- **Night Mode** (1.2, in progress), with no explanation under it, two drop-down lists (`AdwComboRow`): **Pages**
+  (Black, Dark Gray —the default— or Sepia) and **Images** (Same as Pages —the default—, Unchanged or Dimmed): how
+  they look while night mode is on (it is turned on in the main menu); see “Light and dark style”.
 
 Settings are kept with **GSettings** (`data/io.github.ibanurq.Penfold.gschema.xml`): window size and maximized state,
-side panel width, thumbnail size, style, the tools left out of the annotation bar, author name, the switches above and
-how the pages and their images look in dark style.
+side panel width, thumbnail size, style, the tools left out of the annotation bar, author name, the switches above,
+night mode and how the pages and their images look in it.
 
 ### Keyboard shortcuts
 
@@ -754,8 +757,8 @@ The Keyboard Shortcuts window (Ctrl+?) lists them in groups:
 - **General:** Ctrl+O open, Ctrl+S save, Shift+Ctrl+S save as, Ctrl+P print, Ctrl+Z undo, Shift+Ctrl+Z redo, Ctrl+,
   preferences, Ctrl+? this window, Ctrl+W close the window, Ctrl+Q quit.
 - **Find:** Ctrl+F find, Ctrl+G / Shift+Ctrl+G next / previous result, Esc close the search.
-- **View:** F9 side panel, Ctrl++ (or Ctrl+=) zoom in, Ctrl+− zoom out, Ctrl+0 fit to width; with the focus on the
-  thumbnails, Ctrl++ and Ctrl+− change their size.
+- **View:** F9 side panel, Ctrl++ (or Ctrl+=) zoom in, Ctrl+− zoom out, Ctrl+0 fit to width, Ctrl+I night mode; with
+  the focus on the thumbnails, Ctrl++ and Ctrl+− change their size.
 - **Moving around:** Page Down / Page Up next / previous page, Ctrl+Home / Ctrl+End first / last page, Ctrl+L go to
   page.
 - **Side panel:** Delete deletes the selected pages, bookmarks or annotations; F2 renames the selected bookmark; Menu or

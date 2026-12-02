@@ -27,7 +27,7 @@ from penfold.rendering.renderer import Renderer, TileKey, round_scale
 from penfold.ui.annotation_layer import AnnotationLayer
 from penfold.ui.autoscroll import DragAutoscroll
 from penfold.ui.context_menu import SEPARATOR, custom_item, is_menu_key, menu_gestures, separator, show_context_menu
-from penfold.ui.dark_pages import DarkStyleWatch, image_areas, paint_page
+from penfold.ui.dark_pages import NightModeWatch, image_areas, paint_page
 from penfold.ui.document_view import append_page_edge, append_paper
 from penfold.ui.sidebar.view_header import (
     EndRoom,
@@ -188,7 +188,7 @@ class Thumbnail(Gtk.Widget):
     def do_snapshot(self, snapshot: Gtk.Snapshot) -> None:
         """Draw the page edge, white paper, the drawn page with the annotations Penfold paints, and the part shown.
 
-        In dark style the page and its annotations look as on the pages of the document (see dark_pages).
+        In night mode the page and its annotations look as on the pages of the document (see dark_pages).
         """
         renderer = self._view.renderer
         if renderer is None or not 0 <= self.page < len(renderer.page_sizes):
@@ -206,7 +206,7 @@ class Thumbnail(Gtk.Widget):
             append_paper(snapshot, x, y, width, height)
             draw_page(snapshot)
 
-        looks = self._view.dark_style.looks()
+        looks = self._view.night_mode.looks()
         page = renderer.layout[self.page]
         placement = (x, y, width / page_width)
         document = self._view.document
@@ -302,8 +302,8 @@ class PagesView(Gtk.Box):
         self.renderer: Renderer | None = None
         # The annotations painted over the thumbnails, as over the pages of the document.
         self.annotation_layer = AnnotationLayer()
-        # How the thumbnails look in dark style, as the pages of the document.
-        self.dark_style = DarkStyleWatch(self._draw_thumbnails_again)
+        # How the thumbnails look in night mode, as the pages of the document.
+        self.night_mode = NightModeWatch(self._draw_thumbnails_again)
         self._rendered_handler = 0
         self._settings = Gio.Settings(schema_id=config.APP_ID)
         # The size the user chose, and the one shown (smaller if the panel is too narrow for it).
@@ -396,16 +396,6 @@ class PagesView(Gtk.Box):
         self._select_sources(selected_sources)
         self.current_page = min(self.current_page, new_count - 1)
         self._request_thumbnails()
-
-    def do_root(self) -> None:
-        """While in a window, the thumbnails follow the style, light or dark (see dark_pages)."""
-        Gtk.Box.do_root(self)
-        self.dark_style.start()
-
-    def do_unroot(self) -> None:
-        """Out of a window, the style is no longer followed."""
-        self.dark_style.stop()
-        Gtk.Box.do_unroot(self)
 
     def _draw_thumbnails_again(self) -> None:
         for cell in self._cells.values():

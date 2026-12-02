@@ -1,4 +1,4 @@
-"""The Preferences dialogue: annotations, permissions, opening documents and the pages in dark style.
+"""The Preferences dialogue: annotations, permissions, opening documents and how the pages look in night mode.
 
 Each row is bound to its setting, so a change is kept as soon as it is made; there is nothing to accept or cancel.
 """

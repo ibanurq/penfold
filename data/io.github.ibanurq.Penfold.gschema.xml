@@ -78,18 +78,22 @@
       <default>true</default>
       <summary>Whether Penfold opens the last document when started without files</summary>
     </key>
-    <!-- How the pages look while the app is in dark style (the values of PageLook in dark_pages.py). -->
+    <!-- Night mode, turned on and off in the main menu (Ctrl+I): the pages look as chosen below. -->
+    <key name="night-mode" type="b">
+      <default>false</default>
+      <summary>Whether the pages are shown in night mode</summary>
+    </key>
+    <!-- How the pages look in night mode (the values of PageLook in dark_pages.py). -->
     <key name="dark-pages" type="s">
       <choices>
-        <choice value="unchanged"/>
         <choice value="black"/>
         <choice value="dark-gray"/>
         <choice value="sepia"/>
       </choices>
       <default>'dark-gray'</default>
-      <summary>How the pages look in dark style: unchanged, black, dark gray or sepia</summary>
+      <summary>How the pages look in night mode: black, dark gray or sepia</summary>
     </key>
-    <!-- How the images of the pages look in dark style (the values of ImageLook in dark_pages.py). -->
+    <!-- How the images of the pages look in night mode (the values of ImageLook in dark_pages.py). -->
     <key name="dark-images" type="s">
       <choices>
         <choice value="same"/>
@@ -97,7 +101,7 @@
         <choice value="dimmed"/>
       </choices>
       <default>'same'</default>
-      <summary>How the images of the pages look in dark style: as the pages, unchanged or dimmed</summary>
+      <summary>How the images of the pages look in night mode: as the pages, unchanged or dimmed</summary>
     </key>
     <key name="last-document" type="s">
       <default>''</default>

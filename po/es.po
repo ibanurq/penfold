@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: penfold\n"
 "Report-Msgid-Bugs-To: https://github.com/ibanurq/penfold/issues\n"
-"POT-Creation-Date: 2026-12-02 11:59+0100\n"
+"POT-Creation-Date: 2026-12-02 13:12+0100\n"
 "PO-Revision-Date: 2026-11-18 16:00+0100\n"
 "Last-Translator: ibanurq\n"
 "Language-Team: Spanish\n"
@@ -490,18 +490,22 @@ msgid "_New Window"
 msgstr "_Nueva ventana"
 
 #: data/ui/main_menu.blp:33
+msgid "Night _Mode"
+msgstr "Modo _nocturno"
+
+#: data/ui/main_menu.blp:40
 msgid "_Preferences"
 msgstr "_Preferencias"
 
-#: data/ui/main_menu.blp:38
+#: data/ui/main_menu.blp:45
 msgid "_Keyboard Shortcuts"
 msgstr "A_tajos de teclado"
 
-#: data/ui/main_menu.blp:44
+#: data/ui/main_menu.blp:51
 msgid "_Donate"
 msgstr "_Donar"
 
-#: data/ui/main_menu.blp:49
+#: data/ui/main_menu.blp:56
 msgid "_About Penfold"
 msgstr "Acerca _de Penfold"
 
@@ -538,35 +542,35 @@ msgstr "Recordar posición del documento"
 msgid "Start With Last Document"
 msgstr "Iniciar con el último documento"
 
-#: data/ui/preferences_dialog.blp:75 penfold/ui/style_selector.py:36
-msgid "Dark Style"
-msgstr "Estilo oscuro"
+#: data/ui/preferences_dialog.blp:75
+msgid "Night Mode"
+msgstr "Modo nocturno"
 
-#: data/ui/preferences_dialog.blp:83 data/ui/preferences_dialog.blp:98
-msgid "Unchanged"
-msgstr "Sin cambios"
-
-#: data/ui/preferences_dialog.blp:84
+#: data/ui/preferences_dialog.blp:83
 msgid "Black"
 msgstr "Negro"
 
-#: data/ui/preferences_dialog.blp:85
+#: data/ui/preferences_dialog.blp:84
 msgid "Dark Gray"
 msgstr "Gris oscuro"
 
-#: data/ui/preferences_dialog.blp:86
+#: data/ui/preferences_dialog.blp:85
 msgid "Sepia"
 msgstr "Sepia"
 
-#: data/ui/preferences_dialog.blp:93 penfold/ui/file_dialogs.py:26
+#: data/ui/preferences_dialog.blp:92 penfold/ui/file_dialogs.py:26
 msgid "Images"
 msgstr "Imágenes"
 
-#: data/ui/preferences_dialog.blp:97
+#: data/ui/preferences_dialog.blp:96
 msgid "Same as Pages"
 msgstr "Igual que las páginas"
 
-#: data/ui/preferences_dialog.blp:99
+#: data/ui/preferences_dialog.blp:97
+msgid "Unchanged"
+msgstr "Sin cambios"
+
+#: data/ui/preferences_dialog.blp:98
 msgid "Dimmed"
 msgstr "Atenuadas"
 
@@ -603,11 +607,11 @@ msgstr "Acercar"
 msgid "Zoom Out"
 msgstr "Alejar"
 
-#: penfold/application.py:51
+#: penfold/application.py:53
 msgid "Open a new window"
 msgstr "Abrir una ventana nueva"
 
-#: penfold/application.py:132 penfold/ui/shortcuts_dialog.py:56
+#: penfold/application.py:135 penfold/ui/shortcuts_dialog.py:56
 msgid "Open a PDF"
 msgstr "Abrir un PDF"
 
@@ -1379,56 +1383,60 @@ msgstr "Alejar"
 msgid "Fit to page width"
 msgstr "Ajustar al ancho de página"
 
+#: penfold/ui/shortcuts_dialog.py:86
+msgid "Night mode"
+msgstr "Modo nocturno"
+
 #. The same keys zoom the thumbnails while they have the focus; so does Ctrl and the wheel.
-#: penfold/ui/shortcuts_dialog.py:87
+#: penfold/ui/shortcuts_dialog.py:88
 msgid "Larger thumbnails (with the focus on them)"
 msgstr "Miniaturas más grandes (con el foco en ellas)"
 
-#: penfold/ui/shortcuts_dialog.py:88
+#: penfold/ui/shortcuts_dialog.py:89
 msgid "Smaller thumbnails (with the focus on them)"
 msgstr "Miniaturas más pequeñas (con el foco en ellas)"
 
-#: penfold/ui/shortcuts_dialog.py:92
+#: penfold/ui/shortcuts_dialog.py:93
 msgid "Moving around"
 msgstr "Desplazarse"
 
-#: penfold/ui/shortcuts_dialog.py:94
+#: penfold/ui/shortcuts_dialog.py:95
 msgid "Next page"
 msgstr "Página siguiente"
 
-#: penfold/ui/shortcuts_dialog.py:95
+#: penfold/ui/shortcuts_dialog.py:96
 msgid "Previous page"
 msgstr "Página anterior"
 
-#: penfold/ui/shortcuts_dialog.py:96
+#: penfold/ui/shortcuts_dialog.py:97
 msgid "First page"
 msgstr "Primera página"
 
-#: penfold/ui/shortcuts_dialog.py:97
+#: penfold/ui/shortcuts_dialog.py:98
 msgid "Last page"
 msgstr "Última página"
 
-#: penfold/ui/shortcuts_dialog.py:98
+#: penfold/ui/shortcuts_dialog.py:99
 msgid "Go to page"
 msgstr "Ir a la página"
 
-#: penfold/ui/shortcuts_dialog.py:103
+#: penfold/ui/shortcuts_dialog.py:104
 msgid "Side panel"
 msgstr "Panel lateral"
 
-#: penfold/ui/shortcuts_dialog.py:105
+#: penfold/ui/shortcuts_dialog.py:106
 msgid "Delete the selected pages, bookmarks or annotations"
 msgstr "Eliminar las páginas, marcadores o anotaciones seleccionados"
 
-#: penfold/ui/shortcuts_dialog.py:106
+#: penfold/ui/shortcuts_dialog.py:107
 msgid "Rename the selected bookmark"
 msgstr "Cambiar el nombre del marcador seleccionado"
 
-#: penfold/ui/shortcuts_dialog.py:107
+#: penfold/ui/shortcuts_dialog.py:108
 msgid "Open the menu of the selection"
 msgstr "Abrir el menú de lo seleccionado"
 
-#: penfold/ui/shortcuts_dialog.py:108
+#: penfold/ui/shortcuts_dialog.py:109
 msgid "Clear the selection"
 msgstr "Quitar la selección"
 
@@ -1439,6 +1447,10 @@ msgstr "Seguir el estilo del sistema"
 #: penfold/ui/style_selector.py:35
 msgid "Light Style"
 msgstr "Estilo claro"
+
+#: penfold/ui/style_selector.py:36
+msgid "Dark Style"
+msgstr "Estilo oscuro"
 
 #: penfold/ui/sidebar/annotations_view.py:135
 msgid "No text"
@@ -1526,7 +1538,7 @@ msgstr "Girar _180°"
 msgid "_Extract…"
 msgstr "_Extraer…"
 
-#: penfold/ui/sidebar/pages_view.py:482
+#: penfold/ui/sidebar/pages_view.py:472
 #, python-brace-format
 msgctxt "pages"
 msgid "{count} selected"
