@@ -26,7 +26,7 @@ from penfold.rendering.renderer import Renderer, TileKey, grid, round_scale
 from penfold.rendering.text_box import Color
 from penfold.rendering.text_search import SearchResult
 from penfold.ui.annotation_layer import AnnotationLayer
-from penfold.ui.dark_pages import PAGES_KEY, ColorFilter, page_filter
+from penfold.ui.dark_pages import IMAGES_KEY, NO_LOOKS, PAGES_KEY, DarkLooks, dark_looks, paint_page, photos
 from penfold.ui.form_layer import FormLayer, ShownBox
 from penfold.ui.handle_editor import HandleEditor
 from penfold.ui.image_placing import ImagePlacer
@@ -791,10 +791,11 @@ class DocumentView(Gtk.Widget, Gtk.Scrollable):
         return surface.get_scale() if surface else float(self.get_scale_factor())
 
     def _follow_dark_pages(self) -> None:
-        """How the pages look in dark style: the filter is looked up at each draw, and a change draws again."""
+        """How the pages look in dark style: the looks are found at each draw, and a change draws again."""
         self._settings = Gio.Settings(schema_id=config.APP_ID)
-        self._settings.connect(f"changed::{PAGES_KEY}", lambda _settings, _key: self.queue_draw())
-        self._page_filter: ColorFilter | None = None
+        for key in (PAGES_KEY, IMAGES_KEY):
+            self._settings.connect(f"changed::{key}", lambda _settings, _key: self.queue_draw())
+        self._looks: DarkLooks = NO_LOOKS
         self._style_handler = 0
 
     def do_root(self) -> None:
@@ -813,7 +814,7 @@ class DocumentView(Gtk.Widget, Gtk.Scrollable):
         """Draw the visible pages and ask the renderer for the tiles they need."""
         if self.renderer is None or self._hadjustment is None or self._vadjustment is None:
             return
-        self._page_filter = page_filter(self._settings.get_string(PAGES_KEY))
+        self._looks = dark_looks(self._settings)
         offset_x, offset_y = self._hadjustment.get_value(), self._vadjustment.get_value()
         device_scale = self._device_scale()
         scale = round_scale(self.zoom * device_scale)
@@ -864,24 +865,35 @@ class DocumentView(Gtk.Widget, Gtk.Scrollable):
     def _draw_page(
         self, snapshot: Gtk.Snapshot, x: float, y: float, box: PageBox, draw_tiles: Callable[[Gtk.Snapshot], None]
     ) -> None:
-        """Draw the edge of a page, and its white paper with its tiles over it, filtered in dark style if asked."""
-        append_page_edge(snapshot, x, y, box.width, box.height)
-        self._push_page_filter(snapshot)
-        append_paper(snapshot, x, y, box.width, box.height)
-        draw_tiles(snapshot)
-        self._pop_page_filter(snapshot)
+        """Draw the edge of a page, and its white paper with its tiles over it, with their looks in dark style.
 
-    def _push_page_filter(self, snapshot: Gtk.Snapshot) -> None:
-        """Filter what is drawn of the page itself until _pop_page_filter, if the pages look different in dark style.
-
-        Only the page and its annotations: the selection, the matches, the handles and the frames keep their colours.
+        Only the page and its annotations take the looks: the selection, the matches, the handles and the frames keep
+        their colours.
         """
-        if self._page_filter is not None:
-            self._page_filter.push(snapshot)
+        append_page_edge(snapshot, x, y, box.width, box.height)
 
-    def _pop_page_filter(self, snapshot: Gtk.Snapshot) -> None:
-        if self._page_filter is not None:
-            snapshot.pop()
+        def draw(snapshot: Gtk.Snapshot) -> None:
+            append_paper(snapshot, x, y, box.width, box.height)
+            draw_tiles(snapshot)
+
+        paint_page(snapshot, self._looks, draw, self._image_areas(x, y, box))
+
+    def _image_areas(self, x: float, y: float, box: PageBox) -> list[Graphene.Rect]:
+        """Where the images Poppler draws on a page are in the view, if they look different from the page.
+
+        The pictures of its PDF, but one that covers almost all of it (a scanned page), and the image annotations left
+        as they are; those Penfold paints get their look as they are painted.
+        """
+        if not self._looks.images_apart or self.renderer is None or self.document is None:
+            return []
+        page = self.renderer.layout[box.page]
+        pictures = photos(self.document.pictures(page.source), page.size)
+        drawn = [image.rectangle for image in self.annotation_layer.drawn_images.get(page.source, [])]
+        zoom = self.zoom
+        return [
+            Graphene.Rect().init(x + left * zoom, y + top * zoom, (right - left) * zoom, (bottom - top) * zoom)
+            for left, top, right, bottom in (page.from_source(area) for area in [*pictures, *drawn])
+        ]
 
     def _visible_tiles(self, box: PageBox, scale: float, offset_x: float, offset_y: float) -> list[TileKey]:
         """Tiles of a page that intersect the visible part of the view."""
@@ -977,9 +989,9 @@ class DocumentView(Gtk.Widget, Gtk.Scrollable):
         """Paint the annotations Penfold paints of a page over it, and the one being made."""
         assert self.renderer is not None
         page = self.renderer.layout[box.page]
-        self._push_page_filter(snapshot)
-        self.annotation_layer.snapshot(snapshot, page, (x, y, self.zoom), draw_tiles, also=self._preview)
-        self._pop_page_filter(snapshot)
+        self.annotation_layer.snapshot(
+            snapshot, page, (x, y, self.zoom), draw_tiles, also=self._preview, looks=self._looks
+        )
 
     def _draw_mark(self, snapshot: Gtk.Snapshot, x: float, y: float, box: PageBox) -> None:
         """Outline the marked annotation, if it is on this page, in the accent colour."""

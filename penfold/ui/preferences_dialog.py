@@ -3,13 +3,14 @@
 Each row is bound to its setting, so a change is kept as soon as it is made; there is nothing to accept or cancel.
 """
 
+from enum import StrEnum
 from gettext import gettext as _
 
 from gi.repository import Adw, Gio, Gtk
 
 from penfold import config
 from penfold.document.annotations import DEFAULT_AUTHOR
-from penfold.ui.dark_pages import PAGES_KEY, PageLook
+from penfold.ui.dark_pages import IMAGES_KEY, PAGES_KEY, ImageLook, PageLook
 
 AUTHOR_NAME_KEY = "author-name"
 SHOW_ANNOTATION_BAR_KEY = "show-annotation-bar"
@@ -37,6 +38,7 @@ class PenfoldPreferencesDialog(Adw.PreferencesDialog):
     position_row: Adw.SwitchRow = Gtk.Template.Child()
     last_document_row: Adw.SwitchRow = Gtk.Template.Child()
     pages_row: Adw.ComboRow = Gtk.Template.Child()
+    images_row: Adw.ComboRow = Gtk.Template.Child()
 
     def __init__(self) -> None:
         """Create the dialogue showing the current settings."""
@@ -56,19 +58,24 @@ class PenfoldPreferencesDialog(Adw.PreferencesDialog):
         self._settings.bind(RESPECT_PERMISSIONS_KEY, self.permissions_row, "active", Gio.SettingsBindFlags.DEFAULT)
         self._settings.bind(REMEMBER_POSITION_KEY, self.position_row, "active", Gio.SettingsBindFlags.DEFAULT)
         self._settings.bind(OPEN_LAST_DOCUMENT_KEY, self.last_document_row, "active", Gio.SettingsBindFlags.DEFAULT)
-        self._show_page_look()
-        self._settings.connect(f"changed::{PAGES_KEY}", lambda _settings, _key: self._show_page_look())
-        self.pages_row.connect("notify::selected", self._on_page_look_chosen)
+        self._bind_choice(self.pages_row, PAGES_KEY, PageLook)
+        self._bind_choice(self.images_row, IMAGES_KEY, ImageLook)
         self._on_author_changed()
 
-    def _show_page_look(self) -> None:
-        """Show the look of the pages in dark style that is kept (its rows are in the order of PageLook)."""
-        self.pages_row.set_selected(list(PageLook).index(PageLook(self._settings.get_string(PAGES_KEY))))
+    def _bind_choice(self, row: Adw.ComboRow, key: str, choices: type[StrEnum]) -> None:
+        """Keep a drop-down list and a setting the same: its rows are the values of choices, in order."""
+        values = [str(choice) for choice in choices]
 
-    def _on_page_look_chosen(self, row: Adw.ComboRow, _property: object) -> None:
-        look = list(PageLook)[row.get_selected()]
-        if self._settings.get_string(PAGES_KEY) != look:
-            self._settings.set_string(PAGES_KEY, look)
+        def show(*_args: object) -> None:
+            row.set_selected(values.index(self._settings.get_string(key)))
+
+        def keep(*_args: object) -> None:
+            if self._settings.get_string(key) != values[row.get_selected()]:
+                self._settings.set_string(key, values[row.get_selected()])
+
+        show()
+        self._settings.connect(f"changed::{key}", show)
+        row.connect("notify::selected", keep)
 
     def _on_author_changed(self, *_args: object) -> None:
         """Show the pencil while the author is empty, and the button that empties it otherwise."""

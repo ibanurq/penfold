@@ -12,9 +12,10 @@ from penfold.document.access_permissions import AccessPermissions
 from penfold.document.annotations import Annotation, AnnotationGroup, read_annotations
 from penfold.document.bookmarks import Bookmark, for_added_pages, leading_to, read_bookmarks
 from penfold.document.forms import FieldValue, FormField, read_form_fields
-from penfold.document.geometry import turned_size
+from penfold.document.geometry import Rectangle, turned_size
 from penfold.document.history import Change, Command, History
 from penfold.document.page_frame import PageFrame
+from penfold.document.page_images import picture_areas
 from penfold.document.page_labels import read_page_labels
 from penfold.document.pages import Page, PaperSize, initial_pages, write_blank_pdf, write_empty_pdf
 from penfold.document.properties import DocumentProperties, PdfInformation, common_size, info_text
@@ -71,6 +72,7 @@ class OpenDocument:
         self.form_fields: list[FormField] = read_form_fields(pdf)
         # The values filled in that differ from the PDF's, by field key; a field set back to its value is not here.
         self._form_values: dict[tuple[int, str], FieldValue] = {}
+        self._pictures: dict[int, list[Rectangle]] = {}
         self._positions = self._index_positions()
         self._history = History(saved=not is_new)
         self._listeners: list[Callable[[Change], None]] = []
@@ -252,6 +254,13 @@ class OpenDocument:
             has_password=bool(self.sources.spans[0].password),
             denied=self.access_permissions.denied,
         )
+
+    def pictures(self, source: int) -> list[Rectangle]:
+        """Where the pictures of a page are (see page_images), by its source index, read once."""
+        if source not in self._pictures:
+            found, index = locate(self.sources.spans, source)
+            self._pictures[source] = picture_areas(self.sources.pdf(found).pages[index])
+        return self._pictures[source]
 
     def own_rotation(self, source: int) -> int:
         """The turn a page's own PDF gives it (/Rotate), by its source index, in degrees clockwise."""

@@ -16,6 +16,7 @@ install_data(
   'image_files.py',
   'images.py',
   'page_frame.py',
+  'page_images.py',
   'page_labels.py',
   'pages.py',
   'pdf_values.py',

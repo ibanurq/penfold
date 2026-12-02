@@ -87,6 +87,19 @@ template $PenfoldPreferencesDialog: Adw.PreferencesDialog {
           ]
         };
       }
+
+      // In the order of ImageLook (dark_pages.py).
+      Adw.ComboRow images_row {
+        title: _("Images");
+
+        model: StringList {
+          strings [
+            _("Same as Pages"),
+            _("Unchanged"),
+            _("Dimmed"),
+          ]
+        };
+      }
     }
   }
 }

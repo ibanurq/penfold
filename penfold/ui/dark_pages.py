@@ -1,20 +1,29 @@
-"""How the pages look while the app is in dark style: as they are, black, dark gray or sepia.
+"""How the pages look while the app is in dark style: as they are, black, dark gray or sepia; and their images.
 
 The interface follows the dark style on its own; the pages of a PDF are left white unless asked otherwise in
 Preferences. Each look is a colour filter that GTK applies on the screen as it paints (a colour matrix): nothing of the
 document changes, so saving, printing and extracting never see it.
 
 Every filter is affine (a matrix and an offset), so it can be applied to the page and, apart, to what is painted over
-it: blending a colour over the filtered page gives the same as filtering the blend.
+it: blending a colour over the filtered page gives the same as filtering the blend. The images of a page can have a
+look of their own (as the page, unchanged or dimmed): the page is drawn again in each image, with its filter.
 """
 
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable, Iterator
+from contextlib import contextmanager
 from dataclasses import dataclass
 from enum import StrEnum
 
-from gi.repository import Adw, Graphene, Gtk
+from gi.repository import Adw, Gio, Graphene, Gtk
+
+from penfold.document.geometry import Rectangle, Size
 
 PAGES_KEY = "dark-pages"
+IMAGES_KEY = "dark-images"
+# An image that covers this share of its page or more is taken as the page itself, so that a scanned page darkens.
+WHOLE_PAGE_SHARE = 0.9
+# How bright dimmed images are.
+DIMMED_BRIGHTNESS = 0.62
 
 # How much each of red, green and blue counts in the lightness of a colour (the gray of sepia).
 LUMA = (0.299, 0.587, 0.114)
@@ -30,6 +39,14 @@ class PageLook(StrEnum):
     BLACK = "black"
     DARK_GRAY = "dark-gray"
     SEPIA = "sepia"
+
+
+class ImageLook(StrEnum):
+    """How the images of the pages look in dark style (the values of the dark-images setting)."""
+
+    SAME = "same"
+    UNCHANGED = "unchanged"
+    DIMMED = "dimmed"
 
 
 @dataclass(frozen=True)
@@ -98,10 +115,70 @@ PAGE_FILTERS: dict[PageLook, ColorFilter | None] = {
     PageLook.DARK_GRAY: _between((0.14, 0.14, 0.15), (0.85, 0.85, 0.85), INVERTED, (1.0, 1.0, 1.0)),
     PageLook.SEPIA: _between((0.28, 0.2, 0.12), (0.96, 0.91, 0.8), FADED),
 }
+DIMMED = ColorFilter(
+    matrix=_matrix([[DIMMED_BRIGHTNESS * (row == column) for column in range(3)] for row in range(3)]),
+    offset=(0.0, 0.0, 0.0),
+)
 
 
-def page_filter(look: str) -> ColorFilter | None:
-    """The filter of the pages with this look, while the app is in dark style (in light style, none)."""
+@dataclass(frozen=True)
+class DarkLooks:
+    """The filters of the pages and of their images now (None: as they are)."""
+
+    page: ColorFilter | None = None
+    images: ColorFilter | None = None
+
+    @property
+    def images_apart(self) -> bool:
+        """Whether the images look different from the rest of the page."""
+        return self.images != self.page
+
+
+NO_LOOKS = DarkLooks()
+
+
+def dark_looks(settings: Gio.Settings) -> DarkLooks:
+    """The filters chosen in Preferences, while the app is in dark style (in light style, none)."""
     if not Adw.StyleManager.get_default().get_dark():
-        return None
-    return PAGE_FILTERS[PageLook(look)]
+        return NO_LOOKS
+    page = PAGE_FILTERS[PageLook(settings.get_string(PAGES_KEY))]
+    images = {ImageLook.SAME: page, ImageLook.UNCHANGED: None, ImageLook.DIMMED: DIMMED}
+    return DarkLooks(page, images[ImageLook(settings.get_string(IMAGES_KEY))])
+
+
+@contextmanager
+def filtered(snapshot: Gtk.Snapshot, color_filter: ColorFilter | None) -> Iterator[None]:
+    """Filter what is drawn on the snapshot inside the with block (nothing if there is no filter)."""
+    if color_filter is None:
+        yield
+        return
+    color_filter.push(snapshot)
+    try:
+        yield
+    finally:
+        snapshot.pop()
+
+
+def photos(areas: Iterable[Rectangle], page_size: Size) -> list[Rectangle]:
+    """The images of a page that keep their own look: all but those that cover almost all of it (a scanned page)."""
+    width, height = page_size
+    return [
+        (left, top, right, bottom)
+        for left, top, right, bottom in areas
+        if (right - left) * (bottom - top) < WHOLE_PAGE_SHARE * width * height
+    ]
+
+
+def paint_page(
+    snapshot: Gtk.Snapshot, looks: DarkLooks, draw: Callable[[Gtk.Snapshot], None], images: Iterable[Graphene.Rect]
+) -> None:
+    """Draw a page (draw) with the look of the pages, and again in each of its images with theirs if it differs."""
+    with filtered(snapshot, looks.page):
+        draw(snapshot)
+    if not looks.images_apart:
+        return
+    for area in images:
+        snapshot.push_clip(area)
+        with filtered(snapshot, looks.images):
+            draw(snapshot)
+        snapshot.pop()

@@ -351,11 +351,16 @@ System, Light or Dark; the choice is saved and applied at once to every window.
 look as chosen in Preferences → Dark Style → Pages: **Unchanged**, **Black**, **Dark Gray** (the default) or **Sepia**.
 Black turns the lightness round and keeps each color’s hue (white paper turns black, black text white, an orange stays
 orange); Dark Gray does the same between a dark gray paper and a light gray text; Sepia gives beige paper and brown
-text. Each look is a color filter that GTK applies on the screen as it paints (a color matrix), to the page and to the
-annotations painted over it, so that they look as they do on the page; the text selection, the matches of Find, the
-handles and the frames keep their colors. A change applies at once to every window. Only on the screen: saving,
-printing and extracting never change. Still to come in 1.2: the thumbnails, the images of the pages apart (their own
-choice), and form fields that suit the page.
+text. The images of the pages (pictures, not drawings: a chart drawn with lines stays with the page) look as chosen in
+Images: **Same as Pages**, **Unchanged** or **Dimmed** (the default: as they are, at 62 % of their brightness). A
+picture that covers 90 % of its page or more is taken as the page, so that a scanned page darkens like any other. Penfold
+finds the pictures in the content of the page itself, following the forms it draws (Poppler’s list of images has them
+in the wrong place on turned or cropped pages). Each look is a color filter that GTK applies on the screen as it paints
+(a color matrix), to the page and to the annotations painted over it, so that they look as they do on the page; image
+annotations (Image, and the images of other programs) take the look of the images. The text selection, the matches of
+Find, the handles and the frames keep their colors. A change applies at once to every window. Only on the screen:
+saving, printing and extracting never change. Still to come in 1.2: the thumbnails, and form fields that suit the
+page.
 
 ## Behavior
 
@@ -731,12 +736,13 @@ Main menu → Preferences (Ctrl+,): an `AdwPreferencesDialog`, one page, no OK o
   of each document are kept on the computer (`reading-positions.json` in the user’s data folder, never in the PDF), for
   the 200 most recently opened, written when the document is closed or replaced; a new unsaved document is not
   remembered. **Start With Last Document** (on).
-- **Dark Style** (1.2, in progress), with no explanation under it: **Pages**, a drop-down list (`AdwComboRow`) with
-  Unchanged, Black, Dark Gray (the default) and Sepia (see “Light and dark style”).
+- **Dark Style** (1.2, in progress), with no explanation under it, two drop-down lists (`AdwComboRow`): **Pages**
+  (Unchanged, Black, Dark Gray —the default— or Sepia) and **Images** (Same as Pages, Unchanged or Dimmed —the
+  default—); see “Light and dark style”.
 
 Settings are kept with **GSettings** (`data/io.github.ibanurq.Penfold.gschema.xml`): window size and maximized state,
 side panel width, thumbnail size, style, the tools left out of the annotation bar, author name, the switches above and
-how the pages look in dark style.
+how the pages and their images look in dark style.
 
 ### Keyboard shortcuts
 

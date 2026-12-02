@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: penfold\n"
 "Report-Msgid-Bugs-To: https://github.com/ibanurq/penfold/issues\n"
-"POT-Creation-Date: 2026-12-02 08:19+0100\n"
+"POT-Creation-Date: 2026-12-02 08:52+0100\n"
 "PO-Revision-Date: 2026-11-18 16:00+0100\n"
 "Last-Translator: ibanurq\n"
 "Language-Team: Spanish\n"
@@ -522,7 +522,7 @@ msgstr "Iniciar con el último documento"
 msgid "Dark Style"
 msgstr "Estilo oscuro"
 
-#: data/ui/preferences_dialog.blp:83
+#: data/ui/preferences_dialog.blp:83 data/ui/preferences_dialog.blp:98
 msgid "Unchanged"
 msgstr "Sin cambios"
 
@@ -537,6 +537,18 @@ msgstr "Gris oscuro"
 #: data/ui/preferences_dialog.blp:86
 msgid "Sepia"
 msgstr "Sepia"
+
+#: data/ui/preferences_dialog.blp:93 penfold/ui/file_dialogs.py:26
+msgid "Images"
+msgstr "Imágenes"
+
+#: data/ui/preferences_dialog.blp:97
+msgid "Same as Pages"
+msgstr "Igual que las páginas"
+
+#: data/ui/preferences_dialog.blp:99
+msgid "Dimmed"
+msgstr "Atenuadas"
 
 #: data/ui/sidebar/sidebar.blp:15 penfold/ui/shortcuts_dialog.py:69
 #: penfold/ui/shortcuts_dialog.py:72
@@ -1117,10 +1129,6 @@ msgstr "No se pudo guardar «{name}»"
 msgid "PDF Documents"
 msgstr "Documentos PDF"
 
-#: penfold/ui/file_dialogs.py:26
-msgid "Images"
-msgstr "Imágenes"
-
 #: penfold/ui/file_dialogs.py:31
 msgid "Insert Image"
 msgstr "Insertar imagen"
@@ -1278,7 +1286,7 @@ msgstr "Lila"
 msgid "Burgundy"
 msgstr "Granate"
 
-#: penfold/ui/preferences_dialog.py:79
+#: penfold/ui/preferences_dialog.py:86
 msgid "Clear"
 msgstr "Borrar"
 
