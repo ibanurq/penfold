@@ -5,6 +5,18 @@ All notable changes to Penfold are listed here. The format follows [Keep a Chang
 Version numbers: the second number goes up when features are added (0.5 → 0.6); the third one (0.6.1, 0.6.2…) only
 for visual polish, translations and bug fixes.
 
+## 1.2.0-beta.2 — 2026-12-02
+
+Second beta of Penfold 1.2: polish after the first beta.
+
+### Changed
+- By default, the Cloud tool is left out of the annotation bar too, with Squiggly Underline, Strike Through,
+  Polyline, Freehand and Stamp; it is in the list of the three dots. Who chose the tools before keeps the choice.
+
+### Fixed
+- When the zoom buttons rise above the annotation bar, the bar is centred, with the same space at each side, instead
+  of touching the side panel.
+
 ## 1.2.0-beta.1 — 2026-12-02
 
 First beta of Penfold 1.2: dark pages in dark style.
