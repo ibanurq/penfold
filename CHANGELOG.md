@@ -5,6 +5,28 @@ All notable changes to Penfold are listed here. The format follows [Keep a Chang
 Version numbers: the second number goes up when features are added (0.5 → 0.6); the third one (0.6.1, 0.6.2…) only
 for visual polish, translations and bug fixes.
 
+## 1.2.0 — 2026-12-02
+
+### Added
+- Night Mode, in the main menu or with Ctrl+I: the interface turns dark and the pages look as chosen in Preferences
+  (dark gray by default, black or sepia), with their images as the pages, unchanged or dimmed. Only on the screen:
+  saving, printing and extracting never change.
+- Clouds: a Cloud tool in the annotation bar, drawn click by click, and Cloudy as a line style of rectangles, circles,
+  polygons, text boxes and callouts. The clouds of other programs can be changed like the others.
+- The tools of the annotation bar are chosen from a list behind its last button, three dots. By default, Squiggly
+  Underline, Strike Through, Cloud, Polyline, Freehand and Stamp are left out of the bar.
+
+### Changed
+- The filter of the Annotations panel looks like a menu, with a tick for each group shown.
+- The dark style of the system no longer changes the pages: they stay white until night mode is turned on.
+- The three style circles of the main menu are gone: the interface follows the style of the system.
+- The README shows clouds and night mode, with new screenshots, kept with all their colors.
+
+### Fixed
+- A stray line that sometimes appeared when a circle or a cloud was changed: a bug that had not been reproduced
+  before.
+- In dark style, the text box being written had light letters on its light background.
+
 ## 1.2.0-beta.3 — 2026-12-02
 
 Third beta of Penfold 1.2: a night mode of its own.

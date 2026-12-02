@@ -72,34 +72,9 @@
   <url type="donation">https://ko-fi.com/ibanurq</url>
   <content_rating type="oars-1.1"/>
   <releases>
-    <release version="1.2.0-beta.3" date="2026-12-02" type="development">
+    <release version="1.2.0" date="2026-12-02" type="stable">
       <description>
-        <p>Third beta of Penfold 1.2: Night Mode, in the main menu or with Ctrl+I, darkens the interface and the pages for reading in the dark; the dark style of the system no longer changes the pages, and the style circles of the main menu are gone.</p>
-      </description>
-    </release>
-    <release version="1.2.0-beta.2" date="2026-12-02" type="development">
-      <description>
-        <p>Second beta of Penfold 1.2: the Cloud tool is left out of the annotation bar by default, and the bar keeps the same space at each side when the zoom buttons rise above it.</p>
-      </description>
-    </release>
-    <release version="1.2.0-beta.1" date="2026-12-02" type="development">
-      <description>
-        <p>First beta of Penfold 1.2: in dark style the pages turn dark gray, black or sepia, as chosen in Preferences, with their images as the pages, unchanged or dimmed.</p>
-      </description>
-    </release>
-    <release version="1.2.0-alpha.3" date="2026-12-02" type="development">
-      <description>
-        <p>Third alpha of Penfold 1.2: draw clouds, give rectangles, circles, polygons and text boxes a cloudy line, change the clouds of other programs, and a fix for a stray line that sometimes appeared.</p>
-      </description>
-    </release>
-    <release version="1.2.0-alpha.2" date="2026-12-01" type="development">
-      <description>
-        <p>Second alpha of Penfold 1.2: choose the tools shown in the annotation bar, from a list behind its last button.</p>
-      </description>
-    </release>
-    <release version="1.2.0-alpha.1" date="2026-12-01" type="development">
-      <description>
-        <p>First alpha of Penfold 1.2: the filter of the Annotations panel looks like a menu, with a tick for each group shown.</p>
+        <p>New version: a night mode for reading in the dark, clouds and cloudy lines, and a choice of the tools shown in the annotation bar.</p>
       </description>
     </release>
     <release version="1.1.1" date="2026-12-01" type="stable">
