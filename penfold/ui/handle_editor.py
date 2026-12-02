@@ -62,7 +62,7 @@ WHITE = (1.0, 1.0, 1.0, 1.0)
 CORNER_KINDS = frozenset({Kind.RECTANGLE, Kind.CIRCLE, Kind.FREEHAND, Kind.IMAGE, Kind.STAMP})
 SIDE_KINDS = frozenset({Kind.TEXT_BOX, Kind.CALLOUT})
 END_KINDS = frozenset({Kind.ARROW})
-VERTEX_KINDS = frozenset({Kind.POLYLINE, Kind.POLYGON, Kind.CLOUD})
+VERTEX_KINDS = frozenset({Kind.POLYLINE, Kind.POLYGON})
 # Those moved only by dragging what they draw (their line; a polygon's fill too; a callout's box too): elsewhere, a
 # press accepts the change.
 LINE_KINDS = END_KINDS | VERTEX_KINDS | {Kind.CALLOUT}

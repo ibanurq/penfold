@@ -354,8 +354,9 @@ class Annotating:
         vertices = tuple(page.to_source(*point) for point in shown)
         rectangle = bounds([(x, y, x, y) for x, y in vertices])
         closed = self.tool in CLOSED_TOOLS and len(vertices) >= FEWEST_POLYGON_VERTICES
-        kind = (Kind.CLOUD if self.tool is Tool.CLOUD else Kind.POLYGON) if closed else Kind.POLYLINE
-        return new_annotation(kind, page.source, rectangle, self.color, self._author(), vertices=vertices)
+        kind = Kind.POLYGON if closed else Kind.POLYLINE
+        style = default_style(Kind.CLOUD) if closed and self.tool is Tool.CLOUD else None
+        return new_annotation(kind, page.source, rectangle, self.color, self._author(), vertices=vertices, style=style)
 
     def _put_vertex_shape(self, page: ShownPage, shown: list[Point]) -> None:
         """Make the polyline, polygon or cloud finished on a page, through its vertices (as shown); the tool stays."""

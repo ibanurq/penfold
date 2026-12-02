@@ -4,7 +4,7 @@ from dataclasses import replace
 
 import pytest
 
-from penfold.document.annotations import Annotation, Kind, Style, new_annotation
+from penfold.document.annotations import Annotation, Kind, Style, default_style, new_annotation
 from penfold.document.reshaping import (
     SMALLEST_SIZE,
     Handle,
@@ -51,7 +51,7 @@ def test_which_types_move_and_which_change_their_size() -> None:
     polygon = new_annotation(Kind.POLYGON, 0, (10, 10, 30, 30), RED, "Iban", vertices=((10, 10), (30, 30), (10, 30)))
     assert (can_move(polygon), can_resize(polygon)) == (True, True)
     assert moved(polygon, (5, 7), PAGE).vertices == ((15, 17), (35, 37), (15, 37))
-    cloud = replace(polygon, kind=Kind.CLOUD)
+    cloud = replace(polygon, style=default_style(Kind.CLOUD))
     assert (can_move(cloud), can_resize(cloud)) == (True, True)
     assert vertex_handles(cloud) == {Vertex(0): (10, 10), Vertex(1): (30, 30), Vertex(2): (10, 30)}
 

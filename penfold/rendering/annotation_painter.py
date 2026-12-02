@@ -119,7 +119,7 @@ def _paint_on_unturned_page(context: cairo.Context, annotation: Annotation) -> N
             _paint_squiggles(context, annotation)
         case Kind.RECTANGLE | Kind.CIRCLE:
             _paint_shape(context, annotation)
-        case Kind.POLYGON | Kind.CLOUD:
+        case Kind.POLYGON:
             _paint_closed_shape(context, annotation)
         case Kind.ARROW:
             if annotation.line is not None:
@@ -189,11 +189,11 @@ def _paint_shape(context: cairo.Context, annotation: Annotation) -> None:
 
 
 def _paint_closed_shape(context: cairo.Context, annotation: Annotation) -> None:
-    """A polygon or a cloud, with round corners, as in the PDF."""
+    """A polygon (a cloud, with a cloudy line), with round corners, as in the PDF."""
     if not annotation.vertices:
         return
     context.set_line_join(cairo.LINE_JOIN_ROUND)
-    if annotation.kind is Kind.CLOUD:
+    if annotation.style.cloudy:
         _cloud_path(context, annotation)
     else:
         _polygon_path(context, annotation)

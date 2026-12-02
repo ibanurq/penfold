@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: penfold\n"
 "Report-Msgid-Bugs-To: https://github.com/ibanurq/penfold/issues\n"
-"POT-Creation-Date: 2026-12-01 19:32+0100\n"
+"POT-Creation-Date: 2026-12-02 06:29+0100\n"
 "PO-Revision-Date: 2026-11-18 16:00+0100\n"
 "Last-Translator: ibanurq\n"
 "Language-Team: Spanish\n"
@@ -241,7 +241,7 @@ msgstr "Dónde"
 msgid "At the Start"
 msgstr "Al principio"
 
-#: data/ui/dialogs/add_pages_dialog.blp:95 penfold/ui/format_popover.py:151
+#: data/ui/dialogs/add_pages_dialog.blp:95 penfold/ui/format_popover.py:162
 msgid "At the End"
 msgstr "Al final"
 
@@ -685,67 +685,67 @@ msgid "Other Annotation"
 msgstr "Otra anotación"
 
 #. Translators: the names of stamps, which say what state a document is in, as the annotation list shows them.
-#: penfold/ui/annotation_icons.py:70
+#: penfold/ui/annotation_icons.py:72
 msgid "Approved"
 msgstr "Aprobado"
 
-#: penfold/ui/annotation_icons.py:71
+#: penfold/ui/annotation_icons.py:73
 msgid "As Is"
 msgstr "Tal cual"
 
-#: penfold/ui/annotation_icons.py:72
+#: penfold/ui/annotation_icons.py:74
 msgid "Confidential"
 msgstr "Confidencial"
 
-#: penfold/ui/annotation_icons.py:73
+#: penfold/ui/annotation_icons.py:75
 msgid "Departmental"
 msgstr "Departamental"
 
-#: penfold/ui/annotation_icons.py:74
+#: penfold/ui/annotation_icons.py:76
 msgid "Draft"
 msgstr "Borrador"
 
-#: penfold/ui/annotation_icons.py:75
+#: penfold/ui/annotation_icons.py:77
 msgid "Experimental"
 msgstr "Experimental"
 
-#: penfold/ui/annotation_icons.py:76
+#: penfold/ui/annotation_icons.py:78
 msgid "Expired"
 msgstr "Caducado"
 
-#: penfold/ui/annotation_icons.py:77
+#: penfold/ui/annotation_icons.py:79
 msgid "Final"
 msgstr "Final"
 
-#: penfold/ui/annotation_icons.py:78
+#: penfold/ui/annotation_icons.py:80
 msgid "For Comment"
 msgstr "Para comentarios"
 
-#: penfold/ui/annotation_icons.py:79
+#: penfold/ui/annotation_icons.py:81
 msgid "For Public Release"
 msgstr "Para difusión pública"
 
-#: penfold/ui/annotation_icons.py:80
+#: penfold/ui/annotation_icons.py:82
 msgid "Not Approved"
 msgstr "No aprobado"
 
-#: penfold/ui/annotation_icons.py:81
+#: penfold/ui/annotation_icons.py:83
 msgid "Not For Public Release"
 msgstr "No apto para difusión pública"
 
-#: penfold/ui/annotation_icons.py:82
+#: penfold/ui/annotation_icons.py:84
 msgid "Paid"
 msgstr "Pagado"
 
-#: penfold/ui/annotation_icons.py:83
+#: penfold/ui/annotation_icons.py:85
 msgid "Received"
 msgstr "Recibido"
 
-#: penfold/ui/annotation_icons.py:84
+#: penfold/ui/annotation_icons.py:86
 msgid "Sold"
 msgstr "Vendido"
 
-#: penfold/ui/annotation_icons.py:85
+#: penfold/ui/annotation_icons.py:87
 msgid "Top Secret"
 msgstr "Alto secreto"
 
@@ -1094,102 +1094,106 @@ msgstr "Imágenes"
 msgid "Insert Image"
 msgstr "Insertar imagen"
 
-#: penfold/ui/format_popover.py:110
+#: penfold/ui/format_popover.py:120
 msgid "Border"
 msgstr "Borde"
 
-#: penfold/ui/format_popover.py:120
+#: penfold/ui/format_popover.py:130
 msgid "Fill"
 msgstr "Relleno"
 
-#: penfold/ui/format_popover.py:127
+#: penfold/ui/format_popover.py:137
 msgid "Thin"
 msgstr "Fino"
 
-#: penfold/ui/format_popover.py:127
+#: penfold/ui/format_popover.py:137
 msgid "Medium"
 msgstr "Medio"
 
-#: penfold/ui/format_popover.py:127
+#: penfold/ui/format_popover.py:137
 msgid "Thick"
 msgstr "Grueso"
 
-#: penfold/ui/format_popover.py:129
+#: penfold/ui/format_popover.py:139
 msgid "Line Width"
 msgstr "Grosor"
 
-#: penfold/ui/format_popover.py:133
+#: penfold/ui/format_popover.py:143
 msgid "Small"
 msgstr "Pequeña"
 
-#: penfold/ui/format_popover.py:133
+#: penfold/ui/format_popover.py:143
 msgid "Normal"
 msgstr "Normal"
 
-#: penfold/ui/format_popover.py:133
+#: penfold/ui/format_popover.py:143
 msgid "Large"
 msgstr "Grande"
 
-#: penfold/ui/format_popover.py:133
+#: penfold/ui/format_popover.py:143
 msgid "Very Large"
 msgstr "Muy grande"
 
-#: penfold/ui/format_popover.py:135
+#: penfold/ui/format_popover.py:145
 msgid "Letter Size"
 msgstr "Tamaño de letra"
 
-#: penfold/ui/format_popover.py:139
+#: penfold/ui/format_popover.py:149
 msgid "Solid"
 msgstr "Continua"
 
-#: penfold/ui/format_popover.py:139
+#: penfold/ui/format_popover.py:149
 msgid "Dashed"
 msgstr "Discontinua"
 
-#: penfold/ui/format_popover.py:140
+#: penfold/ui/format_popover.py:149
+msgid "Cloudy"
+msgstr "Nube"
+
+#: penfold/ui/format_popover.py:151
 msgid "Line"
 msgstr "Línea"
 
-#: penfold/ui/format_popover.py:144
+#: penfold/ui/format_popover.py:155
 msgid "Faint"
 msgstr "Tenue"
 
-#: penfold/ui/format_popover.py:145
+#: penfold/ui/format_popover.py:156
 msgid "White"
 msgstr "Blanco"
 
-#: penfold/ui/format_popover.py:146
+#: penfold/ui/format_popover.py:157
 msgctxt "background"
 msgid "None"
 msgstr "Ninguno"
 
-#: penfold/ui/format_popover.py:148
+#: penfold/ui/format_popover.py:159
 msgid "Background"
 msgstr "Fondo"
 
-#: penfold/ui/format_popover.py:151
+#: penfold/ui/format_popover.py:162
 msgid "At Both Ends"
 msgstr "En los dos extremos"
 
-#: penfold/ui/format_popover.py:151
+#: penfold/ui/format_popover.py:162
 msgid "None"
 msgstr "Ninguna"
 
-#: penfold/ui/format_popover.py:152
+#: penfold/ui/format_popover.py:163
 msgid "Arrowheads"
 msgstr "Puntas"
 
-#: penfold/ui/format_popover.py:158
+#: penfold/ui/format_popover.py:169
 #, python-brace-format
 msgid "{size:g} pt"
 msgstr "{size:g} pt"
 
-#: penfold/ui/format_popover.py:175
+#: penfold/ui/format_popover.py:186
 #, python-brace-format
 msgid "{percent} %"
 msgstr "{percent} %"
 
-#: penfold/ui/format_popover.py:177 penfold/ui/format_popover.py:179
+#: penfold/ui/format_popover.py:188 penfold/ui/format_popover.py:190
 msgid "Opacity"
 msgstr "Opacidad"
 

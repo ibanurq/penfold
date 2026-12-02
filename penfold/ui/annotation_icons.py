@@ -3,7 +3,7 @@
 They come from Adwaita or, when it has none, from GNOME's icon collection or drawn for Penfold (data/icons, prefixed
 "penfold-"). Stamps also have the name of the stamp each is, as the Annotations view shows it, and Penfold's are
 chosen in a menu of their names. Highlighters (rectangles and freehand drawings of other programs made with a
-highlighter pen) show as highlights.
+highlighter pen) show as highlights, and polygons with a cloudy line as clouds.
 """
 
 from gettext import gettext as _
@@ -59,8 +59,10 @@ def kind_names() -> dict[Kind, str]:
 
 
 def shown_kind(annotation: Annotation) -> Kind:
-    """The type an annotation shows as, with its icon and its name: a highlighter's is a highlight."""
-    return Kind.HIGHLIGHT if annotation.highlighter else annotation.kind
+    """The type an annotation shows as (icon and name): a highlighter's, a highlight; a cloudy polygon's, a cloud."""
+    if annotation.highlighter:
+        return Kind.HIGHLIGHT
+    return Kind.CLOUD if annotation.kind is Kind.POLYGON and annotation.style.cloudy else annotation.kind
 
 
 def stamp_name(stamp: str) -> str:

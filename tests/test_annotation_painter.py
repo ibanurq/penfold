@@ -10,7 +10,7 @@ gi.require_version("Poppler", "0.18")
 gi.require_foreign("cairo")
 from gi.repository import Poppler  # noqa: E402
 
-from penfold.document.annotations import Kind, new_annotation  # noqa: E402
+from penfold.document.annotations import Kind, default_style, new_annotation  # noqa: E402
 from penfold.document.commands.annotations import AddAnnotations  # noqa: E402
 from penfold.document.commands.pages import RotatePages  # noqa: E402
 from penfold.document.document import OpenDocument  # noqa: E402
@@ -111,7 +111,9 @@ def test_nothing_is_left_on_the_way_from_one_annotation_to_the_next() -> None:
     """A text box leaves the point where its text starts: a circle or a cloud after it draws no line from there."""
     text_box = new_annotation(Kind.TEXT_BOX, 0, (100, 30, 300, 80), RED, "Iban", text="Text box")
     circle = new_annotation(Kind.CIRCLE, 0, (60, 300, 160, 360), RED, "Iban")
-    cloud = new_annotation(Kind.CLOUD, 0, (300, 300, 500, 380), RED, "Iban", vertices=CLOUD)
+    cloud = new_annotation(
+        Kind.POLYGON, 0, (300, 300, 500, 380), RED, "Iban", vertices=CLOUD, style=default_style(Kind.CLOUD)
+    )
     page = ShownPage(0, A4, 0)
     after, context = white_surface(page.size)
     paint_annotations(context, page, [text_box, circle, cloud])

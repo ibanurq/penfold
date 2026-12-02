@@ -404,8 +404,8 @@ Preferences as `/T` (`Penfold` if it is empty). Text in `/Contents` is UTF-16.
 | Image | `/Stamp`, `/IT /StampImage` | Choosing its file, then clicking | The image, as big as it is printed (see “Images from files”); if bigger than the page, shrunk to fit an inch inside its edges |
 | Stamp | `/Stamp`, `/IT /Stamp`, `/Name` | Choosing it in the menu, then clicking | A word in a double rounded border, in its color (see “Penfold’s stamps”) |
 
-- **Clouds** (1.2). A cloud is a polygon whose line is a row of bumps: `/Polygon` with `/BE << /S /C /I 1 >>` and `/IT
-  /PolygonCloud`, its vertices in `/Vertices` and its `/Rect` holding its bumps. The standard does not say how the bumps
+- **Clouds** (1.2). A cloud is a polygon whose line is a row of bumps (a cloudy line, one of its line styles: it can be
+  changed in Format…, and back): `/Polygon` with `/BE << /S /C /I 1 >>` and `/IT /PolygonCloud`, its vertices in `/Vertices` and its `/Rect` holding its bumps. The standard does not say how the bumps
   are drawn; Penfold draws them as another program does: circles of the same size with their centres on the outline, one
   on each vertex and, between, a whole number on each side, evenly spaced about 6.9 pt apart with a 1 pt line (more
   apart as the line grows: twice with 4 pt); their radius is the spacing divided by 1.6, so that neighbours overlap;
@@ -534,8 +534,8 @@ Delete
   | Type | Rows |
   |---|---|
   | Highlight, underline, squiggly underline, strikethrough | Opacity |
-  | Rectangle, circle, polygon | Line Width (Thin 1 pt · Medium 2 pt · Thick 4 pt) · Line (Solid · Dashed) · Fill (a soft tint of the color) · Opacity (10–100 %) |
-  | Cloud | Line Width (its bumps grow with it) · Fill · Opacity; no Line: always solid, or its bumps would be lost |
+  | Rectangle, circle | Line Width (Thin 1 pt · Medium 2 pt · Thick 4 pt) · Line (Solid · Dashed) · Fill (a soft tint of the color) · Opacity (10–100 %) |
+  | Polygon, cloud | As a rectangle, and Line also has Cloudy: a polygon with a cloudy line is a cloud (named and shown so), always solid, its bumps growing with the line width; choosing Solid or Dashed makes it a polygon again |
   | Highlighter’s rectangle (of another program) | Opacity; its color fills it, without a line |
   | Arrow, polyline | Line Width · Line · Arrowheads (At the End · At Both Ends · None) · Opacity |
   | Freehand (also a highlighter’s, of another program) | Line Width · Opacity |

@@ -7,7 +7,7 @@ import pikepdf
 import pytest
 from gi.repository import Adw, Gdk, GLib, Gtk
 
-from penfold.document.annotations import Annotation, Background, Kind, LineEnds
+from penfold.document.annotations import Annotation, Background, Kind, LineEnds, LineStyle
 from penfold.rendering.text_box import text_height
 from penfold.ui.palette import color_to_hex
 from tests.gtk_helpers import process_pending_events, wait_until
@@ -505,7 +505,7 @@ def test_a_polygon_has_the_format_of_a_rectangle(polygon_window: "PenfoldWindow"
     popover.activate_action("format.color", GLib.Variant.new_string(GREEN))
     drawn = annotation(window, Kind.POLYGON)
     assert (drawn.managed, color_to_hex(drawn.color or (0, 0, 0))) == (True, GREEN)
-    assert (drawn.style.line_width, drawn.style.dashed, drawn.style.filled) == (4.0, True, False)
+    assert (drawn.style.line_width, drawn.style.line_style, drawn.style.filled) == (4.0, LineStyle.DASHED, False)
     assert [item.kind for item in window.document.replaced_annotations] == [Kind.POLYGON]  # Penfold draws it.
     popover.popdown()
     process_pending_events()
@@ -546,24 +546,25 @@ def cloud_window(window: "PenfoldWindow", tmp_path: Path) -> "PenfoldWindow":
     return window
 
 
-def test_a_cloud_has_the_format_of_a_polygon_but_its_line(cloud_window: "PenfoldWindow") -> None:
+def test_a_cloud_has_the_format_of_a_polygon_with_a_cloudy_line(cloud_window: "PenfoldWindow") -> None:
     window = cloud_window
     assert window.document is not None
-    assert annotation(window, Kind.CLOUD).foreign_look == ("bump size",)  # It takes Penfold's bumps when changed.
+    assert annotation(window, Kind.POLYGON).foreign_look == ("bump size",)  # It takes Penfold's bumps when changed.
     popover = open_format(window, 200, 751)  # On its base.
     rows = rows_of(popover)
-    assert list(rows) == ["Line Width", "Fill", "Opacity"]  # Always solid: dashed, its bumps would be lost.
-    width, fill = rows["Line Width"], rows["Fill"]
+    assert list(rows) == ["Line Width", "Line", "Fill", "Opacity"]
+    width, line, fill = rows["Line Width"], rows["Line"], rows["Fill"]
     assert isinstance(width, Adw.ComboRow)
+    assert isinstance(line, Adw.ComboRow)
     assert isinstance(fill, Adw.SwitchRow)
-    assert (width.get_selected(), fill.get_active()) == (1, False)  # 2 pt, empty.
+    assert (width.get_selected(), line.get_selected(), fill.get_active()) == (1, 2, False)  # 2 pt, cloudy, empty.
     width.set_selected(2)
     fill.set_active(True)
     popover.activate_action("format.color", GLib.Variant.new_string(GREEN))
-    drawn = annotation(window, Kind.CLOUD)
+    drawn = annotation(window, Kind.POLYGON)
     assert (drawn.managed, color_to_hex(drawn.color or (0, 0, 0))) == (True, GREEN)
-    assert (drawn.style.line_width, drawn.style.dashed, drawn.style.filled) == (4.0, False, True)
-    assert [item.kind for item in window.document.replaced_annotations] == [Kind.CLOUD]  # Penfold draws it.
+    assert (drawn.style.line_width, drawn.style.line_style, drawn.style.filled) == (4.0, LineStyle.CLOUDY, True)
+    assert [item.kind for item in window.document.replaced_annotations] == [Kind.POLYGON]  # Penfold draws it.
     popover.popdown()
     process_pending_events()
     right_click(window, 200, 742)  # On its bumps, under its base: they are its line.
@@ -573,6 +574,44 @@ def test_a_cloud_has_the_format_of_a_polygon_but_its_line(cloud_window: "Penfold
     process_pending_events()
     right_click(window, 110, 790)  # Outside it, inside its rectangle: nothing.
     assert window.annotation_editing.menu is None
+
+
+def test_its_line_makes_a_polygon_a_cloud_and_back_as_one_edit(polygon_window: "PenfoldWindow") -> None:
+    from penfold.ui.annotation_icons import shown_kind
+
+    window = polygon_window
+    assert window.document is not None
+    original = annotation(window, Kind.POLYGON)
+    popover = open_format(window, 200, 751)  # On its base.
+    line = rows_of(popover)["Line"]
+    assert isinstance(line, Adw.ComboRow)
+    assert labels_of(line) == ["Solid", "Dashed", "Cloudy"]
+    line.set_selected(2)
+    cloud = annotation(window, Kind.POLYGON)
+    assert (cloud.style.line_style, shown_kind(cloud)) == (LineStyle.CLOUDY, Kind.CLOUD)  # Named and shown a cloud.
+    assert (cloud.vertices, cloud.style.line_width, cloud.style.filled) == (original.vertices, 2.0, True)
+    popover.popdown()
+    process_pending_events()
+    right_click(window, 200, 742)  # On its bumps, under its base: they are its line now.
+    assert window.annotation_editing.annotation == cloud
+    assert window.annotation_editing.menu is not None
+    window.annotation_editing.menu.popdown()
+    process_pending_events()
+    window.activate_action("win.undo")
+    process_pending_events()
+    assert annotation(window, Kind.POLYGON) is original
+    popover = open_format(window, 200, 751)
+    line = rows_of(popover)["Line"]
+    assert isinstance(line, Adw.ComboRow)
+    line.set_selected(2)
+    line.set_selected(0)  # Back to a polygon, solid.
+    polygon = annotation(window, Kind.POLYGON)
+    assert (polygon.style.line_style, shown_kind(polygon)) == (LineStyle.SOLID, Kind.POLYGON)
+    popover.popdown()
+    process_pending_events()
+    window.activate_action("win.undo")  # Both changes, at once.
+    process_pending_events()
+    assert annotation(window, Kind.POLYGON) is original
 
 
 def test_a_polyline_has_the_format_of_an_arrow(polyline_window: "PenfoldWindow") -> None:

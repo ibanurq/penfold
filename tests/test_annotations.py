@@ -14,6 +14,7 @@ from penfold.document.annotations import (
     Hit,
     Kind,
     LineEnds,
+    LineStyle,
     Style,
     Typeface,
     default_style,
@@ -113,17 +114,20 @@ def test_a_new_annotation_is_managed_and_named() -> None:
 
 def test_new_annotations_look_as_in_0_6() -> None:
     assert default_style(Kind.HIGHLIGHT) == Style(opacity=0.75)
-    assert default_style(Kind.RECTANGLE) == Style(opacity=1.0, line_width=1.0, filled=False, dashed=False)
+    assert default_style(Kind.RECTANGLE) == Style(opacity=1.0, line_width=1.0, filled=False, line_style=LineStyle.SOLID)
     assert default_style(Kind.FREEHAND) == Style(line_width=2.0)  # By hand, 1 point looks faint and shaky.
     assert default_style(Kind.POLYLINE) == Style(line_ends=LineEnds.NONE)  # No arrowheads until they are chosen.
+    assert default_style(Kind.CLOUD) == Style(line_style=LineStyle.CLOUDY)  # A polygon with a cloudy line.
     assert new_annotation(Kind.HIGHLIGHT, 0, (0, 0, 9, 9), (1.0, 1.0, 0.0), "").style.opacity == 0.75
     bold = Style(line_width=4.0)
     assert new_annotation(Kind.CIRCLE, 0, (0, 0, 9, 9), (1.0, 1.0, 0.0), "", style=bold).style is bold
 
 
 def test_penfold_makes_no_annotations_of_other_types() -> None:
-    with pytest.raises(ValueError, match="other types"):
+    with pytest.raises(ValueError, match="type Other"):
         new_annotation(Kind.OTHER, 0, (0, 0, 10, 10), (0.0, 0.0, 0.0), "")
+    with pytest.raises(ValueError, match="type PolygonCloud"):  # A cloud is a polygon with a cloudy line.
+        new_annotation(Kind.CLOUD, 0, (0, 0, 10, 10), (0.0, 0.0, 0.0), "", vertices=((0, 0), (10, 0), (0, 10)))
 
 
 def test_every_listed_type_has_a_group(annotations: list[Annotation]) -> None:
@@ -170,7 +174,7 @@ def test_the_look_of_other_programs_is_read(tmp_path: Path) -> None:
         NM=pikepdf.String("abc"),
         CreationDate=pikepdf.String("D:20250102030405+01'00'"),
     )
-    assert square.style == Style(opacity=0.4, line_width=3, dashed=True, filled=True)
+    assert square.style == Style(opacity=0.4, line_width=3, line_style=LineStyle.DASHED, filled=True)
     assert (square.name, square.foreign_look) == ("abc", ())
     assert square.created == datetime(2025, 1, 2, 3, 4, 5, tzinfo=timezone(timedelta(hours=1)))
     old = read_one(tmp_path, "/Circle", Border=pikepdf.Array([0, 0, 2]))
@@ -407,7 +411,7 @@ def test_polylines_of_other_programs_can_be_changed(tmp_path: Path) -> None:
     polyline = read_one(tmp_path, "/PolyLine", Vertices=vertices, BS=pikepdf.Dictionary(W=2, S=pikepdf.Name.D), CA=0.5)
     assert (polyline.kind, polyline.group, polyline.foreign_look) == (Kind.POLYLINE, AnnotationGroup.SHAPES, ())
     assert polyline.vertices == ((110.0, 652.0), (150.0, 692.0), (190.0, 672.0))
-    assert polyline.style == Style(opacity=0.5, line_width=2, dashed=True, line_ends=LineEnds.NONE)
+    assert polyline.style == Style(opacity=0.5, line_width=2, line_style=LineStyle.DASHED, line_ends=LineEnds.NONE)
     assert managed_copy(polyline).managed
     head_first = read_one(tmp_path, "/PolyLine", Vertices=vertices, LE=pikepdf.Array([pikepdf.Name.OpenArrow]))
     assert head_first.style.line_ends is LineEnds.END  # The same polyline, from its end.
@@ -462,21 +466,22 @@ def test_polygons_with_a_cloudy_border_are_clouds_that_can_be_changed(tmp_path: 
         C=pikepdf.Array([1, 0, 0]),
         BS=pikepdf.Dictionary(W=2),
     )
-    assert (cloud.kind, cloud.subtype, cloud.group) == (Kind.CLOUD, "Polygon", AnnotationGroup.SHAPES)
+    assert (cloud.kind, cloud.subtype, cloud.group) == (Kind.POLYGON, "Polygon", AnnotationGroup.SHAPES)
     assert cloud.vertices == ((110.0, 652.0), (150.0, 692.0), (190.0, 672.0))
     assert cloud.rectangle == (100.0, 642.0, 200.0, 742.0)  # Its /Rect: its bumps are there.
-    assert (cloud.style, cloud.foreign_look, cloud.only_moved) == (Style(line_width=2.0), (), False)
+    cloudy = Style(line_width=2.0, line_style=LineStyle.CLOUDY)  # A cloud: its line is cloudy.
+    assert (cloud.style, cloud.foreign_look, cloud.only_moved) == (cloudy, (), False)
     assert managed_copy(cloud).managed
     # Without its intent, it is a cloud all the same: its cloudy border draws it.
-    assert read_one(tmp_path, "/Polygon", Vertices=pikepdf.Array(coordinates), BE=small_bumps).kind is Kind.CLOUD
+    assert read_one(tmp_path, "/Polygon", Vertices=pikepdf.Array(coordinates), BE=small_bumps).style.cloudy
     plain = read_one(tmp_path, "/Polygon", Vertices=pikepdf.Array(coordinates), IT=pikepdf.Name("/PolygonCloud"))
-    assert (plain.kind, plain.foreign_look) == (Kind.POLYGON, ())  # The intent alone draws no bumps; no measure.
+    assert (plain.style.line_style, plain.foreign_look) == (LineStyle.SOLID, ())  # The intent alone draws no bumps.
 
 
 def test_what_penfold_cannot_draw_of_a_cloud_is_noted(tmp_path: Path) -> None:
     vertices = pikepdf.Array([110, 190, 150, 150, 190, 170])
     big = read_one(tmp_path, "/Polygon", Vertices=vertices, BE=pikepdf.Dictionary(S=pikepdf.Name.C, I=2))
-    assert (big.kind, big.foreign_look, big.only_moved) == (Kind.CLOUD, ("bump size",), False)  # It takes Penfold's.
+    assert (big.style.cloudy, big.foreign_look, big.only_moved) == (True, ("bump size",), False)  # It takes Penfold's.
     dashed = read_one(
         tmp_path,
         "/Polygon",
@@ -484,7 +489,7 @@ def test_what_penfold_cannot_draw_of_a_cloud_is_noted(tmp_path: Path) -> None:
         BE=pikepdf.Dictionary(S=pikepdf.Name.C, I=1),
         BS=pikepdf.Dictionary(W=1, S=pikepdf.Name.D),
     )
-    assert (dashed.style.dashed, dashed.foreign_look) == (False, ("border style",))  # Penfold draws it solid.
+    assert (dashed.style.line_style, dashed.foreign_look) == (LineStyle.CLOUDY, ("border style",))  # Not dashed.
     area = read_one(
         tmp_path,
         "/Polygon",
@@ -492,7 +497,7 @@ def test_what_penfold_cannot_draw_of_a_cloud_is_noted(tmp_path: Path) -> None:
         BE=pikepdf.Dictionary(S=pikepdf.Name.C, I=1),
         Measure=pikepdf.Dictionary(Type=pikepdf.Name.Measure),
     )
-    assert (area.kind, area.only_moved) == (Kind.CLOUD, True)  # It would lose its measure.
+    assert (area.style.cloudy, area.only_moved) == (True, True)  # It would lose its measure.
 
 
 def test_pdf_dates() -> None:
@@ -529,7 +534,7 @@ def test_what_a_point_is_on() -> None:
     assert on_polygon == [Hit.ON, Hit.ON, Hit.INSIDE, Hit.NONE]  # Closed: its line goes back to its start.
     filled_polygon = replace(polygon, style=Style(filled=True))
     assert (hit(filled_polygon, 70, 30, 2), hit(filled_polygon, 30, 70, 2)) == (Hit.ON, Hit.NONE)
-    cloud = replace(polygon, kind=Kind.CLOUD)
+    cloud = replace(polygon, style=default_style(Kind.CLOUD))
     on_cloud = [hit(cloud, x, y, 2) for x, y in ((50, -6), (50, -8), (70, 30), (30, 70))]
     assert on_cloud == [Hit.ON, Hit.NONE, Hit.INSIDE, Hit.NONE]  # Its bumps, outside its vertices, too.
 

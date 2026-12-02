@@ -6,8 +6,8 @@ import pytest
 from gi.repository import Gdk, Gio
 
 from penfold import config
-from penfold.document.annotations import Kind, Style
-from penfold.ui.annotation_icons import KIND_ICONS, kind_names
+from penfold.document.annotations import Kind, LineStyle, Style
+from penfold.ui.annotation_icons import KIND_ICONS, kind_names, shown_kind
 from penfold.ui.annotation_toolbar import HIDDEN_TOOLS_KEY, TOOL_GROUPS, Tool, hidden_tools
 from tests.test_document_window import window
 from tests.test_polyline_tool import click, flat, hover, press_key, preview
@@ -45,14 +45,14 @@ def test_it_shows_with_its_bumps_as_it_is_drawn_and_a_double_click_finishes_it(s
     hover(window, (150, 250))
     shown = preview(window)
     assert shown is not None
-    assert shown.kind is Kind.CLOUD  # Closed, with its bumps: back from the pointer to the first vertex.
+    assert (shown.kind, shown.style.cloudy) == (Kind.POLYGON, True)  # Closed, with its bumps, back to the first.
     assert flat(shown.vertices) == pytest.approx([100, 100, 200, 150, 150, 250])
     click(window, (150, 250))
     click(window, (150, 250), n_press=2)  # The second press of a double click: it puts no vertex.
     (cloud,) = made(window)
-    assert (cloud.kind, cloud.subtype, cloud.page) == (Kind.CLOUD, "Polygon", 0)
+    assert (cloud.kind, cloud.subtype, cloud.page, shown_kind(cloud)) == (Kind.POLYGON, "Polygon", 0, Kind.CLOUD)
     assert flat(cloud.vertices) == pytest.approx([100, 100, 200, 150, 150, 250])
-    assert cloud.style == Style()  # As new ones are: 1 point, not filled.
+    assert cloud.style == Style(line_style=LineStyle.CLOUDY)  # A polygon with a cloudy line: 1 point, not filled.
     assert preview(window) is None
     assert window.annotating.tool is Tool.CLOUD  # It stays.
 
@@ -69,7 +69,7 @@ def test_a_click_on_its_first_vertex_or_enter_closes_it(shape_window: "PenfoldWi
     click(window, (400, 300))
     click(window, (350, 400))
     press_key(window, Gdk.KEY_Return)
-    assert [item.kind for item in made(window)] == [Kind.CLOUD, Kind.CLOUD]
+    assert [shown_kind(item) for item in made(window)] == [Kind.CLOUD, Kind.CLOUD]
 
 
 def test_with_two_vertices_nothing_is_made(shape_window: "PenfoldWindow") -> None:

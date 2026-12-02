@@ -4,9 +4,9 @@ The annotations of the PDF are read and shown as they are; Poppler draws them. T
 Penfold draws them and writes them into the PDF when it is saved. An annotation of the PDF of a type Penfold makes
 becomes managed when it is changed; one deleted or changed is taken out of its page when the PDF is saved. Links, form
 fields and pop-up windows are not annotations to list. Stamps are listed as images when their drawing is one, and as
-stamps otherwise (images.py); text boxes with a callout line (/IT /FreeTextCallout) as callouts; polygons with a cloudy
-border (/BE << /S /C >>) as clouds (clouds.py). Rectangles and freehand drawings made with a highlighter pen by other
-programs (/IT /Highlight, /InkHighlight) stay highlighters.
+stamps otherwise (images.py); text boxes with a callout line (/IT /FreeTextCallout) as callouts. A cloudy border
+(/BE << /S /C >>) is a line style: a polygon with one is a cloud (clouds.py). Rectangles and freehand drawings made
+with a highlighter pen by other programs (/IT /Highlight, /InkHighlight) stay highlighters.
 """
 
 import enum
@@ -91,6 +91,7 @@ class Kind(enum.Enum):
     CIRCLE = "Circle"
     POLYGON = "Polygon"
     CLOUD = "PolygonCloud"
+    """Of no annotation: what a polygon with a cloudy line is named and shown as (the Cloud tool makes those)."""
     ARROW = "Line"
     POLYLINE = "PolyLine"
     FREEHAND = "Ink"
@@ -158,6 +159,14 @@ TYPEFACES = {
 }
 
 
+class LineStyle(enum.Enum):
+    """How a line is drawn: solid, dashed, or as a row of bumps round a polygon (a cloud: clouds.py), always solid."""
+
+    SOLID = "solid"
+    DASHED = "dashed"
+    CLOUDY = "cloudy"
+
+
 class LineEnds(enum.Enum):
     """Where an arrow or a polyline has arrowheads: at its end, at both ends, or none."""
 
@@ -170,15 +179,15 @@ class LineEnds(enum.Enum):
 class Style:
     """How an annotation looks, as its Format panel changes it, and as the standard keeps it.
 
-    Each type uses only some of it: the opacity (/CA) all but comments; the line width and the dashes (/BS) rectangles,
-    circles, polygons, arrows and polylines, and clouds the line width; the fill (/IC, a soft tint of the colour) the
-    first three and clouds; the arrowheads (/LE) the last two; the font size (/DA), the font (/DS), the background and
-    the border text boxes and callouts.
+    Each type uses only some of it: the opacity (/CA) all but comments; the line width and the line style (/BS, and
+    /BE for a cloudy one, which only polygons have) rectangles, circles, polygons, arrows and polylines; the fill (/IC,
+    a soft tint of the colour) the first three; the arrowheads (/LE) the last two; the font size (/DA), the font
+    (/DS), the background and the border text boxes and callouts.
     """
 
     opacity: float = 1.0
     line_width: float = LINE_WIDTH
-    dashed: bool = False
+    line_style: LineStyle = LineStyle.SOLID
     filled: bool = False
     line_ends: LineEnds = LineEnds.END
     font_size: float = TEXT_BOX_FONT_SIZE
@@ -186,9 +195,21 @@ class Style:
     background: Background = Background.FAINT
     border: bool = True
 
+    @property
+    def dashed(self) -> bool:
+        """Whether its line is dashed."""
+        return self.line_style is LineStyle.DASHED
+
+    @property
+    def cloudy(self) -> bool:
+        """Whether its line is a row of bumps (a cloud's)."""
+        return self.line_style is LineStyle.CLOUDY
+
 
 def default_style(kind: Kind) -> Style:
-    """How a new annotation of a type looks."""
+    """How a new annotation of a type looks (a cloud: a polygon's, with a cloudy line)."""
+    if kind is Kind.CLOUD:
+        return Style(line_style=LineStyle.CLOUDY)
     if kind is Kind.HIGHLIGHT:
         return Style(opacity=HIGHLIGHT_OPACITY)
     if kind is Kind.FREEHAND:
@@ -207,8 +228,6 @@ TEXT_MARKUPS = frozenset({Kind.HIGHLIGHT, Kind.UNDERLINE, Kind.SQUIGGLY, Kind.ST
 KEPT_DRAWINGS = frozenset({Kind.IMAGE, Kind.STAMP})
 # Text boxes, with or without a callout line: their box is drawn, written and edited alike (rendering/text_box.py).
 TEXT_BOXES = frozenset({Kind.TEXT_BOX, Kind.CALLOUT})
-# Closed shapes through their vertices: polygons, and clouds, whose line is a row of bumps round them (clouds.py).
-CLOSED_SHAPES = frozenset({Kind.POLYGON, Kind.CLOUD})
 
 
 @dataclass(frozen=True)
@@ -219,7 +238,7 @@ class Annotation:
     bottom. The quads are the areas of the text it marks, in the same units, for highlights, underlines (also squiggly)
     and strikethroughs; the line goes from its start to its end (x, y, x, y) for arrows; the vertices of a polyline are
     its points, from its start to its end, joined by straight lines, and those of a polygon too, the last joined to the
-    first (and a cloud's, with its bumps round them); the strokes are the paths of a freehand drawing, each the points
+    first (a cloud's line: bumps round them); the strokes are the paths of a freehand drawing, each the points
     it goes through in order (one alone is a dot), or the lines a dimension line of another program draws away from the
     points it measures (its leader lines and the line between them, where it is clicked). An image has no colour. A
     stamp has its name (/Name: "Approved", "Draft"…). A callout is a text box, whose rectangle is its box, and its
@@ -283,7 +302,7 @@ class Annotation:
 
     @property
     def only_moved(self) -> bool:
-        """Whether it is one of a PDF that Penfold only moves: a cloudy border but a cloud's, or one that measures."""
+        """Whether it is one of a PDF that Penfold only moves: a cloudy border but a polygon's, or a measure."""
         return not self.managed and not ONLY_MOVED_LOOKS.isdisjoint(self.foreign_look)
 
     @property
@@ -327,10 +346,10 @@ def new_annotation(  # noqa: PLR0913 (what an annotation is made of)
     its callout line (document/callouts.py).
 
     Raises:
-        ValueError: the kind is not one Penfold makes.
+        ValueError: the kind is not one Penfold makes (a cloud is made as a polygon with a cloudy line).
     """
-    if kind is Kind.OTHER:
-        message = "Penfold does not make annotations of other types"
+    if kind in {Kind.OTHER, Kind.CLOUD}:
+        message = f"Penfold does not make annotations of type {kind.value}"
         raise ValueError(message)
     return Annotation(
         page=page,
@@ -411,7 +430,7 @@ def hit(annotation: Annotation, x: float, y: float, reach: float) -> Hit:
     if lines:
         width = annotation.style.line_width / 2 + reach
         return Hit.ON if _distance_to_strokes(lines, x, y) <= width else Hit.NONE
-    if annotation.kind in CLOSED_SHAPES and annotation.vertices:
+    if annotation.kind is Kind.POLYGON and annotation.vertices:
         return _polygon_hit(annotation, x, y, reach)
     on_callout_line = annotation.kind is Kind.CALLOUT and bool(annotation.callout)
     if on_callout_line and _distance_to_strokes((annotation.callout,), x, y) <= LINE_WIDTH / 2 + reach:
@@ -459,7 +478,7 @@ def _polygon_hit(annotation: Annotation, x: float, y: float, reach: float) -> Hi
     """On a polygon's line, all round (or anywhere inside, filled), or in its empty inside; a cloud's bumps too."""
     vertices = annotation.vertices
     line_width = annotation.style.line_width
-    width = (cloud_reach(line_width) if annotation.kind is Kind.CLOUD else line_width / 2) + reach
+    width = (cloud_reach(line_width) if annotation.style.cloudy else line_width / 2) + reach
     if _distance_to_strokes(((*vertices, vertices[0]),), x, y) <= width:
         return Hit.ON
     if not _inside_polygon(vertices, x, y):
@@ -597,7 +616,7 @@ def _read_annotation(annotation: pikepdf.Dictionary, page: int, origin: int, fra
 
 
 def _with_vertices(annotation: pikepdf.Dictionary, kind: Kind, frame: PageFrame) -> tuple[Kind, tuple[Point, ...]]:
-    """A polyline's or polygon's type (a cloud, with a cloudy border) and its vertices; none for the other types.
+    """A polyline's or polygon's type and its vertices; none for the other types.
 
     Without a stretch of line, or an area, there is nothing to draw: it is of another type.
     """
@@ -608,7 +627,7 @@ def _with_vertices(annotation: pikepdf.Dictionary, kind: Kind, frame: PageFrame)
         vertices = _without_closing_vertex(vertices)
     if len(vertices) < (FEWEST_POLYGON_VERTICES if kind is Kind.POLYGON else FEWEST_VERTICES):
         return Kind.OTHER, ()
-    return (Kind.CLOUD if kind is Kind.POLYGON and _cloudy(annotation) else kind), vertices
+    return kind, vertices
 
 
 def _cloudy(annotation: pikepdf.Dictionary) -> bool:
@@ -644,7 +663,7 @@ class _Look:
         self._annotation = annotation
         self.foreign: list[str] = []
         opacity = number(annotation.get("/CA"))
-        width, dashed = self._border(kind)
+        width, line_style = self._border(kind)
         filled = not highlighter and self._fill(kind, color)
         self._reversed = False
         line_ends = self._line_ends() if kind in {Kind.ARROW, Kind.POLYLINE} else LineEnds.END
@@ -659,7 +678,7 @@ class _Look:
         intent = name(annotation.get("/IT"))
         if (
             "/Measure" in annotation
-            or (kind in {Kind.POLYLINE, *CLOSED_SHAPES} and intent not in {"", CLOUD_INTENT})
+            or (kind in {Kind.POLYLINE, Kind.POLYGON} and intent not in {"", CLOUD_INTENT})
             or (kind is Kind.ARROW and intent == LINE_DIMENSION_INTENT)
         ):
             # A dimension line, perimeter or area (/IT /LineDimension, /PolyLineDimension, /PolygonDimension), with
@@ -668,7 +687,7 @@ class _Look:
         self.style = Style(
             opacity=min(1.0, max(0.0, opacity)) if opacity is not None else 1.0,
             line_width=width,
-            dashed=dashed,
+            line_style=line_style,
             filled=filled,
             line_ends=line_ends,
             font_size=font_size,
@@ -691,32 +710,36 @@ class _Look:
         """A polyline's vertices from its start to its end (turned round if its only arrowhead was at its start)."""
         return vertices[::-1] if self._reversed else vertices
 
-    def _border(self, kind: Kind) -> tuple[float, bool]:
-        """The width of the line and whether it is dashed (/BS; else the older /Border); 1 point, solid, if none.
+    def _border(self, kind: Kind) -> tuple[float, LineStyle]:
+        """The width of the line and its style (/BS; else the older /Border; /BE); 1 point, solid, if none.
 
-        A cloud's line is never dashed (its bumps would be lost); its bumps are Penfold's if they are small (/I 1).
+        A polygon's cloudy border is its line (a cloud), never dashed (its bumps would be lost), and its bumps are
+        Penfold's if they are small (/I 1); that of another type is a foreign look.
         """
-        if kind is Kind.CLOUD:
+        cloud = kind is Kind.POLYGON and _cloudy(self._annotation)
+        if cloud:
             if number(self._annotation.BE.get("/I")) != CLOUD_INTENSITY:
                 self.foreign.append("bump size")
         elif _cloudy(self._annotation):
             self.foreign.append("cloudy border")
+        width, style = LINE_WIDTH, "S"
         border = self._annotation.get("/BS")
-        if isinstance(border, pikepdf.Dictionary):
-            width = number(border.get("/W"))
-            style = name(border.get("/S")) or "S"
-            if style not in {"S", "D"} or (kind is Kind.CLOUD and style != "S"):
-                self.foreign.append("border style")
-            return (LINE_WIDTH if width is None else max(0.0, width)), style == "D" and kind is not Kind.CLOUD
         old = numbers(self._annotation.get("/Border"))
-        if old is not None and len(old) >= 3:  # noqa: PLR2004 (corner radii, then width)
-            return max(0.0, old[2]), False
-        return LINE_WIDTH, False
+        if isinstance(border, pikepdf.Dictionary):
+            read = number(border.get("/W"))
+            width, style = (LINE_WIDTH if read is None else max(0.0, read)), name(border.get("/S")) or "S"
+            if style not in {"S", "D"} or (cloud and style != "S"):
+                self.foreign.append("border style")
+        elif old is not None and len(old) >= 3:  # noqa: PLR2004 (corner radii, then width)
+            width = max(0.0, old[2])
+        if cloud:
+            return width, LineStyle.CLOUDY
+        return width, LineStyle.DASHED if style == "D" else LineStyle.SOLID
 
     def _fill(self, kind: Kind, color: tuple[float, float, float] | None) -> bool:
-        """Whether a closed shape is filled (rectangle, circle, polygon, cloud); with another tint, it looks foreign."""
+        """Whether a closed shape is filled (rectangle, circle, polygon); with another tint, it looks foreign."""
         inside = _color(self._annotation.get("/IC"))
-        if inside is None or kind not in {Kind.RECTANGLE, Kind.CIRCLE, *CLOSED_SHAPES}:
+        if inside is None or kind not in {Kind.RECTANGLE, Kind.CIRCLE, Kind.POLYGON}:
             return False
         if not _near(inside, tint(color or BLACK, FILL_STRENGTH)):
             self.foreign.append("fill colour")

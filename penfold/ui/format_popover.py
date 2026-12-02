@@ -5,9 +5,8 @@ are shown:
 
 - highlights, underlines and strikethroughs: opacity;
 - rectangles, circles and polygons: line width, line style, fill and opacity (a highlighter's rectangle, which its
-  colour fills without a line: opacity);
-- clouds: line width (their bumps grow with it), fill and opacity; their line is always solid, or its bumps would be
-  lost;
+  colour fills without a line: opacity); a polygon's line may also be cloudy, which makes it a cloud (its bumps grow
+  with the line's width), and back;
 - arrows and polylines: line width, line style, arrowheads and opacity;
 - freehand drawings: line width and opacity (also a highlighter's);
 - images: opacity (they have no colour: the colour circles are greyed out);
@@ -25,7 +24,16 @@ from gettext import pgettext
 
 from gi.repository import Adw, Gio, GLib, Gtk
 
-from penfold.document.annotations import TEXT_BOXES, TEXT_MARKUPS, Annotation, Background, Kind, LineEnds, Style
+from penfold.document.annotations import (
+    TEXT_BOXES,
+    TEXT_MARKUPS,
+    Annotation,
+    Background,
+    Kind,
+    LineEnds,
+    LineStyle,
+    Style,
+)
 from penfold.ui.palette import ANNOTATION_COLORS, color_circle, color_to_hex, hex_to_color
 
 # The options of the rows: line widths and letter sizes in points.
@@ -33,16 +41,18 @@ LINE_WIDTHS = (1.0, 2.0, 4.0)
 FONT_SIZES = (9.0, 11.0, 14.0, 18.0)
 LINE_ENDS = (LineEnds.END, LineEnds.BOTH, LineEnds.NONE)
 BACKGROUNDS = (Background.FAINT, Background.WHITE, Background.NONE)
+LINE_STYLES = (LineStyle.SOLID, LineStyle.DASHED)
+# Only a polygon's line may be cloudy (a cloud's).
+CLOUDY_LINE_STYLES = (*LINE_STYLES, LineStyle.CLOUDY)
 # The opacity slider, in per cent.
 LEAST_OPACITY = 10
 OPACITY_STEP = 5
 OPACITY_WIDTH = 150
+# Closed shapes, which can be filled.
 SHAPES = frozenset({Kind.RECTANGLE, Kind.CIRCLE, Kind.POLYGON})
-# Closed shapes that can be filled: the shapes, and clouds.
-FILLED = SHAPES | {Kind.CLOUD}
 # Lines with arrowheads.
 OPEN_LINES = frozenset({Kind.ARROW, Kind.POLYLINE})
-FORMATTED = frozenset({*TEXT_MARKUPS, *FILLED, *OPEN_LINES, Kind.FREEHAND, *TEXT_BOXES, Kind.IMAGE, Kind.STAMP})
+FORMATTED = frozenset({*TEXT_MARKUPS, *SHAPES, *OPEN_LINES, Kind.FREEHAND, *TEXT_BOXES, Kind.IMAGE, Kind.STAMP})
 # Types whose colour is not chosen: images have none, and each stamp has its own.
 UNCOLORED = frozenset({Kind.IMAGE, Kind.STAMP})
 # No colour circle is ringed for a colour that is not one of the palette's.
@@ -112,11 +122,11 @@ class FormatPopover(Gtk.Popover):
         if self.annotation.highlighter and kind is Kind.RECTANGLE:
             return [self._opacity_row(style)]
         rows: list[Gtk.Widget] = []
-        if kind in FILLED or kind in OPEN_LINES or kind is Kind.FREEHAND:
+        if kind in SHAPES or kind in OPEN_LINES or kind is Kind.FREEHAND:
             rows.append(self._line_width_row(style))
         if kind in SHAPES or kind in OPEN_LINES:
-            rows.append(self._line_style_row(style))
-        if kind in FILLED:
+            rows.append(self._line_style_row(kind, style))
+        if kind in SHAPES:
             rows.append(self._switch_row(_("Fill"), "filled", active=style.filled))
         if kind in OPEN_LINES:
             rows.append(self._line_ends_row(style))
@@ -135,9 +145,10 @@ class FormatPopover(Gtk.Popover):
             _("Letter Size"), _with_value(FONT_SIZES, style.font_size), style.font_size, "font_size", names
         )
 
-    def _line_style_row(self, style: Style) -> Gtk.Widget:
-        names = {False: _("Solid"), True: _("Dashed")}
-        return self._choice_row(_("Line"), [False, True], style.dashed, "dashed", names)
+    def _line_style_row(self, kind: Kind, style: Style) -> Gtk.Widget:
+        names = {LineStyle.SOLID: _("Solid"), LineStyle.DASHED: _("Dashed"), LineStyle.CLOUDY: _("Cloudy")}
+        values = CLOUDY_LINE_STYLES if kind is Kind.POLYGON else LINE_STYLES
+        return self._choice_row(_("Line"), values, style.line_style, "line_style", names)
 
     def _background_row(self, style: Style) -> Gtk.Widget:
         names = {

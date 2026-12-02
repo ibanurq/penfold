@@ -8,8 +8,8 @@ bubble of GNOME's icon collection. Their style changes the opacity, the lines, t
 box's letters, background and border. Texts are written in UTF-16, so that no character can break the file. An image is
 written with the drawing it keeps (images.py), stretched to its rectangle, and so is a stamp of another program. A
 callout is a text box with its line and arrowhead drawn round it (callouts.py); a cloud, a polygon with its bumps drawn
-round it (clouds.py). A highlighter's colour (a rectangle's or a freehand drawing's of another program) multiplies the
-text under it, as a highlight's does.
+round it instead of its line (clouds.py). A highlighter's colour (a rectangle's or a freehand drawing's of another
+program) multiplies the text under it, as a highlight's does.
 """
 
 import io
@@ -129,7 +129,6 @@ def _drawn(pdf: pikepdf.Pdf, annotation: Annotation, frame: PageFrame) -> tuple[
         Kind.RECTANGLE: _rectangle_or_circle,
         Kind.CIRCLE: _rectangle_or_circle,
         Kind.POLYGON: _polygon,
-        Kind.CLOUD: _cloud,
         Kind.ARROW: _arrow,
         Kind.POLYLINE: _polyline,
         Kind.FREEHAND: _freehand,
@@ -386,11 +385,14 @@ def _highlighted_area(annotation: Annotation, frame: PageFrame) -> _Written:
 def _polygon(annotation: Annotation, frame: PageFrame) -> _Written:
     """Straight lines from vertex to vertex (/Vertices), the last back to the first, with round corners.
 
-    The corners are round as a polyline's are; inside, a soft tint of the colour (/IC) or nothing.
+    The corners are round as a polyline's are; inside, a soft tint of the colour (/IC) or nothing. With a cloudy line,
+    it is a cloud.
     """
     if len(annotation.vertices) < FEWEST_POLYGON_VERTICES:
         message = "a polygon needs three vertices or more"
         raise ValueError(message)
+    if annotation.style.cloudy:
+        return _cloud(annotation, frame)
     vertices = [frame.pdf_point(*vertex) for vertex in annotation.vertices]
     style = annotation.style
     margin = style.line_width
@@ -408,9 +410,6 @@ def _cloud(annotation: Annotation, frame: PageFrame) -> _Written:
 
     Its line is solid; inside, a soft tint of the colour (/IC) or nothing. Its /Rect holds its bumps.
     """
-    if len(annotation.vertices) < FEWEST_POLYGON_VERTICES:
-        message = "a cloud needs three vertices or more"
-        raise ValueError(message)
     vertices = [frame.pdf_point(*vertex) for vertex in annotation.vertices]
     width = annotation.style.line_width
     margin = cloud_reach(width) + width / 2

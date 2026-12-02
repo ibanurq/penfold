@@ -43,7 +43,7 @@ from penfold.ui.palette import ANNOTATION_COLORS, color_to_hex, hex_to_color
 NO_COLOR = ""
 WITH_TEXT = frozenset({Kind.COMMENT, *TEXT_BOXES})
 # Types whose handles move their vertices (or a callout's tip and knee), changing their shape: Move and Reshape.
-RESHAPED = frozenset({Kind.POLYLINE, Kind.POLYGON, Kind.CLOUD, Kind.CALLOUT})
+RESHAPED = frozenset({Kind.POLYLINE, Kind.POLYGON, Kind.CALLOUT})
 # Types that turn a quarter at a time.
 TURNABLE = frozenset({Kind.IMAGE})
 # The separators between the groups of stamps in Change Stamp (widgets of the menu's own, as its other separator).

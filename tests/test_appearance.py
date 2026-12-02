@@ -16,7 +16,9 @@ from penfold.document.annotations import (  # noqa: E402
     AnnotationGroup,
     Kind,
     LineEnds,
+    LineStyle,
     Style,
+    default_style,
     new_annotation,
     read_annotations,
 )
@@ -56,7 +58,15 @@ def every_kind(page: int) -> list[Annotation]:
         new_annotation(Kind.FREEHAND, page, (350, 320, 500, 400), RED, "Iban", strokes=FREEHAND_STROKES),
         new_annotation(Kind.COMMENT, page, (400, 72, 420, 92), YELLOW, "Iban", text="Ñandú → ✓ (a) \\ 😀"),
         new_annotation(Kind.POLYGON, page, (350, 420, 500, 520), RED, "Iban", vertices=POLYGON_VERTICES),
-        new_annotation(Kind.CLOUD, page, (80, 535, 250, 590), RED, "Iban", vertices=CLOUD_VERTICES),
+        new_annotation(
+            Kind.POLYGON,
+            page,
+            (80, 535, 250, 590),
+            RED,
+            "Iban",
+            vertices=CLOUD_VERTICES,
+            style=default_style(Kind.CLOUD),
+        ),
     ]
 
 
@@ -76,19 +86,22 @@ def highlighters(page: int) -> list[Annotation]:
 
 
 def restyled(annotations: list[Annotation]) -> list[Annotation]:
-    """The same annotations as their Format panel can leave them: see-through; thick, dashed, filled shapes."""
-    shape = Style(opacity=0.5, line_width=4.0, dashed=True, filled=True)
+    """The same annotations as their Format panel can leave them: see-through; thick, dashed (clouds not), filled."""
+    shape = Style(opacity=0.5, line_width=4.0, line_style=LineStyle.DASHED, filled=True)
+    cloud = replace(shape, line_style=LineStyle.CLOUDY)
     styles = {
         Kind.RECTANGLE: shape,
         Kind.CIRCLE: shape,
         Kind.POLYGON: shape,
-        Kind.CLOUD: replace(shape, dashed=False),  # Never dashed: its bumps would be lost.
         Kind.ARROW: replace(shape, filled=False, line_ends=LineEnds.BOTH),
         Kind.POLYLINE: replace(shape, filled=False, line_ends=LineEnds.BOTH),
         Kind.FREEHAND: Style(opacity=0.5, line_width=4.0),
         Kind.COMMENT: Style(),
     }
-    return [replace(annotation, style=styles.get(annotation.kind, Style(opacity=0.5))) for annotation in annotations]
+    return [
+        replace(annotation, style=cloud if annotation.style.cloudy else styles.get(annotation.kind, Style(opacity=0.5)))
+        for annotation in annotations
+    ]
 
 
 @pytest.fixture
@@ -212,6 +225,18 @@ def test_a_cloud_is_written_as_a_polygon_with_its_bumps(document: OpenDocument, 
     assert pikepdf.open(target).check() == []
 
 
+def test_a_cloud_whose_line_is_no_longer_cloudy_is_written_as_a_polygon(document: OpenDocument, tmp_path: Path) -> None:
+    (cloud,) = every_kind(1)[-1:]
+    add(document, [replace(cloud, style=replace(cloud.style, line_style=LineStyle.DASHED))])
+    target = tmp_path / "saved.pdf"
+    save(document.save_plan(target))
+    with pikepdf.open(target) as pdf:
+        polygon = pdf.pages[1].Annots[0]
+        assert (str(polygon.Subtype), str(polygon.BS.S)) == ("/Polygon", "/D")
+        assert "/BE" not in polygon  # No bumps,
+        assert "/IT" not in polygon  # nor what says it is a cloud.
+
+
 def test_highlighters_are_written_multiplied_over_the_text(document: OpenDocument, tmp_path: Path) -> None:
     add(document, highlighters(0))
     target = tmp_path / "saved.pdf"
@@ -296,13 +321,14 @@ def test_they_are_read_back_where_they_were_made(document: OpenDocument, tmp_pat
     save(document.save_plan(target))
     with pikepdf.open(target) as pdf:
         read = read_annotations(pdf)
-    by_name = {annotation.kind: annotation for annotation in read}
+    by_name = {annotation.kind: annotation for annotation in read if not annotation.style.cloudy}
+    (cloud,) = (annotation for annotation in read if annotation.style.cloudy)
     for annotation in annotations:
-        if annotation.kind not in {Kind.ARROW, Kind.POLYLINE, Kind.POLYGON, Kind.CLOUD, Kind.FREEHAND}:  # Their line.
+        if annotation.kind not in {Kind.ARROW, Kind.POLYLINE, Kind.POLYGON, Kind.FREEHAND}:  # Their line.
             assert by_name[annotation.kind].rectangle == pytest.approx(annotation.rectangle)
     assert by_name[Kind.POLYLINE].vertices == POLYLINE_VERTICES  # Whole points: nothing is lost in rounding.
     assert by_name[Kind.POLYGON].vertices == POLYGON_VERTICES
-    assert by_name[Kind.CLOUD].vertices == CLOUD_VERTICES
+    assert (cloud.kind, cloud.vertices) == (Kind.POLYGON, CLOUD_VERTICES)
     freehand = by_name[Kind.FREEHAND]
     assert [value for stroke in freehand.strokes for point in stroke for value in point] == pytest.approx(
         [value for stroke in FREEHAND_STROKES for point in stroke for value in point]
