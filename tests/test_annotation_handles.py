@@ -18,6 +18,7 @@ from tests.test_annotation_menu import (
     annotated_window,
     callout_window,
     cloud_window,
+    cloudy_rectangle_window,
     freehand_window,
     highlighter_window,
     make_annotated_pdf,
@@ -36,6 +37,7 @@ __all__ = [
     "annotated_window",
     "callout_window",
     "cloud_window",
+    "cloudy_rectangle_window",
     "freehand_window",
     "highlighter_window",
     "panel_window",
@@ -159,6 +161,7 @@ def plain_square_window(window: "PenfoldWindow", tmp_path: Path) -> "PenfoldWind
 
     path = make_annotated_pdf(tmp_path / "annotated.pdf")
     with pikepdf.open(path, allow_overwriting_input=True) as pdf:
+        pdf.pages[0].obj.Annots[1].Subtype = pikepdf.Name.Square  # The cloudy circle, a plain square instead.
         del pdf.pages[0].obj.Annots[1]["/BE"]
         pdf.save(path)
     assert open_and_wait(window, path)
@@ -197,22 +200,22 @@ def test_a_handle_makes_one_of_another_program_penfolds(window: "PenfoldWindow",
 
 def test_one_penfold_cannot_draw_again_only_moves_without_a_warning(annotated_window: "PenfoldWindow") -> None:
     window = annotated_window
-    original = the_square(window)  # With a cloudy border.
-    left, top, _right, _bottom = original.rectangle
-    editor = start_editing(window, (left, top + 50))
+    original = annotation_of(window, Kind.CIRCLE)  # With a cloudy border.
+    left, top, _right, bottom = original.rectangle
+    editor = start_editing(window, (left, (top + bottom) / 2))  # On its line.
     assert editor.handle_at(*widget_point(window, 0, left, top)) is None  # No handles.
     drag(window, 0, (left + 50, top + 50), (left + 40, top + 45))
     press_key(window, Gdk.KEY_Return)
-    moved = the_square(window)
+    moved = annotation_of(window, Kind.CIRCLE)
     assert (moved.moved_as_is, moved.foreign_look) == (True, original.foreign_look)
     assert moved.moved_by == pytest.approx((-10, -5))
 
 
 def test_one_moved_without_handles_has_its_frame_outside_it(annotated_window: "PenfoldWindow") -> None:
     window = annotated_window
-    cloud = the_square(window)  # With a cloudy border: only moved.
+    cloud = annotation_of(window, Kind.CIRCLE)  # With a cloudy border: only moved.
     left, top, right, bottom = cloud.rectangle
-    editor = start_editing(window, (left, top + 50))
+    editor = start_editing(window, (left, (top + bottom) / 2))  # On its line.
     view = window.document_view
     page = view.shown_page(0)
     assert page is not None
@@ -226,7 +229,7 @@ def test_one_moved_without_handles_has_its_frame_outside_it(annotated_window: "P
     assert editor.cursor_at(*widget_point(window, 0, left - 2 * outside, top + 50)) is None
     drag(window, 0, middle, (middle[0] + 10, middle[1] + 20))
     press_key(window, Gdk.KEY_Return)
-    assert the_square(window).moved_by == pytest.approx((10, 20))
+    assert annotation_of(window, Kind.CIRCLE).moved_by == pytest.approx((10, 20))
 
 
 def test_a_polyline_moves_when_its_line_is_dragged(polyline_window: "PenfoldWindow") -> None:
@@ -324,6 +327,27 @@ def test_a_vertex_of_a_cloud_moves_alone_and_its_bumps_follow(cloud_window: "Pen
     assert annotation_of(window, Kind.POLYGON) is original
 
 
+def test_a_cloudy_rectangle_has_its_handles_at_the_corners_of_its_outline(
+    cloudy_rectangle_window: "PenfoldWindow",
+) -> None:
+    from penfold.ui.annotation_editing import _reshape_label
+
+    window = cloudy_rectangle_window
+    original = annotation_of(window, Kind.RECTANGLE)
+    assert _reshape_label(original) == "_Move and Resize"
+    editor = start_editing(window, (103, 842 - 770))
+    assert editor.handle_at(*widget_point(window, 0, 103, 842 - 797)) is Handle.TOP_LEFT  # Inside its bumps.
+    drag(window, 0, (103, 842 - 797), (63, 842 - 817))
+    press_key(window, Gdk.KEY_Return)
+    resized = annotation_of(window, Kind.RECTANGLE)
+    assert resized.managed  # Penfold draws it again, with its own bumps.
+    assert resized.rectangle == pytest.approx((63, 842 - 817, 297, 842 - 743))
+    assert (resized.style.cloudy, resized.color) == (True, original.color)
+    window.activate_action("win.undo", None)
+    process_pending_events()
+    assert annotation_of(window, Kind.RECTANGLE) is original
+
+
 def test_a_cloud_moves_when_its_bumps_are_dragged(cloud_window: "PenfoldWindow") -> None:
     window = cloud_window
     editor = start_editing(window, (250, 842 - 770))
@@ -408,7 +432,7 @@ def test_the_menu_says_move_and_resize_or_move(annotated_window: "PenfoldWindow"
     resized = {item.kind: _can_resize(item) for item in window.document.annotations}
     assert moved == {
         Kind.HIGHLIGHT: False,  # Marks follow the text instead.
-        Kind.RECTANGLE: True,
+        Kind.CIRCLE: True,
         Kind.OTHER: False,
         Kind.COMMENT: True,
         Kind.TEXT_BOX: True,
@@ -417,7 +441,7 @@ def test_the_menu_says_move_and_resize_or_move(annotated_window: "PenfoldWindow"
     labels = {item.kind: _reshape_label(item) for item in window.document.annotations}
     assert labels == {
         Kind.HIGHLIGHT: "_Adjust Ends",  # It follows the text, it does not move.
-        Kind.RECTANGLE: "_Move",  # A cloud: only moved.
+        Kind.CIRCLE: "_Move",  # A cloudy border: only moved.
         Kind.OTHER: None,
         Kind.COMMENT: "_Move",
         Kind.TEXT_BOX: "_Move and Resize",
@@ -425,7 +449,7 @@ def test_the_menu_says_move_and_resize_or_move(annotated_window: "PenfoldWindow"
     }
     assert resized == {
         Kind.HIGHLIGHT: True,  # The text it covers.
-        Kind.RECTANGLE: False,  # A cloudy border: Penfold would lose it.
+        Kind.CIRCLE: False,  # A cloudy border: Penfold does not draw it yet.
         Kind.OTHER: False,
         Kind.COMMENT: False,  # Its size is fixed.
         Kind.TEXT_BOX: True,  # Plain, as Penfold draws them.

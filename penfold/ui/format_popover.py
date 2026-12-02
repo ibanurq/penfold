@@ -5,8 +5,8 @@ are shown:
 
 - highlights, underlines and strikethroughs: opacity;
 - rectangles, circles and polygons: line width, line style, fill and opacity (a highlighter's rectangle, which its
-  colour fills without a line: opacity); a polygon's line may also be cloudy, which makes it a cloud (its bumps grow
-  with the line's width), and back;
+  colour fills without a line: opacity); the line of a rectangle or a polygon may also be cloudy (its bumps grow with
+  the line's width), which makes a polygon a cloud, and back;
 - arrows and polylines: line width, line style, arrowheads and opacity;
 - freehand drawings: line width and opacity (also a highlighter's);
 - images: opacity (they have no colour: the colour circles are greyed out);
@@ -25,6 +25,7 @@ from gettext import pgettext
 from gi.repository import Adw, Gio, GLib, Gtk
 
 from penfold.document.annotations import (
+    CLOUDY_KINDS,
     TEXT_BOXES,
     TEXT_MARKUPS,
     Annotation,
@@ -42,7 +43,7 @@ FONT_SIZES = (9.0, 11.0, 14.0, 18.0)
 LINE_ENDS = (LineEnds.END, LineEnds.BOTH, LineEnds.NONE)
 BACKGROUNDS = (Background.FAINT, Background.WHITE, Background.NONE)
 LINE_STYLES = (LineStyle.SOLID, LineStyle.DASHED)
-# Only a polygon's line may be cloudy (a cloud's).
+# Those of the types whose line may be cloudy.
 CLOUDY_LINE_STYLES = (*LINE_STYLES, LineStyle.CLOUDY)
 # The opacity slider, in per cent.
 LEAST_OPACITY = 10
@@ -147,7 +148,7 @@ class FormatPopover(Gtk.Popover):
 
     def _line_style_row(self, kind: Kind, style: Style) -> Gtk.Widget:
         names = {LineStyle.SOLID: _("Solid"), LineStyle.DASHED: _("Dashed"), LineStyle.CLOUDY: _("Cloudy")}
-        values = CLOUDY_LINE_STYLES if kind is Kind.POLYGON else LINE_STYLES
+        values = CLOUDY_LINE_STYLES if kind in CLOUDY_KINDS else LINE_STYLES
         return self._choice_row(_("Line"), values, style.line_style, "line_style", names)
 
     def _background_row(self, style: Style) -> Gtk.Widget:

@@ -70,6 +70,11 @@ def every_kind(page: int) -> list[Annotation]:
     ]
 
 
+def cloudy_shapes(page: int) -> list[Annotation]:
+    """Shapes with a cloudy line that are not clouds (polygons): a rectangle."""
+    return [new_annotation(Kind.RECTANGLE, page, (300, 535, 420, 590), RED, "Iban", style=default_style(Kind.CLOUD))]
+
+
 def highlighters(page: int) -> list[Annotation]:
     """A rectangle and a freehand drawing of another program made with a highlighter pen, as Penfold changes them."""
     area = new_annotation(Kind.RECTANGLE, page, (72, 600, 200, 640), YELLOW, "Iban", style=Style(line_width=0.0))
@@ -235,6 +240,29 @@ def test_a_cloud_whose_line_is_no_longer_cloudy_is_written_as_a_polygon(document
         assert (str(polygon.Subtype), str(polygon.BS.S)) == ("/Polygon", "/D")
         assert "/BE" not in polygon  # No bumps,
         assert "/IT" not in polygon  # nor what says it is a cloud.
+
+
+def test_a_cloudy_rectangle_has_its_bumps_in_its_inner_margins(document: OpenDocument, tmp_path: Path) -> None:
+    add(document, cloudy_shapes(1))
+    target = tmp_path / "saved.pdf"
+    save(document.save_plan(target))
+    with pikepdf.open(target) as pdf:
+        rectangle = pdf.pages[1].Annots[0]
+        assert (str(rectangle.Subtype), str(rectangle.BE.S), int(rectangle.BE.I)) == ("/Square", "/C", 1)
+        assert "/IT" not in rectangle  # The standard has no intent for it: its /BE says it all.
+        assert (float(rectangle.BS.W), str(rectangle.BS.S)) == (1.0, "/S")
+        margin = 6.9 / 1.6 + 1  # Its bumps, its line and half a line more, as a cloud's.
+        assert floats(rectangle.RD) == pytest.approx([margin] * 4, abs=1e-3)
+        assert floats(rectangle.Rect) == pytest.approx(
+            [300 - margin, 842 - 590 - margin, 420 + margin, 842 - 535 + margin], abs=1e-3
+        )
+        drawing = rectangle.AP.N.read_bytes().decode()
+        assert " c " in drawing.replace("\n", " ")  # Its bumps, curves.
+        assert drawing.endswith(" h\nS")  # Not filled.
+        (read,) = read_annotations(pdf)
+    assert (read.kind, read.style.cloudy, read.foreign_look) == (Kind.RECTANGLE, True, ())
+    assert read.rectangle == pytest.approx((300, 535, 420, 590), abs=1e-3)  # Its outline, as it was made.
+    assert pikepdf.open(target).check() == []
 
 
 def test_highlighters_are_written_multiplied_over_the_text(document: OpenDocument, tmp_path: Path) -> None:

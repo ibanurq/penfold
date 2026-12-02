@@ -24,10 +24,11 @@ SQUARE_DRAWING = b"1 0 0 RG 4 w 2 2 196 196 re S"
 
 @pytest.fixture
 def path(tmp_path: Path) -> Path:
-    """The annotations of another program; the square with its own drawing, and the comment with a note window."""
+    """The annotations of another program; a cloudy square with its own drawing, and the comment with a note window."""
     path = make_annotated_pdf(tmp_path / "annotated.pdf")
     with pikepdf.open(path, allow_overwriting_input=True) as pdf:
         annots = pdf.pages[0].obj.Annots
+        annots[1].Subtype = pikepdf.Name.Square  # The cloudy circle, a square.
         drawing = pdf.make_stream(SQUARE_DRAWING, BBox=[0, 0, 200, 200], Type=pikepdf.Name.XObject)
         drawing.Subtype = pikepdf.Name.Form
         annots[1].AP = pikepdf.Dictionary(N=drawing)
@@ -61,7 +62,7 @@ def test_saved_it_is_moved_in_its_page_with_its_own_drawing(path: Path, tmp_path
         saved = pdf.pages[0].obj.Annots[1]
         assert numbers(saved.Rect) == pytest.approx([130, 360, 330, 560])  # Up is down.
         assert saved.AP.N.read_bytes() == SQUARE_DRAWING
-        assert "/BE" in saved  # Its cloudy border, which Penfold cannot draw, is still there.
+        assert "/BE" in saved  # Its cloudy border is still there, untouched.
         assert "/M" in saved
         others = [pdf.pages[0].obj.Annots[index] for index in (0, 2, 3, 4, 5)]
         assert [str(item.Subtype) for item in others] == ["/Highlight", "/Polygon", "/Text", "/FreeText", "/Line"]

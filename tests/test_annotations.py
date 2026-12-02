@@ -299,7 +299,7 @@ def test_a_text_box_in_another_font_is_drawn_in_liberation_sans(tmp_path: Path) 
 def test_what_penfold_cannot_draw_again_is_noted(tmp_path: Path) -> None:
     cloudy = read_one(
         tmp_path,
-        "/Square",
+        "/Circle",
         C=pikepdf.Array([1, 0, 0]),
         BE=pikepdf.Dictionary(S=pikepdf.Name.C, I=1),
         IC=pikepdf.Array([0, 0, 1]),
@@ -319,16 +319,19 @@ def test_what_penfold_cannot_draw_again_is_noted(tmp_path: Path) -> None:
     assert bubble.foreign_look == ("icon",)
 
 
-def test_inner_margins_are_left_out_of_the_rectangle_but_a_cloud_s(tmp_path: Path) -> None:
+def test_inner_margins_are_left_out_of_the_rectangle_but_a_cloudy_border_s(tmp_path: Path) -> None:
     """As InDesign writes a rectangle: its line half a point inside its /Rect, the rest its inner margins (/RD)."""
     margins = pikepdf.Array([0.5, 0.5, 0.5, 0.5])
     white = {"IC": pikepdf.Array([1, 1, 1]), "DA": pikepdf.String("0 g /Helv 11 Tf")}  # A text box's background.
     for subtype, entries in (("/Square", {}), ("/Circle", {}), ("/FreeText", white)):
         read = read_one(tmp_path, subtype, C=pikepdf.Array([1, 0, 0]), RD=margins, **entries)
         assert (read.rectangle, read.foreign_look, read.only_moved) == ((100.5, 642.5, 199.5, 741.5), (), False)
-    cloud = read_one(tmp_path, "/Square", BE=pikepdf.Dictionary(S=pikepdf.Name.C, I=1), RD=pikepdf.Array([5, 5, 5, 5]))
-    assert cloud.rectangle == (100.0, 642.0, 200.0, 742.0)  # Its bumps are in its margins.
+    cloud = read_one(tmp_path, "/Circle", BE=pikepdf.Dictionary(S=pikepdf.Name.C, I=1), RD=pikepdf.Array([5, 5, 5, 5]))
+    assert cloud.rectangle == (100.0, 642.0, 200.0, 742.0)  # Only moved: its bumps, in its margins, are its too.
     assert (cloud.foreign_look, cloud.only_moved) == (("cloudy border",), True)
+    rectangle = read_one(tmp_path, "/Square", BE=pikepdf.Dictionary(S=pikepdf.Name.C, I=1), RD=pikepdf.Array([5] * 4))
+    assert rectangle.rectangle == (105.0, 647.0, 195.0, 737.0)  # The outline its bumps go round, in its margins.
+    assert (rectangle.style.cloudy, rectangle.foreign_look, rectangle.only_moved) == (True, (), False)
     assert not managed_copy(replace(cloud, foreign_look=())).only_moved  # Penfold's own never is.
 
 
@@ -500,6 +503,25 @@ def test_what_penfold_cannot_draw_of_a_cloud_is_noted(tmp_path: Path) -> None:
     assert (area.style.cloudy, area.only_moved) == (True, True)  # It would lose its measure.
 
 
+def test_rectangles_with_a_cloudy_border_have_a_cloudy_line_and_can_be_changed(tmp_path: Path) -> None:
+    small_bumps = pikepdf.Dictionary(S=pikepdf.Name.C, I=1)
+    margins = pikepdf.Array([5, 5, 5, 5])
+    cloudy = read_one(
+        tmp_path, "/Square", BE=small_bumps, RD=margins, C=pikepdf.Array([1, 0, 0]), IC=pikepdf.Array([1, 0.75, 0.75])
+    )
+    assert (cloudy.kind, cloudy.foreign_look, cloudy.only_moved) == (Kind.RECTANGLE, (), False)
+    assert cloudy.style == Style(line_style=LineStyle.CLOUDY, filled=True)
+    big = read_one(tmp_path, "/Square", BE=pikepdf.Dictionary(S=pikepdf.Name.C, I=2), RD=margins)
+    assert (big.style.cloudy, big.foreign_look, big.only_moved) == (True, ("bump size",), False)  # It takes Penfold's.
+    dashed = read_one(tmp_path, "/Square", BE=small_bumps, BS=pikepdf.Dictionary(W=2, S=pikepdf.Name.D))
+    assert (dashed.style.line_style, dashed.style.line_width, dashed.foreign_look) == (
+        LineStyle.CLOUDY,
+        2,
+        ("border style",),
+    )
+    assert read_one(tmp_path, "/Square", BE=small_bumps).rectangle == (100.0, 642.0, 200.0, 742.0)  # No margins.
+
+
 def test_pdf_dates() -> None:
     assert date(pikepdf.String("D:20261122103015Z")) == datetime(2026, 11, 22, 10, 30, 15, tzinfo=UTC)
     assert date(pikepdf.String("D:19990101120000-05'30'")) == datetime(
@@ -537,6 +559,9 @@ def test_what_a_point_is_on() -> None:
     cloud = replace(polygon, style=default_style(Kind.CLOUD))
     on_cloud = [hit(cloud, x, y, 2) for x, y in ((50, -6), (50, -8), (70, 30), (30, 70))]
     assert on_cloud == [Hit.ON, Hit.NONE, Hit.INSIDE, Hit.NONE]  # Its bumps, outside its vertices, too.
+    cloudy = replace(square, style=default_style(Kind.CLOUD))
+    on_cloudy = [hit(cloudy, x, 150, 2) for x in (94, 92, 103, 150)]
+    assert on_cloudy == [Hit.ON, Hit.NONE, Hit.ON, Hit.INSIDE]  # Its bumps, outside its rectangle, are its line.
 
 
 def test_a_polygon_that_crosses_itself_is_inside_where_it_is_filled() -> None:

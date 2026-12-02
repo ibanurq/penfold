@@ -35,7 +35,7 @@ def entry(subtype: str, rect: list[float], **entries: object) -> pikepdf.Diction
 def make_annotated_pdf(path: Path, *, permissions: tuple[str, ...] | None = None) -> Path:
     """A page with annotations of another program.
 
-    A highlight, a cloudy square, a polygon of two vertices (which Penfold cannot draw: another type), a comment, a
+    A highlight, a cloudy circle, a polygon of two vertices (which Penfold cannot draw: another type), a comment, a
     text box and an arrow.
 
     They are near the top, so that the menu can point at them in the window.
@@ -49,7 +49,7 @@ def make_annotated_pdf(path: Path, *, permissions: tuple[str, ...] | None = None
                 QuadPoints=pikepdf.Array([100, 720, 300, 720, 100, 700, 300, 700]),
                 C=pikepdf.Array([0.976, 0.941, 0.42]),
             ),
-            entry("/Square", [100, 400, 300, 600], C=pikepdf.Array([1, 0, 0]), BE=pikepdf.Dictionary(S=pikepdf.Name.C)),
+            entry("/Circle", [100, 400, 300, 600], C=pikepdf.Array([1, 0, 0]), BE=pikepdf.Dictionary(S=pikepdf.Name.C)),
             entry("/Polygon", [400, 700, 500, 800], Vertices=pikepdf.Array([400, 700, 500, 800])),
             entry("/Text", [520, 780, 540, 800], Contents=pikepdf.String("Old note"), C=pikepdf.Array([1, 1, 0])),
             entry(
@@ -162,8 +162,8 @@ def test_a_cloud_is_only_moved_or_deleted(annotated_window: "PenfoldWindow") -> 
     from penfold.ui.annotation_editing import _reshape_label
 
     window = annotated_window
-    right_click(window, 101, 500)  # On the cloudy square's line.
-    cloud = annotation(window, Kind.RECTANGLE)
+    right_click(window, 101, 500)  # On the cloudy circle's line.
+    cloud = annotation(window, Kind.CIRCLE)
     assert window.annotation_editing.annotation == cloud
     enabled = {}
     for name in ("annotation-menu-color", "edit-annotation-text", "format-annotation", "reshape-annotation"):
@@ -179,7 +179,7 @@ def test_a_cloud_is_only_moved_or_deleted(annotated_window: "PenfoldWindow") -> 
     assert _reshape_label(cloud) == "_Move"  # Without handles: Penfold does not draw clouds.
     window.activate_action("win.annotation-menu-color", GLib.Variant.new_string(GREEN))
     process_pending_events()
-    assert annotation(window, Kind.RECTANGLE) is cloud
+    assert annotation(window, Kind.CIRCLE) is cloud
 
 
 def test_without_permission_to_annotate_everything_is_greyed_out(window: "PenfoldWindow", tmp_path: Path) -> None:
@@ -612,6 +612,54 @@ def test_its_line_makes_a_polygon_a_cloud_and_back_as_one_edit(polygon_window: "
     window.activate_action("win.undo")  # Both changes, at once.
     process_pending_events()
     assert annotation(window, Kind.POLYGON) is original
+
+
+@pytest.fixture
+def cloudy_rectangle_window(window: "PenfoldWindow", tmp_path: Path) -> "PenfoldWindow":
+    """A page with a cloudy rectangle of another program near its top, as it writes them: its outline 5 points inside.
+
+    Its outline goes from 103 to 297 across and from 743 to 797 up (from the bottom of the page); it is red, not filled.
+    """
+    path = make_pdf(tmp_path / "cloudy.pdf", page_count=1)
+    with pikepdf.open(path, allow_overwriting_input=True) as pdf:
+        drawn = entry(
+            "/Square",
+            [98, 738, 302, 802],
+            RD=pikepdf.Array([5, 5, 5, 5]),
+            BE=pikepdf.Dictionary(S=pikepdf.Name.C, I=1),
+            C=pikepdf.Array([1, 0, 0]),
+        )
+        pdf.pages[0].obj.Annots = pdf.make_indirect(pikepdf.Array([pdf.make_indirect(drawn)]))
+        pdf.save(path)
+    assert open_and_wait(window, path)
+    return window
+
+
+def test_a_cloudy_rectangle_keeps_its_name_and_its_line_changes_in_its_format(
+    cloudy_rectangle_window: "PenfoldWindow",
+) -> None:
+    from penfold.ui.annotation_icons import shown_kind
+
+    window = cloudy_rectangle_window
+    assert window.document is not None
+    original = annotation(window, Kind.RECTANGLE)
+    assert (shown_kind(original), original.foreign_look) == (Kind.RECTANGLE, ())  # Not a cloud: a rectangle.
+    right_click(window, 100, 770)  # On its bumps, left of its outline: they are its line.
+    assert window.annotation_editing.annotation is original
+    assert window.annotation_editing.menu is not None
+    window.annotation_editing.menu.popdown()
+    process_pending_events()
+    popover = open_format(window, 103, 770)
+    rows = rows_of(popover)
+    assert list(rows) == ["Line Width", "Line", "Fill", "Opacity"]
+    line = rows["Line"]
+    assert isinstance(line, Adw.ComboRow)
+    assert (labels_of(line), line.get_selected()) == (["Solid", "Dashed", "Cloudy"], 2)
+    line.set_selected(0)  # Solid: a plain rectangle round its outline.
+    plain = annotation(window, Kind.RECTANGLE)
+    assert (plain.managed, plain.style.line_style, plain.rectangle) == (True, LineStyle.SOLID, original.rectangle)
+    line.set_selected(2)
+    assert annotation(window, Kind.RECTANGLE).style.cloudy
 
 
 def test_a_polyline_has_the_format_of_an_arrow(polyline_window: "PenfoldWindow") -> None:

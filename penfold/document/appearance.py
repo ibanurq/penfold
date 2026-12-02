@@ -8,8 +8,8 @@ bubble of GNOME's icon collection. Their style changes the opacity, the lines, t
 box's letters, background and border. Texts are written in UTF-16, so that no character can break the file. An image is
 written with the drawing it keeps (images.py), stretched to its rectangle, and so is a stamp of another program. A
 callout is a text box with its line and arrowhead drawn round it (callouts.py); a cloud, a polygon with its bumps drawn
-round it instead of its line (clouds.py). A highlighter's colour (a rectangle's or a freehand drawing's of another
-program) multiplies the text under it, as a highlight's does.
+round it instead of its line (clouds.py), and so is a cloudy rectangle. A highlighter's colour (a rectangle's or a
+freehand drawing's of another program) multiplies the text under it, as a highlight's does.
 """
 
 import io
@@ -353,9 +353,17 @@ def _text_markup(annotation: Annotation, frame: PageFrame) -> _Written:
 
 
 def _rectangle_or_circle(annotation: Annotation, frame: PageFrame) -> _Written:
-    """A line inside the rectangle, or the ellipse it holds; inside, a soft tint of the colour (/IC) or nothing."""
+    """A line inside the rectangle, or the ellipse it holds; inside, a soft tint of the colour (/IC) or nothing.
+
+    A cloudy rectangle's bumps go round its rectangle, outside it: in its inner margins (/RD).
+    """
     bounds = _bounds(_rectangle_points(annotation.rectangle, frame))
     left, bottom, right, top = (float(bounds[index]) for index in range(4))
+    if annotation.kind is Kind.RECTANGLE and annotation.style.cloudy:
+        written = _cloudy_outline(annotation, [(left, bottom), (right, bottom), (right, top), (left, top)])
+        margin = _cloud_margin(annotation.style.line_width)
+        written.entries["/RD"] = pikepdf.Array([margin] * 4)
+        return written
     style = annotation.style
     inset = style.line_width / 2
     left, bottom, right, top = left + inset, bottom + inset, right - inset, top - inset
@@ -406,25 +414,34 @@ def _polygon(annotation: Annotation, frame: PageFrame) -> _Written:
 
 
 def _cloud(annotation: Annotation, frame: PageFrame) -> _Written:
-    """A polygon (/Vertices) with a cloudy border (/BE, /IT /PolygonCloud): its bumps round it, with round corners.
+    """A polygon (/Vertices) with a cloudy border (/IT /PolygonCloud): its bumps round its vertices."""
+    vertices = [frame.pdf_point(*vertex) for vertex in annotation.vertices]
+    written = _cloudy_outline(annotation, vertices)
+    written.entries["/Vertices"] = pikepdf.Array([value for vertex in vertices for value in _rounded(vertex)])
+    written.entries["/IT"] = pikepdf.Name(f"/{CLOUD_INTENT}")
+    return written
+
+
+def _cloudy_outline(annotation: Annotation, outline: Sequence[Point]) -> _Written:
+    """A cloudy border (/BE) round an outline (points in the page's units): its bumps, with round corners.
 
     Its line is solid; inside, a soft tint of the colour (/IC) or nothing. Its /Rect holds its bumps.
     """
-    vertices = [frame.pdf_point(*vertex) for vertex in annotation.vertices]
     width = annotation.style.line_width
-    margin = cloud_reach(width) + width / 2
-    xs, ys = [x for x, _y in vertices], [y for _x, y in vertices]
+    margin = _cloud_margin(width)
+    xs, ys = [x for x, _y in outline], [y for _x, y in outline]
     entries: dict[str, object] = {
         "/Rect": pikepdf.Array(_rounded((min(xs) - margin, min(ys) - margin, max(xs) + margin, max(ys) + margin))),
-        "/Vertices": pikepdf.Array([value for vertex in vertices for value in _rounded(vertex)]),
         "/BS": _border(width),
         "/BE": pikepdf.Dictionary(S=pikepdf.Name.C, I=CLOUD_INTENSITY),
-        "/IT": pikepdf.Name(f"/{CLOUD_INTENT}"),
     }
     line = f"{_color(annotation)} RG {width:g} w [] 0 d"
-    return _filled(
-        annotation, _Written(entries, [line, "1 j", f"{_bumps_path(cloud_bumps(tuple(vertices), width))} h"])
-    )
+    return _filled(annotation, _Written(entries, [line, "1 j", f"{_bumps_path(cloud_bumps(tuple(outline), width))} h"]))
+
+
+def _cloud_margin(line_width: float) -> float:
+    """How far round its outline a cloud's /Rect goes: its bumps, its line and half a line more, rounded."""
+    return round(cloud_reach(line_width) + line_width / 2, DECIMALS)
 
 
 def _bumps_path(bumps: Sequence[Bump]) -> str:

@@ -163,12 +163,19 @@ def _paint_shape(context: cairo.Context, annotation: Annotation) -> None:
 
     The paths start where the PDF's do, so that the dashes fall in the same places: the rectangle at its bottom left
     corner, going right; the ellipse at its top, clockwise. A highlighter's rectangle is filled with its colour, without
-    a line.
+    a line. A cloudy rectangle's bumps go round its rectangle, outside it, as a cloud's round its vertices.
     """
     if annotation.highlighter:
         left, top, right, bottom = annotation.rectangle
         context.rectangle(left, top, right - left, bottom - top)
         context.fill()
+        return
+    if annotation.kind is Kind.RECTANGLE and annotation.style.cloudy:
+        left, top, right, bottom = annotation.rectangle
+        context.set_line_join(cairo.LINE_JOIN_ROUND)
+        _cloud_path(context, ((left, bottom), (right, bottom), (right, top), (left, top)), annotation.style.line_width)
+        context.close_path()
+        _fill_and_stroke(context, annotation)
         return
     context.set_dash(dashes(annotation.style))
     inset = annotation.style.line_width / 2
@@ -194,7 +201,7 @@ def _paint_closed_shape(context: cairo.Context, annotation: Annotation) -> None:
         return
     context.set_line_join(cairo.LINE_JOIN_ROUND)
     if annotation.style.cloudy:
-        _cloud_path(context, annotation)
+        _cloud_path(context, annotation.vertices, annotation.style.line_width)
     else:
         _polygon_path(context, annotation)
     context.close_path()
@@ -210,12 +217,12 @@ def _polygon_path(context: cairo.Context, annotation: Annotation) -> None:
         context.line_to(*vertex)
 
 
-def _cloud_path(context: cairo.Context, annotation: Annotation) -> None:
-    """Its bumps round its vertices, always solid (document/clouds.py).
+def _cloud_path(context: cairo.Context, outline: tuple[Point, ...], line_width: float) -> None:
+    """The bumps of a cloudy line round its outline, always solid (document/clouds.py).
 
     Each starts where the one before ended; where one was left out, a straight line joins them.
     """
-    for bump in cloud_bumps(annotation.vertices, annotation.style.line_width):
+    for bump in cloud_bumps(outline, line_width):
         draw_arc = context.arc if bump.sweep > 0 else context.arc_negative
         draw_arc(*bump.centre, bump.radius, bump.start, bump.end)
 
