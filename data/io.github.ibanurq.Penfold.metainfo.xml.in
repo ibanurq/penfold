@@ -72,6 +72,11 @@
   <url type="donation">https://ko-fi.com/ibanurq</url>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="1.2.0-beta.1" date="2026-12-02" type="development">
+      <description>
+        <p>First beta of Penfold 1.2: in dark style the pages turn dark gray, black or sepia, as chosen in Preferences, with their images as the pages, unchanged or dimmed.</p>
+      </description>
+    </release>
     <release version="1.2.0-alpha.3" date="2026-12-02" type="development">
       <description>
         <p>Third alpha of Penfold 1.2: draw clouds, give rectangles, circles, polygons and text boxes a cloudy line, change the clouds of other programs, and a fix for a stray line that sometimes appeared.</p>

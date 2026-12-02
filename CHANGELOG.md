@@ -5,6 +5,26 @@ All notable changes to Penfold are listed here. The format follows [Keep a Chang
 Version numbers: the second number goes up when features are added (0.5 → 0.6); the third one (0.6.1, 0.6.2…) only
 for visual polish, translations and bug fixes.
 
+## 1.2.0-beta.1 — 2026-12-02
+
+First beta of Penfold 1.2: dark pages in dark style.
+
+### Added
+- A Dark Style group in Preferences chooses how the pages look while the app is in dark style: Unchanged, Black,
+  Dark Gray (the default) or Sepia. Black and Dark Gray turn the lightness round and keep each color's hue; Sepia
+  gives beige paper and brown text. In light style the pages are always as they are.
+- Images, in the same group: the pictures of the pages can look the same as the pages (the default), unchanged or
+  dimmed. A picture that covers almost all its page is taken as the page, so that a scanned page darkens too.
+- The annotations, the thumbnails, the form fields and the text box being written take the look of the pages, and
+  image annotations that of the images; the text selection, the matches of Find and the handles keep their colors.
+  Only on the screen: saving, printing and extracting never change.
+
+### Changed
+- PDF pages are no longer always shown white: in dark style they follow the choice in Preferences.
+
+### Fixed
+- In dark style, the text box being written had light letters on its light background.
+
 ## 1.2.0-alpha.3 — 2026-12-02
 
 Third alpha of Penfold 1.2: clouds.
