@@ -347,7 +347,7 @@ annotation bar and in the panel. Right-click menus have text, no icons.
 The app follows the style of the system, light or dark, like every libadwaita app; there is no choice of its own (the
 three circles of the main menu were taken out in 1.2). Night mode puts it in dark style while it is on.
 
-**Night mode** (1.2, in progress), for reading in the dark, as in other readers: the interface turns dark and so do the
+**Night mode** (1.2), for reading in the dark, as in other readers: the interface turns dark and so do the
 pages. Main menu → Night Mode, or Ctrl+I, turns it on and off; it is kept when Penfold is closed and applies at once to
 every window. Off, the interface follows the system again and the pages are white: the dark style of the system never
 changes them (with a dark interface they stay white, as on paper), and night mode never turns on by itself. While it is
@@ -741,7 +741,7 @@ Main menu → Preferences (Ctrl+,): an `AdwPreferencesDialog`, one page, no OK o
   of each document are kept on the computer (`reading-positions.json` in the user’s data folder, never in the PDF), for
   the 200 most recently opened, written when the document is closed or replaced; a new unsaved document is not
   remembered. **Start With Last Document** (on).
-- **Night Mode** (1.2, in progress), with no explanation under it, two drop-down lists (`AdwComboRow`): **Pages**
+- **Night Mode** (1.2), with no explanation under it, two drop-down lists (`AdwComboRow`): **Pages**
   (Black, Dark Gray —the default— or Sepia) and **Images** (Same as Pages —the default—, Unchanged or Dimmed): how
   they look while night mode is on (it is turned on in the main menu); see “Light and dark style”.
 
