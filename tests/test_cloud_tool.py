@@ -28,9 +28,9 @@ def test_it_comes_after_the_polygon_and_before_the_arrow_with_its_icon_and_name(
 
 
 @pytest.mark.usefixtures("shape_window")  # Its settings.
-def test_it_is_shown_in_the_bar_to_everyone() -> None:
-    assert Tool.CLOUD not in hidden_tools(Gio.Settings(schema_id=config.APP_ID).get_strv(HIDDEN_TOOLS_KEY))
-    assert Tool.CLOUD not in hidden_tools(["squiggly", "polygon"])  # Nor to who hid others before it was made.
+def test_it_is_left_out_of_the_bar_by_default_but_not_for_who_chose_tools_before() -> None:
+    assert Tool.CLOUD in hidden_tools(Gio.Settings(schema_id=config.APP_ID).get_strv(HIDDEN_TOOLS_KEY))
+    assert Tool.CLOUD not in hidden_tools(["squiggly", "polygon"])  # Chosen before it was made: it is shown.
 
 
 def test_it_shows_with_its_bumps_as_it_is_drawn_and_a_double_click_finishes_it(shape_window: "PenfoldWindow") -> None:

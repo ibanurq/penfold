@@ -203,10 +203,9 @@ paper. While it is shown, toasts appear just above it.
 
 - The separators mark the groups of annotations (see “Annotation groups”).
 - **Tools shown.** Select Text is always in the bar; the other tools only if they are not hidden. By default
-  Squiggly Underline, Strike Through, Polyline, Freehand and Stamp are hidden (the final default is chosen before
-  1.2.0). The last button, **three dots** (tooltip “Choose Tools”), opens upwards a list with the look of a menu:
-  every tool but Select Text, by group with separators between them, text only, with a tick at the left of those
-  shown. A click ticks or unticks a tool and the bar changes at once; the list stays open (Esc or a click outside
+  Squiggly Underline, Strike Through, Cloud, Polyline, Freehand and Stamp are hidden. The last button, **three
+  dots** (tooltip “Choose Tools”), opens upwards a list with the look of a menu: every tool but Select Text, by
+  group with separators between them, text only, with a tick at the left of those shown. A click ticks or unticks a tool and the bar changes at once; the list stays open (Esc or a click outside
   close it). The hidden tools are a setting shared by every window, so a change shows in all of them at once; going
   back to the default keeps the default, so a new default of a later version reaches it. A group with none of its
   tools shown leaves out its separator too, so two separators never stand together; with all hidden, Select Text,

@@ -226,8 +226,8 @@ def test_the_setting_hides_tools_but_never_select_text() -> None:
     assert hidden_tools(["arrow", "select", "nothing", "stamp"]) == {Tool.ARROW, Tool.STAMP}
 
 
-def test_by_default_five_tools_are_left_out_of_the_bar(window: "PenfoldWindow") -> None:
-    default = {Tool.SQUIGGLY, Tool.STRIKE_OUT, Tool.POLYLINE, Tool.FREEHAND, Tool.STAMP}
+def test_by_default_six_tools_are_left_out_of_the_bar(window: "PenfoldWindow") -> None:
+    default = {Tool.SQUIGGLY, Tool.STRIKE_OUT, Tool.CLOUD, Tool.POLYLINE, Tool.FREEHAND, Tool.STAMP}
     assert hidden_tools(Gio.Settings(schema_id=config.APP_ID).get_strv(HIDDEN_TOOLS_KEY)) == default
     assert shown_tools(window) == [tool for tool in Tool if tool not in default]
     # Every group has a tool shown, then the colour and the three dots.
