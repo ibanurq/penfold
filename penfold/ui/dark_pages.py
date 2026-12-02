@@ -16,7 +16,11 @@ from enum import StrEnum
 
 from gi.repository import Adw, Gio, Graphene, Gtk
 
+from penfold import config
+from penfold.document.annotations import Annotation
+from penfold.document.document import OpenDocument
 from penfold.document.geometry import Rectangle, Size
+from penfold.rendering.layout import ShownPage
 
 PAGES_KEY = "dark-pages"
 IMAGES_KEY = "dark-images"
@@ -137,6 +141,34 @@ class DarkLooks:
 NO_LOOKS = DarkLooks()
 
 
+class DarkStyleWatch:
+    """Tells when the looks may have changed: a choice in Preferences, or the app turning light or dark."""
+
+    def __init__(self, changed: Callable[[], None]) -> None:
+        """Watch the settings at once; start and stop watch the style while the widget is in a window."""
+        self._changed = changed
+        self._settings = Gio.Settings(schema_id=config.APP_ID)
+        for key in (PAGES_KEY, IMAGES_KEY):
+            self._settings.connect(f"changed::{key}", lambda _settings, _key: changed())
+        self._style_handler = 0
+
+    def start(self) -> None:
+        """Follow the style, light or dark (when the widget is put in a window)."""
+        self._style_handler = Adw.StyleManager.get_default().connect(
+            "notify::dark", lambda _manager, _property: self._changed()
+        )
+
+    def stop(self) -> None:
+        """Stop following the style (when the widget leaves its window)."""
+        if self._style_handler:
+            Adw.StyleManager.get_default().disconnect(self._style_handler)
+            self._style_handler = 0
+
+    def looks(self) -> DarkLooks:
+        """The looks now."""
+        return dark_looks(self._settings)
+
+
 def dark_looks(settings: Gio.Settings) -> DarkLooks:
     """The filters chosen in Preferences, while the app is in dark style (in light style, none)."""
     if not Adw.StyleManager.get_default().get_dark():
@@ -166,6 +198,24 @@ def photos(areas: Iterable[Rectangle], page_size: Size) -> list[Rectangle]:
         (left, top, right, bottom)
         for left, top, right, bottom in areas
         if (right - left) * (bottom - top) < WHOLE_PAGE_SHARE * width * height
+    ]
+
+
+def image_areas(
+    document: OpenDocument, drawn: Iterable[Annotation], page: ShownPage, placement: tuple[float, float, float]
+) -> list[Graphene.Rect]:
+    """Where the images Poppler draws on a page are, for a page drawn at a place (left, top, pixels a point).
+
+    The pictures of its PDF, but one that covers almost all of it (a scanned page), and the image annotations Poppler
+    draws (drawn); those Penfold paints get their look as they are painted (see annotation_layer).
+    """
+    x, y, zoom = placement
+    pictures = photos(document.pictures(page.source), page.size)
+    return [
+        Graphene.Rect().init(x + left * zoom, y + top * zoom, (right - left) * zoom, (bottom - top) * zoom)
+        for left, top, right, bottom in (
+            page.from_source(area) for area in [*pictures, *(item.rectangle for item in drawn)]
+        )
     ]
 
 

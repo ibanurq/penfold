@@ -358,10 +358,11 @@ picture that covers 90 % of its page or more is taken as the page, so that a sca
 finds the pictures in the content of the page itself, following the forms it draws (Poppler’s list of images has them
 in the wrong place on turned or cropped pages). Each look is a color filter that GTK applies on the screen as it paints
 (a color matrix), to the page and to the annotations painted over it, so that they look as they do on the page; image
-annotations (Image, and the images of other programs) take the look of the images. The text selection, the matches of
-Find, the handles and the frames keep their colors. A change applies at once to every window. Only on the screen:
-saving, printing and extracting never change. Still to come in 1.2: the thumbnails, and form fields that suit the
-page.
+annotations (Image, and the images of other programs) take the look of the images. The thumbnails look as the pages.
+Form fields and the text box being written take the look of the page too, so that they look as what is on it (the text
+of the box is black, as it will be once written, whatever the style). The text selection, the matches of Find, the
+handles and the frames keep their colors. A change applies at once to every window. Only on the screen: saving,
+printing and extracting never change.
 
 ## Behavior
 

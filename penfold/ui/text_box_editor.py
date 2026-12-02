@@ -127,7 +127,7 @@ class TextBoxEditor:
         border = color_to_hex(self._color) if style.border and not style.cloudy else "transparent"
         self._style.load_from_string(
             f".{self._class} {{ font-family: '{style.typeface.value}'; font-size: {style.font_size * zoom:.3f}px;"
-            f" padding: {PADDING * zoom:.3f}px; caret-color: black;"
+            f" padding: {PADDING * zoom:.3f}px; color: black; caret-color: black;"
             f" border: {BORDER * zoom:.3f}px solid {border}; background: {fill}; }}"
             f" .{self._class} text {{ background: {fill}; color: black; }}"
         )

@@ -12,9 +12,8 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from typing import ClassVar
 
-from gi.repository import Adw, Gdk, Gio, GLib, GObject, Graphene, Gsk, Gtk, Poppler
+from gi.repository import Adw, Gdk, GLib, GObject, Graphene, Gsk, Gtk, Poppler
 
-from penfold import config
 from penfold.document.annotations import Annotation, Hit, Kind, Style, hit, topmost
 from penfold.document.callouts import callout_bounds
 from penfold.document.document import OpenDocument
@@ -26,7 +25,7 @@ from penfold.rendering.renderer import Renderer, TileKey, grid, round_scale
 from penfold.rendering.text_box import Color
 from penfold.rendering.text_search import SearchResult
 from penfold.ui.annotation_layer import AnnotationLayer
-from penfold.ui.dark_pages import IMAGES_KEY, NO_LOOKS, PAGES_KEY, DarkLooks, dark_looks, paint_page, photos
+from penfold.ui.dark_pages import NO_LOOKS, DarkLooks, DarkStyleWatch, filtered, image_areas, paint_page
 from penfold.ui.form_layer import FormLayer, ShownBox
 from penfold.ui.handle_editor import HandleEditor
 from penfold.ui.image_placing import ImagePlacer
@@ -121,14 +120,8 @@ def rgba(color: tuple[float, float, float, float]) -> Gdk.RGBA:
     return value
 
 
-def append_page_frame(snapshot: Gtk.Snapshot, x: float, y: float, width: float, height: float) -> None:
-    """Draw white paper with an edge that fades outwards, like a soft shadow (the document and the thumbnails)."""
-    append_page_edge(snapshot, x, y, width, height)
-    append_paper(snapshot, x, y, width, height)
-
-
 def append_page_edge(snapshot: Gtk.Snapshot, x: float, y: float, width: float, height: float) -> None:
-    """Draw the edge around a page, which fades outwards like a soft shadow."""
+    """Draw the edge around a page, which fades outwards like a soft shadow (the document and the thumbnails)."""
     for distance, opacity in enumerate(PAGE_EDGE_OPACITIES, start=1):
         color = rgba((0, 0, 0, opacity))
         left, top = x - distance, y - distance
@@ -198,6 +191,8 @@ class DocumentView(Gtk.Widget, Gtk.Scrollable):
 
     hscroll_policy = GObject.Property(type=Gtk.ScrollablePolicy, default=Gtk.ScrollablePolicy.MINIMUM)
     vscroll_policy = GObject.Property(type=Gtk.ScrollablePolicy, default=Gtk.ScrollablePolicy.MINIMUM)
+    # How the pages look now in dark style, found at each drawing (none until the first).
+    _looks: DarkLooks = NO_LOOKS
 
     def __init__(self) -> None:
         """Create an empty view; set_document shows a PDF."""
@@ -262,7 +257,8 @@ class DocumentView(Gtk.Widget, Gtk.Scrollable):
         # the form fields again (GTK places child widgets only while allocating).
         self._fields_moved = False
         self._allocated_height = 0
-        self._follow_dark_pages()
+        # How the pages look in dark style: the looks are found at each drawing, and a change draws again.
+        self._dark_style = DarkStyleWatch(self.queue_draw)
         self.set_overflow(Gtk.Overflow.HIDDEN)
         self.set_focusable(True)
         self._add_controllers()
@@ -790,31 +786,21 @@ class DocumentView(Gtk.Widget, Gtk.Scrollable):
         surface = native.get_surface() if native else None
         return surface.get_scale() if surface else float(self.get_scale_factor())
 
-    def _follow_dark_pages(self) -> None:
-        """How the pages look in dark style: the looks are found at each draw, and a change draws again."""
-        self._settings = Gio.Settings(schema_id=config.APP_ID)
-        for key in (PAGES_KEY, IMAGES_KEY):
-            self._settings.connect(f"changed::{key}", lambda _settings, _key: self.queue_draw())
-        self._looks: DarkLooks = NO_LOOKS
-        self._style_handler = 0
-
     def do_root(self) -> None:
         """While in a window, the pages follow the style, light or dark (see dark_pages)."""
         Gtk.Widget.do_root(self)
-        self._style_handler = Adw.StyleManager.get_default().connect(
-            "notify::dark", lambda _manager, _property: self.queue_draw()
-        )
+        self._dark_style.start()
 
     def do_unroot(self) -> None:
         """Out of a window, the style is no longer followed."""
-        Adw.StyleManager.get_default().disconnect(self._style_handler)
+        self._dark_style.stop()
         Gtk.Widget.do_unroot(self)
 
     def do_snapshot(self, snapshot: Gtk.Snapshot) -> None:
         """Draw the visible pages and ask the renderer for the tiles they need."""
         if self.renderer is None or self._hadjustment is None or self._vadjustment is None:
             return
-        self._looks = dark_looks(self._settings)
+        self._looks = self._dark_style.looks()
         offset_x, offset_y = self._hadjustment.get_value(), self._vadjustment.get_value()
         device_scale = self._device_scale()
         scale = round_scale(self.zoom * device_scale)
@@ -843,9 +829,11 @@ class DocumentView(Gtk.Widget, Gtk.Scrollable):
             for key in self._all_tiles(page, scale):
                 wanted.setdefault(key, PRELOAD_PAGES + abs(page - self.current_page))
         self.renderer.request(wanted)
-        self._form_layer.snapshot(snapshot)
-        if self.text_editor is not None:
-            self.text_editor.snapshot(snapshot)
+        # The fields and the box being written look as the page under them (and as the box will once written).
+        with filtered(snapshot, self._looks.page):
+            self._form_layer.snapshot(snapshot)
+            if self.text_editor is not None:
+                self.text_editor.snapshot(snapshot)
 
     def _draw_over_page(
         self, snapshot: Gtk.Snapshot, x: float, y: float, box: PageBox, draw_tiles: Callable[[Gtk.Snapshot], None]
@@ -879,21 +867,12 @@ class DocumentView(Gtk.Widget, Gtk.Scrollable):
         paint_page(snapshot, self._looks, draw, self._image_areas(x, y, box))
 
     def _image_areas(self, x: float, y: float, box: PageBox) -> list[Graphene.Rect]:
-        """Where the images Poppler draws on a page are in the view, if they look different from the page.
-
-        The pictures of its PDF, but one that covers almost all of it (a scanned page), and the image annotations left
-        as they are; those Penfold paints get their look as they are painted.
-        """
+        """Where the images Poppler draws on a page are in the view, if they look different from the page."""
         if not self._looks.images_apart or self.renderer is None or self.document is None:
             return []
         page = self.renderer.layout[box.page]
-        pictures = photos(self.document.pictures(page.source), page.size)
-        drawn = [image.rectangle for image in self.annotation_layer.drawn_images.get(page.source, [])]
-        zoom = self.zoom
-        return [
-            Graphene.Rect().init(x + left * zoom, y + top * zoom, (right - left) * zoom, (bottom - top) * zoom)
-            for left, top, right, bottom in (page.from_source(area) for area in [*pictures, *drawn])
-        ]
+        drawn = self.annotation_layer.drawn_images.get(page.source, [])
+        return image_areas(self.document, drawn, page, (x, y, self.zoom))
 
     def _visible_tiles(self, box: PageBox, scale: float, offset_x: float, offset_y: float) -> list[TileKey]:
         """Tiles of a page that intersect the visible part of the view."""

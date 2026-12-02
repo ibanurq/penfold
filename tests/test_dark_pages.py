@@ -201,6 +201,15 @@ def view_pixel(window: "PenfoldWindow", x_points: float, y_points: float) -> tup
     view = window.document_view
     assert view.hadjustment is not None
     assert view.vadjustment is not None
+    box = view._boxes[0]
+    x = box.x - view.hadjustment.get_value() + x_points * view.zoom
+    y = box.y - view.vadjustment.get_value() + y_points * view.zoom
+    return screen_pixel(window, x, y)
+
+
+def screen_pixel(window: "PenfoldWindow", x: float, y: float) -> tuple[int, ...]:
+    """The colour on the screen at a point of the view (in its pixels), as it draws it now."""
+    view = window.document_view
 
     def draw_view() -> "Gsk.RenderNode | None":
         snapshot = Gtk.Snapshot()
@@ -217,10 +226,8 @@ def view_pixel(window: "PenfoldWindow", x_points: float, y_points: float) -> tup
     data, stride = downloader.download_bytes()
     pixels = data.get_data()
     assert pixels is not None
-    box = view._boxes[0]
-    x = round(box.x - view.hadjustment.get_value() + x_points * view.zoom)
-    y = round(box.y - view.vadjustment.get_value() + y_points * view.zoom)
-    return tuple(pixels[y * stride + x * 3 : y * stride + x * 3 + 3])
+    column, row = round(x), round(y)
+    return tuple(pixels[row * stride + column * 3 : row * stride + column * 3 + 3])
 
 
 def test_the_view_filters_the_page_and_its_annotations_in_dark_style_and_follows_the_setting(
@@ -337,3 +344,82 @@ def test_a_scanned_page_darkens_like_any_other(window: "PenfoldWindow", tmp_path
     open_drawn(window, pictured_pdf(tmp_path / "scan.pdf", (0, 0, 595, 600)))
     gray = PAGE_FILTERS[PageLook.DARK_GRAY]
     wait_until(lambda: view_pixel(window, 100, 100) == pytest.approx(filtered_pixel(gray, (255, 0, 0)), abs=3))
+
+
+@pytest.mark.usefixtures("dark")
+def test_in_dark_style_the_thumbnails_look_as_the_pages(
+    window: "PenfoldWindow", tmp_path: Path, settings: Gio.Settings
+) -> None:
+    from tests.test_thumbnail_annotations import thumbnail_pixel
+
+    settings.set_string("dark-images", "unchanged")
+    open_drawn(window, pictured_pdf(tmp_path / "pictures.pdf", (150, 300, 270, 360)))
+    # The part of the page shown in the document has a soft box in the accent colour over it: dark paper under it.
+    wait_until(lambda: max(thumbnail_pixel(window, 0, 400, 500)) < 100)
+    red, green, blue = thumbnail_pixel(window, 0, 210, 270)  # The picture, unchanged: red.
+    assert red > 150 > 2 * max(green, blue)
+    settings.set_string("dark-pages", "unchanged")  # The thumbnails follow at once.
+    wait_until(lambda: min(thumbnail_pixel(window, 0, 400, 500)) > 150)
+
+
+def test_in_dark_style_form_fields_and_the_text_box_being_written_look_as_the_page(
+    window: "PenfoldWindow", tmp_path: Path
+) -> None:
+    """They are not part of the page as Poppler draws it, but take its look, so that they do not stand out."""
+    from penfold.ui.form_text import FieldEditor
+    from tests.test_forms import build_form
+
+    open_drawn(window, build_form(tmp_path / "form.pdf"))
+    view = window.document_view
+    [field] = [
+        editor
+        for editor in view._form_layer._editors.values()
+        if isinstance(editor, FieldEditor) and editor.field.name == "name"
+    ]
+    found, bounds = field.view.compute_bounds(view)
+    assert found
+    inside = (bounds.get_x() + 3, bounds.get_y() + bounds.get_height() / 2)  # Left of its text, which is on the right.
+    editor = view.write_text_box(0, (350, 40), 150, (0.1, 0.1, 0.1))
+    process_pending_events()
+    found, box = editor.text_view.compute_bounds(view)
+    assert found
+    in_box = (box.get_x() + box.get_width() - 4, box.get_y() + box.get_height() / 2)
+    light_field, light_box = screen_pixel(window, *inside), screen_pixel(window, *in_box)
+    gray = PAGE_FILTERS[PageLook.DARK_GRAY]
+    manager = Adw.StyleManager.get_default()
+    manager.set_color_scheme(Adw.ColorScheme.FORCE_DARK)
+    try:
+        wait_until(lambda: screen_pixel(window, *inside) != light_field)
+        assert screen_pixel(window, *inside) == pytest.approx(filtered_pixel(gray, light_field), abs=3)
+        assert screen_pixel(window, *in_box) == pytest.approx(filtered_pixel(gray, light_box), abs=3)
+    finally:
+        manager.set_color_scheme(Adw.ColorScheme.DEFAULT)
+        process_pending_events()
+
+
+def test_the_text_of_a_box_being_written_is_black_in_dark_style_too(
+    window: "PenfoldWindow", tmp_path: Path, settings: Gio.Settings
+) -> None:
+    """As it will be once written: the dark style of the app does not give it its own light text."""
+    from tests.sample_pdfs import make_pdf
+
+    settings.set_string("dark-pages", "unchanged")
+    open_drawn(window, make_pdf(tmp_path / "blank.pdf", 1))
+    view = window.document_view
+    editor = view.write_text_box(0, (100, 60), 200, (0.1, 0.1, 0.1), text="Some words")
+    manager = Adw.StyleManager.get_default()
+    manager.set_color_scheme(Adw.ColorScheme.FORCE_DARK)
+    try:
+        process_pending_events()
+        found, box = editor.text_view.compute_bounds(view)
+        assert found
+
+        def darkest() -> int:
+            """The darkest grey of the box, along the middle of its first line."""
+            y = box.get_y() + box.get_height() / 2
+            return min(sum(screen_pixel(window, box.get_x() + step, y)) // 3 for step in range(4, 80))
+
+        wait_until(lambda: darkest() < 80)  # Black letters (light ones would leave only the light box).
+    finally:
+        manager.set_color_scheme(Adw.ColorScheme.DEFAULT)
+        process_pending_events()
