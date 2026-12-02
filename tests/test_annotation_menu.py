@@ -35,8 +35,8 @@ def entry(subtype: str, rect: list[float], **entries: object) -> pikepdf.Diction
 def make_annotated_pdf(path: Path, *, permissions: tuple[str, ...] | None = None) -> Path:
     """A page with annotations of another program.
 
-    A highlight, a cloudy circle, a polygon of two vertices (which Penfold cannot draw: another type), a comment, a
-    text box and an arrow.
+    A highlight, a square polygon that measures its area, a polygon of two vertices (which Penfold cannot draw: another
+    type), a comment, a text box and an arrow.
 
     They are near the top, so that the menu can point at them in the window.
     """
@@ -49,7 +49,13 @@ def make_annotated_pdf(path: Path, *, permissions: tuple[str, ...] | None = None
                 QuadPoints=pikepdf.Array([100, 720, 300, 720, 100, 700, 300, 700]),
                 C=pikepdf.Array([0.976, 0.941, 0.42]),
             ),
-            entry("/Circle", [100, 400, 300, 600], C=pikepdf.Array([1, 0, 0]), BE=pikepdf.Dictionary(S=pikepdf.Name.C)),
+            entry(
+                "/Polygon",
+                [100, 400, 300, 600],
+                Vertices=pikepdf.Array([100, 400, 300, 400, 300, 600, 100, 600]),
+                C=pikepdf.Array([1, 0, 0]),
+                Measure=pikepdf.Dictionary(Type=pikepdf.Name.Measure),
+            ),
             entry("/Polygon", [400, 700, 500, 800], Vertices=pikepdf.Array([400, 700, 500, 800])),
             entry("/Text", [520, 780, 540, 800], Contents=pikepdf.String("Old note"), C=pikepdf.Array([1, 1, 0])),
             entry(
@@ -158,13 +164,13 @@ def test_types_penfold_does_not_make_can_only_be_deleted(annotated_window: "Penf
     assert (color.get_enabled(), delete.get_enabled()) == (False, True)
 
 
-def test_a_cloud_is_only_moved_or_deleted(annotated_window: "PenfoldWindow") -> None:
+def test_a_measure_is_only_moved_or_deleted(annotated_window: "PenfoldWindow") -> None:
     from penfold.ui.annotation_editing import _reshape_label
 
     window = annotated_window
-    right_click(window, 101, 500)  # On the cloudy circle's line.
-    cloud = annotation(window, Kind.CIRCLE)
-    assert window.annotation_editing.annotation == cloud
+    right_click(window, 101, 500)  # On the measure's left side.
+    measure = annotation(window, Kind.POLYGON)
+    assert window.annotation_editing.annotation == measure
     enabled = {}
     for name in ("annotation-menu-color", "edit-annotation-text", "format-annotation", "reshape-annotation"):
         action = window.lookup_action(name)
@@ -176,10 +182,10 @@ def test_a_cloud_is_only_moved_or_deleted(annotated_window: "PenfoldWindow") -> 
         "format-annotation": False,
         "reshape-annotation": True,
     }
-    assert _reshape_label(cloud) == "_Move"  # Without handles: Penfold does not draw clouds.
+    assert _reshape_label(measure) == "_Move"  # Without handles: Penfold would lose its number.
     window.activate_action("win.annotation-menu-color", GLib.Variant.new_string(GREEN))
     process_pending_events()
-    assert annotation(window, Kind.CIRCLE) is cloud
+    assert annotation(window, Kind.POLYGON) is measure
 
 
 def test_without_permission_to_annotate_everything_is_greyed_out(window: "PenfoldWindow", tmp_path: Path) -> None:
@@ -660,6 +666,33 @@ def test_a_cloudy_rectangle_keeps_its_name_and_its_line_changes_in_its_format(
     assert (plain.managed, plain.style.line_style, plain.rectangle) == (True, LineStyle.SOLID, original.rectangle)
     line.set_selected(2)
     assert annotation(window, Kind.RECTANGLE).style.cloudy
+
+
+def test_the_line_of_closed_shapes_may_be_cloudy_but_not_that_of_open_ones() -> None:
+    from penfold.document.annotations import new_annotation
+    from penfold.ui.format_popover import FormatPopover
+
+    shapes = {
+        Kind.RECTANGLE: {},
+        Kind.CIRCLE: {},
+        Kind.POLYGON: {"vertices": ((0.0, 0.0), (10.0, 0.0), (0.0, 10.0))},
+        Kind.ARROW: {"line": (0.0, 0.0, 10.0, 10.0)},
+        Kind.POLYLINE: {"vertices": ((0.0, 0.0), (10.0, 10.0))},
+    }
+    lines = {}
+    for kind, entries in shapes.items():
+        made = new_annotation(kind, 0, (0, 0, 10, 10), (1.0, 0.0, 0.0), "", **entries)  # type: ignore[arg-type]
+        line = rows_of(FormatPopover(made, lambda _changed: None))["Line"]
+        assert isinstance(line, Adw.ComboRow)
+        lines[kind] = labels_of(line)
+    cloudy, plain = ["Solid", "Dashed", "Cloudy"], ["Solid", "Dashed"]
+    assert lines == {
+        Kind.RECTANGLE: cloudy,
+        Kind.CIRCLE: cloudy,
+        Kind.POLYGON: cloudy,
+        Kind.ARROW: plain,
+        Kind.POLYLINE: plain,  # The standard gives open lines no cloudy border.
+    }
 
 
 def test_a_polyline_has_the_format_of_an_arrow(polyline_window: "PenfoldWindow") -> None:

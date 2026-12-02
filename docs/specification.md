@@ -392,7 +392,7 @@ Preferences as `/T` (`Penfold` if it is empty). Text in `/Contents` is UTF-16.
 | Squiggly underline | `/Squiggly` | Selecting text | A 1 pt zigzag under the text, with round corners, as tall as a sixth of the line (at least 1.5 pt); each stroke goes up or down as much as along |
 | Strikethrough | `/StrikeOut` | Selecting text | A 1 pt line through the middle of the text |
 | Rectangle | `/Square` (cloudy: `/BE << /S /C /I 1 >>` and `/RD`) | Dragging | A 1 pt line, hollow |
-| Circle | `/Circle` | Dragging (four Bézier curves) | A 1 pt line, hollow |
+| Circle | `/Circle` (cloudy: `/BE << /S /C /I 1 >>` and `/RD`) | Dragging (four Bézier curves) | A 1 pt line, hollow |
 | Polygon | `/Polygon` | Clicking at each of its vertices | A 1 pt line from vertex to vertex (`/Vertices`) and back to the first, with round corners, as a polyline’s; hollow |
 | Cloud | `/Polygon`, `/BE << /S /C /I 1 >>`, `/IT /PolygonCloud` | Clicking at each of its vertices | A 1 pt row of small bumps round its vertices (see “Clouds”), solid; hollow |
 | Arrow | `/Line` | Dragging from its start to its end | A 1 pt line with an open arrowhead at the end (`/LE`) |
@@ -414,7 +414,9 @@ Preferences as `/T` (`Penfold` if it is empty). Text in `/Contents` is UTF-16.
   than 45°) are left out and their neighbours meet. The line is always solid, with round corners; inside, nothing or the
   soft tint (`/IC`). A **cloudy rectangle** has the same bumps round its four corners: `/Square` with `/BE << /S /C /I 1
   >>` and no intent, its `/Rect` holding its bumps and its inner margins (`/RD`, as wide as a cloud's margin) giving the
-  rectangle they go round, where its handles are.
+  rectangle they go round, where its handles are. A **cloudy circle** (`/Circle`, written alike) has them round the
+  ellipse its rectangle holds, their centres evenly spaced along it by length, as near the spacing as a whole number
+  of them allows (at least three).
 - **Images.** The standard has no image type: an image is a stamp (`/Stamp`) whose drawing is an image. A stamp counts
   as one when it says so (`/IT /StampImage`, PDF 2.0) or when its drawing does nothing but paint one image (clipping,
   moving, scaling and opacity aside). Penfold keeps its drawing as it is and stretches it to its rectangle, as viewers
@@ -536,8 +538,7 @@ Delete
   | Type | Rows |
   |---|---|
   | Highlight, underline, squiggly underline, strikethrough | Opacity |
-  | Circle | Line Width (Thin 1 pt · Medium 2 pt · Thick 4 pt) · Line (Solid · Dashed) · Fill (a soft tint of the color) · Opacity (10–100 %) |
-  | Rectangle | As a circle, and Line also has Cloudy: bumps round the rectangle, outside it, always solid, growing with the line width (see “Clouds”); it keeps its name and icon |
+  | Rectangle, circle | Line Width (Thin 1 pt · Medium 2 pt · Thick 4 pt) · Line (Solid · Dashed · Cloudy: bumps round the rectangle or the ellipse, outside it, always solid, growing with the line width; see “Clouds”) · Fill (a soft tint of the color) · Opacity (10–100 %); cloudy, they keep their name and icon |
   | Polygon, cloud | As a rectangle: a polygon with a cloudy line is a cloud (named and shown so); choosing Solid or Dashed makes it a polygon again |
   | Highlighter’s rectangle (of another program) | Opacity; its color fills it, without a line |
   | Arrow, polyline | Line Width · Line · Arrowheads (At the End · At Both Ends · None) · Opacity |
@@ -553,7 +554,7 @@ Delete
   which change only its width (the height follows the text, live); the ends of an arrow; for text markups, drop-shaped
   handles at the start and the end, which follow the text letter by letter within the page (grayed out where there is
   no text under them). Dragging inside moves it. Enter or a click outside accept, Esc cancels; one undo step.
-- **Move** (comments; circles and text boxes with a cloudy border and measures of other programs; stamps without
+- **Move** (comments; text boxes with a cloudy border and measures of other programs; stamps without
   their drawing): no handles. The frame, in
   the accent color, goes 6 pixels outside all of its drawing, so that it shows over any drawing, and dragging from
   anywhere inside the frame moves it (with the move pointer), not only from its line. Enter or a click outside
@@ -593,9 +594,9 @@ Delete
   they are drawn where they were.
   **Clouds** (polygons with a cloudy border, `/BE /S /C`, with or without `/IT /PolygonCloud`) are listed as Cloud,
   with their own icon, and changed like the others: Penfold draws them again with its own bumps (see “Clouds” above);
-  bigger bumps (`/I 2`) or a dashed line become Penfold’s small bumps and solid line. So are **cloudy rectangles**,
-  listed as rectangles: their rectangle is the outline their bumps go round, inside their inner margins (`/RD`).
-  **Other cloudy borders and measures** (a cloudy border on a circle or text box; a line, polyline or polygon that measures,
+  bigger bumps (`/I 2`) or a dashed line become Penfold’s small bumps and solid line. So are **cloudy rectangles and
+  circles**, listed as rectangles and circles: their rectangle is the outline their bumps go round, inside their inner
+  margins (`/RD`). **Other cloudy borders and measures** (a cloudy border on a text box, or on an open line; a line, polyline or polygon that measures,
   `/IT /LineDimension`, `/IT /PolyLineDimension`, `/IT /PolygonDimension` or `/Measure`, or a polyline or polygon
   with any other `/IT` but `/PolygonCloud`) are only moved or deleted: Penfold does not draw them, and would lose
   their bumps or their number. Their menu has Move and Delete; colors, Edit Text… and Format… are grayed out. A
@@ -788,7 +789,7 @@ the credits for the icons, and the libraries and font used with their licenses.
   images without hiding them; a fill can be chosen.
 - **Annotations from other programs are edited without asking:** what is not touched is kept and moving keeps their
   drawing; changed, they take Penfold’s look, and Undo gives theirs back. Only what Penfold does not make at all
-  (cloudy circles and text boxes, and measures) is only moved, so that nothing that can be read is lost.
+  (cloudy text boxes, and measures) is only moved, so that nothing that can be read is lost.
 - **Undo instead of confirmations:** deleting asks nothing, because it can be undone.
 - **Right-click menus instead of buttons that appear on hover:** the left click selects text or draws, the right click
   edits; the three list views of the panel work alike.

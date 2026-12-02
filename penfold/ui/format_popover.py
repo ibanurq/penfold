@@ -5,8 +5,8 @@ are shown:
 
 - highlights, underlines and strikethroughs: opacity;
 - rectangles, circles and polygons: line width, line style, fill and opacity (a highlighter's rectangle, which its
-  colour fills without a line: opacity); the line of a rectangle or a polygon may also be cloudy (its bumps grow with
-  the line's width), which makes a polygon a cloud, and back;
+  colour fills without a line: opacity); their line may also be cloudy (its bumps grow with the line's width), which
+  makes a polygon a cloud, and back;
 - arrows and polylines: line width, line style, arrowheads and opacity;
 - freehand drawings: line width and opacity (also a highlighter's);
 - images: opacity (they have no colour: the colour circles are greyed out);

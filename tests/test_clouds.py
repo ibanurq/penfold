@@ -12,6 +12,7 @@ from penfold.document.clouds import (
     bump_spacing,
     cloud_bumps,
     cloud_reach,
+    ellipse_bumps,
 )
 
 Point = tuple[float, float]
@@ -105,3 +106,24 @@ def test_repeated_vertices_count_once_and_a_point_has_none() -> None:
     repeated = (SHAPE[0], SHAPE[0], *SHAPE[1:], SHAPE[0])
     assert cloud_bumps(repeated, 1.0) == cloud_bumps(SHAPE, 1.0)
     assert cloud_bumps(((5.0, 5.0), (5.0, 5.0), (5.0, 5.0)), 1.0) == ()
+
+
+def test_round_an_ellipse_the_bumps_are_evenly_spaced_along_it_and_outside_it() -> None:
+    corners = (100.0, 100.0, 300.0, 200.0)  # 200 wide and 100 tall, round (200, 150).
+    for width in (1.0, 4.0):
+        bumps = ellipse_bumps(corners, width)
+        centres = [bump.centre for bump in bumps]
+        assert all(math.hypot((x - 200) / 100, (y - 150) / 50) == pytest.approx(1, abs=1e-3) for x, y in centres)
+        gaps = [math.dist(first, second) for first, second in pairwise((*centres, centres[0]))]
+        assert max(gaps) - min(gaps) < 0.02 * min(
+            gaps
+        )  # Evenly along it (straight across, a little less where it bends most).
+        assert sum(gaps) / len(gaps) == pytest.approx(bump_spacing(width), rel=0.05)
+        for before, after in pairwise((*bumps, bumps[0])):
+            assert after.point(after.start) == pytest.approx(before.point(before.end))  # They meet in a point.
+        for bump in bumps:
+            for x, y in points_of(bump):
+                assert math.hypot((x - 200) / 100, (y - 150) / 50) >= 1 - 1e-6  # Outside it.
+                assert math.hypot((x - 200) / (100 + cloud_reach(width)), (y - 150) / (50 + cloud_reach(width))) <= 1
+    assert len(ellipse_bumps((10.0, 10.0, 12.0, 11.0), 1.0)) >= 3  # Even round a tiny one, a few.
+    assert ellipse_bumps((10.0, 10.0, 10.0, 10.0), 1.0) == ()  # Nothing to go round.

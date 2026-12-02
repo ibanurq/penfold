@@ -1,4 +1,4 @@
-"""Clouds: polygons whose line is a row of bumps (a cloudy border effect, /BE << /S /C /I 1 >>, 12.5.4).
+"""Clouds: shapes whose line is a row of bumps (a cloudy border effect, /BE << /S /C /I 1 >>, 12.5.4).
 
 The standard does not say how the bumps are drawn: Penfold draws them as another program does. Along each side of the
 polygon, circles of the same size have their centres on the outline: one on each vertex, and as many between as fit
@@ -9,6 +9,9 @@ it crosses the one after, on the outside of the polygon. The bumps meet there, i
 The bumps are as small as those of the other program with a line of 1 point, and grow with the line: twice as big with
 the thickest of Penfold's lines (bump_spacing). Bumps that would go backwards or hardly forwards (at an inward corner,
 where the circles before and after cover this one) are left out, and their neighbours meet instead.
+
+An ellipse has no vertices: the centres of its bumps are evenly spaced along it, by length, at about the bump spacing
+(ellipse_bumps), each taken as a vertex of a polygon round which the bumps go as round any other.
 
 Points are in points of the page, as those of the annotations: the same whether the page is measured from its top or
 its bottom, since the outside of the polygon is found from the way it goes round.
@@ -38,6 +41,9 @@ LEAST_SWEEP = math.radians(45)
 # Vertices closer than this, in points, are one: a side needs a length to go along.
 SAME_POINT = 1e-6
 FULL_TURN = 2 * math.pi
+# How many points an ellipse is measured by, to space its bumps evenly along it; and the fewest bumps round one.
+ELLIPSE_STEPS = 720
+FEWEST_ELLIPSE_BUMPS = 3
 
 
 @dataclass(frozen=True)
@@ -104,6 +110,42 @@ def cloud_bumps(vertices: tuple[Point, ...], line_width: float) -> tuple[Bump, .
             return tuple(bump for bump in bumps if bump is not None)
         # Those that would go backwards, or hardly forwards, are left out, and their neighbours meet instead.
         centres, outwards = [centres[index] for index in kept], [outwards[index] for index in kept]
+
+
+def ellipse_bumps(corners: tuple[float, float, float, float], line_width: float) -> tuple[Bump, ...]:
+    """The bumps of a cloudy ellipse, the one a rectangle holds (x and y of a corner, then of the opposite one).
+
+    Their centres are evenly spaced along it, by length, as near the bump spacing as a whole number of them allows.
+    None if it has no length to go round.
+    """
+    return cloud_bumps(_along_ellipse(corners, bump_spacing(line_width)), line_width)
+
+
+def _along_ellipse(corners: tuple[float, float, float, float], spacing: float) -> tuple[Point, ...]:
+    """Points evenly spaced along an ellipse, by length, about spacing apart, from its point on the x axis's side."""
+    first_x, first_y, second_x, second_y = corners
+    centre_x, centre_y = (first_x + second_x) / 2, (first_y + second_y) / 2
+    radius_x, radius_y = abs(second_x - first_x) / 2, abs(second_y - first_y) / 2
+    points = [
+        (centre_x + radius_x * math.cos(angle), centre_y + radius_y * math.sin(angle))
+        for angle in (FULL_TURN * step / ELLIPSE_STEPS for step in range(ELLIPSE_STEPS))
+    ]
+    lengths = [math.dist(first, second) for first, second in pairwise((*points, points[0]))]
+    total = sum(lengths)
+    if total <= SAME_POINT:
+        return ()
+    count = max(FEWEST_ELLIPSE_BUMPS, round(total / spacing))
+    spaced: list[Point] = []
+    index, walked = 0, 0.0
+    for step in range(count):
+        wanted = total * step / count
+        while index < ELLIPSE_STEPS - 1 and walked + lengths[index] < wanted:
+            walked += lengths[index]
+            index += 1
+        (start_x, start_y), (end_x, end_y) = points[index], points[(index + 1) % ELLIPSE_STEPS]
+        share = (wanted - walked) / lengths[index] if lengths[index] > SAME_POINT else 0.0
+        spaced.append((start_x + (end_x - start_x) * share, start_y + (end_y - start_y) * share))
+    return tuple(spaced)
 
 
 def _bump(centre: Point, radius: float, outward: float, crossings: tuple[Point, Point], turn: int) -> Bump | None:

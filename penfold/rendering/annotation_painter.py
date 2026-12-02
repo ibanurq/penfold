@@ -33,7 +33,7 @@ from penfold.document.appearance import (
     stroke_curves,
 )
 from penfold.document.callouts import drawn_line
-from penfold.document.clouds import cloud_bumps
+from penfold.document.clouds import Bump, cloud_bumps, ellipse_bumps
 from penfold.document.geometry import Rectangle
 from penfold.rendering.image_look import paint_kept_drawing
 from penfold.rendering.layout import ShownPage
@@ -163,17 +163,22 @@ def _paint_shape(context: cairo.Context, annotation: Annotation) -> None:
 
     The paths start where the PDF's do, so that the dashes fall in the same places: the rectangle at its bottom left
     corner, going right; the ellipse at its top, clockwise. A highlighter's rectangle is filled with its colour, without
-    a line. A cloudy rectangle's bumps go round its rectangle, outside it, as a cloud's round its vertices.
+    a line. A cloudy one's bumps go round its rectangle, or the ellipse it holds, outside it, as a cloud's round its
+    vertices.
     """
     if annotation.highlighter:
         left, top, right, bottom = annotation.rectangle
         context.rectangle(left, top, right - left, bottom - top)
         context.fill()
         return
-    if annotation.kind is Kind.RECTANGLE and annotation.style.cloudy:
+    if annotation.style.cloudy:
         left, top, right, bottom = annotation.rectangle
+        width = annotation.style.line_width
         context.set_line_join(cairo.LINE_JOIN_ROUND)
-        _cloud_path(context, ((left, bottom), (right, bottom), (right, top), (left, top)), annotation.style.line_width)
+        if annotation.kind is Kind.RECTANGLE:
+            _cloud_path(context, cloud_bumps(((left, bottom), (right, bottom), (right, top), (left, top)), width))
+        else:
+            _cloud_path(context, ellipse_bumps((left, bottom, right, top), width))
         context.close_path()
         _fill_and_stroke(context, annotation)
         return
@@ -201,7 +206,7 @@ def _paint_closed_shape(context: cairo.Context, annotation: Annotation) -> None:
         return
     context.set_line_join(cairo.LINE_JOIN_ROUND)
     if annotation.style.cloudy:
-        _cloud_path(context, annotation.vertices, annotation.style.line_width)
+        _cloud_path(context, cloud_bumps(annotation.vertices, annotation.style.line_width))
     else:
         _polygon_path(context, annotation)
     context.close_path()
@@ -217,12 +222,12 @@ def _polygon_path(context: cairo.Context, annotation: Annotation) -> None:
         context.line_to(*vertex)
 
 
-def _cloud_path(context: cairo.Context, outline: tuple[Point, ...], line_width: float) -> None:
-    """The bumps of a cloudy line round its outline, always solid (document/clouds.py).
+def _cloud_path(context: cairo.Context, bumps: tuple[Bump, ...]) -> None:
+    """The bumps of a cloudy line, always solid (document/clouds.py).
 
     Each starts where the one before ended; where one was left out, a straight line joins them.
     """
-    for bump in cloud_bumps(outline, line_width):
+    for bump in bumps:
         draw_arc = context.arc if bump.sweep > 0 else context.arc_negative
         draw_arc(*bump.centre, bump.radius, bump.start, bump.end)
 

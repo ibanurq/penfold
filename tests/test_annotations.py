@@ -301,10 +301,13 @@ def test_what_penfold_cannot_draw_again_is_noted(tmp_path: Path) -> None:
         tmp_path,
         "/Circle",
         C=pikepdf.Array([1, 0, 0]),
-        BE=pikepdf.Dictionary(S=pikepdf.Name.C, I=1),
+        BE=pikepdf.Dictionary(S=pikepdf.Name.C, I=2),
         IC=pikepdf.Array([0, 0, 1]),
     )
-    assert cloudy.foreign_look == ("cloudy border", "fill colour")
+    assert cloudy.foreign_look == ("bump size", "fill colour")
+    vertices = pikepdf.Array([110, 190, 150, 150, 190, 170])
+    open_cloud = read_one(tmp_path, "/PolyLine", Vertices=vertices, BE=pikepdf.Dictionary(S=pikepdf.Name.C))
+    assert (open_cloud.foreign_look, open_cloud.only_moved) == (("cloudy border",), True)  # The standard has none.
     text_box = read_one(tmp_path, "/FreeText", DA=pikepdf.String("/TiRo 9 Tf 0 g"))  # Times
     assert (text_box.style.font_size, text_box.style.background, text_box.foreign_look) == (
         9,
@@ -319,20 +322,17 @@ def test_what_penfold_cannot_draw_again_is_noted(tmp_path: Path) -> None:
     assert bubble.foreign_look == ("icon",)
 
 
-def test_inner_margins_are_left_out_of_the_rectangle_but_a_cloudy_border_s(tmp_path: Path) -> None:
+def test_inner_margins_are_left_out_of_the_rectangle(tmp_path: Path) -> None:
     """As InDesign writes a rectangle: its line half a point inside its /Rect, the rest its inner margins (/RD)."""
     margins = pikepdf.Array([0.5, 0.5, 0.5, 0.5])
     white = {"IC": pikepdf.Array([1, 1, 1]), "DA": pikepdf.String("0 g /Helv 11 Tf")}  # A text box's background.
     for subtype, entries in (("/Square", {}), ("/Circle", {}), ("/FreeText", white)):
         read = read_one(tmp_path, subtype, C=pikepdf.Array([1, 0, 0]), RD=margins, **entries)
         assert (read.rectangle, read.foreign_look, read.only_moved) == ((100.5, 642.5, 199.5, 741.5), (), False)
-    cloud = read_one(tmp_path, "/Circle", BE=pikepdf.Dictionary(S=pikepdf.Name.C, I=1), RD=pikepdf.Array([5, 5, 5, 5]))
-    assert cloud.rectangle == (100.0, 642.0, 200.0, 742.0)  # Only moved: its bumps, in its margins, are its too.
-    assert (cloud.foreign_look, cloud.only_moved) == (("cloudy border",), True)
-    rectangle = read_one(tmp_path, "/Square", BE=pikepdf.Dictionary(S=pikepdf.Name.C, I=1), RD=pikepdf.Array([5] * 4))
-    assert rectangle.rectangle == (105.0, 647.0, 195.0, 737.0)  # The outline its bumps go round, in its margins.
-    assert (rectangle.style.cloudy, rectangle.foreign_look, rectangle.only_moved) == (True, (), False)
-    assert not managed_copy(replace(cloud, foreign_look=())).only_moved  # Penfold's own never is.
+    for subtype in ("/Square", "/Circle"):
+        cloudy = read_one(tmp_path, subtype, BE=pikepdf.Dictionary(S=pikepdf.Name.C, I=1), RD=pikepdf.Array([5] * 4))
+        assert cloudy.rectangle == (105.0, 647.0, 195.0, 737.0)  # The outline its bumps go round, in its margins.
+        assert (cloudy.style.cloudy, cloudy.foreign_look, cloudy.only_moved) == (True, (), False)
 
 
 def test_a_dimension_line_is_only_moved(tmp_path: Path) -> None:
@@ -562,6 +562,9 @@ def test_what_a_point_is_on() -> None:
     cloudy = replace(square, style=default_style(Kind.CLOUD))
     on_cloudy = [hit(cloudy, x, 150, 2) for x in (94, 92, 103, 150)]
     assert on_cloudy == [Hit.ON, Hit.NONE, Hit.ON, Hit.INSIDE]  # Its bumps, outside its rectangle, are its line.
+    cloudy_circle = new_annotation(Kind.CIRCLE, 0, (100, 100, 200, 200), red, "", style=default_style(Kind.CLOUD))
+    on_cloudy_circle = [hit(cloudy_circle, x, 150, 2) for x in (94, 92, 103, 150)]
+    assert on_cloudy_circle == [Hit.ON, Hit.NONE, Hit.ON, Hit.INSIDE]  # Round its ellipse, likewise.
 
 
 def test_a_polygon_that_crosses_itself_is_inside_where_it_is_filled() -> None:

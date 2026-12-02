@@ -71,8 +71,12 @@ def every_kind(page: int) -> list[Annotation]:
 
 
 def cloudy_shapes(page: int) -> list[Annotation]:
-    """Shapes with a cloudy line that are not clouds (polygons): a rectangle."""
-    return [new_annotation(Kind.RECTANGLE, page, (300, 535, 420, 590), RED, "Iban", style=default_style(Kind.CLOUD))]
+    """Shapes with a cloudy line that are not clouds (polygons): a rectangle and a circle."""
+    cloudy = default_style(Kind.CLOUD)
+    return [
+        new_annotation(Kind.RECTANGLE, page, (300, 535, 420, 590), RED, "Iban", style=cloudy),
+        new_annotation(Kind.CIRCLE, page, (440, 535, 560, 590), RED, "Iban", style=cloudy),
+    ]
 
 
 def highlighters(page: int) -> list[Annotation]:
@@ -243,7 +247,7 @@ def test_a_cloud_whose_line_is_no_longer_cloudy_is_written_as_a_polygon(document
 
 
 def test_a_cloudy_rectangle_has_its_bumps_in_its_inner_margins(document: OpenDocument, tmp_path: Path) -> None:
-    add(document, cloudy_shapes(1))
+    add(document, cloudy_shapes(1)[:1])
     target = tmp_path / "saved.pdf"
     save(document.save_plan(target))
     with pikepdf.open(target) as pdf:
@@ -262,6 +266,29 @@ def test_a_cloudy_rectangle_has_its_bumps_in_its_inner_margins(document: OpenDoc
         (read,) = read_annotations(pdf)
     assert (read.kind, read.style.cloudy, read.foreign_look) == (Kind.RECTANGLE, True, ())
     assert read.rectangle == pytest.approx((300, 535, 420, 590), abs=1e-3)  # Its outline, as it was made.
+    assert pikepdf.open(target).check() == []
+
+
+def test_a_cloudy_circle_has_its_bumps_round_its_ellipse_in_its_inner_margins(
+    document: OpenDocument, tmp_path: Path
+) -> None:
+    add(document, cloudy_shapes(1)[1:])
+    target = tmp_path / "saved.pdf"
+    save(document.save_plan(target))
+    with pikepdf.open(target) as pdf:
+        circle = pdf.pages[1].Annots[0]
+        assert (str(circle.Subtype), str(circle.BE.S), int(circle.BE.I), float(circle.BS.W)) == ("/Circle", "/C", 1, 1)
+        assert "/IT" not in circle
+        margin = 6.9 / 1.6 + 1
+        assert floats(circle.RD) == pytest.approx([margin] * 4, abs=1e-3)
+        assert floats(circle.Rect) == pytest.approx(
+            [440 - margin, 842 - 590 - margin, 560 + margin, 842 - 535 + margin], abs=1e-3
+        )
+        drawing = circle.AP.N.read_bytes().decode()
+        assert drawing.replace("\n", " ").count(" c ") > 40  # Its bumps, all round.
+        (read,) = read_annotations(pdf)
+    assert (read.kind, read.style.cloudy, read.foreign_look) == (Kind.CIRCLE, True, ())
+    assert read.rectangle == pytest.approx((440, 535, 560, 590), abs=1e-3)
     assert pikepdf.open(target).check() == []
 
 

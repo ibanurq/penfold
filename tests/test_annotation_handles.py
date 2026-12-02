@@ -161,8 +161,10 @@ def plain_square_window(window: "PenfoldWindow", tmp_path: Path) -> "PenfoldWind
 
     path = make_annotated_pdf(tmp_path / "annotated.pdf")
     with pikepdf.open(path, allow_overwriting_input=True) as pdf:
-        pdf.pages[0].obj.Annots[1].Subtype = pikepdf.Name.Square  # The cloudy circle, a plain square instead.
-        del pdf.pages[0].obj.Annots[1]["/BE"]
+        square = pdf.pages[0].obj.Annots[1]  # The measure, a plain square instead.
+        square.Subtype = pikepdf.Name.Square
+        del square["/Vertices"]
+        del square["/Measure"]
         pdf.save(path)
     assert open_and_wait(window, path)
     return window
@@ -200,21 +202,21 @@ def test_a_handle_makes_one_of_another_program_penfolds(window: "PenfoldWindow",
 
 def test_one_penfold_cannot_draw_again_only_moves_without_a_warning(annotated_window: "PenfoldWindow") -> None:
     window = annotated_window
-    original = annotation_of(window, Kind.CIRCLE)  # With a cloudy border.
+    original = annotation_of(window, Kind.POLYGON)  # A measure.
     left, top, _right, bottom = original.rectangle
     editor = start_editing(window, (left, (top + bottom) / 2))  # On its line.
     assert editor.handle_at(*widget_point(window, 0, left, top)) is None  # No handles.
     drag(window, 0, (left + 50, top + 50), (left + 40, top + 45))
     press_key(window, Gdk.KEY_Return)
-    moved = annotation_of(window, Kind.CIRCLE)
+    moved = annotation_of(window, Kind.POLYGON)
     assert (moved.moved_as_is, moved.foreign_look) == (True, original.foreign_look)
     assert moved.moved_by == pytest.approx((-10, -5))
 
 
 def test_one_moved_without_handles_has_its_frame_outside_it(annotated_window: "PenfoldWindow") -> None:
     window = annotated_window
-    cloud = annotation_of(window, Kind.CIRCLE)  # With a cloudy border: only moved.
-    left, top, right, bottom = cloud.rectangle
+    measure = annotation_of(window, Kind.POLYGON)  # Only moved.
+    left, top, right, bottom = measure.rectangle
     editor = start_editing(window, (left, (top + bottom) / 2))  # On its line.
     view = window.document_view
     page = view.shown_page(0)
@@ -229,7 +231,7 @@ def test_one_moved_without_handles_has_its_frame_outside_it(annotated_window: "P
     assert editor.cursor_at(*widget_point(window, 0, left - 2 * outside, top + 50)) is None
     drag(window, 0, middle, (middle[0] + 10, middle[1] + 20))
     press_key(window, Gdk.KEY_Return)
-    assert annotation_of(window, Kind.CIRCLE).moved_by == pytest.approx((10, 20))
+    assert annotation_of(window, Kind.POLYGON).moved_by == pytest.approx((10, 20))
 
 
 def test_a_polyline_moves_when_its_line_is_dragged(polyline_window: "PenfoldWindow") -> None:
@@ -432,7 +434,7 @@ def test_the_menu_says_move_and_resize_or_move(annotated_window: "PenfoldWindow"
     resized = {item.kind: _can_resize(item) for item in window.document.annotations}
     assert moved == {
         Kind.HIGHLIGHT: False,  # Marks follow the text instead.
-        Kind.CIRCLE: True,
+        Kind.POLYGON: True,
         Kind.OTHER: False,
         Kind.COMMENT: True,
         Kind.TEXT_BOX: True,
@@ -441,7 +443,7 @@ def test_the_menu_says_move_and_resize_or_move(annotated_window: "PenfoldWindow"
     labels = {item.kind: _reshape_label(item) for item in window.document.annotations}
     assert labels == {
         Kind.HIGHLIGHT: "_Adjust Ends",  # It follows the text, it does not move.
-        Kind.CIRCLE: "_Move",  # A cloudy border: only moved.
+        Kind.POLYGON: "_Move",  # A measure: only moved.
         Kind.OTHER: None,
         Kind.COMMENT: "_Move",
         Kind.TEXT_BOX: "_Move and Resize",
@@ -449,7 +451,7 @@ def test_the_menu_says_move_and_resize_or_move(annotated_window: "PenfoldWindow"
     }
     assert resized == {
         Kind.HIGHLIGHT: True,  # The text it covers.
-        Kind.CIRCLE: False,  # A cloudy border: Penfold does not draw it yet.
+        Kind.POLYGON: False,  # A measure: Penfold would lose its number.
         Kind.OTHER: False,
         Kind.COMMENT: False,  # Its size is fixed.
         Kind.TEXT_BOX: True,  # Plain, as Penfold draws them.

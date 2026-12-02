@@ -8,8 +8,8 @@ bubble of GNOME's icon collection. Their style changes the opacity, the lines, t
 box's letters, background and border. Texts are written in UTF-16, so that no character can break the file. An image is
 written with the drawing it keeps (images.py), stretched to its rectangle, and so is a stamp of another program. A
 callout is a text box with its line and arrowhead drawn round it (callouts.py); a cloud, a polygon with its bumps drawn
-round it instead of its line (clouds.py), and so is a cloudy rectangle. A highlighter's colour (a rectangle's or a
-freehand drawing's of another program) multiplies the text under it, as a highlight's does.
+round it instead of its line (clouds.py), and so is a cloudy rectangle or circle. A highlighter's colour (a
+rectangle's or a freehand drawing's of another program) multiplies the text under it, as a highlight's does.
 """
 
 import io
@@ -40,7 +40,15 @@ from penfold.document.annotations import (
     tint,
 )
 from penfold.document.callouts import drawn_line
-from penfold.document.clouds import CLOUD_INTENSITY, CLOUD_INTENT, SAME_POINT, Bump, cloud_bumps, cloud_reach
+from penfold.document.clouds import (
+    CLOUD_INTENSITY,
+    CLOUD_INTENT,
+    SAME_POINT,
+    Bump,
+    cloud_bumps,
+    cloud_reach,
+    ellipse_bumps,
+)
 from penfold.document.geometry import HALF_TURN, Rectangle
 from penfold.document.images import DRAWING, STAMP_IMAGE
 from penfold.document.page_frame import PageFrame
@@ -355,13 +363,20 @@ def _text_markup(annotation: Annotation, frame: PageFrame) -> _Written:
 def _rectangle_or_circle(annotation: Annotation, frame: PageFrame) -> _Written:
     """A line inside the rectangle, or the ellipse it holds; inside, a soft tint of the colour (/IC) or nothing.
 
-    A cloudy rectangle's bumps go round its rectangle, outside it: in its inner margins (/RD).
+    A cloudy one's bumps go round its rectangle, or the ellipse it holds, outside it: in its inner margins (/RD).
     """
     bounds = _bounds(_rectangle_points(annotation.rectangle, frame))
     left, bottom, right, top = (float(bounds[index]) for index in range(4))
-    if annotation.kind is Kind.RECTANGLE and annotation.style.cloudy:
-        written = _cloudy_outline(annotation, [(left, bottom), (right, bottom), (right, top), (left, top)])
-        margin = _cloud_margin(annotation.style.line_width)
+    if annotation.style.cloudy:
+        width = annotation.style.line_width
+        corners = [(left, bottom), (right, bottom), (right, top), (left, top)]
+        bumps = (
+            cloud_bumps(tuple(corners), width)
+            if annotation.kind is Kind.RECTANGLE
+            else ellipse_bumps((left, bottom, right, top), width)
+        )
+        written = _cloudy_outline(annotation, corners, bumps)
+        margin = _cloud_margin(width)
         written.entries["/RD"] = pikepdf.Array([margin] * 4)
         return written
     style = annotation.style
@@ -416,14 +431,14 @@ def _polygon(annotation: Annotation, frame: PageFrame) -> _Written:
 def _cloud(annotation: Annotation, frame: PageFrame) -> _Written:
     """A polygon (/Vertices) with a cloudy border (/IT /PolygonCloud): its bumps round its vertices."""
     vertices = [frame.pdf_point(*vertex) for vertex in annotation.vertices]
-    written = _cloudy_outline(annotation, vertices)
+    written = _cloudy_outline(annotation, vertices, cloud_bumps(tuple(vertices), annotation.style.line_width))
     written.entries["/Vertices"] = pikepdf.Array([value for vertex in vertices for value in _rounded(vertex)])
     written.entries["/IT"] = pikepdf.Name(f"/{CLOUD_INTENT}")
     return written
 
 
-def _cloudy_outline(annotation: Annotation, outline: Sequence[Point]) -> _Written:
-    """A cloudy border (/BE) round an outline (points in the page's units): its bumps, with round corners.
+def _cloudy_outline(annotation: Annotation, outline: Sequence[Point], bumps: Sequence[Bump]) -> _Written:
+    """A cloudy border (/BE): its bumps round an outline (points in the page's units, or round them), round-cornered.
 
     Its line is solid; inside, a soft tint of the colour (/IC) or nothing. Its /Rect holds its bumps.
     """
@@ -436,7 +451,7 @@ def _cloudy_outline(annotation: Annotation, outline: Sequence[Point]) -> _Writte
         "/BE": pikepdf.Dictionary(S=pikepdf.Name.C, I=CLOUD_INTENSITY),
     }
     line = f"{_color(annotation)} RG {width:g} w [] 0 d"
-    return _filled(annotation, _Written(entries, [line, "1 j", f"{_bumps_path(cloud_bumps(tuple(outline), width))} h"]))
+    return _filled(annotation, _Written(entries, [line, "1 j", f"{_bumps_path(bumps)} h"]))
 
 
 def _cloud_margin(line_width: float) -> float:

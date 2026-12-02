@@ -28,7 +28,10 @@ def path(tmp_path: Path) -> Path:
     path = make_annotated_pdf(tmp_path / "annotated.pdf")
     with pikepdf.open(path, allow_overwriting_input=True) as pdf:
         annots = pdf.pages[0].obj.Annots
-        annots[1].Subtype = pikepdf.Name.Square  # The cloudy circle, a square.
+        annots[1].Subtype = pikepdf.Name.Square  # The measure, a cloudy square instead.
+        del annots[1]["/Vertices"]
+        del annots[1]["/Measure"]
+        annots[1].BE = pikepdf.Dictionary(S=pikepdf.Name.C)
         drawing = pdf.make_stream(SQUARE_DRAWING, BBox=[0, 0, 200, 200], Type=pikepdf.Name.XObject)
         drawing.Subtype = pikepdf.Name.Form
         annots[1].AP = pikepdf.Dictionary(N=drawing)
