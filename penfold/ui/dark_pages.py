@@ -1,8 +1,9 @@
 """How the pages look in night mode: black, dark gray or sepia; and their images.
 
-Night mode is turned on and off in the main menu (Ctrl+I) and kept; it is apart from the style of the interface, light
-or dark, which never changes the pages. Each look is a colour filter that GTK applies on the screen as it paints (a
-colour matrix): nothing of the document changes, so saving, printing and extracting never see it.
+Night mode is turned on and off in the main menu (Ctrl+I) and kept; it also puts the interface in dark style (see
+application.py). Off, the interface follows the system, and its dark style never changes the pages. Each look is a
+colour filter that GTK applies on the screen as it paints (a colour matrix): nothing of the document changes, so saving,
+printing and extracting never see it.
 
 Every filter is affine (a matrix and an offset), so it can be applied to the page and, apart, to what is painted over
 it: blending a colour over the filtered page gives the same as filtering the blend. The images of a page can have a

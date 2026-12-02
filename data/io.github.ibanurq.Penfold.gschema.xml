@@ -22,16 +22,6 @@
       <default>160</default>
       <summary>Width of the thumbnails in the Pages view, in pixels</summary>
     </key>
-    <!-- The style chosen in the main menu. -->
-    <key name="style" type="s">
-      <choices>
-        <choice value="system"/>
-        <choice value="light"/>
-        <choice value="dark"/>
-      </choices>
-      <default>'system'</default>
-      <summary>Style of the interface: follow the system, light or dark</summary>
-    </key>
     <!-- The tools left out of the annotation bar (the values of Tool in annotation_toolbar.py, never "select"). The
          hidden ones are kept, not the shown ones, so that the tools of a new version are shown to everyone. -->
     <key name="hidden-annotation-tools" type="as">
@@ -78,7 +68,8 @@
       <default>true</default>
       <summary>Whether Penfold opens the last document when started without files</summary>
     </key>
-    <!-- Night mode, turned on and off in the main menu (Ctrl+I): the pages look as chosen below. -->
+    <!-- Night mode, turned on and off in the main menu (Ctrl+I): the interface is dark and the pages look as chosen
+         below. Off, the interface follows the system. -->
     <key name="night-mode" type="b">
       <default>false</default>
       <summary>Whether the pages are shown in night mode</summary>

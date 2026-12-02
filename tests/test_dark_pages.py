@@ -430,7 +430,7 @@ def test_the_text_of_a_box_being_written_is_black_in_dark_style_too(
 
 
 def menu_actions(model: Gio.MenuModel) -> list[list[str]]:
-    """The action of each item of a menu, by section ("" for an item without one, as the style circles)."""
+    """The action of each item of a menu, by section ("" for an item without one)."""
     sections = []
     for index in range(model.get_n_items()):
         section = model.get_item_link(index, Gio.MENU_LINK_SECTION)

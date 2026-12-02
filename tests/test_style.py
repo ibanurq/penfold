@@ -1,10 +1,10 @@
-"""The style of the interface: three circles in the main menu, kept and applied to every window at once."""
+"""The style of the interface: it follows the system, and night mode puts it in dark style, as the pages."""
 
 from collections.abc import Iterator
 from typing import TYPE_CHECKING
 
 import pytest
-from gi.repository import Adw, Gio, GLib, Gtk
+from gi.repository import Adw, Gio, Gtk
 
 from penfold import config
 from tests.gtk_helpers import process_pending_events
@@ -15,11 +15,11 @@ if TYPE_CHECKING:
 
 
 @pytest.fixture
-def settings() -> Iterator[Gio.Settings]:
-    """Return Penfold's settings, with the style put back to its default afterwards."""
+def settings(application: "PenfoldApplication") -> Iterator[Gio.Settings]:  # noqa: ARG001 (its startup)
+    """Return Penfold's settings, with night mode put back to its default afterwards."""
     penfold_settings = Gio.Settings(schema_id=config.APP_ID)
     yield penfold_settings
-    penfold_settings.reset("style")
+    penfold_settings.reset("night-mode")
     process_pending_events()
 
 
@@ -35,62 +35,38 @@ def window(application: "PenfoldApplication") -> "PenfoldWindow":
     return active
 
 
-def circles(button: Gtk.MenuButton) -> list[Gtk.ToggleButton]:
-    """Return the style circles of the menu of a button."""
-    from penfold.ui.style_selector import StyleSelector
-
-    popover = button.get_popover()
-    assert popover is not None
-    pending: list[Gtk.Widget] = [popover]
-    while pending:
-        widget = pending.pop()
-        if isinstance(widget, StyleSelector):
-            return [child for child in widget if isinstance(child, Gtk.ToggleButton)]
-        pending += list(widget)
-    return []
-
-
-def chosen(button: Gtk.MenuButton) -> list[bool]:
-    return [circle.get_active() for circle in circles(button)]
-
-
-def test_by_default_the_style_follows_the_system(application: "PenfoldApplication", settings: Gio.Settings) -> None:
-    assert settings.get_string("style") == "system"
-    assert application.get_action_state("style") == GLib.Variant.new_string("system")
+def test_by_default_the_style_follows_the_system(settings: Gio.Settings) -> None:
+    assert not settings.get_boolean("night-mode")
     assert Adw.StyleManager.get_default().get_color_scheme() == Adw.ColorScheme.DEFAULT
 
 
-def test_every_main_menu_has_the_three_circles_with_the_system_chosen(
-    window: "PenfoldWindow",
-    settings: Gio.Settings,  # noqa: ARG001 (the default style)
-) -> None:
+def test_night_mode_puts_the_interface_in_dark_style_and_back_to_the_system(settings: Gio.Settings) -> None:
+    """As in other readers: reading in the dark, a light interface round the pages would dazzle too."""
+    manager = Adw.StyleManager.get_default()
+    settings.set_boolean("night-mode", True)
+    process_pending_events()
+    assert manager.get_color_scheme() == Adw.ColorScheme.FORCE_DARK
+    assert manager.get_dark()
+    settings.set_boolean("night-mode", False)
+    process_pending_events()
+    assert manager.get_color_scheme() == Adw.ColorScheme.DEFAULT
+
+
+def test_the_main_menus_have_no_style_circles(window: "PenfoldWindow") -> None:
+    """The style is the system's: the menu only has its items, the first of them Open."""
     buttons = (window.welcome_menu_button, window.sidebar.main_menu_button, window.document_header.main_menu_button)
     for button in buttons:
-        assert [circle.get_tooltip_text() for circle in circles(button)] == [
-            "Follow System Style",
-            "Light Style",
-            "Dark Style",
-        ]
-        assert chosen(button) == [True, False, False]
-
-
-def test_a_circle_applies_its_style_at_once_and_keeps_it(window: "PenfoldWindow", settings: Gio.Settings) -> None:
-    circles(window.welcome_menu_button)[2].emit("clicked")
-    process_pending_events()
-    assert settings.get_string("style") == "dark"
-    assert Adw.StyleManager.get_default().get_color_scheme() == Adw.ColorScheme.FORCE_DARK
-    # The other menus show the same choice.
-    assert chosen(window.sidebar.main_menu_button) == [False, False, True]
-    circles(window.sidebar.main_menu_button)[1].emit("clicked")
-    process_pending_events()
-    assert settings.get_string("style") == "light"
-    assert Adw.StyleManager.get_default().get_color_scheme() == Adw.ColorScheme.FORCE_LIGHT
-
-
-def test_back_to_the_system_style(window: "PenfoldWindow", settings: Gio.Settings) -> None:
-    settings.set_string("style", "dark")
-    process_pending_events()
-    circles(window.welcome_menu_button)[0].emit("clicked")
-    process_pending_events()
-    assert settings.get_string("style") == "system"
-    assert Adw.StyleManager.get_default().get_color_scheme() == Adw.ColorScheme.DEFAULT
+        popover = button.get_popover()
+        assert isinstance(popover, Gtk.PopoverMenu)
+        pending: list[Gtk.Widget] = [popover]
+        while pending:
+            widget = pending.pop()
+            assert not isinstance(widget, Gtk.ToggleButton)
+            pending += list(widget)
+        model = button.get_menu_model()
+        assert model is not None
+        first = model.get_item_link(0, Gio.MENU_LINK_SECTION)
+        assert first is not None
+        action = first.get_item_attribute_value(0, Gio.MENU_ATTRIBUTE_ACTION, None)
+        assert action is not None
+        assert action.get_string() == "app.open"

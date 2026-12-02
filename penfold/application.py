@@ -12,7 +12,6 @@ from penfold.ui.dark_pages import NIGHT_MODE_KEY
 from penfold.ui.file_dialogs import pdf_file_dialog
 from penfold.ui.preferences_dialog import OPEN_LAST_DOCUMENT_KEY, PenfoldPreferencesDialog
 from penfold.ui.shortcuts_dialog import present_shortcuts_dialog
-from penfold.ui.style_selector import STYLE_KEY, apply_style
 from penfold.ui.window import WINDOW_ACCELERATORS, PenfoldWindow
 
 ACCELERATORS = {
@@ -55,13 +54,12 @@ class PenfoldApplication(Adw.Application):
         )
 
     def do_startup(self) -> None:
-        """Show the style and night mode chosen in the main menu, and follow their changes."""
+        """Show night mode in the main menu, and follow it: the interface is dark while it is on."""
         Adw.Application.do_startup(self)
         self._settings = Gio.Settings(schema_id=config.APP_ID)
         self.add_action(self._settings.create_action(NIGHT_MODE_KEY))
-        self.add_action(self._settings.create_action(STYLE_KEY))
-        self._settings.connect(f"changed::{STYLE_KEY}", lambda settings, key: apply_style(settings.get_string(key)))
-        apply_style(self._settings.get_string(STYLE_KEY))
+        self._settings.connect(f"changed::{NIGHT_MODE_KEY}", lambda _settings, _key: self._show_style())
+        self._show_style()
 
     def do_handle_local_options(self, options: GLib.VariantDict) -> int:
         """Open an empty window with --new-window (New Window in the dock's menu), even from a second launch."""
@@ -107,6 +105,12 @@ class PenfoldApplication(Adw.Application):
             assert isinstance(active, PenfoldWindow)
             return active
         return windows[0] if windows else self.new_window()
+
+    def _show_style(self) -> None:
+        """Dark in night mode, as the pages; otherwise the style of the system."""
+        night = self._settings.get_boolean(NIGHT_MODE_KEY)
+        scheme = Adw.ColorScheme.FORCE_DARK if night else Adw.ColorScheme.DEFAULT
+        Adw.StyleManager.get_default().set_color_scheme(scheme)
 
     def _add_action(self, name: str, callback: Callable[[], object]) -> None:
         action = Gio.SimpleAction(name=name)
