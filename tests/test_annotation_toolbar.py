@@ -154,6 +154,7 @@ def test_a_pdf_that_does_not_allow_annotating_greys_out_the_pencil(window: "Penf
 def test_the_bar_is_centred_left_of_the_zoom_buttons() -> None:
     assert bar_position(1000, 400) == 300
     assert bar_position(520, 400) == 520 - ZOOM_BUTTONS_ROOM - 400  # Moved left to leave them free.
+    assert bar_position(436, 400) == 18  # They rise above it: centred, the same space at each side.
     assert bar_position(300, 400) == 0
 
 

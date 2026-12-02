@@ -250,10 +250,14 @@ def _with_arrow(icon: str) -> Gtk.Widget:
 
 
 def bar_position(document_width: int, bar_width: int) -> int:
-    """Where the bar starts: centred on the document, or further left to leave the zoom buttons free."""
+    """Where the bar starts: centred on the document, or further left to leave the zoom buttons free.
+
+    When the zoom buttons rise above the bar, it stays centred: the same space at each side.
+    """
     centred = (document_width - bar_width) // 2
-    widest = document_width - ZOOM_BUTTONS_ROOM - bar_width
-    return max(0, min(centred, widest))
+    if not fits_beside_zoom_buttons(document_width, bar_width):
+        return max(0, centred)
+    return min(centred, document_width - ZOOM_BUTTONS_ROOM - bar_width)
 
 
 def fits_beside_zoom_buttons(document_width: int, bar_width: int) -> bool:

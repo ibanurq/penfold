@@ -193,8 +193,9 @@ New Window · Preferences (Ctrl+,), Keyboard Shortcuts (Ctrl+?), Donate (opens t
 
 The pencil shows a bar **floating at the bottom center of the document**, to the left of the zoom buttons, without
 pushing the document. In a narrow window it moves aside so as not to touch them; if both still do not fit, the zoom
-buttons rise just above the bar. It looks like GNOME’s side panel: light gray (dark gray in dark style), with a thin
-border and a soft shadow, so it stands out from white paper. While it is shown, toasts appear just above it.
+buttons rise just above the bar, which is then centered again, with the same space at each side. It looks like GNOME’s
+side panel: light gray (dark gray in dark style), with a thin border and a soft shadow, so it stands out from white
+paper. While it is shown, toasts appear just above it.
 
 ```
 [Select Text] | [Highlight] [Underline] [Squiggly Underline] [Strike Through] | [Rectangle] [Circle] [Polygon] [Cloud] [Arrow] [Polyline] [Freehand] | [Comment] [Text Box] [Callout] | [Image] [Stamp] | [Color] | [⋯]
