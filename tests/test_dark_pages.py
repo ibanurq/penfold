@@ -57,8 +57,9 @@ def lightness(color: tuple[float, float, float]) -> float:
     return max(color) + min(color)
 
 
-def test_by_default_the_pages_are_dark_gray_and_the_images_dimmed_in_dark_style(settings: Gio.Settings) -> None:
-    assert (settings.get_string("dark-pages"), settings.get_string("dark-images")) == ("dark-gray", "dimmed")
+def test_by_default_the_pages_and_their_images_are_dark_gray_in_dark_style(settings: Gio.Settings) -> None:
+    """At first everything is dark, as in other readers; images apart are a choice."""
+    assert (settings.get_string("dark-pages"), settings.get_string("dark-images")) == ("dark-gray", "same")
 
 
 def test_in_light_style_the_pages_and_images_are_never_filtered(settings: Gio.Settings) -> None:
@@ -330,8 +331,9 @@ def test_in_dark_style_the_pictures_and_image_annotations_have_the_look_of_the_i
 
 
 @pytest.mark.usefixtures("dark")
-def test_a_scanned_page_darkens_like_any_other(window: "PenfoldWindow", tmp_path: Path) -> None:
+def test_a_scanned_page_darkens_like_any_other(window: "PenfoldWindow", tmp_path: Path, settings: Gio.Settings) -> None:
     """Its picture covers the whole page: it takes the look of the pages, not that of the images."""
+    settings.set_string("dark-images", "dimmed")
     open_drawn(window, pictured_pdf(tmp_path / "scan.pdf", (0, 0, 595, 600)))
     gray = PAGE_FILTERS[PageLook.DARK_GRAY]
     wait_until(lambda: view_pixel(window, 100, 100) == pytest.approx(filtered_pixel(gray, (255, 0, 0)), abs=3))

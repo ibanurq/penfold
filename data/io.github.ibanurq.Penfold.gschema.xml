@@ -96,7 +96,7 @@
         <choice value="unchanged"/>
         <choice value="dimmed"/>
       </choices>
-      <default>'dimmed'</default>
+      <default>'same'</default>
       <summary>How the images of the pages look in dark style: as the pages, unchanged or dimmed</summary>
     </key>
     <key name="last-document" type="s">

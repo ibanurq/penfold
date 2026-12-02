@@ -222,15 +222,15 @@ def test_the_pages_in_dark_style_are_dark_gray_by_default_and_kept_at_once(
     assert rows.get_string(dialog.pages_row.get_selected()) == "Black"
 
 
-def test_the_images_in_dark_style_are_dimmed_by_default_and_kept_at_once(
+def test_the_images_in_dark_style_look_as_the_pages_by_default_and_are_kept_at_once(
     dialog: "PenfoldPreferencesDialog", settings: Gio.Settings
 ) -> None:
     rows = dialog.images_row.get_model()
     assert isinstance(rows, Gtk.StringList)
     assert [rows.get_string(row) for row in range(rows.get_n_items())] == ["Same as Pages", "Unchanged", "Dimmed"]
-    assert rows.get_string(dialog.images_row.get_selected()) == "Dimmed"
-    dialog.images_row.set_selected(0)
-    assert settings.get_string("dark-images") == "same"
+    assert rows.get_string(dialog.images_row.get_selected()) == "Same as Pages"
+    dialog.images_row.set_selected(2)
+    assert settings.get_string("dark-images") == "dimmed"
     settings.set_string("dark-images", "unchanged")  # From another window: the row follows.
     assert rows.get_string(dialog.images_row.get_selected()) == "Unchanged"
 

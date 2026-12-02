@@ -352,7 +352,8 @@ look as chosen in Preferences → Dark Style → Pages: **Unchanged**, **Black**
 Black turns the lightness round and keeps each color’s hue (white paper turns black, black text white, an orange stays
 orange); Dark Gray does the same between a dark gray paper and a light gray text; Sepia gives beige paper and brown
 text. The images of the pages (pictures, not drawings: a chart drawn with lines stays with the page) look as chosen in
-Images: **Same as Pages**, **Unchanged** or **Dimmed** (the default: as they are, at 62 % of their brightness). A
+Images: **Same as Pages** (the default, so that at first everything is dark, as in other readers), **Unchanged** or
+**Dimmed** (as they are, at 62 % of their brightness; an image with a white background then stays a light rectangle). A
 picture that covers 90 % of its page or more is taken as the page, so that a scanned page darkens like any other. Penfold
 finds the pictures in the content of the page itself, following the forms it draws (Poppler’s list of images has them
 in the wrong place on turned or cropped pages). Each look is a color filter that GTK applies on the screen as it paints
@@ -737,8 +738,8 @@ Main menu → Preferences (Ctrl+,): an `AdwPreferencesDialog`, one page, no OK o
   the 200 most recently opened, written when the document is closed or replaced; a new unsaved document is not
   remembered. **Start With Last Document** (on).
 - **Dark Style** (1.2, in progress), with no explanation under it, two drop-down lists (`AdwComboRow`): **Pages**
-  (Unchanged, Black, Dark Gray —the default— or Sepia) and **Images** (Same as Pages, Unchanged or Dimmed —the
-  default—); see “Light and dark style”.
+  (Unchanged, Black, Dark Gray —the default— or Sepia) and **Images** (Same as Pages —the default—, Unchanged or
+  Dimmed); see “Light and dark style”.
 
 Settings are kept with **GSettings** (`data/io.github.ibanurq.Penfold.gschema.xml`): window size and maximized state,
 side panel width, thumbnail size, style, the tools left out of the annotation bar, author name, the switches above and
