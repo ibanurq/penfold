@@ -56,6 +56,9 @@ def paint_annotations(
         if annotation.multiplied and not highlights:
             continue
         context.save()
+        # Saving does not keep the path: one left by the one before (where a text box's text starts) would be joined
+        # by a straight line to the first arc of a circle or a cloud.
+        context.new_path()
         if annotation.kind is Kind.COMMENT:
             _paint_comment(context, page, annotation)  # Upright, whatever the turn.
         elif annotation.kind in TEXT_BOXES:

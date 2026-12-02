@@ -10,6 +10,7 @@ gi.require_version("Poppler", "0.18")
 gi.require_foreign("cairo")
 from gi.repository import Poppler  # noqa: E402
 
+from penfold.document.annotations import Kind, new_annotation  # noqa: E402
 from penfold.document.commands.annotations import AddAnnotations  # noqa: E402
 from penfold.document.commands.pages import RotatePages  # noqa: E402
 from penfold.document.document import OpenDocument  # noqa: E402
@@ -22,6 +23,9 @@ from tests.test_appearance import A4, every_kind, highlighters, restyled  # noqa
 SCALE = 2
 # Pixels that differ more than this in a colour channel are counted as different (edges are smoothed differently).
 TOLERANCE = 48
+RED = (0.965, 0.38, 0.318)
+# A cloud: a triangle pointing down.
+CLOUD = ((300.0, 300.0), (500.0, 300.0), (400.0, 380.0))
 
 
 def white_surface(size: tuple[float, float]) -> tuple[cairo.ImageSurface, cairo.Context]:
@@ -101,3 +105,17 @@ def test_highlighters_are_painted_as_saved_multiplied_over_the_text(tmp_path: Pa
         assert max(pixel(surface, 425, 619)) < 30  # And under the crossing of the strokes.
         assert pixel(surface, 136, 630) == pytest.approx((249, 240, 107), abs=3)  # Yellow, over white.
         assert pixel(surface, 425, 625) == pixel(surface, 440, 630)  # Where they cross, no darker than one alone.
+
+
+def test_nothing_is_left_on_the_way_from_one_annotation_to_the_next() -> None:
+    """A text box leaves the point where its text starts: a circle or a cloud after it draws no line from there."""
+    text_box = new_annotation(Kind.TEXT_BOX, 0, (100, 30, 300, 80), RED, "Iban", text="Text box")
+    circle = new_annotation(Kind.CIRCLE, 0, (60, 300, 160, 360), RED, "Iban")
+    cloud = new_annotation(Kind.CLOUD, 0, (300, 300, 500, 380), RED, "Iban", vertices=CLOUD)
+    page = ShownPage(0, A4, 0)
+    after, context = white_surface(page.size)
+    paint_annotations(context, page, [text_box, circle, cloud])
+    before, context = white_surface(page.size)
+    paint_annotations(context, page, [circle, cloud, text_box])  # Nothing after the text box.
+    different, _painted = differing_pixels(after, before)
+    assert different == 0
