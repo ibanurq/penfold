@@ -11,6 +11,7 @@ install_data(
   'color_contrast.py',
   'comment_popover.py',
   'context_menu.py',
+  'dark_pages.py',
   'document_header.py',
   'document_view.py',
   'extraction.py',

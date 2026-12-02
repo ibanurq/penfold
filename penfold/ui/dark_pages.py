@@ -1,0 +1,107 @@
+"""How the pages look while the app is in dark style: as they are, black, dark gray or sepia.
+
+The interface follows the dark style on its own; the pages of a PDF are left white unless asked otherwise in
+Preferences. Each look is a colour filter that GTK applies on the screen as it paints (a colour matrix): nothing of the
+document changes, so saving, printing and extracting never see it.
+
+Every filter is affine (a matrix and an offset), so it can be applied to the page and, apart, to what is painted over
+it: blending a colour over the filtered page gives the same as filtering the blend.
+"""
+
+from collections.abc import Iterable
+from dataclasses import dataclass
+from enum import StrEnum
+
+from gi.repository import Adw, Graphene, Gtk
+
+PAGES_KEY = "dark-pages"
+
+# How much each of red, green and blue counts in the lightness of a colour (the gray of sepia).
+LUMA = (0.299, 0.587, 0.114)
+
+type Row = tuple[float, float, float]
+type Matrix = tuple[Row, Row, Row]
+
+
+class PageLook(StrEnum):
+    """How the pages look in dark style (the values of the dark-pages setting)."""
+
+    UNCHANGED = "unchanged"
+    BLACK = "black"
+    DARK_GRAY = "dark-gray"
+    SEPIA = "sepia"
+
+
+@dataclass(frozen=True)
+class ColorFilter:
+    """A colour filter: each red, green and blue becomes matrix times colour, plus offset (alpha is left as it is)."""
+
+    matrix: Matrix
+    offset: Row
+
+    def apply(self, color: Row) -> Row:
+        """The colour this filter turns a colour into, kept between 0 and 1 as the screen does."""
+        red, green, blue = (
+            sum(weight * part for weight, part in zip(row, color, strict=True)) + offset
+            for row, offset in zip(self.matrix, self.offset, strict=True)
+        )
+        return (_clamped(red), _clamped(green), _clamped(blue))
+
+    def push(self, snapshot: Gtk.Snapshot) -> None:
+        """Filter what is drawn on the snapshot until its pop.
+
+        GTK multiplies the colour by the transpose of its matrix: the columns of this filter's matrix are its rows.
+        """
+        (rr, rg, rb), (gr, gg, gb), (br, bg, bb) = self.matrix
+        matrix = Graphene.Matrix().init_from_float([rr, gr, br, 0, rg, gg, bg, 0, rb, gb, bb, 0, 0, 0, 0, 1])
+        snapshot.push_color_matrix(matrix, Graphene.Vec4().init(*self.offset, 0))
+
+
+def _clamped(part: float) -> float:
+    return min(1.0, max(0.0, part))
+
+
+def _row(parts: Iterable[float]) -> Row:
+    red, green, blue = parts
+    return (red, green, blue)
+
+
+def _matrix(rows: Iterable[Iterable[float]]) -> Matrix:
+    red, green, blue = rows
+    return (_row(red), _row(green), _row(blue))
+
+
+def _between(dark: Row, light: Row, matrix: Matrix, offset: Row = (0.0, 0.0, 0.0)) -> ColorFilter:
+    """A filter that turns colours by matrix and offset, then takes black to dark and white to light."""
+    spans = _row(top - bottom for bottom, top in zip(dark, light, strict=True))
+    return ColorFilter(
+        matrix=_matrix([[span * weight for weight in row] for span, row in zip(spans, matrix, strict=True)]),
+        offset=_row(bottom + span * part for bottom, span, part in zip(dark, spans, offset, strict=True)),
+    )
+
+
+# Half a turn of the hue, keeping lightness (the usual approximation of a hue rotation by a matrix).
+HALF_TURN: Matrix = (
+    (-0.574, 1.430, 0.144),
+    (0.426, 0.430, 0.144),
+    (0.426, 1.430, -0.856),
+)
+# Inverted, then half a turn of the hue: white turns black and black white, and each colour keeps its hue (an orange
+# stays orange). Every row of the half turn adds up to 1, so 1 minus a colour, turned, is 1 minus the turned colour.
+INVERTED = _matrix([[-weight for weight in row] for row in HALF_TURN])
+# Some of its colour left, the rest gray.
+FADED = _matrix([[0.55 * (row == column) + 0.45 * LUMA[column] for column in range(3)] for row in range(3)])
+
+PAGE_FILTERS: dict[PageLook, ColorFilter | None] = {
+    PageLook.UNCHANGED: None,
+    PageLook.BLACK: _between((0.0, 0.0, 0.0), (1.0, 1.0, 1.0), INVERTED, (1.0, 1.0, 1.0)),
+    PageLook.DARK_GRAY: _between((0.14, 0.14, 0.15), (0.85, 0.85, 0.85), INVERTED, (1.0, 1.0, 1.0)),
+    PageLook.SEPIA: _between((0.28, 0.2, 0.12), (0.96, 0.91, 0.8), FADED),
+}
+
+
+def page_filter(look: str) -> ColorFilter | None:
+    """The filter of the pages with this look, while the app is in dark style (in light style, none)."""
+    if not Adw.StyleManager.get_default().get_dark():
+        return None
+    return PAGE_FILTERS[PageLook(look)]

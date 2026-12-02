@@ -69,5 +69,24 @@ template $PenfoldPreferencesDialog: Adw.PreferencesDialog {
         title: _("Start With Last Document");
       }
     }
+
+    // How the pages look while the app is in dark style; in light style they are always as they are.
+    Adw.PreferencesGroup {
+      title: _("Dark Style");
+
+      // In the order of PageLook (dark_pages.py).
+      Adw.ComboRow pages_row {
+        title: _("Pages");
+
+        model: StringList {
+          strings [
+            _("Unchanged"),
+            _("Black"),
+            _("Dark Gray"),
+            _("Sepia"),
+          ]
+        };
+      }
+    }
   }
 }

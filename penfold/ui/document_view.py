@@ -12,8 +12,9 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from typing import ClassVar
 
-from gi.repository import Adw, Gdk, GLib, GObject, Graphene, Gsk, Gtk, Poppler
+from gi.repository import Adw, Gdk, Gio, GLib, GObject, Graphene, Gsk, Gtk, Poppler
 
+from penfold import config
 from penfold.document.annotations import Annotation, Hit, Kind, Style, hit, topmost
 from penfold.document.callouts import callout_bounds
 from penfold.document.document import OpenDocument
@@ -25,6 +26,7 @@ from penfold.rendering.renderer import Renderer, TileKey, grid, round_scale
 from penfold.rendering.text_box import Color
 from penfold.rendering.text_search import SearchResult
 from penfold.ui.annotation_layer import AnnotationLayer
+from penfold.ui.dark_pages import PAGES_KEY, ColorFilter, page_filter
 from penfold.ui.form_layer import FormLayer, ShownBox
 from penfold.ui.handle_editor import HandleEditor
 from penfold.ui.image_placing import ImagePlacer
@@ -121,6 +123,12 @@ def rgba(color: tuple[float, float, float, float]) -> Gdk.RGBA:
 
 def append_page_frame(snapshot: Gtk.Snapshot, x: float, y: float, width: float, height: float) -> None:
     """Draw white paper with an edge that fades outwards, like a soft shadow (the document and the thumbnails)."""
+    append_page_edge(snapshot, x, y, width, height)
+    append_paper(snapshot, x, y, width, height)
+
+
+def append_page_edge(snapshot: Gtk.Snapshot, x: float, y: float, width: float, height: float) -> None:
+    """Draw the edge around a page, which fades outwards like a soft shadow."""
     for distance, opacity in enumerate(PAGE_EDGE_OPACITIES, start=1):
         color = rgba((0, 0, 0, opacity))
         left, top = x - distance, y - distance
@@ -132,6 +140,10 @@ def append_page_frame(snapshot: Gtk.Snapshot, x: float, y: float, width: float, 
             (left + ring_width - 1, top + 1, 1, ring_height - 2),
         ):
             snapshot.append_color(color, Graphene.Rect().init(*edge))
+
+
+def append_paper(snapshot: Gtk.Snapshot, x: float, y: float, width: float, height: float) -> None:
+    """Draw the white paper of a page, under what Poppler draws of it."""
     snapshot.append_color(rgba(WHITE), Graphene.Rect().init(x, y, width, height))
 
 
@@ -215,8 +227,8 @@ class DocumentView(Gtk.Widget, Gtk.Scrollable):
         self._press: PagePoint | None = None
         self._press_style = Poppler.SelectionStyle.GLYPH
         self._dragging = False
-        self._pixel = 1.0
-        self._scale = 1.0
+        # Logical pixels of one device pixel, and the scale of the tiles at the current zoom (set at each draw).
+        self._pixel, self._scale = 1.0, 1.0
         self._pointer: tuple[float, float] | None = None
         # The cursor over the pages while a tool that draws is chosen.
         self._drawing_cursor: str | None = None
@@ -250,6 +262,7 @@ class DocumentView(Gtk.Widget, Gtk.Scrollable):
         # the form fields again (GTK places child widgets only while allocating).
         self._fields_moved = False
         self._allocated_height = 0
+        self._follow_dark_pages()
         self.set_overflow(Gtk.Overflow.HIDDEN)
         self.set_focusable(True)
         self._add_controllers()
@@ -777,10 +790,30 @@ class DocumentView(Gtk.Widget, Gtk.Scrollable):
         surface = native.get_surface() if native else None
         return surface.get_scale() if surface else float(self.get_scale_factor())
 
+    def _follow_dark_pages(self) -> None:
+        """How the pages look in dark style: the filter is looked up at each draw, and a change draws again."""
+        self._settings = Gio.Settings(schema_id=config.APP_ID)
+        self._settings.connect(f"changed::{PAGES_KEY}", lambda _settings, _key: self.queue_draw())
+        self._page_filter: ColorFilter | None = None
+        self._style_handler = 0
+
+    def do_root(self) -> None:
+        """While in a window, the pages follow the style, light or dark (see dark_pages)."""
+        Gtk.Widget.do_root(self)
+        self._style_handler = Adw.StyleManager.get_default().connect(
+            "notify::dark", lambda _manager, _property: self.queue_draw()
+        )
+
+    def do_unroot(self) -> None:
+        """Out of a window, the style is no longer followed."""
+        Adw.StyleManager.get_default().disconnect(self._style_handler)
+        Gtk.Widget.do_unroot(self)
+
     def do_snapshot(self, snapshot: Gtk.Snapshot) -> None:
         """Draw the visible pages and ask the renderer for the tiles they need."""
         if self.renderer is None or self._hadjustment is None or self._vadjustment is None:
             return
+        self._page_filter = page_filter(self._settings.get_string(PAGES_KEY))
         offset_x, offset_y = self._hadjustment.get_value(), self._vadjustment.get_value()
         device_scale = self._device_scale()
         scale = round_scale(self.zoom * device_scale)
@@ -792,7 +825,6 @@ class DocumentView(Gtk.Widget, Gtk.Scrollable):
             # On whole device pixels, so tiles are copied pixel for pixel instead of resampled (sharp text).
             x = round((box.x - offset_x) * device_scale) / device_scale
             y = round((box.y - offset_y) * device_scale) / device_scale
-            self._draw_page_frame(snapshot, x, y, box)
             ready, missing = [], False
             for key in self._visible_tiles(box, scale, offset_x, offset_y):
                 texture = self.renderer.texture(key)
@@ -802,7 +834,7 @@ class DocumentView(Gtk.Widget, Gtk.Scrollable):
                 else:
                     ready.append((key, texture))
             draw_tiles = functools.partial(self._draw_tiles, origin=(x, y), box=box, ready=ready, missing=missing)
-            draw_tiles(snapshot)
+            self._draw_page(snapshot, x, y, box, draw_tiles)
             self._draw_over_page(snapshot, x, y, box, draw_tiles)
             self._draw_matches(snapshot, x, y, box)
             self._draw_selection(snapshot, x, y, box)
@@ -829,9 +861,27 @@ class DocumentView(Gtk.Widget, Gtk.Scrollable):
         if self.handle_editor is not None:
             self.handle_editor.snapshot_handles(snapshot, shown, (x, y), self.zoom)
 
-    def _draw_page_frame(self, snapshot: Gtk.Snapshot, x: float, y: float, box: PageBox) -> None:
-        """Draw the white page with its edge, before its tiles."""
-        append_page_frame(snapshot, x, y, box.width, box.height)
+    def _draw_page(
+        self, snapshot: Gtk.Snapshot, x: float, y: float, box: PageBox, draw_tiles: Callable[[Gtk.Snapshot], None]
+    ) -> None:
+        """Draw the edge of a page, and its white paper with its tiles over it, filtered in dark style if asked."""
+        append_page_edge(snapshot, x, y, box.width, box.height)
+        self._push_page_filter(snapshot)
+        append_paper(snapshot, x, y, box.width, box.height)
+        draw_tiles(snapshot)
+        self._pop_page_filter(snapshot)
+
+    def _push_page_filter(self, snapshot: Gtk.Snapshot) -> None:
+        """Filter what is drawn of the page itself until _pop_page_filter, if the pages look different in dark style.
+
+        Only the page and its annotations: the selection, the matches, the handles and the frames keep their colours.
+        """
+        if self._page_filter is not None:
+            self._page_filter.push(snapshot)
+
+    def _pop_page_filter(self, snapshot: Gtk.Snapshot) -> None:
+        if self._page_filter is not None:
+            snapshot.pop()
 
     def _visible_tiles(self, box: PageBox, scale: float, offset_x: float, offset_y: float) -> list[TileKey]:
         """Tiles of a page that intersect the visible part of the view."""
@@ -927,7 +977,9 @@ class DocumentView(Gtk.Widget, Gtk.Scrollable):
         """Paint the annotations Penfold paints of a page over it, and the one being made."""
         assert self.renderer is not None
         page = self.renderer.layout[box.page]
+        self._push_page_filter(snapshot)
         self.annotation_layer.snapshot(snapshot, page, (x, y, self.zoom), draw_tiles, also=self._preview)
+        self._pop_page_filter(snapshot)
 
     def _draw_mark(self, snapshot: Gtk.Snapshot, x: float, y: float, box: PageBox) -> None:
         """Outline the marked annotation, if it is on this page, in the accent colour."""

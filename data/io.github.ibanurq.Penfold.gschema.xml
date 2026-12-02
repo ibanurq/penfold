@@ -78,6 +78,17 @@
       <default>true</default>
       <summary>Whether Penfold opens the last document when started without files</summary>
     </key>
+    <!-- How the pages look while the app is in dark style (the values of PageLook in dark_pages.py). -->
+    <key name="dark-pages" type="s">
+      <choices>
+        <choice value="unchanged"/>
+        <choice value="black"/>
+        <choice value="dark-gray"/>
+        <choice value="sepia"/>
+      </choices>
+      <default>'dark-gray'</default>
+      <summary>How the pages look in dark style: unchanged, black, dark gray or sepia</summary>
+    </key>
     <key name="last-document" type="s">
       <default>''</default>
       <summary>Path of the last document shown, opened again at start if wanted</summary>

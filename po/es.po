@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: penfold\n"
 "Report-Msgid-Bugs-To: https://github.com/ibanurq/penfold/issues\n"
-"POT-Creation-Date: 2026-12-02 07:53+0100\n"
+"POT-Creation-Date: 2026-12-02 08:19+0100\n"
 "PO-Revision-Date: 2026-11-18 16:00+0100\n"
 "Last-Translator: ibanurq\n"
 "Language-Team: Spanish\n"
@@ -216,7 +216,8 @@ msgid "_Add"
 msgstr "_Añadir"
 
 #: data/ui/dialogs/add_pages_dialog.blp:39
-#: data/ui/dialogs/extract_pages_dialog.blp:43 data/ui/sidebar/sidebar.blp:47
+#: data/ui/dialogs/extract_pages_dialog.blp:43
+#: data/ui/preferences_dialog.blp:79 data/ui/sidebar/sidebar.blp:47
 #: penfold/ui/dialogs/properties_dialog.py:65
 #: penfold/ui/sidebar/pages_view.py:282
 msgid "Pages"
@@ -516,6 +517,26 @@ msgstr "Recordar posición del documento"
 #: data/ui/preferences_dialog.blp:69
 msgid "Start With Last Document"
 msgstr "Iniciar con el último documento"
+
+#: data/ui/preferences_dialog.blp:75 penfold/ui/style_selector.py:36
+msgid "Dark Style"
+msgstr "Estilo oscuro"
+
+#: data/ui/preferences_dialog.blp:83
+msgid "Unchanged"
+msgstr "Sin cambios"
+
+#: data/ui/preferences_dialog.blp:84
+msgid "Black"
+msgstr "Negro"
+
+#: data/ui/preferences_dialog.blp:85
+msgid "Dark Gray"
+msgstr "Gris oscuro"
+
+#: data/ui/preferences_dialog.blp:86
+msgid "Sepia"
+msgstr "Sepia"
 
 #: data/ui/sidebar/sidebar.blp:15 penfold/ui/shortcuts_dialog.py:69
 #: penfold/ui/shortcuts_dialog.py:72
@@ -1257,7 +1278,7 @@ msgstr "Lila"
 msgid "Burgundy"
 msgstr "Granate"
 
-#: penfold/ui/preferences_dialog.py:65
+#: penfold/ui/preferences_dialog.py:79
 msgid "Clear"
 msgstr "Borrar"
 
@@ -1390,10 +1411,6 @@ msgstr "Seguir el estilo del sistema"
 #: penfold/ui/style_selector.py:35
 msgid "Light Style"
 msgstr "Estilo claro"
-
-#: penfold/ui/style_selector.py:36
-msgid "Dark Style"
-msgstr "Estilo oscuro"
 
 #: penfold/ui/sidebar/annotations_view.py:135
 msgid "No text"

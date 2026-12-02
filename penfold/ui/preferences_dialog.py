@@ -1,4 +1,4 @@
-"""The Preferences dialogue: annotations, permissions and opening documents.
+"""The Preferences dialogue: annotations, permissions, opening documents and the pages in dark style.
 
 Each row is bound to its setting, so a change is kept as soon as it is made; there is nothing to accept or cancel.
 """
@@ -9,6 +9,7 @@ from gi.repository import Adw, Gio, Gtk
 
 from penfold import config
 from penfold.document.annotations import DEFAULT_AUTHOR
+from penfold.ui.dark_pages import PAGES_KEY, PageLook
 
 AUTHOR_NAME_KEY = "author-name"
 SHOW_ANNOTATION_BAR_KEY = "show-annotation-bar"
@@ -35,6 +36,7 @@ class PenfoldPreferencesDialog(Adw.PreferencesDialog):
     permissions_row: Adw.SwitchRow = Gtk.Template.Child()
     position_row: Adw.SwitchRow = Gtk.Template.Child()
     last_document_row: Adw.SwitchRow = Gtk.Template.Child()
+    pages_row: Adw.ComboRow = Gtk.Template.Child()
 
     def __init__(self) -> None:
         """Create the dialogue showing the current settings."""
@@ -54,7 +56,19 @@ class PenfoldPreferencesDialog(Adw.PreferencesDialog):
         self._settings.bind(RESPECT_PERMISSIONS_KEY, self.permissions_row, "active", Gio.SettingsBindFlags.DEFAULT)
         self._settings.bind(REMEMBER_POSITION_KEY, self.position_row, "active", Gio.SettingsBindFlags.DEFAULT)
         self._settings.bind(OPEN_LAST_DOCUMENT_KEY, self.last_document_row, "active", Gio.SettingsBindFlags.DEFAULT)
+        self._show_page_look()
+        self._settings.connect(f"changed::{PAGES_KEY}", lambda _settings, _key: self._show_page_look())
+        self.pages_row.connect("notify::selected", self._on_page_look_chosen)
         self._on_author_changed()
+
+    def _show_page_look(self) -> None:
+        """Show the look of the pages in dark style that is kept (its rows are in the order of PageLook)."""
+        self.pages_row.set_selected(list(PageLook).index(PageLook(self._settings.get_string(PAGES_KEY))))
+
+    def _on_page_look_chosen(self, row: Adw.ComboRow, _property: object) -> None:
+        look = list(PageLook)[row.get_selected()]
+        if self._settings.get_string(PAGES_KEY) != look:
+            self._settings.set_string(PAGES_KEY, look)
 
     def _on_author_changed(self, *_args: object) -> None:
         """Show the pencil while the author is empty, and the button that empties it otherwise."""
