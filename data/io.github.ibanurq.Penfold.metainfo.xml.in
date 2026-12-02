@@ -72,6 +72,11 @@
   <url type="donation">https://ko-fi.com/ibanurq</url>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="1.2.0-beta.3" date="2026-12-02" type="development">
+      <description>
+        <p>Third beta of Penfold 1.2: Night Mode, in the main menu or with Ctrl+I, darkens the interface and the pages for reading in the dark; the dark style of the system no longer changes the pages, and the style circles of the main menu are gone.</p>
+      </description>
+    </release>
     <release version="1.2.0-beta.2" date="2026-12-02" type="development">
       <description>
         <p>Second beta of Penfold 1.2: the Cloud tool is left out of the annotation bar by default, and the bar keeps the same space at each side when the zoom buttons rise above it.</p>

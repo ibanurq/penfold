@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: penfold\n"
 "Report-Msgid-Bugs-To: https://github.com/ibanurq/penfold/issues\n"
-"POT-Creation-Date: 2026-12-02 13:35+0100\n"
+"POT-Creation-Date: 2026-12-02 14:05+0100\n"
 "PO-Revision-Date: 2026-11-18 16:00+0100\n"
 "Last-Translator: ibanurq\n"
 "Language-Team: Spanish\n"
@@ -142,6 +142,18 @@ msgstr "Elegir qué anotaciones se imprimen"
 
 #: data/io.github.ibanurq.Penfold.metainfo.xml.in:77
 msgid ""
+"Third beta of Penfold 1.2: Night Mode, in the main menu or with Ctrl+I, "
+"darkens the interface and the pages for reading in the dark; the dark style "
+"of the system no longer changes the pages, and the style circles of the main "
+"menu are gone."
+msgstr ""
+"Tercera beta de Penfold 1.2: el modo nocturno, en el menú principal o con "
+"Ctrl+I, oscurece la interfaz y las páginas para leer a oscuras; el estilo "
+"oscuro del sistema ya no cambia las páginas, y los círculos de estilo del "
+"menú principal desaparecen."
+
+#: data/io.github.ibanurq.Penfold.metainfo.xml.in:82
+msgid ""
 "Second beta of Penfold 1.2: the Cloud tool is left out of the annotation bar "
 "by default, and the bar keeps the same space at each side when the zoom "
 "buttons rise above it."
@@ -150,7 +162,7 @@ msgstr ""
 "barra de anotaciones, y la barra deja el mismo espacio a cada lado cuando "
 "los botones de zoom suben por encima de ella."
 
-#: data/io.github.ibanurq.Penfold.metainfo.xml.in:82
+#: data/io.github.ibanurq.Penfold.metainfo.xml.in:87
 msgid ""
 "First beta of Penfold 1.2: in dark style the pages turn dark gray, black or "
 "sepia, as chosen in Preferences, with their images as the pages, unchanged "
@@ -160,7 +172,7 @@ msgstr ""
 "oscuro, negro o sepia, según se elija en Preferencias, y sus imágenes, igual "
 "que las páginas, sin cambios o atenuadas."
 
-#: data/io.github.ibanurq.Penfold.metainfo.xml.in:87
+#: data/io.github.ibanurq.Penfold.metainfo.xml.in:92
 msgid ""
 "Third alpha of Penfold 1.2: draw clouds, give rectangles, circles, polygons "
 "and text boxes a cloudy line, change the clouds of other programs, and a fix "
@@ -170,7 +182,7 @@ msgstr ""
 "círculos, polígonos y cuadros de texto y cambiar las nubes de otros "
 "programas; además, se arregla una línea de más que a veces aparecía."
 
-#: data/io.github.ibanurq.Penfold.metainfo.xml.in:92
+#: data/io.github.ibanurq.Penfold.metainfo.xml.in:97
 msgid ""
 "Second alpha of Penfold 1.2: choose the tools shown in the annotation bar, "
 "from a list behind its last button."
@@ -178,7 +190,7 @@ msgstr ""
 "Segunda alfa de Penfold 1.2: elegir qué herramientas salen en la barra de "
 "anotaciones, en una lista tras su último botón."
 
-#: data/io.github.ibanurq.Penfold.metainfo.xml.in:97
+#: data/io.github.ibanurq.Penfold.metainfo.xml.in:102
 msgid ""
 "First alpha of Penfold 1.2: the filter of the Annotations panel looks like a "
 "menu, with a tick for each group shown."
@@ -186,7 +198,7 @@ msgstr ""
 "Primera alfa de Penfold 1.2: el filtro del panel Anotaciones se ve como un "
 "menú, con una marca en cada grupo que se muestra."
 
-#: data/io.github.ibanurq.Penfold.metainfo.xml.in:102
+#: data/io.github.ibanurq.Penfold.metainfo.xml.in:107
 msgid ""
 "Fixes and small improvements: long bookmark titles are shown whole, a gray "
 "open lock for ignored permissions, clearer icons for highlights and "
@@ -197,7 +209,7 @@ msgstr ""
 "resaltar y polígonos, y una pregunta más sencilla sobre los cambios sin "
 "guardar."
 
-#: data/io.github.ibanurq.Penfold.metainfo.xml.in:107
+#: data/io.github.ibanurq.Penfold.metainfo.xml.in:112
 msgid ""
 "Second stable version: squiggly underlines, freehand drawings, images, "
 "stamps, polylines, polygons and callouts, and annotations made in other "
@@ -207,7 +219,7 @@ msgstr ""
 "imágenes, sellos, polilíneas, polígonos y globos, y las anotaciones hechas "
 "con otros programas se cambian sin avisos."
 
-#: data/io.github.ibanurq.Penfold.metainfo.xml.in:112
+#: data/io.github.ibanurq.Penfold.metainfo.xml.in:117
 msgid ""
 "First stable version: read, annotate and organize PDFs, merge files, extract "
 "pages and fill in forms."

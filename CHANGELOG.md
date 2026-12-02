@@ -5,6 +5,25 @@ All notable changes to Penfold are listed here. The format follows [Keep a Chang
 Version numbers: the second number goes up when features are added (0.5 → 0.6); the third one (0.6.1, 0.6.2…) only
 for visual polish, translations and bug fixes.
 
+## 1.2.0-beta.3 — 2026-12-02
+
+Third beta of Penfold 1.2: a night mode of its own.
+
+### Added
+- Night Mode, in the main menu or with Ctrl+I, for reading in the dark: the interface turns dark and the pages look as
+  chosen in Preferences (dark gray by default, black or sepia, with their images). It is kept when Penfold is closed,
+  applies to every window and is among the keyboard shortcuts.
+
+### Changed
+- The pages no longer turn dark with the dark style of the system: with a dark interface they stay white, as on paper,
+  until night mode is turned on.
+- The Dark Style group of Preferences is now Night Mode, and its Pages list no longer has Unchanged: to see the pages
+  as they are, night mode is turned off.
+
+### Removed
+- The three style circles of the main menu: the interface always follows the style of the system, and night mode puts
+  it in dark style.
+
 ## 1.2.0-beta.2 — 2026-12-02
 
 Second beta of Penfold 1.2: polish after the first beta.
