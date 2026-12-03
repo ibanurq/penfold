@@ -25,8 +25,6 @@ logger = logging.getLogger(__name__)
 # "Documents to Remember": how many documents the history keeps.
 REMEMBERED_DOCUMENTS_KEY = "remembered-documents"
 FILE_NAME = "history.json"
-# Before 1.3, only the positions were kept, in a file of their own; it is read once to start the history.
-OLD_POSITIONS_FILE_NAME = "reading-positions.json"
 
 
 def history_file() -> Path:
@@ -86,23 +84,6 @@ class RecentDocuments:
             position = known.position
         entries = [_Entry(key, position), *(entry for entry in entries if entry.key != key)]
         self._write(entries[: max(self._limit(), 0)])
-
-    def start_from_old_files(self, last_document: str) -> None:
-        """Start the history from what Penfold kept before 1.3, once, and then delete the old file.
-
-        The old positions go in from the most recent, with the last document (its path, or "") first. Nothing is done
-        if the history already exists, or if there is nothing to take.
-        """
-        old = self.path.with_name(OLD_POSITIONS_FILE_NAME)
-        if self.path.exists() or (not old.exists() and not last_document):
-            return
-        entries = [_Entry(key, position) for key, position in reversed(_old_positions(old).items())]
-        if last_document:
-            known = next((entry for entry in entries if entry.key == last_document), _Entry(last_document))
-            entries = [known, *(entry for entry in entries if entry is not known)]
-        entries = [entry for entry in entries if can_remember(Path(entry.key))]
-        if self._write(entries[: max(self._limit(), 0)]):
-            old.unlink(missing_ok=True)
 
     def _read(self) -> list[_Entry]:
         try:
@@ -169,21 +150,6 @@ def _entry(value: object) -> _Entry | None:
     if not isinstance(path, str) or not path:
         return None
     return _Entry(path, _position(value.get("position")))
-
-
-def _old_positions(path: Path) -> dict[str, ReadingPosition]:
-    """The positions of the file kept before 1.3, the oldest first; none if it cannot be read."""
-    try:
-        content = json.loads(path.read_text(encoding="utf-8"))
-    except FileNotFoundError:
-        return {}
-    except (OSError, ValueError):
-        logger.warning("Could not read the old reading positions in %s", path, exc_info=True)
-        return {}
-    documents = content.get("documents") if isinstance(content, dict) else None
-    if not isinstance(documents, dict):
-        return {}
-    return {key: position for key, value in documents.items() if (position := _position(value)) is not None}
 
 
 def _position(value: object) -> ReadingPosition | None:

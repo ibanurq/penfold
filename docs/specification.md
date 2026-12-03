@@ -766,9 +766,6 @@ forgotten, with their positions, and with 0 nothing is kept.
   lost when the computer restarts. Outside the Flatpak there are no such paths, and every document goes in.
 - **Several windows:** each change reads the file again before writing it, so that windows do not undo each other’s
   changes. A file that cannot be read or written is only logged.
-- **From 1.2:** at start, if there is no history yet, it is made from what Penfold kept before (the positions in
-  `reading-positions.json`, the most recent first, and the last document, from the old `last-document` setting, first
-  of all), and the old file is deleted.
 
 ### Keyboard shortcuts
 

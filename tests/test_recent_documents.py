@@ -13,7 +13,7 @@ from penfold import config
 from penfold.document.document import PdfToMerge
 from penfold.document.saving import save
 from penfold.ui.document_view import Fit, ReadingPosition
-from penfold.ui.recent_documents import OLD_POSITIONS_FILE_NAME, RecentDocuments, can_remember, recent_documents
+from penfold.ui.recent_documents import RecentDocuments, can_remember, recent_documents
 from tests.gtk_helpers import process_pending_events, wait_until, wait_until_stable
 from tests.sample_pdfs import make_pdf
 from tests.test_document_window import open_and_wait, window
@@ -123,65 +123,6 @@ def test_a_file_that_cannot_be_written_is_only_logged(tmp_path: Path) -> None:
     blocked = tmp_path / "blocked"
     blocked.write_text("a file where the folder should be")
     RecentDocuments(lambda: 10, blocked / "history.json").remember(tmp_path / "a.pdf", POSITION)
-
-
-def old_positions(recent: RecentDocuments, names: list[str]) -> Path:
-    """Write the file of positions kept before 1.3, next to the history, with these documents, the oldest first."""
-    recent.path.parent.mkdir(exist_ok=True)
-    old = recent.path.with_name(OLD_POSITIONS_FILE_NAME)
-    position = {"page": 4, "depth": 0.25, "fit": "manual", "zoom": 1.6}
-    old.write_text(json.dumps({"documents": dict.fromkeys(names, position)}))
-    return old
-
-
-def test_the_history_starts_from_the_old_positions_and_the_last_document(tmp_path: Path) -> None:
-    recent = history(tmp_path, limit=3)
-    old = old_positions(recent, ["/a.pdf", "/b.pdf", "/run/user/1000/doc/1/c.pdf", "/d.pdf", "/e.pdf"])
-    recent.start_from_old_files("/b.pdf")
-    assert recent.documents() == [Path(name) for name in ("/b.pdf", "/e.pdf", "/d.pdf")]
-    assert [recent.position(path) for path in recent.documents()] == [POSITION] * 3
-    assert not old.exists()
-
-
-def test_a_last_document_without_a_position_goes_first(tmp_path: Path) -> None:
-    recent = history(tmp_path)
-    old_positions(recent, ["/a.pdf"])
-    recent.start_from_old_files("/last.pdf")
-    assert recent.documents() == [Path("/last.pdf"), Path("/a.pdf")]
-    assert recent.position(Path("/last.pdf")) is None
-
-
-def test_the_history_starts_from_the_last_document_alone(tmp_path: Path) -> None:
-    recent = history(tmp_path)
-    recent.start_from_old_files("/last.pdf")
-    assert recent.documents() == [Path("/last.pdf")]
-
-
-@pytest.mark.parametrize("damaged", [False, True])
-def test_the_history_starts_from_the_old_positions_alone(tmp_path: Path, damaged: bool) -> None:
-    recent = history(tmp_path)
-    old = old_positions(recent, ["/a.pdf", "/b.pdf"])
-    if damaged:
-        old.write_text("not json")
-    recent.start_from_old_files("")
-    assert recent.documents() == ([] if damaged else [Path("/b.pdf"), Path("/a.pdf")])
-    assert recent.path.exists()
-    assert not old.exists()
-
-
-def test_without_old_files_the_history_is_not_started(tmp_path: Path) -> None:
-    recent = history(tmp_path)
-    recent.start_from_old_files("")
-    assert not recent.path.exists()
-
-
-def test_an_existing_history_is_not_started_again(tmp_path: Path) -> None:
-    recent = history(tmp_path)
-    recent.remember(Path("/now.pdf"))
-    old = old_positions(recent, ["/a.pdf"])
-    recent.start_from_old_files("/last.pdf")
-    assert recent.documents() == [Path("/now.pdf")]
-    assert old.exists()
 
 
 @pytest.fixture
