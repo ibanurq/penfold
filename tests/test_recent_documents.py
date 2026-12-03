@@ -1,0 +1,274 @@
+"""The history: the documents opened most recently, where each one was left, and documents opening there again."""
+
+import json
+import math
+from collections.abc import Iterator
+from pathlib import Path
+from typing import TYPE_CHECKING
+
+import pytest
+from gi.repository import Gio
+
+from penfold import config
+from penfold.document.document import PdfToMerge
+from penfold.document.saving import save
+from penfold.ui.document_view import Fit, ReadingPosition
+from penfold.ui.recent_documents import OLD_POSITIONS_FILE_NAME, RecentDocuments, can_remember, recent_documents
+from tests.gtk_helpers import process_pending_events, wait_until, wait_until_stable
+from tests.sample_pdfs import make_pdf
+from tests.test_document_window import open_and_wait, window
+
+if TYPE_CHECKING:
+    from penfold.ui.window import PenfoldWindow
+
+__all__ = ["window"]
+
+POSITION = ReadingPosition(page=4, depth=0.25, fit=Fit.MANUAL, zoom=1.6)
+OTHER_POSITION = ReadingPosition(page=1, depth=0.5, fit=Fit.WIDTH, zoom=1.0)
+
+
+def history(tmp_path: Path, limit: int = 10) -> RecentDocuments:
+    return RecentDocuments(lambda: limit, tmp_path / "data" / "history.json")  # The folder is made when needed.
+
+
+def test_documents_are_remembered_the_most_recent_first(tmp_path: Path) -> None:
+    recent = history(tmp_path)
+    assert recent.documents() == []
+    for name in ("a", "b", "c", "a"):  # Opened again: first again.
+        recent.remember(tmp_path / f"{name}.pdf")
+    expected = [tmp_path / name for name in ("a.pdf", "c.pdf", "b.pdf")]
+    assert RecentDocuments(lambda: 10, recent.path).documents() == expected  # Read again from the file.
+
+
+def test_a_position_is_remembered_by_the_documents_path(tmp_path: Path) -> None:
+    recent = history(tmp_path)
+    recent.remember(tmp_path / "a.pdf", POSITION)
+    recent.remember(tmp_path / "b.pdf")
+    assert (recent.position(tmp_path / "a.pdf"), recent.position(tmp_path / "b.pdf")) == (POSITION, None)
+    assert recent.position(tmp_path / "unknown.pdf") is None
+
+
+def test_remembering_a_document_without_a_position_keeps_the_one_known(tmp_path: Path) -> None:
+    recent = history(tmp_path)
+    recent.remember(tmp_path / "a.pdf", POSITION)
+    recent.remember(tmp_path / "a.pdf")
+    assert recent.position(tmp_path / "a.pdf") == POSITION
+    recent.remember(tmp_path / "a.pdf", OTHER_POSITION)
+    assert recent.position(tmp_path / "a.pdf") == OTHER_POSITION
+
+
+def test_only_as_many_documents_as_the_limit_are_remembered_with_their_positions(tmp_path: Path) -> None:
+    recent = history(tmp_path, limit=3)
+    for name in ("a", "b", "c", "d"):
+        recent.remember(tmp_path / f"{name}.pdf", POSITION)
+    assert recent.documents() == [tmp_path / name for name in ("d.pdf", "c.pdf", "b.pdf")]
+    assert recent.position(tmp_path / "a.pdf") is None
+
+
+def test_with_a_limit_of_zero_nothing_is_remembered(tmp_path: Path) -> None:
+    recent = history(tmp_path, limit=0)
+    recent.remember(tmp_path / "a.pdf", POSITION)
+    assert (recent.documents(), recent.position(tmp_path / "a.pdf")) == ([], None)
+
+
+@pytest.mark.parametrize(
+    ("path", "remembered"),
+    [
+        ("/run/user/1000/doc/4a5b6c/report.pdf", False),  # The document portal, on the host.
+        ("/run/flatpak/doc/4a5b6c/report.pdf", False),  # The document portal, inside the Flatpak.
+        ("/run/media/usb/report.pdf", True),  # A USB stick, outside the Flatpak.
+        ("/home/user/doc/report.pdf", True),
+        ("/run/user/1000/report.pdf", True),
+    ],
+)
+def test_documents_from_the_portal_are_not_remembered(tmp_path: Path, path: str, remembered: bool) -> None:
+    assert can_remember(Path(path)) == remembered
+    recent = history(tmp_path)
+    recent.remember(Path(path), POSITION)
+    assert (recent.documents() == [Path(path)]) == remembered
+
+
+@pytest.mark.parametrize("content", ["not json", '["a list"]', '{"documents": 3}'])
+def test_a_damaged_file_remembers_nothing_and_is_replaced(tmp_path: Path, content: str) -> None:
+    recent = history(tmp_path)
+    recent.path.parent.mkdir()
+    recent.path.write_text(content)
+    assert recent.documents() == []
+    recent.remember(tmp_path / "a.pdf", POSITION)
+    assert (recent.documents(), recent.position(tmp_path / "a.pdf")) == ([tmp_path / "a.pdf"], POSITION)
+
+
+def test_invalid_documents_in_the_file_are_left_out(tmp_path: Path) -> None:
+    good = {"page": 2, "depth": 0.5, "fit": "width", "zoom": 1}
+    documents = [
+        {"path": "/good.pdf", "position": good},
+        {"path": "/negative.pdf", "position": {**good, "page": -1}},
+        {"path": "/fit.pdf", "position": {**good, "fit": "sideways"}},
+        {"path": "/zoom.pdf", "position": {**good, "zoom": 0}},
+        {"path": "/missing.pdf", "position": {"page": 2}},
+        {"path": "/good.pdf"},  # Twice: the first one counts.
+        {"path": ""},
+        {"position": good},
+        "/text.pdf",
+    ]
+    recent = history(tmp_path)
+    recent.path.parent.mkdir()
+    recent.path.write_text(json.dumps({"documents": documents}))
+    names = ("/good.pdf", "/negative.pdf", "/fit.pdf", "/zoom.pdf", "/missing.pdf")
+    assert recent.documents() == [Path(name) for name in names]  # A wrong position leaves only the position out.
+    assert [recent.position(Path(name)) for name in names] == [ReadingPosition(2, 0.5, Fit.WIDTH, 1.0)] + [None] * 4
+
+
+def test_a_file_that_cannot_be_written_is_only_logged(tmp_path: Path) -> None:
+    blocked = tmp_path / "blocked"
+    blocked.write_text("a file where the folder should be")
+    RecentDocuments(lambda: 10, blocked / "history.json").remember(tmp_path / "a.pdf", POSITION)
+
+
+def old_positions(recent: RecentDocuments, names: list[str]) -> Path:
+    """Write the file of positions kept before 1.3, next to the history, with these documents, the oldest first."""
+    recent.path.parent.mkdir(exist_ok=True)
+    old = recent.path.with_name(OLD_POSITIONS_FILE_NAME)
+    position = {"page": 4, "depth": 0.25, "fit": "manual", "zoom": 1.6}
+    old.write_text(json.dumps({"documents": dict.fromkeys(names, position)}))
+    return old
+
+
+def test_the_history_starts_from_the_old_positions_and_the_last_document(tmp_path: Path) -> None:
+    recent = history(tmp_path, limit=3)
+    old = old_positions(recent, ["/a.pdf", "/b.pdf", "/run/user/1000/doc/1/c.pdf", "/d.pdf", "/e.pdf"])
+    recent.start_from_old_files("/b.pdf")
+    assert recent.documents() == [Path(name) for name in ("/b.pdf", "/e.pdf", "/d.pdf")]
+    assert [recent.position(path) for path in recent.documents()] == [POSITION] * 3
+    assert not old.exists()
+
+
+def test_a_last_document_without_a_position_goes_first(tmp_path: Path) -> None:
+    recent = history(tmp_path)
+    old_positions(recent, ["/a.pdf"])
+    recent.start_from_old_files("/last.pdf")
+    assert recent.documents() == [Path("/last.pdf"), Path("/a.pdf")]
+    assert recent.position(Path("/last.pdf")) is None
+
+
+def test_the_history_starts_from_the_last_document_alone(tmp_path: Path) -> None:
+    recent = history(tmp_path)
+    recent.start_from_old_files("/last.pdf")
+    assert recent.documents() == [Path("/last.pdf")]
+
+
+@pytest.mark.parametrize("damaged", [False, True])
+def test_the_history_starts_from_the_old_positions_alone(tmp_path: Path, damaged: bool) -> None:
+    recent = history(tmp_path)
+    old = old_positions(recent, ["/a.pdf", "/b.pdf"])
+    if damaged:
+        old.write_text("not json")
+    recent.start_from_old_files("")
+    assert recent.documents() == ([] if damaged else [Path("/b.pdf"), Path("/a.pdf")])
+    assert recent.path.exists()
+    assert not old.exists()
+
+
+def test_without_old_files_the_history_is_not_started(tmp_path: Path) -> None:
+    recent = history(tmp_path)
+    recent.start_from_old_files("")
+    assert not recent.path.exists()
+
+
+def test_an_existing_history_is_not_started_again(tmp_path: Path) -> None:
+    recent = history(tmp_path)
+    recent.remember(Path("/now.pdf"))
+    old = old_positions(recent, ["/a.pdf"])
+    recent.start_from_old_files("/last.pdf")
+    assert recent.documents() == [Path("/now.pdf")]
+    assert old.exists()
+
+
+@pytest.fixture
+def remembering(history_file: Path) -> Iterator[Gio.Settings]:
+    """Start with nothing remembered; give the settings, put back to their defaults afterwards."""
+    history_file.unlink(missing_ok=True)
+    settings = Gio.Settings(schema_id=config.APP_ID)
+    yield settings
+    settings.reset("remember-position")
+
+
+def read_on(window: "PenfoldWindow", page: int) -> None:
+    """Go to a page and zoom in by hand, as a reader would."""
+    view = window.document_view
+    view.go_to(page)
+    view.zoom_in()
+    process_pending_events()
+
+
+def test_a_document_opens_again_where_it_was_left(
+    window: "PenfoldWindow",
+    tmp_path: Path,
+    remembering: Gio.Settings,  # noqa: ARG001
+) -> None:
+    report, other = make_pdf(tmp_path / "report.pdf", 12), make_pdf(tmp_path / "other.pdf")
+    assert open_and_wait(window, report)
+    read_on(window, 6)
+    view = window.document_view
+    left = view.reading_position()
+    assert left is not None
+    assert (left.page, left.fit) == (6, Fit.MANUAL)
+    assert open_and_wait(window, other)  # Replacing it keeps where it was left.
+    assert (view.current_page, view.fit) == (0, Fit.WIDTH)  # Never opened before: from the start.
+    assert open_and_wait(window, report)
+    wait_until_stable(lambda: (view.current_page, view.zoom))
+    shown = view.reading_position()
+    assert shown is not None
+    assert (shown.page, shown.fit, math.isclose(shown.zoom, left.zoom)) == (6, Fit.MANUAL, True)
+    assert math.isclose(shown.depth, left.depth, abs_tol=0.01)
+    assert window.document_header.page_entry.entry.get_text() == "7"
+
+
+def test_without_the_preference_documents_open_from_the_start(
+    window: "PenfoldWindow", tmp_path: Path, remembering: Gio.Settings
+) -> None:
+    report, other = make_pdf(tmp_path / "report.pdf", 12), make_pdf(tmp_path / "other.pdf")
+    remembering.set_boolean("remember-position", False)
+    assert open_and_wait(window, report)
+    read_on(window, 6)
+    assert open_and_wait(window, other)
+    assert recent_documents(remembering).documents() == [other, report]  # Still in the history, without a position.
+    remembering.set_boolean("remember-position", True)
+    assert open_and_wait(window, report)  # Nothing was kept while it was off.
+    assert window.document_view.current_page == 0
+
+
+def test_a_remembered_page_beyond_the_end_opens_from_the_start(
+    window: "PenfoldWindow", tmp_path: Path, remembering: Gio.Settings
+) -> None:
+    report = make_pdf(tmp_path / "report.pdf")
+    recent_documents(remembering).remember(report, POSITION)  # Page 5 of a PDF that now has 3.
+    assert open_and_wait(window, report)
+    assert (window.document_view.current_page, window.document_view.fit) == (0, Fit.WIDTH)
+
+
+def test_a_document_saved_under_another_name_is_remembered_by_its_new_file(
+    window: "PenfoldWindow", tmp_path: Path, remembering: Gio.Settings
+) -> None:
+    report, copy = make_pdf(tmp_path / "report.pdf"), tmp_path / "copy.pdf"
+    assert open_and_wait(window, report)
+    assert window.document is not None
+    window._write(window.document.save_plan(copy), None)
+    wait_until(lambda: recent_documents(remembering).documents()[:1] == [copy])
+    assert recent_documents(remembering).documents() == [copy, report]
+
+
+def test_a_new_document_is_remembered_once_saved(
+    window: "PenfoldWindow", tmp_path: Path, remembering: Gio.Settings
+) -> None:
+    from penfold.ui.dialogs.merge_dialog import PdfsToMerge  # Its template needs the resources (conftest).
+
+    files = [PdfToMerge(make_pdf(tmp_path / name)) for name in ("first.pdf", "second.pdf")]
+    window.merge(PdfsToMerge(files, bookmark_per_file=False, keep_bookmarks=False))
+    assert window.document is not None
+    assert window.document.is_new
+    assert recent_documents(remembering).documents() == []
+    plan = window.document.save_plan(tmp_path / "merged.pdf")
+    save(plan)
+    window.document.mark_saved(plan)
+    assert recent_documents(remembering).documents() == [plan.target]

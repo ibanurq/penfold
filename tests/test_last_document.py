@@ -1,4 +1,4 @@
-"""Start With Last Document: the last document shown opens again when Penfold starts without files."""
+"""Start With Last Document: the last document shown (the first of the history) opens again at start without files."""
 
 from collections.abc import Iterator
 from pathlib import Path
@@ -9,7 +9,7 @@ from gi.repository import Gio
 
 from penfold import config
 from penfold.ui.document_view import Fit, ReadingPosition
-from penfold.ui.reading_positions import ReadingPositions
+from penfold.ui.recent_documents import recent_documents
 from tests.gtk_helpers import process_pending_events, wait_until
 from tests.sample_pdfs import make_pdf
 from tests.test_document_window import open_and_wait, window
@@ -22,13 +22,21 @@ __all__ = ["window"]
 
 
 @pytest.fixture
-def settings(application: "PenfoldApplication") -> Iterator[Gio.Settings]:  # noqa: ARG001 (the tests' settings)
+def settings(
+    application: "PenfoldApplication",  # noqa: ARG001 (the tests' settings)
+    history_file: Path,
+) -> Iterator[Gio.Settings]:
     """Penfold's settings, with no last document; afterwards, the option off again, as in all tests (conftest)."""
+    history_file.unlink(missing_ok=True)
     penfold_settings = Gio.Settings(schema_id=config.APP_ID)
-    penfold_settings.reset("last-document")
     yield penfold_settings
-    penfold_settings.reset("last-document")
+    history_file.unlink(missing_ok=True)
     penfold_settings.set_boolean("open-last-document", False)
+
+
+def last_document(settings: Gio.Settings, path: Path) -> None:
+    """Make path the last document shown: the first of the history."""
+    recent_documents(settings).remember(path)
 
 
 def test_the_option_is_on_by_default(settings: Gio.Settings) -> None:
@@ -37,22 +45,21 @@ def test_the_option_is_on_by_default(settings: Gio.Settings) -> None:
     assert default.get_boolean()
 
 
-def test_the_document_shown_is_noted_as_the_last_one(
+def test_the_document_shown_is_the_first_of_the_history(
     window: "PenfoldWindow", tmp_path: Path, settings: Gio.Settings
 ) -> None:
     first, second = make_pdf(tmp_path / "first.pdf"), make_pdf(tmp_path / "second.pdf")
     assert open_and_wait(window, first)
-    assert settings.get_string("last-document") == str(first)
+    assert recent_documents(settings).documents() == [first]
     assert open_and_wait(window, second)
-    assert settings.get_string("last-document") == str(second)
+    assert recent_documents(settings).documents() == [second, first]
 
 
 def test_the_last_document_opens_where_it_was_left(
     window: "PenfoldWindow", tmp_path: Path, settings: Gio.Settings
 ) -> None:
     report = make_pdf(tmp_path / "report.pdf", 8)
-    ReadingPositions().remember(report, ReadingPosition(5, 0.3, Fit.WIDTH, 1.0))
-    settings.set_string("last-document", str(report))
+    recent_documents(settings).remember(report, ReadingPosition(5, 0.3, Fit.WIDTH, 1.0))
     assert window.open_last_document()
     view = window.document_view
     wait_until(lambda: bool(view._boxes))
@@ -66,7 +73,8 @@ def test_without_a_last_document_that_opens_the_welcome_page_stays_saying_nothin
     window: "PenfoldWindow", tmp_path: Path, settings: Gio.Settings, last: str
 ) -> None:
     (tmp_path / "damaged.pdf").write_text("not a PDF")
-    settings.set_string("last-document", str(tmp_path / last) if last else "")
+    if last:
+        last_document(settings, tmp_path / last)
     assert not window.open_last_document()
     process_pending_events()
     assert (window.document, window.stack.get_visible_child_name(), window.get_visible_dialog()) == (
@@ -95,7 +103,7 @@ def test_starting_without_files_opens_the_last_document_if_wanted(
     application: "PenfoldApplication", tmp_path: Path, settings: Gio.Settings, wanted: bool
 ) -> None:
     report = make_pdf(tmp_path / "report.pdf")
-    settings.set_string("last-document", str(report))
+    last_document(settings, report)
     settings.set_boolean("open-last-document", wanted)
     started = first_window(application)
     try:
@@ -106,7 +114,7 @@ def test_starting_without_files_opens_the_last_document_if_wanted(
 
 
 def test_a_new_window_starts_empty(application: "PenfoldApplication", tmp_path: Path, settings: Gio.Settings) -> None:
-    settings.set_string("last-document", str(make_pdf(tmp_path / "report.pdf")))
+    last_document(settings, make_pdf(tmp_path / "report.pdf"))
     settings.set_boolean("open-last-document", True)
     started = first_window(application)
     try:

@@ -47,13 +47,13 @@ def settings_schemas(tmp_path_factory: pytest.TempPathFactory) -> Iterator[Path]
 
 
 @pytest.fixture(scope="session", autouse=True)
-def reading_positions_file(tmp_path_factory: pytest.TempPathFactory) -> Iterator[Path]:
-    """Keep the documents' reading positions in a folder of the tests', never in the user's data folder."""
-    from penfold.ui import reading_positions
+def history_file(tmp_path_factory: pytest.TempPathFactory) -> Iterator[Path]:
+    """Keep the history of documents in a folder of the tests', never in the user's data folder."""
+    from penfold.ui import recent_documents
 
-    path = tmp_path_factory.mktemp("data") / reading_positions.FILE_NAME
+    path = tmp_path_factory.mktemp("data") / recent_documents.FILE_NAME
     with pytest.MonkeyPatch.context() as patch:
-        patch.setattr(reading_positions, "positions_file", lambda: path)
+        patch.setattr(recent_documents, "history_file", lambda: path)
         yield path
 
 

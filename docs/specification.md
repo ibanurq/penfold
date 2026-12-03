@@ -58,8 +58,8 @@ shortcuts window, `AdwShortcutsDialog`, needs libadwaita 1.8; with 1.7, `GtkShor
 (`build-aux/flatpak/io.github.ibanurq.Penfold.json`) builds them from source: poppler-data, Poppler (only its glib
 part), qpdf and pikepdf with its Python dependencies. Permissions: no network; access to the home folder
 (`--filesystem=home`), because otherwise a PDF opened with “Open With” could only be reopened until the next restart,
-and the last document and reading positions could not be remembered. Files outside the home folder arrive through
-GNOME’s portals (file chooser, “Open With”, drag and drop).
+and the history could not remember it. Files outside the home folder arrive through GNOME’s portals (file chooser,
+“Open With”, drag and drop), and are not remembered in the history (see “History”).
 
 ## Code organization
 
@@ -379,8 +379,8 @@ to every window. Only on the screen: saving, printing and extracting never chang
   temporary folder. Saving always starts from that copy, so after saving one can still undo, and another program
   changing the file meanwhile does not break the document.
 - A PDF that needs a password to open asks for it (see “Passwords and user access permissions”).
-- **Last document.** With “Start With Last Document” on, Penfold started without files opens the last document shown,
-  at its position if it is remembered. If there is none, or it no longer exists or cannot be opened, the welcome page
+- **Last document.** With “Start With Last Document” on, Penfold started without files opens the last document shown
+  (the first of the history), at its position if it is remembered. If there is none, or it no longer exists or cannot be opened, the welcome page
   is shown, without a notice.
 - **Annotation bar at start.** With “Show Annotation Bar at Start” on, each document opens with the bar shown and
   Select Text chosen, unless the PDF does not allow annotating.
@@ -737,10 +737,9 @@ Main menu → Preferences (Ctrl+,): an `AdwPreferencesDialog`, one page, no OK o
 
 - **Annotations:** **Author**: the row is the entry itself, its title always small on top; empty, it shows “Penfold”
   as a hint, the name used when it is empty. **Show Annotation Bar at Start** (off by default).
-- **Documents:** **Respect Document Permissions** (on). **Remember Document Position** (on): the page, height and zoom
-  of each document are kept on the computer (`reading-positions.json` in the user’s data folder, never in the PDF), for
-  the 200 most recently opened, written when the document is closed or replaced; a new unsaved document is not
-  remembered. **Start With Last Document** (on).
+- **Documents:** **Respect Document Permissions** (on). **Remember Document Position** (on): each document opens
+  where it was left (its position is kept in the history, written when the document is closed or replaced; turned
+  off, positions are neither used nor written, but those kept stay). **Start With Last Document** (on).
 - **Night Mode** (1.2), with no explanation under it, two drop-down lists (`AdwComboRow`): **Pages**
   (Black, Dark Gray —the default— or Sepia) and **Images** (Same as Pages —the default—, Unchanged or Dimmed): how
   they look while night mode is on (it is turned on in the main menu); see “Light and dark style”.
@@ -748,6 +747,28 @@ Main menu → Preferences (Ctrl+,): an `AdwPreferencesDialog`, one page, no OK o
 Settings are kept with **GSettings** (`data/io.github.ibanurq.Penfold.gschema.xml`): window size and maximized state,
 side panel width, thumbnail size, the tools left out of the annotation bar, author name, the switches above,
 night mode and how the pages and their images look in it.
+
+### History
+
+*In progress (1.3): the list of recent documents and its preferences are not shown yet.*
+
+Penfold keeps a **history** of the documents opened most recently, on the computer (`history.json` in the user’s
+data folder, never in the PDFs): a list, the most recent first, with where each one was left. It keeps up to
+“Documents to Remember” (the `remembered-documents` setting, from 0 to 20, 10 by default); beyond that, the oldest are
+forgotten, with their positions, and with 0 nothing is kept.
+
+- **When a document goes in:** when it opens, and again when it is closed or replaced (then with its position, if
+  positions are remembered); it goes first each time. After Save As, the new file goes in (it is the one open). A new
+  document (merged) goes in once saved.
+- **The last document** is the first of the list: “Start With Last Document” opens it.
+- **Not remembered:** documents that come through the document portal (paths in `/run/user/…/doc/` or
+  `/run/flatpak/doc/`), which in the Flatpak are those outside the home folder: the permission to open them again is
+  lost when the computer restarts. Outside the Flatpak there are no such paths, and every document goes in.
+- **Several windows:** each change reads the file again before writing it, so that windows do not undo each other’s
+  changes. A file that cannot be read or written is only logged.
+- **From 1.2:** at start, if there is no history yet, it is made from what Penfold kept before (the positions in
+  `reading-positions.json`, the most recent first, and the last document, from the old `last-document` setting, first
+  of all), and the old file is deleted.
 
 ### Keyboard shortcuts
 

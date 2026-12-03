@@ -64,6 +64,12 @@
       <default>true</default>
       <summary>Whether each document opens where it was left, with the same zoom</summary>
     </key>
+    <!-- How many documents the history keeps (recent_documents.py): 0 remembers none, not even their positions. -->
+    <key name="remembered-documents" type="i">
+      <range min="0" max="20"/>
+      <default>10</default>
+      <summary>How many recent documents Penfold remembers, with their reading positions</summary>
+    </key>
     <key name="open-last-document" type="b">
       <default>true</default>
       <summary>Whether Penfold opens the last document when started without files</summary>
@@ -94,9 +100,11 @@
       <default>'same'</default>
       <summary>How the images of the pages look in night mode: as the pages, unchanged or dimmed</summary>
     </key>
+    <!-- Before 1.3: the path of the last document shown. Now the history keeps it (the first of its documents); this
+         is only read once, to start the history, and then reset. -->
     <key name="last-document" type="s">
       <default>''</default>
-      <summary>Path of the last document shown, opened again at start if wanted</summary>
+      <summary>Path of the last document shown before version 1.3 (no longer used)</summary>
     </key>
   </schema>
 </schemalist>

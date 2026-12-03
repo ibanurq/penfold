@@ -11,6 +11,7 @@ from penfold.ui.about import DONATION_URL, present_about_dialog
 from penfold.ui.dark_pages import NIGHT_MODE_KEY
 from penfold.ui.file_dialogs import pdf_file_dialog
 from penfold.ui.preferences_dialog import OPEN_LAST_DOCUMENT_KEY, PenfoldPreferencesDialog
+from penfold.ui.recent_documents import recent_documents
 from penfold.ui.shortcuts_dialog import present_shortcuts_dialog
 from penfold.ui.window import WINDOW_ACCELERATORS, PenfoldWindow
 
@@ -22,6 +23,8 @@ ACCELERATORS = {
     "app.night-mode": ["<Control>i"],
     **WINDOW_ACCELERATORS,
 }
+# Before 1.3, the path of the last document shown; read once to start the history (recent_documents.py).
+OLD_LAST_DOCUMENT_KEY = "last-document"
 
 
 class PenfoldApplication(Adw.Application):
@@ -54,9 +57,14 @@ class PenfoldApplication(Adw.Application):
         )
 
     def do_startup(self) -> None:
-        """Show night mode in the main menu, and follow it: the interface is dark while it is on."""
+        """Start the history from what Penfold kept before 1.3, and follow night mode.
+
+        Night mode is shown in the main menu, and the interface is dark while it is on.
+        """
         Adw.Application.do_startup(self)
         self._settings = Gio.Settings(schema_id=config.APP_ID)
+        recent_documents(self._settings).start_from_old_files(self._settings.get_string(OLD_LAST_DOCUMENT_KEY))
+        self._settings.reset(OLD_LAST_DOCUMENT_KEY)
         self.add_action(self._settings.create_action(NIGHT_MODE_KEY))
         self._settings.connect(f"changed::{NIGHT_MODE_KEY}", lambda _settings, _key: self._show_style())
         self._show_style()

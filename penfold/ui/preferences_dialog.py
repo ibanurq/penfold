@@ -17,8 +17,6 @@ SHOW_ANNOTATION_BAR_KEY = "show-annotation-bar"
 RESPECT_PERMISSIONS_KEY = "respect-permissions"
 REMEMBER_POSITION_KEY = "remember-position"
 OPEN_LAST_DOCUMENT_KEY = "open-last-document"
-# Not shown: the path of the last document, which "Start With Last Document" opens.
-LAST_DOCUMENT_KEY = "last-document"
 
 # The author entry's icon: a pencil while it is empty, and a button that empties it once it has text.
 EMPTY_AUTHOR_ICON = "document-edit-symbolic"

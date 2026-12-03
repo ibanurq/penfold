@@ -48,13 +48,12 @@ from penfold.ui.file_dialogs import pdf_file_dialog
 from penfold.ui.menus import attach_main_menu
 from penfold.ui.preferences_dialog import (
     AUTHOR_NAME_KEY,
-    LAST_DOCUMENT_KEY,
     REMEMBER_POSITION_KEY,
     RESPECT_PERMISSIONS_KEY,
     SHOW_ANNOTATION_BAR_KEY,
 )
 from penfold.ui.printing import DocumentPrinting
-from penfold.ui.reading_positions import ReadingPositions
+from penfold.ui.recent_documents import recent_documents
 from penfold.ui.sidebar import sidebar as sidebar_views
 from penfold.ui.sidebar.annotations_view import AnnotationsView
 from penfold.ui.sidebar.bookmarks_view import BookmarksView
@@ -148,7 +147,7 @@ class PenfoldWindow(Adw.ApplicationWindow):
         # Whether Find showed the hidden panel, so that Esc hides it again.
         self._find_showed_sidebar = False
         self._settings = Gio.Settings(schema_id=config.APP_ID)
-        self._positions = ReadingPositions()
+        self._history = recent_documents(self._settings)
         self._settings.connect(f"changed::{RESPECT_PERMISSIONS_KEY}", self._on_respect_permissions_changed)
         attach_main_menu(self.welcome_menu_button)
         self._add_actions()
@@ -927,15 +926,15 @@ class PenfoldWindow(Adw.ApplicationWindow):
         return self._show_document(document)
 
     def open_last_document(self) -> bool:
-        """At start, show the last document shown and return True.
+        """At start, show the last document shown (the first of the history) and return True.
 
         If there is none, or it no longer exists or cannot be opened, the welcome page stays, saying nothing. One
         that needs a password asks for it, as when opened by hand (False until it is typed).
         """
-        name = self._settings.get_string(LAST_DOCUMENT_KEY)
-        path = Path(name)
-        if not name or not path.is_file():
+        documents = self._history.documents()
+        if not documents or not documents[0].is_file():
             return False
+        path = documents[0]
         try:
             document = OpenDocument.open(path)
         except PasswordRequiredError:
@@ -1018,7 +1017,7 @@ class PenfoldWindow(Adw.ApplicationWindow):
             return False
         self._close_document()
         self.document, self.renderer = document, renderer
-        self._note_last_document()
+        self._remember_document()
         document.respect_permissions(self._settings.get_boolean(RESPECT_PERMISSIONS_KEY))
         document.add_listener(self._on_document_changed)
         self._grow_for_document()
@@ -1054,6 +1053,8 @@ class PenfoldWindow(Adw.ApplicationWindow):
         self._update_edit_actions()
         self._dismiss_stale_edit_toast()
         self._show_title()
+        if Change.FILE in changes:
+            self._remember_document()  # Saved under another name: the new file is the one open.
         if Change.PAGES in changes:
             self._update_page_actions()
             self.renderer.set_pages(self.document.pages, self.document.sources.spans)
@@ -1111,28 +1112,24 @@ class PenfoldWindow(Adw.ApplicationWindow):
         """Where the document was left, if positions are remembered; never for a new one."""
         if document.is_new or not self._settings.get_boolean(REMEMBER_POSITION_KEY):
             return None
-        return self._positions.get(document.path)
+        return self._history.position(document.path)
 
-    def _remember_position(self) -> None:
-        """Keep where the document shown is being read, before it is closed or replaced."""
-        document = self.document
-        if document is None or document.is_new or not self._settings.get_boolean(REMEMBER_POSITION_KEY):
-            return
-        position = self.document_view.reading_position()
-        if position is not None:
-            self._positions.remember(document.path, position)
+    def _remember_document(self, *, with_position: bool = False) -> None:
+        """Put the document shown first in the history; a new one has no file yet.
 
-    def _note_last_document(self) -> None:
-        """Keep the path of the document shown, for "Start With Last Document"; a new one has none yet.
-
-        It is noted when shown and again when closed, in case it was saved under another name meanwhile.
+        It is remembered when shown, when saved under another name and when closed or replaced; then with where it is
+        being read, if positions are remembered.
         """
-        if self.document is not None and not self.document.is_new:
-            self._settings.set_string(LAST_DOCUMENT_KEY, str(self.document.path.absolute()))
+        document = self.document
+        if document is None or document.is_new:
+            return
+        position = None
+        if with_position and self._settings.get_boolean(REMEMBER_POSITION_KEY):
+            position = self.document_view.reading_position()
+        self._history.remember(document.path, position)
 
     def _close_document(self) -> None:
-        self._note_last_document()
-        self._remember_position()
+        self._remember_document(with_position=True)
         if self.renderer is not None:
             self.renderer.close()
         if self.document is not None:
