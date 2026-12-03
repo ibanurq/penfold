@@ -11,6 +11,7 @@ from penfold.ui.about import DONATION_URL, present_about_dialog
 from penfold.ui.dark_pages import NIGHT_MODE_KEY
 from penfold.ui.file_dialogs import pdf_file_dialog
 from penfold.ui.preferences_dialog import OPEN_LAST_DOCUMENT_KEY, PenfoldPreferencesDialog
+from penfold.ui.recent_documents import REMEMBERED_DOCUMENTS_KEY, recent_documents
 from penfold.ui.shortcuts_dialog import present_shortcuts_dialog
 from penfold.ui.window import WINDOW_ACCELERATORS, PenfoldWindow
 
@@ -54,9 +55,16 @@ class PenfoldApplication(Adw.Application):
         )
 
     def do_startup(self) -> None:
-        """Show night mode in the main menu, and follow it: the interface is dark while it is on."""
+        """Show night mode in the main menu, and follow it: the interface is dark while it is on.
+
+        Lowering "Documents to Remember" forgets the documents beyond it at once.
+        """
         Adw.Application.do_startup(self)
         self._settings = Gio.Settings(schema_id=config.APP_ID)
+        self._settings.connect(
+            f"changed::{REMEMBERED_DOCUMENTS_KEY}", lambda settings, _key: recent_documents(settings).trim()
+        )
+        self._settings.get_int(REMEMBERED_DOCUMENTS_KEY)  # GSettings only says it changed once it has been read.
         self.add_action(self._settings.create_action(NIGHT_MODE_KEY))
         self._settings.connect(f"changed::{NIGHT_MODE_KEY}", lambda _settings, _key: self._show_style())
         self._show_style()

@@ -85,6 +85,12 @@ class RecentDocuments:
         entries = [_Entry(key, position), *(entry for entry in entries if entry.key != key)]
         self._write(entries[: max(self._limit(), 0)])
 
+    def trim(self) -> None:
+        """Forget at once the oldest documents beyond the limit, with their positions (the limit went down)."""
+        entries = self._read()
+        if len(entries) > max(self._limit(), 0):
+            self._write(entries[: max(self._limit(), 0)])
+
     def _read(self) -> list[_Entry]:
         try:
             content = json.loads(self.path.read_text(encoding="utf-8"))

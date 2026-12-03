@@ -737,12 +737,17 @@ Main menu → Preferences (Ctrl+,): an `AdwPreferencesDialog`, one page, no OK o
 
 - **Annotations:** **Author**: the row is the entry itself, its title always small on top; empty, it shows “Penfold”
   as a hint, the name used when it is empty. **Show Annotation Bar at Start** (off by default).
-- **Documents:** **Respect Document Permissions** (on). **Remember Document Position** (on): each document opens
-  where it was left (its position is kept in the history, written when the document is closed or replaced; turned
-  off, positions are neither used nor written, but those kept stay). **Start With Last Document** (on).
+- **Documents:** **Respect Document Permissions** (on).
 - **Night Mode** (1.2), with no explanation under it, two drop-down lists (`AdwComboRow`): **Pages**
   (Black, Dark Gray —the default— or Sepia) and **Images** (Same as Pages —the default—, Unchanged or Dimmed): how
   they look while night mode is on (it is turned on in the main menu); see “Light and dark style”.
+- **History** (1.3; the title has a translation context of its own, as “History” in Properties is another word in
+  some languages), last: **Documents to Remember**, a number with − and + (`AdwSpinRow`, 0 to 20, 10 by default),
+  with “Set to 0 to remember none” under it; lowering it forgets the documents beyond it at once, with their positions.
+  Under it, the two options that apply to the documents it keeps: **Remember Document Position** (on): each document
+  opens where it was left (turned off, positions are neither used nor written, but those kept stay); **Start With Last
+  Document** (on). With the number at 0, both are greyed out and shown off, without changing their settings. See
+  “History”.
 
 Settings are kept with **GSettings** (`data/io.github.ibanurq.Penfold.gschema.xml`): window size and maximized state,
 side panel width, thumbnail size, the tools left out of the annotation bar, author name, the switches above,
@@ -750,7 +755,7 @@ night mode and how the pages and their images look in it.
 
 ### History
 
-*In progress (1.3): the list of recent documents and its preferences are not shown yet.*
+*In progress (1.3): the list of recent documents and Clear History are not there yet.*
 
 Penfold keeps a **history** of the documents opened most recently, on the computer (`history.json` in the user’s
 data folder, never in the PDFs): a list, the most recent first, with where each one was left. It keeps up to

@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: penfold\n"
 "Report-Msgid-Bugs-To: https://github.com/ibanurq/penfold/issues\n"
-"POT-Creation-Date: 2026-12-02 17:19+0100\n"
+"POT-Creation-Date: 2026-12-03 17:10+0100\n"
 "PO-Revision-Date: 2026-11-18 16:00+0100\n"
 "Last-Translator: ibanurq\n"
 "Language-Team: Spanish\n"
@@ -188,7 +188,7 @@ msgstr "Añadir páginas"
 #: data/ui/dialogs/save_as_dialog.blp:22 penfold/ui/comment_popover.py:37
 #: penfold/ui/dialogs/password_question.py:49
 #: penfold/ui/dialogs/text_question.py:20 penfold/ui/extraction.py:87
-#: penfold/ui/window.py:1274
+#: penfold/ui/window.py:1271
 msgid "_Cancel"
 msgstr "_Cancelar"
 
@@ -200,7 +200,7 @@ msgstr "_Añadir"
 
 #: data/ui/dialogs/add_pages_dialog.blp:39
 #: data/ui/dialogs/extract_pages_dialog.blp:43
-#: data/ui/preferences_dialog.blp:79 data/ui/sidebar/sidebar.blp:47
+#: data/ui/preferences_dialog.blp:71 data/ui/sidebar/sidebar.blp:47
 #: penfold/ui/dialogs/properties_dialog.py:65
 #: penfold/ui/sidebar/pages_view.py:296
 msgid "Pages"
@@ -374,7 +374,7 @@ msgstr "Otros tipos"
 msgid "Attachments, sounds, etc."
 msgstr "Archivos adjuntos, sonidos, etc."
 
-#: data/ui/dialogs/save_as_dialog.blp:8 penfold/ui/window.py:537
+#: data/ui/dialogs/save_as_dialog.blp:8 penfold/ui/window.py:536
 msgid "Save As"
 msgstr "Guardar como"
 
@@ -420,7 +420,7 @@ msgid "_Print…"
 msgstr "_Imprimir…"
 
 #: data/ui/document_header.blp:82 penfold/ui/bookmark_editing.py:173
-#: penfold/ui/window.py:1276
+#: penfold/ui/window.py:1273
 msgid "_Save"
 msgstr "_Guardar"
 
@@ -497,45 +497,59 @@ msgstr "Documentos"
 msgid "Respect Document Permissions"
 msgstr "Respetar los permisos del documento"
 
-#: data/ui/preferences_dialog.blp:65
-msgid "Remember Document Position"
-msgstr "Recordar posición del documento"
-
-#: data/ui/preferences_dialog.blp:69
-msgid "Start With Last Document"
-msgstr "Iniciar con el último documento"
-
-#: data/ui/preferences_dialog.blp:75
+#: data/ui/preferences_dialog.blp:67
 msgid "Night Mode"
 msgstr "Modo nocturno"
 
-#: data/ui/preferences_dialog.blp:83
+#: data/ui/preferences_dialog.blp:75
 msgid "Black"
 msgstr "Negro"
 
-#: data/ui/preferences_dialog.blp:84
+#: data/ui/preferences_dialog.blp:76
 msgid "Dark Gray"
 msgstr "Gris oscuro"
 
-#: data/ui/preferences_dialog.blp:85
+#: data/ui/preferences_dialog.blp:77
 msgid "Sepia"
 msgstr "Sepia"
 
-#: data/ui/preferences_dialog.blp:92 penfold/ui/file_dialogs.py:26
+#: data/ui/preferences_dialog.blp:84 penfold/ui/file_dialogs.py:26
 msgid "Images"
 msgstr "Imágenes"
 
-#: data/ui/preferences_dialog.blp:96
+#: data/ui/preferences_dialog.blp:88
 msgid "Same as Pages"
 msgstr "Igual que las páginas"
 
-#: data/ui/preferences_dialog.blp:97
+#: data/ui/preferences_dialog.blp:89
 msgid "Unchanged"
 msgstr "Sin cambios"
 
-#: data/ui/preferences_dialog.blp:98
+#: data/ui/preferences_dialog.blp:90
 msgid "Dimmed"
 msgstr "Atenuadas"
+
+#. "History" alone is also a field of Properties, translated differently.
+#: data/ui/preferences_dialog.blp:100
+msgctxt "preferences"
+msgid "History"
+msgstr "Historial"
+
+#: data/ui/preferences_dialog.blp:103
+msgid "Documents to Remember"
+msgstr "Documentos a recordar"
+
+#: data/ui/preferences_dialog.blp:104
+msgid "Set to 0 to remember none"
+msgstr "Con 0 no se recuerda ninguno"
+
+#: data/ui/preferences_dialog.blp:115
+msgid "Remember Document Position"
+msgstr "Recordar posición del documento"
+
+#: data/ui/preferences_dialog.blp:119
+msgid "Start With Last Document"
+msgstr "Iniciar con el último documento"
 
 #: data/ui/sidebar/sidebar.blp:15 penfold/ui/shortcuts_dialog.py:69
 #: penfold/ui/shortcuts_dialog.py:72
@@ -570,11 +584,11 @@ msgstr "Acercar"
 msgid "Zoom Out"
 msgstr "Alejar"
 
-#: penfold/application.py:52
+#: penfold/application.py:53
 msgid "Open a new window"
 msgstr "Abrir una ventana nueva"
 
-#: penfold/application.py:139 penfold/ui/shortcuts_dialog.py:56
+#: penfold/application.py:147 penfold/ui/shortcuts_dialog.py:56
 msgid "Open a PDF"
 msgstr "Abrir un PDF"
 
@@ -863,14 +877,14 @@ msgstr ""
 msgid "Drag PDFs here or click “Add PDFs…”"
 msgstr "Arrastra aquí los PDF o pulsa «Añadir PDF…»"
 
-#: penfold/ui/dialogs/merge_dialog.py:138 penfold/ui/window.py:417
-#: penfold/ui/window.py:967 penfold/ui/window.py:1016
+#: penfold/ui/dialogs/merge_dialog.py:138 penfold/ui/window.py:416
+#: penfold/ui/window.py:966 penfold/ui/window.py:1015
 #, python-brace-format
 msgid "Could not open “{name}”"
 msgstr "No se pudo abrir «{name}»"
 
 #: penfold/ui/dialogs/merge_dialog.py:141 penfold/ui/extraction.py:125
-#: penfold/ui/window.py:1145
+#: penfold/ui/window.py:1142
 msgid "_OK"
 msgstr "_Aceptar"
 
@@ -1107,7 +1121,7 @@ msgstr "_Renombrar"
 msgid "_Overwrite"
 msgstr "_Sobrescribir"
 
-#: penfold/ui/extraction.py:123 penfold/ui/window.py:619
+#: penfold/ui/extraction.py:123 penfold/ui/window.py:618
 #, python-brace-format
 msgid "Could not save “{name}”"
 msgstr "No se pudo guardar «{name}»"
@@ -1273,7 +1287,7 @@ msgstr "Lila"
 msgid "Burgundy"
 msgstr "Granate"
 
-#: penfold/ui/preferences_dialog.py:86
+#: penfold/ui/preferences_dialog.py:108
 msgid "Clear"
 msgstr "Borrar"
 
@@ -1509,64 +1523,64 @@ msgid_plural "{count} results"
 msgstr[0] "{count} resultado"
 msgstr[1] "{count} resultados"
 
-#: penfold/ui/window.py:384
+#: penfold/ui/window.py:383
 #, python-brace-format
 msgid "Page deleted"
 msgid_plural "{count} pages deleted"
 msgstr[0] "Página eliminada"
 msgstr[1] "{count} páginas eliminadas"
 
-#: penfold/ui/window.py:413
+#: penfold/ui/window.py:412
 #, python-brace-format
 msgid "The user access permissions of “{name}” do not allow adding its pages"
 msgstr ""
 "Los permisos de acceso del usuario de «{name}» no permiten añadir sus páginas"
 
-#: penfold/ui/window.py:424
+#: penfold/ui/window.py:423
 msgid "Blank page added"
 msgstr "Página en blanco añadida"
 
-#: penfold/ui/window.py:426
+#: penfold/ui/window.py:425
 #, python-brace-format
 msgid "{count} page added"
 msgid_plural "{count} pages added"
 msgstr[0] "{count} página añadida"
 msgstr[1] "{count} páginas añadidas"
 
-#: penfold/ui/window.py:459
+#: penfold/ui/window.py:458
 #, python-brace-format
 msgid "{count} page extracted into its own file"
 msgid_plural "{count} pages extracted, one file each"
 msgstr[0] "{count} página extraída en su propio archivo"
 msgstr[1] "{count} páginas extraídas, cada una en su archivo"
 
-#: penfold/ui/window.py:462
+#: penfold/ui/window.py:461
 #, python-brace-format
 msgid "{count} page extracted"
 msgid_plural "{count} pages extracted"
 msgstr[0] "{count} página extraída"
 msgstr[1] "{count} páginas extraídas"
 
-#: penfold/ui/window.py:469
+#: penfold/ui/window.py:468
 #, python-brace-format
 msgid "{count} page extracted and deleted"
 msgid_plural "{count} pages extracted and deleted"
 msgstr[0] "{count} página extraída y eliminada"
 msgstr[1] "{count} páginas extraídas y eliminadas"
 
-#: penfold/ui/window.py:474
+#: penfold/ui/window.py:473
 msgid "_Undo"
 msgstr "_Deshacer"
 
-#: penfold/ui/window.py:536
+#: penfold/ui/window.py:535
 msgid "_flattened.pdf"
 msgstr "_aplanado.pdf"
 
-#: penfold/ui/window.py:561
+#: penfold/ui/window.py:560
 msgid "This PDF does not allow printing"
 msgstr "Este PDF no permite imprimir"
 
-#: penfold/ui/window.py:606
+#: penfold/ui/window.py:605
 #, python-brace-format
 msgid "The value of {count} form field could not be saved"
 msgid_plural "The values of {count} form fields could not be saved"
@@ -1574,36 +1588,36 @@ msgstr[0] "No se pudo guardar el valor de {count} campo del formulario"
 msgstr[1] "No se pudieron guardar los valores de {count} campos del formulario"
 
 #. An exported copy: the document keeps its file and its changes.
-#: penfold/ui/window.py:614
+#: penfold/ui/window.py:613
 #, python-brace-format
 msgid "Flattened copy saved as “{name}”"
 msgstr "Copia aplanada guardada como «{name}»"
 
-#: penfold/ui/window.py:643
+#: penfold/ui/window.py:642
 #, python-brace-format
 msgid "{file_name} — Penfold"
 msgstr "{file_name} — Penfold"
 
-#: penfold/ui/window.py:984
+#: penfold/ui/window.py:983
 msgid "merged.pdf"
 msgstr "combinado.pdf"
 
-#: penfold/ui/window.py:995
+#: penfold/ui/window.py:994
 msgid "Could not merge the PDFs"
 msgstr "No se pudieron combinar los PDF"
 
-#: penfold/ui/window.py:1002
+#: penfold/ui/window.py:1001
 #, python-brace-format
 msgid "PDFs merged: {count} page"
 msgid_plural "PDFs merged: {count} pages"
 msgstr[0] "PDF combinados: {count} página"
 msgstr[1] "PDF combinados: {count} páginas"
 
-#: penfold/ui/window.py:1269
+#: penfold/ui/window.py:1266
 msgid "Save Changes?"
 msgstr "¿Guardar los cambios?"
 
-#: penfold/ui/window.py:1270
+#: penfold/ui/window.py:1267
 msgid ""
 "The document contains unsaved changes. If you don’t save them, they will be "
 "permanently lost."
@@ -1611,6 +1625,6 @@ msgstr ""
 "El documento contiene cambios sin guardar. Si no los guardas, se perderán "
 "permanentemente."
 
-#: penfold/ui/window.py:1275
+#: penfold/ui/window.py:1272
 msgid "_Discard"
 msgstr "_Descartar"

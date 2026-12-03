@@ -24,6 +24,7 @@ def settings() -> Iterator[Gio.Settings]:
         "show-annotation-bar",
         "respect-permissions",
         "remember-position",
+        "remembered-documents",
         "dark-pages",
         "dark-images",
     ):
@@ -239,3 +240,66 @@ def test_the_night_mode_group_has_no_explanation(dialog: "PenfoldPreferencesDial
     group = dialog.pages_row.get_ancestor(Adw.PreferencesGroup)
     assert isinstance(group, Adw.PreferencesGroup)
     assert (group.get_title(), group.get_description()) == ("Night Mode", "")
+
+
+def groups(dialog: "PenfoldPreferencesDialog") -> list[Adw.PreferencesGroup]:
+    """The groups of the dialogue's page, in order (the dialogue has others of its own, for searching)."""
+    found = []
+
+    def walk(widget: Gtk.Widget) -> None:
+        if isinstance(widget, Adw.PreferencesGroup):
+            found.append(widget)
+            return
+        child = widget.get_first_child()
+        while child is not None:
+            walk(child)
+            child = child.get_next_sibling()
+
+    page = dialog.documents_row.get_ancestor(Adw.PreferencesPage)
+    assert page is not None
+    walk(page)
+    return found
+
+
+def test_the_history_comes_last_with_the_number_first(dialog: "PenfoldPreferencesDialog") -> None:
+    assert [group.get_title() for group in groups(dialog)] == ["Annotations", "Documents", "Night Mode", "History"]
+    rows = dialog.documents_row.get_parent()
+    assert isinstance(rows, Gtk.ListBox)
+    assert [rows.get_row_at_index(index) for index in range(3)] == [
+        dialog.documents_row,
+        dialog.position_row,
+        dialog.last_document_row,
+    ]
+    assert dialog.permissions_row.get_next_sibling() is None  # Alone in Documents, for now.
+
+
+def test_ten_documents_are_remembered_by_default_from_zero_to_twenty(
+    dialog: "PenfoldPreferencesDialog", settings: Gio.Settings
+) -> None:
+    row = dialog.documents_row
+    adjustment = row.get_adjustment()
+    assert (row.get_value(), adjustment.get_lower(), adjustment.get_upper()) == (10, 0, 20)
+    assert (row.get_title(), row.get_subtitle()) == ("Documents to Remember", "Set to 0 to remember none")
+    row.set_value(3)
+    assert settings.get_int("remembered-documents") == 3
+    settings.set_int("remembered-documents", 15)  # From another window: the row follows.
+    assert row.get_value() == 15
+
+
+def history_options(dialog: "PenfoldPreferencesDialog") -> list[tuple[bool, bool]]:
+    """Whether each option under the number can be used, and whether it is shown on."""
+    return [(row.get_sensitive(), row.get_active()) for row in (dialog.position_row, dialog.last_document_row)]
+
+
+def test_with_zero_documents_the_options_under_the_number_are_greyed_out_and_off(
+    dialog: "PenfoldPreferencesDialog", settings: Gio.Settings
+) -> None:
+    settings.set_boolean("open-last-document", True)
+    assert history_options(dialog) == [(True, True), (True, True)]
+    dialog.documents_row.set_value(0)
+    assert history_options(dialog) == [(False, False), (False, False)]
+    # Their settings keep their values, and show again when the number goes up.
+    assert (settings.get_boolean("remember-position"), settings.get_boolean("open-last-document")) == (True, True)
+    dialog.documents_row.set_value(1)
+    assert history_options(dialog) == [(True, True), (True, True)]
+    settings.set_boolean("open-last-document", False)  # Off, as in all tests (conftest).

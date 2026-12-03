@@ -1,4 +1,4 @@
-"""The Preferences dialogue: annotations, permissions, opening documents and how the pages look in night mode.
+"""The Preferences dialogue: annotations, permissions, how the pages look in night mode and the history.
 
 Each row is bound to its setting, so a change is kept as soon as it is made; there is nothing to accept or cancel.
 """
@@ -11,6 +11,7 @@ from gi.repository import Adw, Gio, Gtk
 from penfold import config
 from penfold.document.annotations import DEFAULT_AUTHOR
 from penfold.ui.dark_pages import IMAGES_KEY, PAGES_KEY, ImageLook, PageLook
+from penfold.ui.recent_documents import REMEMBERED_DOCUMENTS_KEY
 
 AUTHOR_NAME_KEY = "author-name"
 SHOW_ANNOTATION_BAR_KEY = "show-annotation-bar"
@@ -33,10 +34,11 @@ class PenfoldPreferencesDialog(Adw.PreferencesDialog):
     author_entry: Gtk.Entry = Gtk.Template.Child()
     annotation_bar_row: Adw.SwitchRow = Gtk.Template.Child()
     permissions_row: Adw.SwitchRow = Gtk.Template.Child()
-    position_row: Adw.SwitchRow = Gtk.Template.Child()
-    last_document_row: Adw.SwitchRow = Gtk.Template.Child()
     pages_row: Adw.ComboRow = Gtk.Template.Child()
     images_row: Adw.ComboRow = Gtk.Template.Child()
+    documents_row: Adw.SpinRow = Gtk.Template.Child()
+    position_row: Adw.SwitchRow = Gtk.Template.Child()
+    last_document_row: Adw.SwitchRow = Gtk.Template.Child()
 
     def __init__(self) -> None:
         """Create the dialogue showing the current settings."""
@@ -54,10 +56,11 @@ class PenfoldPreferencesDialog(Adw.PreferencesDialog):
         self._settings.bind(AUTHOR_NAME_KEY, self.author_entry, "text", Gio.SettingsBindFlags.DEFAULT)
         self._settings.bind(SHOW_ANNOTATION_BAR_KEY, self.annotation_bar_row, "active", Gio.SettingsBindFlags.DEFAULT)
         self._settings.bind(RESPECT_PERMISSIONS_KEY, self.permissions_row, "active", Gio.SettingsBindFlags.DEFAULT)
-        self._settings.bind(REMEMBER_POSITION_KEY, self.position_row, "active", Gio.SettingsBindFlags.DEFAULT)
-        self._settings.bind(OPEN_LAST_DOCUMENT_KEY, self.last_document_row, "active", Gio.SettingsBindFlags.DEFAULT)
         self._bind_choice(self.pages_row, PAGES_KEY, PageLook)
         self._bind_choice(self.images_row, IMAGES_KEY, ImageLook)
+        self._settings.bind(REMEMBERED_DOCUMENTS_KEY, self.documents_row, "value", Gio.SettingsBindFlags.DEFAULT)
+        self._bind_history_option(self.position_row, REMEMBER_POSITION_KEY)
+        self._bind_history_option(self.last_document_row, OPEN_LAST_DOCUMENT_KEY)
         self._on_author_changed()
 
     def _bind_choice(self, row: Adw.ComboRow, key: str, choices: type[StrEnum]) -> None:
@@ -74,6 +77,27 @@ class PenfoldPreferencesDialog(Adw.PreferencesDialog):
         show()
         self._settings.connect(f"changed::{key}", show)
         row.connect("notify::selected", keep)
+
+    def _bind_history_option(self, row: Adw.SwitchRow, key: str) -> None:
+        """Keep a switch of the history and its setting the same, while there are documents to remember.
+
+        With "Documents to Remember" at 0 the switch is greyed out and shown off, as nothing is remembered, but its
+        setting keeps its value: it shows again when the number goes up.
+        """
+
+        def show(*_args: object) -> None:
+            remembering = self._settings.get_int(REMEMBERED_DOCUMENTS_KEY) > 0
+            row.set_sensitive(remembering)  # First, so that keep() leaves the setting alone while it is greyed out.
+            row.set_active(remembering and self._settings.get_boolean(key))
+
+        def keep(*_args: object) -> None:
+            if row.get_sensitive() and self._settings.get_boolean(key) != row.get_active():
+                self._settings.set_boolean(key, row.get_active())
+
+        show()
+        self._settings.connect(f"changed::{key}", show)
+        self._settings.connect(f"changed::{REMEMBERED_DOCUMENTS_KEY}", show)
+        row.connect("notify::active", keep)
 
     def _on_author_changed(self, *_args: object) -> None:
         """Show the pencil while the author is empty, and the button that empties it otherwise."""

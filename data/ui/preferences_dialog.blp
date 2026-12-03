@@ -60,14 +60,6 @@ template $PenfoldPreferencesDialog: Adw.PreferencesDialog {
       Adw.SwitchRow permissions_row {
         title: _("Respect Document Permissions");
       }
-
-      Adw.SwitchRow position_row {
-        title: _("Remember Document Position");
-      }
-
-      Adw.SwitchRow last_document_row {
-        title: _("Start With Last Document");
-      }
     }
 
     // How the pages look in night mode, turned on and off in the main menu.
@@ -98,6 +90,33 @@ template $PenfoldPreferencesDialog: Adw.PreferencesDialog {
             _("Dimmed"),
           ]
         };
+      }
+    }
+
+    // The documents opened most recently and what is remembered of each one (recent_documents.py). The number comes
+    // first: the two options under it only apply to the documents it keeps, so with 0 they are greyed out.
+    Adw.PreferencesGroup {
+      // "History" alone is also a field of Properties, translated differently.
+      title: C_("preferences", "History");
+
+      Adw.SpinRow documents_row {
+        title: _("Documents to Remember");
+        subtitle: _("Set to 0 to remember none");
+
+        adjustment: Adjustment {
+          lower: 0;
+          upper: 20;
+          step-increment: 1;
+          page-increment: 5;
+        };
+      }
+
+      Adw.SwitchRow position_row {
+        title: _("Remember Document Position");
+      }
+
+      Adw.SwitchRow last_document_row {
+        title: _("Start With Last Document");
       }
     }
   }

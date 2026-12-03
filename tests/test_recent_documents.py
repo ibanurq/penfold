@@ -19,6 +19,7 @@ from tests.sample_pdfs import make_pdf
 from tests.test_document_window import open_and_wait, window
 
 if TYPE_CHECKING:
+    from penfold.application import PenfoldApplication
     from penfold.ui.window import PenfoldWindow
 
 __all__ = ["window"]
@@ -69,6 +70,21 @@ def test_with_a_limit_of_zero_nothing_is_remembered(tmp_path: Path) -> None:
     recent = history(tmp_path, limit=0)
     recent.remember(tmp_path / "a.pdf", POSITION)
     assert (recent.documents(), recent.position(tmp_path / "a.pdf")) == ([], None)
+
+
+def test_lowering_the_limit_forgets_the_oldest_documents_at_once(tmp_path: Path) -> None:
+    limit = 10
+    recent = RecentDocuments(lambda: limit, tmp_path / "history.json")
+    for name in ("a", "b", "c"):
+        recent.remember(tmp_path / f"{name}.pdf", POSITION)
+    recent.trim()  # Within the limit: nothing changes.
+    assert len(recent.documents()) == 3
+    limit = 1
+    recent.trim()
+    assert (recent.documents(), recent.position(tmp_path / "b.pdf")) == ([tmp_path / "c.pdf"], None)
+    limit = 0
+    recent.trim()
+    assert recent.documents() == []
 
 
 @pytest.mark.parametrize(
@@ -123,6 +139,22 @@ def test_a_file_that_cannot_be_written_is_only_logged(tmp_path: Path) -> None:
     blocked = tmp_path / "blocked"
     blocked.write_text("a file where the folder should be")
     RecentDocuments(lambda: 10, blocked / "history.json").remember(tmp_path / "a.pdf", POSITION)
+
+
+def test_lowering_documents_to_remember_forgets_the_oldest_at_once(
+    application: "PenfoldApplication",  # noqa: ARG001 (it follows the setting)
+    history_file: Path,
+) -> None:
+    history_file.unlink(missing_ok=True)
+    settings = Gio.Settings(schema_id=config.APP_ID)
+    recent = recent_documents(settings)
+    for name in ("a", "b", "c"):
+        recent.remember(Path(f"/{name}.pdf"))
+    try:
+        settings.set_int("remembered-documents", 2)
+        wait_until(lambda: recent.documents() == [Path("/c.pdf"), Path("/b.pdf")])
+    finally:
+        settings.reset("remembered-documents")
 
 
 @pytest.fixture
