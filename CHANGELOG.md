@@ -5,6 +5,21 @@ All notable changes to Penfold are listed here. The format follows [Keep a Chang
 Version numbers: the second number goes up when features are added (0.5 → 0.6); the third one (0.6.1, 0.6.2…) only
 for visual polish, translations and bug fixes.
 
+## 1.3.0-beta.1 — 2026-12-03
+
+### Added
+- A history of the documents opened most recently, with where each one was left, kept on the computer and never in
+  the PDFs. Preferences end with a History group: Documents to Remember (10 by default, up to 20; 0 remembers none)
+  and Clear History, which asks first.
+
+### Changed
+- Remember Document Position and Start With Last Document move to the History group, under the number; with it at 0,
+  they are greyed out. The last document is the first of the history.
+- Reading positions are kept for as many documents as Documents to Remember says, instead of 200. The positions and
+  the last document kept by earlier versions are not carried over.
+- In the Flatpak, documents outside the home folder are not remembered: the permission to open them again ends when
+  the computer restarts.
+
 ## 1.2.0 — 2026-12-02
 
 ### Added

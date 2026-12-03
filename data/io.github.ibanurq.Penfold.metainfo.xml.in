@@ -72,6 +72,11 @@
   <url type="donation">https://ko-fi.com/ibanurq</url>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="1.3.0-beta.1" date="2026-12-03" type="development">
+      <description>
+        <p>New version: a history of the documents opened most recently, with Documents to Remember and Clear History in Preferences.</p>
+      </description>
+    </release>
     <release version="1.2.0" date="2026-12-02" type="stable">
       <description>
         <p>New version: a night mode for reading in the dark, clouds and cloudy lines, and a choice of the tools shown in the annotation bar.</p>
