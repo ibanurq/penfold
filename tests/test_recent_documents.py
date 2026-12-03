@@ -87,6 +87,14 @@ def test_lowering_the_limit_forgets_the_oldest_documents_at_once(tmp_path: Path)
     assert recent.documents() == []
 
 
+def test_clearing_forgets_every_document_with_its_position(tmp_path: Path) -> None:
+    recent = history(tmp_path)
+    recent.clear()  # Nothing to clear yet: nothing happens.
+    recent.remember(tmp_path / "a.pdf", POSITION)
+    recent.clear()
+    assert (recent.documents(), recent.position(tmp_path / "a.pdf"), recent.path.exists()) == ([], None, False)
+
+
 @pytest.mark.parametrize(
     ("path", "remembered"),
     [

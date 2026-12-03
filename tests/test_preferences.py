@@ -1,6 +1,7 @@
 """The Preferences dialogue: where it opens from, and every change kept at once."""
 
 from collections.abc import Iterator
+from pathlib import Path
 from typing import TYPE_CHECKING
 
 import pytest
@@ -262,7 +263,8 @@ def groups(dialog: "PenfoldPreferencesDialog") -> list[Adw.PreferencesGroup]:
 
 
 def test_the_history_comes_last_with_the_number_first(dialog: "PenfoldPreferencesDialog") -> None:
-    assert [group.get_title() for group in groups(dialog)] == ["Annotations", "Documents", "Night Mode", "History"]
+    titles = [group.get_title() for group in groups(dialog)]
+    assert titles == ["Annotations", "Documents", "Night Mode", "History", ""]  # Then Clear History, apart.
     rows = dialog.documents_row.get_parent()
     assert isinstance(rows, Gtk.ListBox)
     assert [rows.get_row_at_index(index) for index in range(3)] == [
@@ -303,3 +305,86 @@ def test_with_zero_documents_the_options_under_the_number_are_greyed_out_and_off
     dialog.documents_row.set_value(1)
     assert history_options(dialog) == [(True, True), (True, True)]
     settings.set_boolean("open-last-document", False)  # Off, as in all tests (conftest).
+
+
+@pytest.fixture
+def forgotten(history_file: Path) -> Iterator[Path]:
+    """Remember nothing (asked for before the dialogue, before Preferences open), and nothing afterwards either."""
+    history_file.unlink(missing_ok=True)
+    yield history_file
+    history_file.unlink(missing_ok=True)
+
+
+@pytest.fixture
+def remembered(history_file: Path) -> Iterator[Path]:
+    """Remember one document (asked for before the dialogue, before Preferences open); nothing is remembered after."""
+    from penfold.ui.recent_documents import recent_documents
+
+    history_file.unlink(missing_ok=True)
+    recent_documents(Gio.Settings(schema_id=config.APP_ID)).remember(Path("/report.pdf"))
+    yield history_file
+    history_file.unlink(missing_ok=True)
+
+
+def test_clear_history_is_greyed_out_while_nothing_is_remembered(
+    forgotten: Path,  # noqa: ARG001
+    dialog: "PenfoldPreferencesDialog",
+) -> None:
+    row = dialog.clear_history_row
+    assert (row.get_title(), row.has_css_class("destructive-action"), row.get_sensitive()) == (
+        "Clear History",
+        True,
+        False,
+    )
+
+
+def test_clear_history_follows_the_history_while_the_dialogue_is_open(
+    forgotten: Path,  # noqa: ARG001
+    dialog: "PenfoldPreferencesDialog",
+    settings: Gio.Settings,
+) -> None:
+    from penfold.ui.recent_documents import recent_documents
+
+    assert not dialog.clear_history_row.get_sensitive()
+    recent_documents(settings).remember(Path("/report.pdf"))  # From another window.
+    wait_until(dialog.clear_history_row.get_sensitive)
+    dialog.documents_row.set_value(0)  # Forgets every document at once.
+    wait_until(lambda: not dialog.clear_history_row.get_sensitive())
+    settings.reset("remembered-documents")
+
+
+def clear_history_question(dialog: "PenfoldPreferencesDialog") -> Adw.AlertDialog:
+    """Press Clear History and return the question it asks."""
+    dialog.clear_history_row.emit("activated")
+    process_pending_events()
+    window = dialog.get_root()
+    assert isinstance(window, Adw.ApplicationWindow)
+    question = window.get_visible_dialog()
+    assert isinstance(question, Adw.AlertDialog)
+    return question
+
+
+def test_clear_history_asks_first(remembered: Path, dialog: "PenfoldPreferencesDialog") -> None:
+    question = clear_history_question(dialog)
+    responses = [question.get_response_label(response) for response in ("cancel", "clear")]
+    assert (question.get_heading(), question.get_body(), responses) == (
+        "Clear History?",
+        "This cannot be undone",
+        ["_Cancel", "_Clear"],
+    )
+    assert question.get_response_appearance("clear") == Adw.ResponseAppearance.DESTRUCTIVE
+    assert (question.get_default_response(), question.get_close_response()) == ("cancel", "cancel")
+    question.emit("response", "cancel")
+    question.force_close()
+    assert remembered.exists()
+    assert dialog.clear_history_row.get_sensitive()
+
+
+def test_clear_history_forgets_every_document_and_greys_out(
+    remembered: Path, dialog: "PenfoldPreferencesDialog"
+) -> None:
+    question = clear_history_question(dialog)
+    question.emit("response", "clear")
+    question.force_close()
+    assert not remembered.exists()
+    assert not dialog.clear_history_row.get_sensitive()

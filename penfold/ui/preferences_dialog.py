@@ -5,19 +5,24 @@ Each row is bound to its setting, so a change is kept as soon as it is made; the
 
 from enum import StrEnum
 from gettext import gettext as _
+from gettext import pgettext
 
 from gi.repository import Adw, Gio, Gtk
 
 from penfold import config
 from penfold.document.annotations import DEFAULT_AUTHOR
 from penfold.ui.dark_pages import IMAGES_KEY, PAGES_KEY, ImageLook, PageLook
-from penfold.ui.recent_documents import REMEMBERED_DOCUMENTS_KEY
+from penfold.ui.recent_documents import REMEMBERED_DOCUMENTS_KEY, recent_documents
 
 AUTHOR_NAME_KEY = "author-name"
 SHOW_ANNOTATION_BAR_KEY = "show-annotation-bar"
 RESPECT_PERMISSIONS_KEY = "respect-permissions"
 REMEMBER_POSITION_KEY = "remember-position"
 OPEN_LAST_DOCUMENT_KEY = "open-last-document"
+
+# The answers of the question before clearing the history.
+RESPONSE_CANCEL = "cancel"
+RESPONSE_CLEAR = "clear"
 
 # The author entry's icon: a pencil while it is empty, and a button that empties it once it has text.
 EMPTY_AUTHOR_ICON = "document-edit-symbolic"
@@ -39,6 +44,7 @@ class PenfoldPreferencesDialog(Adw.PreferencesDialog):
     documents_row: Adw.SpinRow = Gtk.Template.Child()
     position_row: Adw.SwitchRow = Gtk.Template.Child()
     last_document_row: Adw.SwitchRow = Gtk.Template.Child()
+    clear_history_row: Adw.ButtonRow = Gtk.Template.Child()
 
     def __init__(self) -> None:
         """Create the dialogue showing the current settings."""
@@ -61,6 +67,16 @@ class PenfoldPreferencesDialog(Adw.PreferencesDialog):
         self._settings.bind(REMEMBERED_DOCUMENTS_KEY, self.documents_row, "value", Gio.SettingsBindFlags.DEFAULT)
         self._bind_history_option(self.position_row, REMEMBER_POSITION_KEY)
         self._bind_history_option(self.last_document_row, OPEN_LAST_DOCUMENT_KEY)
+        self._history = recent_documents(self._settings)
+        # The history may change while the dialogue is open (lowering the number, another window): the button follows
+        # its file.
+        self._history_monitor = Gio.File.new_for_path(str(self._history.path)).monitor_file(
+            Gio.FileMonitorFlags.WATCH_MOVES, None
+        )
+        self._history_monitor.connect("changed", lambda *_args: self._show_clear_history())
+        self.connect("closed", lambda _dialog: self._history_monitor.cancel())
+        self.clear_history_row.connect("activated", self._on_clear_history_activated)
+        self._show_clear_history()
         self._on_author_changed()
 
     def _bind_choice(self, row: Adw.ComboRow, key: str, choices: type[StrEnum]) -> None:
@@ -98,6 +114,31 @@ class PenfoldPreferencesDialog(Adw.PreferencesDialog):
         self._settings.connect(f"changed::{key}", show)
         self._settings.connect(f"changed::{REMEMBERED_DOCUMENTS_KEY}", show)
         row.connect("notify::active", keep)
+
+    def _show_clear_history(self) -> None:
+        """Grey out "Clear History" while nothing is remembered."""
+        self.clear_history_row.set_sensitive(bool(self._history.documents()))
+
+    def _on_clear_history_activated(self, _row: Adw.ButtonRow) -> None:
+        """Ask before clearing the history, as it cannot be undone."""
+        dialog = Adw.AlertDialog(
+            heading=_("Clear History?"),
+            body=_("This cannot be undone"),
+            close_response=RESPONSE_CANCEL,
+            default_response=RESPONSE_CANCEL,
+        )
+        dialog.add_response(RESPONSE_CANCEL, _("_Cancel"))
+        dialog.add_response(RESPONSE_CLEAR, pgettext("history", "_Clear"))
+        dialog.set_response_appearance(RESPONSE_CLEAR, Adw.ResponseAppearance.DESTRUCTIVE)
+        dialog.connect("response", self._on_clear_history_answered)
+        dialog.present(self)
+
+    def _on_clear_history_answered(self, dialog: Adw.AlertDialog, response: str) -> None:
+        # Only the first answer counts: closing the dialogue afterwards could answer again.
+        dialog.disconnect_by_func(self._on_clear_history_answered)
+        if response == RESPONSE_CLEAR:
+            self._history.clear()
+            self._show_clear_history()
 
     def _on_author_changed(self, *_args: object) -> None:
         """Show the pencil while the author is empty, and the button that empties it otherwise."""

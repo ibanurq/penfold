@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: penfold\n"
 "Report-Msgid-Bugs-To: https://github.com/ibanurq/penfold/issues\n"
-"POT-Creation-Date: 2026-12-03 17:10+0100\n"
+"POT-Creation-Date: 2026-12-03 17:20+0100\n"
 "PO-Revision-Date: 2026-11-18 16:00+0100\n"
 "Last-Translator: ibanurq\n"
 "Language-Team: Spanish\n"
@@ -188,7 +188,7 @@ msgstr "Añadir páginas"
 #: data/ui/dialogs/save_as_dialog.blp:22 penfold/ui/comment_popover.py:37
 #: penfold/ui/dialogs/password_question.py:49
 #: penfold/ui/dialogs/text_question.py:20 penfold/ui/extraction.py:87
-#: penfold/ui/window.py:1271
+#: penfold/ui/preferences_dialog.py:130 penfold/ui/window.py:1271
 msgid "_Cancel"
 msgstr "_Cancelar"
 
@@ -550,6 +550,10 @@ msgstr "Recordar posición del documento"
 #: data/ui/preferences_dialog.blp:119
 msgid "Start With Last Document"
 msgstr "Iniciar con el último documento"
+
+#: data/ui/preferences_dialog.blp:126
+msgid "Clear History"
+msgstr "Eliminar historial"
 
 #: data/ui/sidebar/sidebar.blp:15 penfold/ui/shortcuts_dialog.py:69
 #: penfold/ui/shortcuts_dialog.py:72
@@ -1287,7 +1291,20 @@ msgstr "Lila"
 msgid "Burgundy"
 msgstr "Granate"
 
-#: penfold/ui/preferences_dialog.py:108
+#: penfold/ui/preferences_dialog.py:125
+msgid "Clear History?"
+msgstr "¿Eliminar el historial?"
+
+#: penfold/ui/preferences_dialog.py:126
+msgid "This cannot be undone"
+msgstr "Esta acción no se puede deshacer"
+
+#: penfold/ui/preferences_dialog.py:131
+msgctxt "history"
+msgid "_Clear"
+msgstr "_Eliminar"
+
+#: penfold/ui/preferences_dialog.py:149
 msgid "Clear"
 msgstr "Borrar"
 

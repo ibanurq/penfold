@@ -91,6 +91,13 @@ class RecentDocuments:
         if len(entries) > max(self._limit(), 0):
             self._write(entries[: max(self._limit(), 0)])
 
+    def clear(self) -> None:
+        """Forget every document, with its position: nothing of them is left on the computer."""
+        try:
+            self.path.unlink(missing_ok=True)
+        except OSError:
+            logger.warning("Could not clear the history in %s", self.path, exc_info=True)
+
     def _read(self) -> list[_Entry]:
         try:
             content = json.loads(self.path.read_text(encoding="utf-8"))

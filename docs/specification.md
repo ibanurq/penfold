@@ -748,6 +748,11 @@ Main menu → Preferences (Ctrl+,): an `AdwPreferencesDialog`, one page, no OK o
   opens where it was left (turned off, positions are neither used nor written, but those kept stay); **Start With Last
   Document** (on). With the number at 0, both are greyed out and shown off, without changing their settings. See
   “History”.
+- **Clear History**, last of all and apart (an `AdwButtonRow` in red, as in GNOME’s Text Editor): greyed out while
+  nothing is remembered (it follows the history’s file while the dialogue is open). It asks first (`AdwAlertDialog`:
+  “Clear History?”, “This cannot be undone”, Cancel —the default— and Clear in red), then forgets every document with
+  its position (the file is deleted) and greys out. The preferences do not change. The documents open at that moment
+  go into the history again when they are closed.
 
 Settings are kept with **GSettings** (`data/io.github.ibanurq.Penfold.gschema.xml`): window size and maximized state,
 side panel width, thumbnail size, the tools left out of the annotation bar, author name, the switches above,
@@ -755,7 +760,7 @@ night mode and how the pages and their images look in it.
 
 ### History
 
-*In progress (1.3): the list of recent documents and Clear History are not there yet.*
+*In progress (1.3): the list of recent documents is not shown yet.*
 
 Penfold keeps a **history** of the documents opened most recently, on the computer (`history.json` in the user’s
 data folder, never in the PDFs): a list, the most recent first, with where each one was left. It keeps up to

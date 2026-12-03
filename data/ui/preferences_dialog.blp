@@ -119,5 +119,16 @@ template $PenfoldPreferencesDialog: Adw.PreferencesDialog {
         title: _("Start With Last Document");
       }
     }
+
+    // Last of all and apart, in red, as in GNOME's Text Editor; greyed out while nothing is remembered.
+    Adw.PreferencesGroup {
+      Adw.ButtonRow clear_history_row {
+        title: _("Clear History");
+
+        styles [
+          "destructive-action",
+        ]
+      }
+    }
   }
 }
