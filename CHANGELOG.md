@@ -5,6 +5,20 @@ All notable changes to Penfold are listed here. The format follows [Keep a Chang
 Version numbers: the second number goes up when features are added (0.5 → 0.6); the third one (0.6.1, 0.6.2…) only
 for visual polish, translations and bug fixes.
 
+## 1.3.0-beta.3 — 2026-12-04
+
+### Added
+- Open Them in New Windows, in the Documents group of Preferences (off by default). On, a PDF chosen in a window with
+  a document, from Recent, Open… or dropped on it, opens in a new window, asking nothing, and the document stays in its
+  own. From the welcome page it opens in that same window. A password, or why a PDF cannot be opened, is asked or said
+  in the window it was chosen in, and no empty window is left behind.
+
+### Changed
+- A PDF already open in a window is not opened twice: that window comes to the front instead, from Recent, Open…,
+  dropping it or Open With. When the desktop does not let it come forward, a notice says “This document is already
+  open in another window”, with a Show button that brings it.
+- Shorter names in Preferences: Respect Permissions and Remember Position.
+
 ## 1.3.0-beta.2 — 2026-12-04
 
 ### Added
