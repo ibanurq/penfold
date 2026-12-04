@@ -5,6 +5,35 @@ All notable changes to Penfold are listed here. The format follows [Keep a Chang
 Version numbers: the second number goes up when features are added (0.5 → 0.6); the third one (0.6.1, 0.6.2…) only
 for visual polish, translations and bug fixes.
 
+## 1.3.0 — 2026-12-04
+
+### Added
+- The recent documents, in a drop-down list: from a clock at the top left of the welcome page, and from Recent in the
+  main menu, just under Open. Each row shows the file name and, under it, its folder; a click opens the document, and
+  the X of each row takes it out of the list without touching the file. A document that no longer exists says so and
+  goes out of the list.
+- A history of the documents opened most recently, with where each one was left, kept on the computer and never in
+  the PDFs. Preferences end with a History group: Documents to Remember (10 by default, up to 20; 0 remembers none)
+  and Clear History, which asks first.
+- Open Them in New Windows, in the Documents group of Preferences (off by default). On, a PDF chosen in a window with
+  a document opens in a new window, and the document stays in its own.
+- In the Flatpak without access to the home folder (taken away with Flatseal, for example), documents could not be
+  opened again after a restart, so everything of the history is greyed out, with a line in Preferences that says why.
+  Nothing kept is lost: it comes back with the access, and Clear History can still clear it.
+
+### Changed
+- A PDF already open in a window is not opened twice: that window comes to the front instead, from Recent, Open…,
+  dropping it or Open With. When the desktop does not let it come forward, a notice says “This document is already
+  open in another window”, with a Show button that brings it.
+- Remember Position and Start With Last Document move to the History group, under the number; with it at 0, they are
+  greyed out. The last document is the first of the history.
+- Reading positions are kept for as many documents as Documents to Remember says, instead of 200. The positions and
+  the last document kept by earlier versions are not carried over.
+- In the Flatpak, documents outside the home folder are not remembered: the permission to open them again ends when
+  the computer restarts.
+- Shorter names in Preferences: Respect Permissions and Remember Position.
+- Sepia is no longer offered for the pages in night mode, for now: it does not look well with the dark interface.
+
 ## 1.3.0-beta.4 — 2026-12-04
 
 ### Added
