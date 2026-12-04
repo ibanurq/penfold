@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: penfold\n"
 "Report-Msgid-Bugs-To: https://github.com/ibanurq/penfold/issues\n"
-"POT-Creation-Date: 2026-12-04 06:58+0100\n"
+"POT-Creation-Date: 2026-12-04 07:20+0100\n"
 "PO-Revision-Date: 2026-11-18 16:00+0100\n"
 "Last-Translator: ibanurq\n"
 "Language-Team: Spanish\n"
@@ -143,13 +143,21 @@ msgstr "Elegir qué anotaciones se imprimen"
 
 #: data/io.github.ibanurq.Penfold.metainfo.xml.in:77
 msgid ""
+"New version: a list of the recent documents, from the welcome page and from "
+"the main menu."
+msgstr ""
+"Nueva versión: una lista de los documentos recientes, desde la bienvenida y "
+"desde el menú principal."
+
+#: data/io.github.ibanurq.Penfold.metainfo.xml.in:82
+msgid ""
 "New version: a history of the documents opened most recently, with Documents "
 "to Remember and Clear History in Preferences."
 msgstr ""
 "Nueva versión: un historial de los documentos abiertos más recientemente, "
 "con «Documentos a recordar» y «Eliminar historial» en Preferencias."
 
-#: data/io.github.ibanurq.Penfold.metainfo.xml.in:82
+#: data/io.github.ibanurq.Penfold.metainfo.xml.in:87
 msgid ""
 "New version: a night mode for reading in the dark, clouds and cloudy lines, "
 "and a choice of the tools shown in the annotation bar."
@@ -157,7 +165,7 @@ msgstr ""
 "Nueva versión: un modo nocturno para leer a oscuras, nubes y líneas de nube, "
 "y elegir qué herramientas salen en la barra de anotaciones."
 
-#: data/io.github.ibanurq.Penfold.metainfo.xml.in:87
+#: data/io.github.ibanurq.Penfold.metainfo.xml.in:92
 msgid ""
 "Fixes and small improvements: long bookmark titles are shown whole, a gray "
 "open lock for ignored permissions, clearer icons for highlights and "
@@ -168,7 +176,7 @@ msgstr ""
 "resaltar y polígonos, y una pregunta más sencilla sobre los cambios sin "
 "guardar."
 
-#: data/io.github.ibanurq.Penfold.metainfo.xml.in:92
+#: data/io.github.ibanurq.Penfold.metainfo.xml.in:97
 msgid ""
 "Second stable version: squiggly underlines, freehand drawings, images, "
 "stamps, polylines, polygons and callouts, and annotations made in other "
@@ -178,7 +186,7 @@ msgstr ""
 "imágenes, sellos, polilíneas, polígonos y globos, y las anotaciones hechas "
 "con otros programas se cambian sin avisos."
 
-#: data/io.github.ibanurq.Penfold.metainfo.xml.in:97
+#: data/io.github.ibanurq.Penfold.metainfo.xml.in:102
 msgid ""
 "First stable version: read, annotate and organize PDFs, merge files, extract "
 "pages and fill in forms."
@@ -196,7 +204,7 @@ msgstr "Añadir páginas"
 #: data/ui/dialogs/save_as_dialog.blp:22 penfold/ui/comment_popover.py:37
 #: penfold/ui/dialogs/password_question.py:49
 #: penfold/ui/dialogs/text_question.py:20 penfold/ui/extraction.py:87
-#: penfold/ui/preferences_dialog.py:130 penfold/ui/window.py:1350
+#: penfold/ui/preferences_dialog.py:130 penfold/ui/window.py:1355
 msgid "_Cancel"
 msgstr "_Cancelar"
 
@@ -428,7 +436,7 @@ msgid "_Print…"
 msgstr "_Imprimir…"
 
 #: data/ui/document_header.blp:82 penfold/ui/bookmark_editing.py:173
-#: penfold/ui/window.py:1352
+#: penfold/ui/window.py:1357
 msgid "_Save"
 msgstr "_Guardar"
 
@@ -898,13 +906,13 @@ msgid "Drag PDFs here or click “Add PDFs…”"
 msgstr "Arrastra aquí los PDF o pulsa «Añadir PDF…»"
 
 #: penfold/ui/dialogs/merge_dialog.py:138 penfold/ui/window.py:419
-#: penfold/ui/window.py:1044 penfold/ui/window.py:1093
+#: penfold/ui/window.py:1049 penfold/ui/window.py:1098
 #, python-brace-format
 msgid "Could not open “{name}”"
 msgstr "No se pudo abrir «{name}»"
 
 #: penfold/ui/dialogs/merge_dialog.py:141 penfold/ui/extraction.py:125
-#: penfold/ui/window.py:1221
+#: penfold/ui/window.py:1226
 msgid "_OK"
 msgstr "_Aceptar"
 
@@ -933,7 +941,7 @@ msgid_plural "{count} pages"
 msgstr[0] "{count} página"
 msgstr[1] "{count} páginas"
 
-#: penfold/ui/dialogs/merge_dialog.py:201 penfold/ui/recent_list.py:74
+#: penfold/ui/dialogs/merge_dialog.py:201 penfold/ui/recent_list.py:75
 msgid "Remove From List"
 msgstr "Quitar de la lista"
 
@@ -1329,7 +1337,7 @@ msgstr "Borrar"
 msgid "Could not print “{name}”"
 msgstr "No se pudo imprimir «{name}»"
 
-#: penfold/ui/recent_list.py:80
+#: penfold/ui/recent_list.py:81
 #, python-brace-format
 msgid "Remove “{name}” From List"
 msgstr "Quitar «{name}» de la lista"
@@ -1640,26 +1648,26 @@ msgstr "{file_name} — Penfold"
 msgid "This document no longer exists or has been moved"
 msgstr "Este documento ya no existe o se ha movido"
 
-#: penfold/ui/window.py:1061
+#: penfold/ui/window.py:1066
 msgid "merged.pdf"
 msgstr "combinado.pdf"
 
-#: penfold/ui/window.py:1072
+#: penfold/ui/window.py:1077
 msgid "Could not merge the PDFs"
 msgstr "No se pudieron combinar los PDF"
 
-#: penfold/ui/window.py:1079
+#: penfold/ui/window.py:1084
 #, python-brace-format
 msgid "PDFs merged: {count} page"
 msgid_plural "PDFs merged: {count} pages"
 msgstr[0] "PDF combinados: {count} página"
 msgstr[1] "PDF combinados: {count} páginas"
 
-#: penfold/ui/window.py:1345
+#: penfold/ui/window.py:1350
 msgid "Save Changes?"
 msgstr "¿Guardar los cambios?"
 
-#: penfold/ui/window.py:1346
+#: penfold/ui/window.py:1351
 msgid ""
 "The document contains unsaved changes. If you don’t save them, they will be "
 "permanently lost."
@@ -1667,6 +1675,6 @@ msgstr ""
 "El documento contiene cambios sin guardar. Si no los guardas, se perderán "
 "permanentemente."
 
-#: penfold/ui/window.py:1351
+#: penfold/ui/window.py:1356
 msgid "_Discard"
 msgstr "_Descartar"

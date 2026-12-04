@@ -5,6 +5,14 @@ All notable changes to Penfold are listed here. The format follows [Keep a Chang
 Version numbers: the second number goes up when features are added (0.5 → 0.6); the third one (0.6.1, 0.6.2…) only
 for visual polish, translations and bug fixes.
 
+## 1.3.0-beta.2 — 2026-12-04
+
+### Added
+- The recent documents, in a drop-down list: from a clock at the top left of the welcome page, and from Recent in the
+  main menu, just under Open. Each row shows the file name and, under it, its folder; a click opens the document in
+  that window, and the X of each row takes it out of the list without touching the file. A document that no longer
+  exists says so and goes out of the list. Without recent documents, the clock and Recent are greyed out.
+
 ## 1.3.0-beta.1 — 2026-12-03
 
 ### Added
