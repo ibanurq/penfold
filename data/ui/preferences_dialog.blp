@@ -99,8 +99,9 @@ template $PenfoldPreferencesDialog: Adw.PreferencesDialog {
     }
 
     // The documents opened most recently and what is remembered of each one (recent_documents.py). The number comes
-    // first: the two options under it only apply to the documents it keeps, so with 0 they are greyed out.
-    Adw.PreferencesGroup {
+    // first: the two options under it only apply to the documents it keeps, so with 0 they are greyed out. Without
+    // access to the home folder, in the Flatpak, all three are, and the description of the group says why.
+    Adw.PreferencesGroup history_group {
       // "History" alone is also a field of Properties, translated differently.
       title: C_("preferences", "History");
 

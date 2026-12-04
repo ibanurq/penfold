@@ -43,6 +43,7 @@ class PenfoldPreferencesDialog(Adw.PreferencesDialog):
     new_windows_row: Adw.SwitchRow = Gtk.Template.Child()
     pages_row: Adw.ComboRow = Gtk.Template.Child()
     images_row: Adw.ComboRow = Gtk.Template.Child()
+    history_group: Adw.PreferencesGroup = Gtk.Template.Child()
     documents_row: Adw.SpinRow = Gtk.Template.Child()
     position_row: Adw.SwitchRow = Gtk.Template.Child()
     last_document_row: Adw.SwitchRow = Gtk.Template.Child()
@@ -67,10 +68,10 @@ class PenfoldPreferencesDialog(Adw.PreferencesDialog):
         self._settings.bind(OPEN_IN_NEW_WINDOWS_KEY, self.new_windows_row, "active", Gio.SettingsBindFlags.DEFAULT)
         self._bind_choice(self.pages_row, PAGES_KEY, PageLook)
         self._bind_choice(self.images_row, IMAGES_KEY, ImageLook)
-        self._settings.bind(REMEMBERED_DOCUMENTS_KEY, self.documents_row, "value", Gio.SettingsBindFlags.DEFAULT)
+        self._history = recent_documents(self._settings)
+        self._show_history_access()
         self._bind_history_option(self.position_row, REMEMBER_POSITION_KEY)
         self._bind_history_option(self.last_document_row, OPEN_LAST_DOCUMENT_KEY)
-        self._history = recent_documents(self._settings)
         # The history may change while the dialogue is open (lowering the number, another window): the button follows
         # its file.
         self._history_monitor = Gio.File.new_for_path(str(self._history.path)).monitor_file(
@@ -97,15 +98,28 @@ class PenfoldPreferencesDialog(Adw.PreferencesDialog):
         self._settings.connect(f"changed::{key}", show)
         row.connect("notify::selected", keep)
 
+    def _show_history_access(self) -> None:
+        """Bind "Documents to Remember" to its setting; without access to the home folder, grey it out at 0 instead.
+
+        Then the history cannot open the documents again after a restart, and the group says why. The setting keeps
+        its value, for when the access comes back.
+        """
+        if self._history.reopens:
+            self._settings.bind(REMEMBERED_DOCUMENTS_KEY, self.documents_row, "value", Gio.SettingsBindFlags.DEFAULT)
+            return
+        self.history_group.set_description(_("Penfold has no access to your home folder"))
+        self.documents_row.set_value(0)
+        self.documents_row.set_sensitive(False)
+
     def _bind_history_option(self, row: Adw.SwitchRow, key: str) -> None:
         """Keep a switch of the history and its setting the same, while there are documents to remember.
 
-        With "Documents to Remember" at 0 the switch is greyed out and shown off, as nothing is remembered, but its
-        setting keeps its value: it shows again when the number goes up.
+        With "Documents to Remember" at 0, or without access to the home folder, the switch is greyed out and shown
+        off, as nothing is remembered, but its setting keeps its value: it shows again when the number goes up.
         """
 
         def show(*_args: object) -> None:
-            remembering = self._settings.get_int(REMEMBERED_DOCUMENTS_KEY) > 0
+            remembering = self._history.reopens and self._settings.get_int(REMEMBERED_DOCUMENTS_KEY) > 0
             row.set_sensitive(remembering)  # First, so that keep() leaves the setting alone while it is greyed out.
             row.set_active(remembering and self._settings.get_boolean(key))
 
@@ -119,8 +133,8 @@ class PenfoldPreferencesDialog(Adw.PreferencesDialog):
         row.connect("notify::active", keep)
 
     def _show_clear_history(self) -> None:
-        """Grey out "Clear History" while nothing is remembered."""
-        self.clear_history_row.set_sensitive(bool(self._history.documents()))
+        """Grey out "Clear History" while nothing is remembered (even without access to the home folder)."""
+        self.clear_history_row.set_sensitive(self._history.remembers_anything())
 
     def _on_clear_history_activated(self, _row: Adw.ButtonRow) -> None:
         """Ask before clearing the history, as it cannot be undone."""

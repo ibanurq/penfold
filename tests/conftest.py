@@ -57,6 +57,14 @@ def history_file(tmp_path_factory: pytest.TempPathFactory) -> Iterator[Path]:
         yield path
 
 
+@pytest.fixture
+def without_home_access(monkeypatch: pytest.MonkeyPatch) -> None:
+    """As in the Flatpak without access to the home folder: for what is made afterwards (windows, Preferences)."""
+    from penfold.ui import recent_documents
+
+    monkeypatch.setattr(recent_documents, "can_reopen_documents", lambda: False)
+
+
 @pytest.fixture(scope="session")
 def application(build_directory: Path, settings_schemas: Path) -> Iterator["PenfoldApplication"]:  # noqa: ARG001
     """Return Penfold's application, registered but not running, with the interface files of the build."""

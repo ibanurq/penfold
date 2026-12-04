@@ -125,6 +125,34 @@ def test_documents_from_the_portal_are_not_remembered(tmp_path: Path, path: str,
     assert (recent.documents() == [Path(path)]) == remembered
 
 
+def test_without_access_to_the_home_folder_nothing_is_offered_nor_changed(tmp_path: Path) -> None:
+    kept = history(tmp_path)
+    for name in ("a", "b"):
+        kept.remember(tmp_path / f"{name}.pdf", POSITION)
+    written = kept.path.read_text(encoding="utf-8")
+    recent = RecentDocuments(lambda: 1, kept.path, reopens=False)
+    assert not recent.reopens
+    assert (recent.documents(), recent.position(tmp_path / "a.pdf")) == ([], None)
+    recent.remember(tmp_path / "c.pdf", OTHER_POSITION)
+    recent.remember(tmp_path / "a.pdf", OTHER_POSITION)
+    recent.forget(tmp_path / "b.pdf")
+    recent.trim()  # Even with a lower limit, what is kept stays for when the access comes back.
+    assert kept.path.read_text(encoding="utf-8") == written
+    assert kept.documents() == [tmp_path / "b.pdf", tmp_path / "a.pdf"]
+    assert recent.remembers_anything()  # Something to clear.
+    recent.clear()
+    assert not recent.remembers_anything()
+    assert not kept.path.exists()
+
+
+def test_remembers_anything_says_whether_something_is_kept(tmp_path: Path) -> None:
+    recent = history(tmp_path)
+    assert recent.reopens
+    assert not recent.remembers_anything()
+    recent.remember(tmp_path / "a.pdf")
+    assert recent.remembers_anything()
+
+
 @pytest.mark.parametrize("content", ["not json", '["a list"]', '{"documents": 3}'])
 def test_a_damaged_file_remembers_nothing_and_is_replaced(tmp_path: Path, content: str) -> None:
     recent = history(tmp_path)

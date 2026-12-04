@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: penfold\n"
 "Report-Msgid-Bugs-To: https://github.com/ibanurq/penfold/issues\n"
-"POT-Creation-Date: 2026-12-04 10:00+0100\n"
+"POT-Creation-Date: 2026-12-04 10:40+0100\n"
 "PO-Revision-Date: 2026-11-18 16:00+0100\n"
 "Last-Translator: ibanurq\n"
 "Language-Team: Spanish\n"
@@ -212,7 +212,7 @@ msgstr "Añadir páginas"
 #: data/ui/dialogs/save_as_dialog.blp:22 penfold/ui/comment_popover.py:37
 #: penfold/ui/dialogs/password_question.py:49
 #: penfold/ui/dialogs/text_question.py:20 penfold/ui/extraction.py:87
-#: penfold/ui/preferences_dialog.py:133 penfold/ui/window.py:1476
+#: penfold/ui/preferences_dialog.py:147 penfold/ui/window.py:1476
 msgid "_Cancel"
 msgstr "_Cancelar"
 
@@ -562,28 +562,28 @@ msgid "Dimmed"
 msgstr "Atenuadas"
 
 #. "History" alone is also a field of Properties, translated differently.
-#: data/ui/preferences_dialog.blp:105
+#: data/ui/preferences_dialog.blp:106
 msgctxt "preferences"
 msgid "History"
 msgstr "Historial"
 
-#: data/ui/preferences_dialog.blp:108
+#: data/ui/preferences_dialog.blp:109
 msgid "Documents to Remember"
 msgstr "Documentos a recordar"
 
-#: data/ui/preferences_dialog.blp:109
+#: data/ui/preferences_dialog.blp:110
 msgid "Set to 0 to remember none"
 msgstr "Con 0 no se recuerda ninguno"
 
-#: data/ui/preferences_dialog.blp:120
+#: data/ui/preferences_dialog.blp:121
 msgid "Remember Position"
 msgstr "Recordar posición"
 
-#: data/ui/preferences_dialog.blp:124
+#: data/ui/preferences_dialog.blp:125
 msgid "Start With Last Document"
 msgstr "Iniciar con el último documento"
 
-#: data/ui/preferences_dialog.blp:131
+#: data/ui/preferences_dialog.blp:132
 msgid "Clear History"
 msgstr "Eliminar historial"
 
@@ -1327,20 +1327,24 @@ msgstr "Lila"
 msgid "Burgundy"
 msgstr "Granate"
 
-#: penfold/ui/preferences_dialog.py:128
+#: penfold/ui/preferences_dialog.py:110
+msgid "Penfold has no access to your home folder"
+msgstr "Penfold no tiene permiso para acceder a tu carpeta personal"
+
+#: penfold/ui/preferences_dialog.py:142
 msgid "Clear History?"
 msgstr "¿Eliminar el historial?"
 
-#: penfold/ui/preferences_dialog.py:129
+#: penfold/ui/preferences_dialog.py:143
 msgid "This cannot be undone"
 msgstr "Esta acción no se puede deshacer"
 
-#: penfold/ui/preferences_dialog.py:134
+#: penfold/ui/preferences_dialog.py:148
 msgctxt "history"
 msgid "_Clear"
 msgstr "_Eliminar"
 
-#: penfold/ui/preferences_dialog.py:152
+#: penfold/ui/preferences_dialog.py:166
 msgid "Clear"
 msgstr "Borrar"
 

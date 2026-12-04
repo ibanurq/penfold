@@ -6,7 +6,9 @@ writing it, so that several windows do not undo each other's changes. A file tha
 logged: remembering is a convenience.
 
 Documents that come through the document portal are never remembered: in the Flatpak, those are the ones outside the
-home folder, and the permission to open them again is lost when the computer restarts.
+home folder, and the permission to open them again is lost when the computer restarts. For the same reason, when the
+Flatpak has no access to the home folder, the history offers nothing and changes nothing: what it keeps stays for when
+the access comes back, and can only be cleared.
 """
 
 import json
@@ -18,6 +20,7 @@ from pathlib import Path
 
 from gi.repository import Gio, GLib
 
+from penfold.home_access import can_reopen_documents
 from penfold.ui.document_view import Fit, ReadingPosition
 
 logger = logging.getLogger(__name__)
@@ -51,10 +54,19 @@ class _Entry:
 class RecentDocuments:
     """The documents opened most recently, the most recent first, with their reading positions."""
 
-    def __init__(self, limit: Callable[[], int], path: Path | None = None) -> None:
-        """Keep up to limit() documents in path; by default, in history_file()."""
+    def __init__(self, limit: Callable[[], int], path: Path | None = None, *, reopens: bool = True) -> None:
+        """Keep up to limit() documents in path; by default, in history_file().
+
+        If the documents cannot be opened again after a restart (reopens is False), it offers and remembers none.
+        """
         self._limit = limit
         self._path = path
+        self._reopens = reopens
+
+    @property
+    def reopens(self) -> bool:
+        """Whether the documents can be opened again after a restart, so that the history is of use."""
+        return self._reopens
 
     @property
     def path(self) -> Path:
@@ -62,20 +74,27 @@ class RecentDocuments:
         return self._path or history_file()
 
     def documents(self) -> list[Path]:
-        """The documents remembered, the most recent first."""
-        return [Path(entry.key) for entry in self._read()]
+        """The documents remembered, the most recent first; none if they cannot be opened again."""
+        return [Path(entry.key) for entry in self._read()] if self._reopens else []
+
+    def remembers_anything(self) -> bool:
+        """Whether anything is kept in the file, even if it cannot be offered now: something to clear."""
+        return bool(self._read())
 
     def position(self, document: Path) -> ReadingPosition | None:
-        """Where the document was left, if it is remembered."""
+        """Where the document was left, if it is remembered (and can be opened again)."""
+        if not self._reopens:
+            return None
         key = _key(document)
         return next((entry.position for entry in self._read() if entry.key == key), None)
 
     def remember(self, document: Path, position: ReadingPosition | None = None) -> None:
         """Put the document first; with a position, keep it too (without one, the one known stays).
 
-        The oldest documents beyond the limit are forgotten. A document from the portal is not remembered.
+        The oldest documents beyond the limit are forgotten. A document from the portal is not remembered, and none
+        is if they cannot be opened again.
         """
-        if not can_remember(document):
+        if not self._reopens or not can_remember(document):
             return
         entries = self._read()
         key = _key(document)
@@ -87,6 +106,8 @@ class RecentDocuments:
 
     def forget(self, document: Path) -> None:
         """Take the document out of the list, with its position (the file itself is not touched)."""
+        if not self._reopens:
+            return
         entries = self._read()
         key = _key(document)
         if any(entry.key == key for entry in entries):
@@ -94,6 +115,8 @@ class RecentDocuments:
 
     def trim(self) -> None:
         """Forget at once the oldest documents beyond the limit, with their positions (the limit went down)."""
+        if not self._reopens:
+            return
         entries = self._read()
         if len(entries) > max(self._limit(), 0):
             self._write(entries[: max(self._limit(), 0)])
@@ -141,8 +164,8 @@ class RecentDocuments:
 
 
 def recent_documents(settings: Gio.Settings) -> RecentDocuments:
-    """The history, keeping as many documents as the settings say."""
-    return RecentDocuments(lambda: settings.get_int(REMEMBERED_DOCUMENTS_KEY))
+    """The history, keeping as many documents as the settings say, if they can be opened again after a restart."""
+    return RecentDocuments(lambda: settings.get_int(REMEMBERED_DOCUMENTS_KEY), reopens=can_reopen_documents())
 
 
 def _key(document: Path) -> str:

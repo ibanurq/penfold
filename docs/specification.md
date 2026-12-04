@@ -765,10 +765,12 @@ Main menu → Preferences (Ctrl+,): an `AdwPreferencesDialog`, one page, no OK o
   with “Set to 0 to remember none” under it; lowering it forgets the documents beyond it at once, with their positions.
   Under it, the two options that apply to the documents it keeps: **Remember Position** (on): each document
   opens where it was left (turned off, positions are neither used nor written, but those kept stay); **Start With Last
-  Document** (on). With the number at 0, both are greyed out and shown off, without changing their settings. See
-  “History”.
+  Document** (on). With the number at 0, both are greyed out and shown off, without changing their settings. Without
+  access to the home folder (in the Flatpak), the number is greyed out at 0 and the two options greyed out and off,
+  all without changing their settings, and the group says “Penfold has no access to your home folder”. See “History”.
 - **Clear History**, last of all and apart (an `AdwButtonRow` in red, as in GNOME’s Text Editor): greyed out while
-  nothing is remembered (it follows the history’s file while the dialogue is open). It asks first (`AdwAlertDialog`:
+  nothing is remembered (it follows the history’s file while the dialogue is open); also without access to the home
+  folder, it can clear what was kept. It asks first (`AdwAlertDialog`:
   “Clear History?”, “This cannot be undone”, Cancel —the default— and Clear in red), then forgets every document with
   its position (the file is deleted) and greys out. The preferences do not change. The documents open at that moment
   go into the history again when they are closed.
@@ -794,6 +796,13 @@ forgotten, with their positions, and with 0 nothing is kept.
   lost when the computer restarts. Outside the Flatpak there are no such paths, and every document goes in.
 - **Several windows:** each change reads the file again before writing it, so that windows do not undo each other’s
   changes. A file that cannot be read or written is only logged.
+- **Without access to the home folder** (1.3; only in the Flatpak, if it was taken away, with Flatseal for example),
+  every document comes through the portal and could not be opened again after a restart. Penfold looks at its
+  permissions once, at start, in `/.flatpak-info` (with the user’s changes applied): there is access with `home` or
+  `host` among the filesystems, read-only or not; not with some folders only. Without it, the history offers nothing
+  and changes nothing: no recent documents (the clock and Recent are grey), no last document at start, no positions,
+  and no document goes in. What it kept stays, for when the access comes back; it can only be cleared (Clear History).
+  Outside the Flatpak (from the source, or an installer for another system) there is always access.
 
 **The list of recent documents** is a drop-down (`Gtk.Popover` with a `Gtk.ListBox`, as GNOME Text Editor’s list of
 recent documents, without its search) that opens from two places: the clock of the welcome page, and **Recent** in
@@ -813,8 +822,8 @@ except the one in the window itself, which is already in sight (in other windows
 - **A document that no longer exists** is shown as the others; clicking it shows the toast “This document no longer
   exists or has been moved” (always the same words) and takes it out of the list. Start With Last Document does not
   say anything in that case: the welcome page stays.
-- **With no recent documents to show** (the first time, after Clear History, with Documents to Remember at 0, or with
-  only the window’s own document), the clock and Recent are grey. They follow the file of the history, so other
+- **With no recent documents to show** (the first time, after Clear History, with Documents to Remember at 0, with
+  only the window’s own document, or without access to the home folder), the clock and Recent are grey. They follow the file of the history, so other
   windows and Preferences change them at once.
 
 ### Keyboard shortcuts
