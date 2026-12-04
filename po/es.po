@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: penfold\n"
 "Report-Msgid-Bugs-To: https://github.com/ibanurq/penfold/issues\n"
-"POT-Creation-Date: 2026-12-04 05:44+0100\n"
+"POT-Creation-Date: 2026-12-04 06:05+0100\n"
 "PO-Revision-Date: 2026-11-18 16:00+0100\n"
 "Last-Translator: ibanurq\n"
 "Language-Team: Spanish\n"
@@ -196,7 +196,7 @@ msgstr "Añadir páginas"
 #: data/ui/dialogs/save_as_dialog.blp:22 penfold/ui/comment_popover.py:37
 #: penfold/ui/dialogs/password_question.py:49
 #: penfold/ui/dialogs/text_question.py:20 penfold/ui/extraction.py:87
-#: penfold/ui/preferences_dialog.py:130 penfold/ui/window.py:1318
+#: penfold/ui/preferences_dialog.py:130 penfold/ui/window.py:1334
 msgid "_Cancel"
 msgstr "_Cancelar"
 
@@ -428,7 +428,7 @@ msgid "_Print…"
 msgstr "_Imprimir…"
 
 #: data/ui/document_header.blp:82 penfold/ui/bookmark_editing.py:173
-#: penfold/ui/window.py:1320
+#: penfold/ui/window.py:1336
 msgid "_Save"
 msgstr "_Guardar"
 
@@ -894,13 +894,13 @@ msgid "Drag PDFs here or click “Add PDFs…”"
 msgstr "Arrastra aquí los PDF o pulsa «Añadir PDF…»"
 
 #: penfold/ui/dialogs/merge_dialog.py:138 penfold/ui/window.py:420
-#: penfold/ui/window.py:1013 penfold/ui/window.py:1062
+#: penfold/ui/window.py:1028 penfold/ui/window.py:1077
 #, python-brace-format
 msgid "Could not open “{name}”"
 msgstr "No se pudo abrir «{name}»"
 
 #: penfold/ui/dialogs/merge_dialog.py:141 penfold/ui/extraction.py:125
-#: penfold/ui/window.py:1189
+#: penfold/ui/window.py:1205
 msgid "_OK"
 msgstr "_Aceptar"
 
@@ -929,7 +929,7 @@ msgid_plural "{count} pages"
 msgstr[0] "{count} página"
 msgstr[1] "{count} páginas"
 
-#: penfold/ui/dialogs/merge_dialog.py:201 penfold/ui/recent_list.py:59
+#: penfold/ui/dialogs/merge_dialog.py:201 penfold/ui/recent_list.py:64
 msgid "Remove From List"
 msgstr "Quitar de la lista"
 
@@ -1331,10 +1331,14 @@ msgstr "No se pudo imprimir «{name}»"
 msgid "{name} ({folder})"
 msgstr "{name} ({folder})"
 
-#: penfold/ui/recent_list.py:64
+#: penfold/ui/recent_list.py:69
 #, python-brace-format
 msgid "Remove “{name}” From List"
 msgstr "Quitar «{name}» de la lista"
+
+#: penfold/ui/recent_list.py:129 penfold/ui/recent_list.py:132
+msgid "_Recent"
+msgstr "_Recientes"
 
 #: penfold/ui/shortcuts_dialog.py:50
 msgid "Back to the text selection tool"
@@ -1642,26 +1646,26 @@ msgstr "{file_name} — Penfold"
 msgid "This document no longer exists or has been moved"
 msgstr "Este documento ya no existe o se ha movido"
 
-#: penfold/ui/window.py:1030
+#: penfold/ui/window.py:1045
 msgid "merged.pdf"
 msgstr "combinado.pdf"
 
-#: penfold/ui/window.py:1041
+#: penfold/ui/window.py:1056
 msgid "Could not merge the PDFs"
 msgstr "No se pudieron combinar los PDF"
 
-#: penfold/ui/window.py:1048
+#: penfold/ui/window.py:1063
 #, python-brace-format
 msgid "PDFs merged: {count} page"
 msgid_plural "PDFs merged: {count} pages"
 msgstr[0] "PDF combinados: {count} página"
 msgstr[1] "PDF combinados: {count} páginas"
 
-#: penfold/ui/window.py:1313
+#: penfold/ui/window.py:1329
 msgid "Save Changes?"
 msgstr "¿Guardar los cambios?"
 
-#: penfold/ui/window.py:1314
+#: penfold/ui/window.py:1330
 msgid ""
 "The document contains unsaved changes. If you don’t save them, they will be "
 "permanently lost."
@@ -1669,6 +1673,6 @@ msgstr ""
 "El documento contiene cambios sin guardar. Si no los guardas, se perderán "
 "permanentemente."
 
-#: penfold/ui/window.py:1319
+#: penfold/ui/window.py:1335
 msgid "_Discard"
 msgstr "_Descartar"

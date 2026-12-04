@@ -54,7 +54,7 @@ from penfold.ui.preferences_dialog import (
 )
 from penfold.ui.printing import DocumentPrinting
 from penfold.ui.recent_documents import recent_documents
-from penfold.ui.recent_list import RecentList
+from penfold.ui.recent_list import NO_RECENT_DOCUMENTS_ACTION, RecentList, RecentSubmenu
 from penfold.ui.sidebar import sidebar as sidebar_views
 from penfold.ui.sidebar.annotations_view import AnnotationsView
 from penfold.ui.sidebar.bookmarks_view import BookmarksView
@@ -961,32 +961,56 @@ class PenfoldWindow(Adw.ApplicationWindow):
         self.confirm_discard(lambda proceed: proceed and self.open_file(path))
 
     def _set_up_recent_documents(self) -> None:
-        """The clock of the welcome page shows the recent documents, read again each time it opens.
+        """The clock of the welcome page and "Recent" in each main menu ☰ show the recent documents.
 
-        Without any, it is grey. It follows the file of the history, which other windows and Preferences change too.
+        The list is read again each time one opens. Without any, they are grey. They follow the file of the history,
+        which other windows and Preferences change too.
         """
-        self.recent_list = RecentList(self._history)
-        self.recent_list.connect("document-chosen", self._on_recent_chosen)
+        self.recent_list = self._new_recent_list(self.recent_popover)
         self.recent_list.connect("emptied", lambda _list: self.recent_popover.popdown())
         self.recent_popover.set_child(self.recent_list)
-        self.recent_popover.connect("show", lambda _popover: self.recent_list.show_documents(self._recent_shown()))
+        self.add_action(Gio.SimpleAction(name=NO_RECENT_DOCUMENTS_ACTION, enabled=False))
+        buttons = (self.welcome_menu_button, self.sidebar.main_menu_button, self.document_header.main_menu_button)
+        self.recent_submenus = [
+            RecentSubmenu(button, self._new_recent_list(button.get_popover())) for button in buttons
+        ]
         try:  # Watching a file needs its folder: the history makes it only when it first writes.
             self._history.path.parent.mkdir(parents=True, exist_ok=True)
         except OSError:
             logger.warning("Could not make the folder of the history", exc_info=True)
         monitor = Gio.File.new_for_path(str(self._history.path)).monitor_file(Gio.FileMonitorFlags.WATCH_MOVES, None)
-        monitor.connect("changed", lambda *_args: self._show_recent_documents())
-        self.connect("destroy", lambda _window: monitor.cancel())
+        monitor.connect("changed", lambda *_args: self._on_history_changed())
         self._history_monitor = monitor
         self._show_recent_documents()
+
+    def _new_recent_list(self, popover: Gtk.Popover | None) -> RecentList:
+        """A list of recent documents that fills itself each time the popover opens; a click opens the document."""
+        recent_list = RecentList(self._history)
+        recent_list.connect("document-chosen", self._on_recent_chosen)
+        assert popover is not None
+        popover.connect("show", lambda _popover: recent_list.show_documents(self._recent_shown()))
+        return recent_list
 
     def _recent_shown(self) -> list[Path]:
         """The recent documents to show: all but the one in this window, which is already in sight."""
         shown = self.document.path.absolute() if self.document is not None and not self.document.is_new else None
         return [document for document in self._history.documents() if document != shown]
 
+    def _on_history_changed(self) -> None:
+        """Follow the history while the window is open; once it is closed, stop watching it.
+
+        A closed window may live on a while (Python still refers to it), but its menus are no longer to be touched.
+        """
+        if self.get_application() is None:  # Closed: GTK does not emit "destroy" while Python still refers to it.
+            self._history_monitor.cancel()
+            return
+        self._show_recent_documents()
+
     def _show_recent_documents(self) -> None:
-        self.recent_button.set_sensitive(bool(self._recent_shown()))
+        available = bool(self._recent_shown())
+        self.recent_button.set_sensitive(available)
+        for submenu in self.recent_submenus:
+            submenu.show_available(available)
 
     def _on_recent_chosen(self, _list: RecentList, path: str) -> None:
         self.recent_popover.popdown()
@@ -1065,6 +1089,7 @@ class PenfoldWindow(Adw.ApplicationWindow):
         self._close_document()
         self.document, self.renderer = document, renderer
         self._remember_document()
+        self._show_recent_documents()  # Its own document is not in the list of the window.
         document.respect_permissions(self._settings.get_boolean(RESPECT_PERMISSIONS_KEY))
         document.add_listener(self._on_document_changed)
         self._grow_for_document()

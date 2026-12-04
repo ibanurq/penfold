@@ -171,8 +171,9 @@ be typed; Enter goes to that page; Ctrl+L puts the focus in the box.
 choice) · Properties. Save, Save As… and Print are grayed out when they cannot be used, for example Print for a PDF
 that does not allow printing.
 
-**Main menu ☰:** Open… (Ctrl+O), Merge PDFs…, New Window · Night Mode (Ctrl+I), with a tick while it is on ·
-Preferences (Ctrl+,), Keyboard Shortcuts (Ctrl+?), Donate (opens the Ko-fi page), About Penfold.
+**Main menu ☰:** Open… (Ctrl+O), Recent › (the recent documents; see “History”), Merge PDFs…, New Window · Night
+Mode (Ctrl+I), with a tick while it is on · Preferences (Ctrl+,), Keyboard Shortcuts (Ctrl+?), Donate (opens the Ko-fi
+page), About Penfold.
 
 ### Document and zoom
 
@@ -761,7 +762,6 @@ night mode and how the pages and their images look in it.
 
 ### History
 
-*In progress (1.3): the list is in the welcome page; “Recent ›” in the main menu is still to come.*
 
 Penfold keeps a **history** of the documents opened most recently, on the computer (`history.json` in the user’s
 data folder, never in the PDFs): a list, the most recent first, with where each one was left. It keeps up to
@@ -778,20 +778,26 @@ forgotten, with their positions, and with 0 nothing is kept.
 - **Several windows:** each change reads the file again before writing it, so that windows do not undo each other’s
   changes. A file that cannot be read or written is only logged.
 
-**The list of recent documents** opens from the clock of the welcome page: a drop-down (`Gtk.Popover` with a
-`Gtk.ListBox`) with the documents of the history, the most recent first, read again each time it opens.
+**The list of recent documents** opens from two places: the clock of the welcome page, a drop-down (`Gtk.Popover`
+with a `Gtk.ListBox`), and **Recent ›** in every main menu ☰, just under Open…, a submenu with the same list (a custom
+item of the `Gtk.PopoverMenu`; GNOME shows it instead of the menu, with “‹ Recent” on top to go back). It has the
+documents of the history, the most recent first, read again each time it opens, except the one in the window itself,
+which is already in sight (in other windows it is listed).
 
 - **Each row** shows the file name; when two have the same name, their folder in brackets, “Invoice.pdf (Home)”, and
   if the folders have the same name too, the ones above until they differ, “Invoice.pdf (2025/Home)”. A long name is
   shortened in the middle, and shown whole on hovering it. The row lights up under the pointer, and so does its X.
-- **A click** opens the document in that window, asking first about unsaved changes, as Open… does.
+- **A click** opens the document in that window, asking first about unsaved changes, as Open… does, and closes the
+  drop-down or the menu.
 - **The X** (“Remove From List”) takes the document out of the history, with its position, at once and without asking;
-  the file is not touched. The list stays open; taking out the last one closes it.
+  the file is not touched. The list stays open; taking out the last one closes it (or the menu).
 - **A document that no longer exists** is shown as the others; clicking it shows the toast “This document no longer
   exists or has been moved” (always the same words) and takes it out of the list. Start With Last Document does not
   say anything in that case: the welcome page stays.
-- **With no recent documents** (the first time, after Clear History, or with Documents to Remember at 0), the clock is
-  grey. It follows the file of the history, so other windows and Preferences change it at once.
+- **With no recent documents to show** (the first time, after Clear History, with Documents to Remember at 0, or with
+  only the window's own document), the clock is grey, and so is Recent, without its arrow: GTK does not grey a
+  submenu, so it becomes a plain item whose action is off. They follow the file of the history, so other windows and
+  Preferences change them at once.
 
 ### Keyboard shortcuts
 

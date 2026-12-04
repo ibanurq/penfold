@@ -15,6 +15,7 @@ from tests.sample_pdfs import make_pdf
 from tests.test_document_window import window
 
 if TYPE_CHECKING:
+    from penfold.application import PenfoldApplication
     from penfold.ui.window import PenfoldWindow
 
 __all__ = ["window"]
@@ -161,3 +162,103 @@ def test_a_long_name_is_shortened_in_the_middle_and_shown_whole_on_hovering(tmp_
         labels.append(label)
     assert all(label.get_ellipsize() == Pango.EllipsizeMode.MIDDLE for label in labels)
     assert (labels[0].get_tooltip_text(), labels[1].get_tooltip_text()) == (long_name, None)
+
+
+def recent_item(button: Gtk.MenuButton) -> tuple[str | None, bool]:
+    """The action of the item under Open… in a main menu, and whether it is a submenu."""
+    model = button.get_menu_model()
+    assert model is not None
+    section = model.get_item_link(0, Gio.MENU_LINK_SECTION)
+    assert section is not None
+    action = section.get_item_attribute_value(1, Gio.MENU_ATTRIBUTE_ACTION, None)
+    submenu = section.get_item_link(1, Gio.MENU_LINK_SUBMENU) is not None
+    return (action.get_string() if action is not None else None), submenu
+
+
+def main_menu_buttons(window: "PenfoldWindow") -> list[Gtk.MenuButton]:
+    return [window.welcome_menu_button, window.sidebar.main_menu_button, window.document_header.main_menu_button]
+
+
+def test_each_main_menu_has_recent_just_under_open_in_grey_without_documents(
+    history: RecentDocuments,  # noqa: ARG001 (empty)
+    window: "PenfoldWindow",
+) -> None:
+    action = window.lookup_action("no-recent-documents")
+    assert action is not None
+    assert not action.get_enabled()
+    for button in main_menu_buttons(window):
+        assert recent_item(button) == ("win.no-recent-documents", False)  # A plain item in grey, without the arrow.
+
+
+def test_with_documents_recent_is_a_submenu_with_the_list(
+    history: RecentDocuments, window: "PenfoldWindow", tmp_path: Path
+) -> None:
+    history.remember(tmp_path / "a.pdf")
+    wait_until(lambda: all(recent_item(button) == (None, True) for button in main_menu_buttons(window)))
+    history.clear()
+    wait_until(lambda: all(recent_item(button)[1] is False for button in main_menu_buttons(window)))
+    history.remember(tmp_path / "b.pdf")  # Back again: the list is put in the new submenu.
+    wait_until(lambda: all(recent_item(button)[1] for button in main_menu_buttons(window)))
+    for submenu in window.recent_submenus:
+        assert submenu.recent_list.get_parent() is not None
+
+
+def test_the_document_of_the_window_is_not_in_its_own_list(
+    history: RecentDocuments, window: "PenfoldWindow", tmp_path: Path
+) -> None:
+    report = make_pdf(tmp_path / "report.pdf")
+    assert window.open_file(report)
+    process_pending_events()
+    assert history.documents() == [report]
+    assert not window.recent_button.get_sensitive()  # Only its own document: grey.
+    assert all(recent_item(button)[1] is False for button in main_menu_buttons(window))
+    history.remember(tmp_path / "other.pdf")
+    wait_until(lambda: recent_item(window.document_header.main_menu_button)[1])
+    submenu = window.recent_submenus[2]
+    submenu.popover.popup()
+    wait_until(submenu.popover.get_visible)
+    assert submenu.recent_list.documents == [tmp_path / "other.pdf"]
+    submenu.popover.popdown()
+
+
+def test_a_click_in_the_main_menu_opens_the_document_and_closes_the_menu(
+    history: RecentDocuments, window: "PenfoldWindow", tmp_path: Path
+) -> None:
+    report = make_pdf(tmp_path / "report.pdf")
+    history.remember(report)
+    wait_until(lambda: recent_item(window.welcome_menu_button)[1])
+    submenu = window.recent_submenus[0]
+    submenu.popover.popup()
+    wait_until(submenu.popover.get_visible)
+    row = submenu.recent_list.get_row_at_index(0)
+    assert row is not None
+    submenu.recent_list.emit("row-activated", row)
+    wait_until(lambda: window.document is not None and not submenu.popover.get_visible())
+    assert window.document is not None
+    assert window.document.path == report
+
+
+def test_taking_out_the_last_one_closes_the_main_menu(
+    history: RecentDocuments, window: "PenfoldWindow", tmp_path: Path
+) -> None:
+    history.remember(tmp_path / "a.pdf")
+    wait_until(lambda: recent_item(window.welcome_menu_button)[1])
+    submenu = window.recent_submenus[0]
+    submenu.popover.popup()
+    wait_until(submenu.popover.get_visible)
+    remove_button(submenu.recent_list, 0).emit("clicked")
+    wait_until(lambda: not submenu.popover.get_visible())
+    wait_until(lambda: recent_item(window.welcome_menu_button) == ("win.no-recent-documents", False))
+
+
+def test_a_closed_window_stops_following_the_history(
+    history: RecentDocuments, application: "PenfoldApplication", tmp_path: Path
+) -> None:
+    from penfold.ui.window import PenfoldWindow
+
+    closed = PenfoldWindow(application)
+    closed.present()
+    closed.destroy()  # Python still refers to it: GTK does not emit "destroy".
+    process_pending_events()
+    history.remember(tmp_path / "a.pdf")
+    wait_until(closed._history_monitor.is_cancelled)

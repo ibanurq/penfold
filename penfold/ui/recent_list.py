@@ -3,9 +3,14 @@
 from gettext import gettext as _
 from pathlib import Path
 
-from gi.repository import GObject, Gtk, Pango
+from gi.repository import Gio, GLib, GObject, Gtk, Pango
 
 from penfold.ui.recent_documents import RecentDocuments, shown_names
+
+# The custom item of "Recent" in the main menu, where the list goes.
+RECENT_LIST_ID = "recent-list"
+# The window's action of "Recent" in grey: always off.
+NO_RECENT_DOCUMENTS_ACTION = "no-recent-documents"
 
 # Longer names are shortened in the middle ("Annual rep…2025.pdf"); the whole name shows on hovering it.
 NAME_WIDTH_CHARS = 40
@@ -86,3 +91,43 @@ class RecentList(Gtk.ListBox):
 
     def _on_row_activated(self, _list: Gtk.ListBox, row: Gtk.ListBoxRow) -> None:
         self.emit("document-chosen", str(self._documents[row.get_index()]))
+
+
+class RecentSubmenu:
+    """The submenu Recent of a main menu ☰, just under Open…, with a list of recent documents.
+
+    Without any to show, it is a plain item in grey, without the arrow: GTK does not grey a submenu (it ignores
+    "submenu-action"), so the item is swapped. A click on a document, or taking out the last one, closes the menu.
+    """
+
+    def __init__(self, button: Gtk.MenuButton, recent_list: RecentList) -> None:
+        """Put "Recent" in the menu of the button, with the list; it starts in grey."""
+        model = button.get_menu_model()
+        section = model.get_item_link(0, Gio.MENU_LINK_SECTION) if model is not None else None
+        popover = button.get_popover()
+        assert isinstance(section, Gio.Menu)
+        assert isinstance(popover, Gtk.PopoverMenu)
+        self.popover = popover
+        self.recent_list = recent_list
+        self._section = section
+        self._with_list: bool | None = None
+        recent_list.connect("document-chosen", lambda _list, _path: popover.popdown())
+        recent_list.connect("emptied", lambda _list: popover.popdown())
+        self.show_available(False)
+
+    def show_available(self, available: bool) -> None:
+        """A submenu with the list if there are documents to show; otherwise "Recent" in grey."""
+        if available == self._with_list:
+            return
+        if self._with_list is not None:
+            self._section.remove(1)
+        if available:
+            item = Gio.MenuItem()
+            item.set_attribute_value("custom", GLib.Variant.new_string(RECENT_LIST_ID))
+            submenu = Gio.Menu()
+            submenu.append_item(item)
+            self._section.insert_submenu(1, _("_Recent"), submenu)
+            self.popover.add_child(self.recent_list, RECENT_LIST_ID)
+        else:
+            self._section.insert(1, _("_Recent"), f"win.{NO_RECENT_DOCUMENTS_ACTION}")
+        self._with_list = available
