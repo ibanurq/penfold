@@ -701,8 +701,8 @@ Delete
   Penfold asks, first, “Save Changes?” (“The document contains unsaved changes. If you don’t save them, they will be
   permanently lost.”) with Cancel, Discard (destructive) and Save; the window is brought to the front, and its title
   names the document. Save saves (or asks where) and then goes ahead; if saving fails or is canceled, nothing is
-  replaced. Without unsaved changes nothing is asked. Open… asks once a PDF has been chosen (1.3), and only if it
-  replaces the document: not when the file chooser is canceled, nor for a PDF already open (see “Opening”).
+  replaced. Without unsaved changes nothing is asked. Open… asks before showing the file chooser, so that no one looks
+  for a PDF, perhaps far away, only to be asked afterwards.
 - Quitting (Ctrl+Q) asks in every window with changes, in turn; Cancel in any of them stops quitting.
 
 ### Printing

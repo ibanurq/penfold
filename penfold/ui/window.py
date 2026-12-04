@@ -969,7 +969,7 @@ class PenfoldWindow(Adw.ApplicationWindow):
         self.open_chosen(path)
 
     def open_chosen(self, path: Path) -> None:
-        """Open a PDF chosen in this window (Recent, Open… or dropped), asking first about unsaved changes.
+        """Open a PDF chosen in this window, asking first about unsaved changes.
 
         A PDF already open in a window is not opened twice: that window comes to the front, and its own does nothing.
         """

@@ -254,13 +254,10 @@ class Chooser:
         self.shown.append("chooser")
 
 
-def test_open_asks_about_unsaved_changes_only_once_a_pdf_is_chosen(
-    application: "PenfoldApplication",
-    window: "PenfoldWindow",
-    report: Path,
-    tmp_path: Path,
-    monkeypatch: pytest.MonkeyPatch,
+def test_open_asks_about_unsaved_changes_before_the_file_chooser(
+    application: "PenfoldApplication", window: "PenfoldWindow", tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    """Before looking for a PDF, maybe far away, not after (the user's decision): Cancel leaves the chooser unopened."""
     from tests.test_page_editing import answer, unsaved_question
 
     shown: list[str] = []
@@ -270,15 +267,16 @@ def test_open_asks_about_unsaved_changes_only_once_a_pdf_is_chosen(
     make_change(window)
     application.activate_action("open", None)
     process_pending_events()
-    assert shown == ["chooser"]
-    assert window.get_visible_dialog() is None  # Cancelling the chooser leaves everything as it was, unasked.
-    application._on_open_chosen(ChosenFile(report), None, window)  # type: ignore[arg-type]
+    assert shown == []
+    answer(unsaved_question(window), "cancel")
+    assert shown == []
+    application.activate_action("open", None)
+    process_pending_events()
     answer(unsaved_question(window), "discard")
-    assert window.document is not None
-    assert window.document.path == report
+    assert shown == ["chooser"]
 
 
-def test_open_asks_nothing_for_a_pdf_open_in_another_window(
+def test_open_asks_nothing_more_for_a_pdf_open_in_another_window(
     application: "PenfoldApplication",
     window: "PenfoldWindow",
     other: "PenfoldWindow",
