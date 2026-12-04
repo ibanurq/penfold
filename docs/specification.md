@@ -188,7 +188,7 @@ page), About Penfold.
   of the viewer, never above the start of the page; without a height, it goes to the start of the page.
 - Internal links go to their destination; external links open in the browser.
 - Text can be selected with the mouse, across pages, and copied.
-- **Reading position.** With “Remember Document Position” on (see “Preferences”), each document opens at the page,
+- **Reading position.** With “Remember Position” on (see “Preferences”), each document opens at the page,
   height and zoom where it was left.
 
 ### Annotation bar
@@ -377,7 +377,7 @@ to every window. Only on the screen: saving, printing and extracting never chang
   on a window. Several at once open Merge with them in the list.
 - **One instance, several windows.** A PDF from the desktop opens in an empty window if there is one, otherwise in a
   new window. “New Window” opens an empty one.
-- **Open Documents in New Windows** (1.3, in Preferences, off by default). Off, a PDF chosen in a window with a
+- **Open Them in New Windows** (1.3, in the Documents group of Preferences, off by default). Off, a PDF chosen in a window with a
   document (Recent, Open…, or dropped on it) replaces that document, asking first about unsaved changes. On, it opens in
   a new window and the document stays in its own, with nothing asked. From the welcome page it always opens in that same
   window. The new window is made only once the PDF is open: a password is asked, or why it cannot be opened is said, in
@@ -708,7 +708,7 @@ Delete
   permanently lost.”) with Cancel, Discard (destructive) and Save; the window is brought to the front, and its title
   names the document. Save saves (or asks where) and then goes ahead; if saving fails or is canceled, nothing is
   replaced. Without unsaved changes nothing is asked. Open… asks before showing the file chooser, so that no one looks
-  for a PDF, perhaps far away, only to be asked afterwards; with Open Documents in New Windows on, it does not ask, as
+  for a PDF, perhaps far away, only to be asked afterwards; with “Open Them in New Windows” on, it does not ask, as
   nothing is replaced.
 - Quitting (Ctrl+Q) asks in every window with changes, in turn; Cancel in any of them stops quitting.
 
@@ -755,14 +755,14 @@ Main menu → Preferences (Ctrl+,): an `AdwPreferencesDialog`, one page, no OK o
 
 - **Annotations:** **Author**: the row is the entry itself, its title always small on top; empty, it shows “Penfold”
   as a hint, the name used when it is empty. **Show Annotation Bar at Start** (off by default).
-- **Documents:** **Respect Document Permissions** (on). **Open Documents in New Windows** (1.3; off): see “Opening”.
+- **Documents:** **Respect Permissions** (on). **Open Them in New Windows** (1.3; off): see “Opening”.
 - **Night Mode** (1.2), with no explanation under it, two drop-down lists (`AdwComboRow`): **Pages**
   (Black, Dark Gray —the default— or Sepia) and **Images** (Same as Pages —the default—, Unchanged or Dimmed): how
   they look while night mode is on (it is turned on in the main menu); see “Light and dark style”.
 - **History** (1.3; the title has a translation context of its own, as “History” in Properties is another word in
   some languages), last: **Documents to Remember**, a number with − and + (`AdwSpinRow`, 0 to 20, 10 by default),
   with “Set to 0 to remember none” under it; lowering it forgets the documents beyond it at once, with their positions.
-  Under it, the two options that apply to the documents it keeps: **Remember Document Position** (on): each document
+  Under it, the two options that apply to the documents it keeps: **Remember Position** (on): each document
   opens where it was left (turned off, positions are neither used nor written, but those kept stay); **Start With Last
   Document** (on). With the number at 0, both are greyed out and shown off, without changing their settings. See
   “History”.

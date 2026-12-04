@@ -128,7 +128,7 @@ def test_fields_are_read_only_if_the_pdf_does_not_allow_filling_them(window: "Pe
 
 @pytest.fixture
 def ignored() -> Iterator[Gio.Settings]:
-    """Return Penfold's settings, with "Respect Document Permissions" turned back on afterwards."""
+    """Return Penfold's settings, with "Respect Permissions" turned back on afterwards."""
     settings = Gio.Settings(schema_id=config.APP_ID)
     yield settings
     settings.reset("respect-permissions")

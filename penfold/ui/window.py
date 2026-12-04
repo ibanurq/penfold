@@ -1266,7 +1266,7 @@ class PenfoldWindow(Adw.ApplicationWindow):
             self.document_view.permissions_changed()
 
     def _on_respect_permissions_changed(self, settings: Gio.Settings, key: str) -> None:
-        """Turning "Respect Document Permissions" on or off applies at once: the lock and the tools follow."""
+        """Turning "Respect Permissions" on or off applies at once: the lock and the tools follow."""
         if self.document is not None:
             self.document.respect_permissions(settings.get_boolean(key))
 

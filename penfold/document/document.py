@@ -148,7 +148,7 @@ class OpenDocument:
         return self.access_permissions
 
     def respect_permissions(self, respect: bool) -> None:
-        """Follow the PDF's user access permissions, or ignore them ("Respect Document Permissions")."""
+        """Follow the PDF's user access permissions, or ignore them ("Respect Permissions")."""
         if respect != self._respects_permissions:
             self._respects_permissions = respect
             self._notify(Change.PERMISSIONS)
@@ -160,7 +160,7 @@ class OpenDocument:
 
     @property
     def ignores_permissions(self) -> bool:
-        """Whether the PDF denies something that Penfold allows because "Respect Document Permissions" is off.
+        """Whether the PDF denies something that Penfold allows because "Respect Permissions" is off.
 
         Opened with its owner password, nothing is ignored: its permissions do not apply.
         """

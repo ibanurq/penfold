@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: penfold\n"
 "Report-Msgid-Bugs-To: https://github.com/ibanurq/penfold/issues\n"
-"POT-Creation-Date: 2026-12-04 09:06+0100\n"
+"POT-Creation-Date: 2026-12-04 09:19+0100\n"
 "PO-Revision-Date: 2026-11-18 16:00+0100\n"
 "Last-Translator: ibanurq\n"
 "Language-Team: Spanish\n"
@@ -514,12 +514,12 @@ msgid "Documents"
 msgstr "Documentos"
 
 #: data/ui/preferences_dialog.blp:61
-msgid "Respect Document Permissions"
-msgstr "Respetar los permisos del documento"
+msgid "Respect Permissions"
+msgstr "Respetar los permisos"
 
 #: data/ui/preferences_dialog.blp:66
-msgid "Open Documents in New Windows"
-msgstr "Abrir los documentos en ventanas nuevas"
+msgid "Open Them in New Windows"
+msgstr "Abrirlos en ventanas nuevas"
 
 #: data/ui/preferences_dialog.blp:72
 msgid "Night Mode"
@@ -568,8 +568,8 @@ msgid "Set to 0 to remember none"
 msgstr "Con 0 no se recuerda ninguno"
 
 #: data/ui/preferences_dialog.blp:120
-msgid "Remember Document Position"
-msgstr "Recordar posición del documento"
+msgid "Remember Position"
+msgstr "Recordar posición"
 
 #: data/ui/preferences_dialog.blp:124
 msgid "Start With Last Document"

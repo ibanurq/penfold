@@ -1,4 +1,4 @@
-"""Open Documents in New Windows: Recent, Open… and dropping a PDF, in a window with a document, open a new window."""
+"""Open Them in New Windows: Recent, Open… and dropping a PDF, in a window with a document, open a new window."""
 
 from collections.abc import Iterator
 from pathlib import Path

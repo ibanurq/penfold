@@ -396,6 +396,6 @@ def test_open_documents_in_new_windows_is_off_and_just_under_respect_permissions
 ) -> None:
     assert (settings.get_boolean("open-in-new-windows"), dialog.new_windows_row.get_active()) == (False, False)
     assert dialog.permissions_row.get_next_sibling() is dialog.new_windows_row
-    assert dialog.new_windows_row.get_title() == "Open Documents in New Windows"
+    assert dialog.new_windows_row.get_title() == "Open Them in New Windows"
     dialog.new_windows_row.set_active(True)
     assert settings.get_boolean("open-in-new-windows")
