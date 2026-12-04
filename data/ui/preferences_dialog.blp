@@ -71,7 +71,7 @@ template $PenfoldPreferencesDialog: Adw.PreferencesDialog {
     Adw.PreferencesGroup {
       title: _("Night Mode");
 
-      // In the order of PageLook (dark_pages.py).
+      // In the order of SHOWN_PAGE_LOOKS (preferences_dialog.py).
       Adw.ComboRow pages_row {
         title: _("Pages");
 
@@ -79,7 +79,6 @@ template $PenfoldPreferencesDialog: Adw.PreferencesDialog {
           strings [
             _("Black"),
             _("Dark Gray"),
-            _("Sepia"),
           ]
         };
       }

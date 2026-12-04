@@ -3,6 +3,7 @@
 Each row is bound to its setting, so a change is kept as soon as it is made; there is nothing to accept or cancel.
 """
 
+from collections.abc import Iterable
 from enum import StrEnum
 from gettext import gettext as _
 from gettext import pgettext
@@ -20,6 +21,10 @@ RESPECT_PERMISSIONS_KEY = "respect-permissions"
 OPEN_IN_NEW_WINDOWS_KEY = "open-in-new-windows"
 REMEMBER_POSITION_KEY = "remember-position"
 OPEN_LAST_DOCUMENT_KEY = "open-last-document"
+
+# The looks of the pages offered, in the order of their rows. Sepia is left out for now: it does not look well with the
+# dark interface of night mode.
+SHOWN_PAGE_LOOKS = (PageLook.BLACK, PageLook.DARK_GRAY)
 
 # The answers of the question before clearing the history.
 RESPONSE_CANCEL = "cancel"
@@ -66,7 +71,7 @@ class PenfoldPreferencesDialog(Adw.PreferencesDialog):
         self._settings.bind(SHOW_ANNOTATION_BAR_KEY, self.annotation_bar_row, "active", Gio.SettingsBindFlags.DEFAULT)
         self._settings.bind(RESPECT_PERMISSIONS_KEY, self.permissions_row, "active", Gio.SettingsBindFlags.DEFAULT)
         self._settings.bind(OPEN_IN_NEW_WINDOWS_KEY, self.new_windows_row, "active", Gio.SettingsBindFlags.DEFAULT)
-        self._bind_choice(self.pages_row, PAGES_KEY, PageLook)
+        self._bind_choice(self.pages_row, PAGES_KEY, SHOWN_PAGE_LOOKS)
         self._bind_choice(self.images_row, IMAGES_KEY, ImageLook)
         self._history = recent_documents(self._settings)
         self._show_history_access()
@@ -83,7 +88,7 @@ class PenfoldPreferencesDialog(Adw.PreferencesDialog):
         self._show_clear_history()
         self._on_author_changed()
 
-    def _bind_choice(self, row: Adw.ComboRow, key: str, choices: type[StrEnum]) -> None:
+    def _bind_choice(self, row: Adw.ComboRow, key: str, choices: Iterable[StrEnum]) -> None:
         """Keep a drop-down list and a setting the same: its rows are the values of choices, in order."""
         values = [str(choice) for choice in choices]
 

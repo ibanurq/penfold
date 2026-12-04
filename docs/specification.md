@@ -354,8 +354,9 @@ three circles of the main menu were taken out in 1.2). Night mode puts it in dar
 pages. Main menu → Night Mode, or Ctrl+I, turns it on and off; it is kept when Penfold is closed and applies at once to
 every window. Off, the interface follows the system again and the pages are white: the dark style of the system never
 changes them (with a dark interface they stay white, as on paper), and night mode never turns on by itself. While it is
-on, PDF pages look as chosen in Preferences → Night Mode → Pages: **Black**, **Dark Gray** (the default) or **Sepia**;
-to see them as they are, night mode is turned off. Black turns the lightness round and keeps each color’s hue (white
+on, PDF pages look as chosen in Preferences → Night Mode → Pages: **Black** or **Dark Gray** (the default); to see
+them as they are, night mode is turned off. A third look, **Sepia**, is in the code and the settings but not offered
+(1.3): it does not look well with the dark interface of night mode. Black turns the lightness round and keeps each color’s hue (white
 paper turns black, black text white, an orange stays orange); Dark Gray does the same between a dark gray paper and a
 light gray text; Sepia gives beige paper and brown text. The images of the pages (pictures, not drawings: a chart drawn
 with lines stays with the page) look as chosen in Images: **Same as Pages** (the default, so that everything is dark, as
@@ -758,7 +759,7 @@ Main menu → Preferences (Ctrl+,): an `AdwPreferencesDialog`, one page, no OK o
   as a hint, the name used when it is empty. **Show Annotation Bar at Start** (off by default).
 - **Documents:** **Respect Permissions** (on). **Open Them in New Windows** (1.3; off): see “Opening”.
 - **Night Mode** (1.2), with no explanation under it, two drop-down lists (`AdwComboRow`): **Pages**
-  (Black, Dark Gray —the default— or Sepia) and **Images** (Same as Pages —the default—, Unchanged or Dimmed): how
+  (Black or Dark Gray —the default—; not Sepia, for now) and **Images** (Same as Pages —the default—, Unchanged or Dimmed): how
   they look while night mode is on (it is turned on in the main menu); see “Light and dark style”.
 - **History** (1.3; the title has a translation context of its own, as “History” in Properties is another word in
   some languages), last: **Documents to Remember**, a number with − and + (`AdwSpinRow`, 0 to 20, 10 by default),

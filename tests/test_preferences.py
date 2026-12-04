@@ -217,12 +217,13 @@ def test_the_pages_in_night_mode_are_dark_gray_by_default_and_kept_at_once(
 ) -> None:
     rows = dialog.pages_row.get_model()
     assert isinstance(rows, Gtk.StringList)
-    assert [rows.get_string(row) for row in range(rows.get_n_items())] == ["Black", "Dark Gray", "Sepia"]
+    # Sepia is left out for now: it does not look well with the dark interface.
+    assert [rows.get_string(row) for row in range(rows.get_n_items())] == ["Black", "Dark Gray"]
     assert rows.get_string(dialog.pages_row.get_selected()) == "Dark Gray"
-    dialog.pages_row.set_selected(2)
-    assert settings.get_string("dark-pages") == "sepia"
-    settings.set_string("dark-pages", "black")  # From another window: the row follows.
-    assert rows.get_string(dialog.pages_row.get_selected()) == "Black"
+    dialog.pages_row.set_selected(0)
+    assert settings.get_string("dark-pages") == "black"
+    settings.set_string("dark-pages", "dark-gray")  # From another window: the row follows.
+    assert rows.get_string(dialog.pages_row.get_selected()) == "Dark Gray"
 
 
 def test_the_images_in_night_mode_look_as_the_pages_by_default_and_are_kept_at_once(
