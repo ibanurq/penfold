@@ -377,6 +377,12 @@ to every window. Only on the screen: saving, printing and extracting never chang
   on a window. Several at once open Merge with them in the list.
 - **One instance, several windows.** A PDF from the desktop opens in an empty window if there is one, otherwise in a
   new window. “New Window” opens an empty one.
+- **Open Documents in New Windows** (1.3, in Preferences, off by default). Off, a PDF chosen in a window with a
+  document (Recent, Open…, or dropped on it) replaces that document, asking first about unsaved changes. On, it opens in
+  a new window and the document stays in its own, with nothing asked. From the welcome page it always opens in that same
+  window. The new window is made only once the PDF is open: a password is asked, or why it cannot be opened is said, in
+  the window it was chosen in, and no empty window is left behind. It does not change “Open With”, Merge PDFs… or New
+  Window.
 - **A PDF is never open twice** (1.3). Opening one already open in a window, from Recent, Open…, by dropping it or with
   “Open With”, brings that window to the front instead, with no notice (two copies could each be saved over the
   other’s changes). In its own window nothing happens, not even the question about unsaved changes. The same file
@@ -702,7 +708,8 @@ Delete
   permanently lost.”) with Cancel, Discard (destructive) and Save; the window is brought to the front, and its title
   names the document. Save saves (or asks where) and then goes ahead; if saving fails or is canceled, nothing is
   replaced. Without unsaved changes nothing is asked. Open… asks before showing the file chooser, so that no one looks
-  for a PDF, perhaps far away, only to be asked afterwards.
+  for a PDF, perhaps far away, only to be asked afterwards; with Open Documents in New Windows on, it does not ask, as
+  nothing is replaced.
 - Quitting (Ctrl+Q) asks in every window with changes, in turn; Cancel in any of them stops quitting.
 
 ### Printing
@@ -748,7 +755,7 @@ Main menu → Preferences (Ctrl+,): an `AdwPreferencesDialog`, one page, no OK o
 
 - **Annotations:** **Author**: the row is the entry itself, its title always small on top; empty, it shows “Penfold”
   as a hint, the name used when it is empty. **Show Annotation Bar at Start** (off by default).
-- **Documents:** **Respect Document Permissions** (on).
+- **Documents:** **Respect Document Permissions** (on). **Open Documents in New Windows** (1.3; off): see “Opening”.
 - **Night Mode** (1.2), with no explanation under it, two drop-down lists (`AdwComboRow`): **Pages**
   (Black, Dark Gray —the default— or Sepia) and **Images** (Same as Pages —the default—, Unchanged or Dimmed): how
   they look while night mode is on (it is turned on in the main menu); see “Light and dark style”.

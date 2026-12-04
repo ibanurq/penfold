@@ -199,11 +199,12 @@ def test_open_with_a_pdf_already_open_brings_its_window_to_the_front(
 ) -> None:
     open_and_wait(other, report)
     focus = Focus(monkeypatch, window, other)
+    windows = len(application.get_windows())
     application.do_open([Gio.File.new_for_path(str(report))], 1, "")
     process_pending_events()
     assert focus.presented == [other]
     assert window.document is None  # The empty window stays empty, and no window is added.
-    assert len(application.get_windows()) == 2
+    assert len(application.get_windows()) == windows
 
 
 def test_open_with_a_pdf_not_open_still_uses_an_empty_window(

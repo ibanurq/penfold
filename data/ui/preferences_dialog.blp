@@ -60,6 +60,11 @@ template $PenfoldPreferencesDialog: Adw.PreferencesDialog {
       Adw.SwitchRow permissions_row {
         title: _("Respect Document Permissions");
       }
+
+      // Recent, Open… and dropping a PDF, in a window with a document; the welcome page always opens in its own.
+      Adw.SwitchRow new_windows_row {
+        title: _("Open Documents in New Windows");
+      }
     }
 
     // How the pages look in night mode, turned on and off in the main menu.

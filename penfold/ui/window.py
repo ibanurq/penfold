@@ -48,6 +48,7 @@ from penfold.ui.file_dialogs import pdf_file_dialog
 from penfold.ui.menus import attach_main_menu
 from penfold.ui.preferences_dialog import (
     AUTHOR_NAME_KEY,
+    OPEN_IN_NEW_WINDOWS_KEY,
     REMEMBER_POSITION_KEY,
     RESPECT_PERMISSIONS_KEY,
     SHOW_ANNOTATION_BAR_KEY,
@@ -927,15 +928,38 @@ class PenfoldWindow(Adw.ApplicationWindow):
 
         A PDF that needs a password is shown once it is typed: False until then.
         """
+        return self._open(path, self._show_document)
+
+    @property
+    def opens_in_new_windows(self) -> bool:
+        """Whether a PDF chosen here opens in a new window: with a document shown, if Preferences say so."""
+        return self.document is not None and self._settings.get_boolean(OPEN_IN_NEW_WINDOWS_KEY)
+
+    def _open_in_new_window(self, path: Path) -> None:
+        """Open a PDF in a new window, created only once it is open: a password, or why it cannot be opened, here."""
+        self._open(path, self._show_in_new_window)
+
+    def _open(self, path: Path, show: Callable[[OpenDocument], bool]) -> bool:
         try:
             document = OpenDocument.open(path)
         except PasswordRequiredError:
-            self._ask_password(path)
+            self._ask_password(path, show)
             return False
         except DocumentOpenError as error:
             self._cannot_open(path, error)
             return False
-        return self._show_document(document)
+        return show(document)
+
+    def _show_in_new_window(self, document: OpenDocument) -> bool:
+        application = self.get_application()
+        assert application is not None
+        window = PenfoldWindow(application)
+        window.present()
+        if window._show_document(document, quiet=True):
+            return True
+        window.destroy()
+        self._show_message(_("Could not open “{name}”").format(name=document.file_name))
+        return False
 
     def open_last_document(self) -> bool:
         """At start, show the last document shown (the first of the history) and return True.
@@ -968,16 +992,23 @@ class PenfoldWindow(Adw.ApplicationWindow):
             return
         self.open_chosen(path)
 
-    def open_chosen(self, path: Path) -> None:
-        """Open a PDF chosen in this window, asking first about unsaved changes.
+    def open_chosen(self, path: Path, *, asked: bool = False) -> None:
+        """Open a PDF chosen in this window (Recent, Open… or dropped).
 
         A PDF already open in a window is not opened twice: that window comes to the front, and its own does nothing.
+        Otherwise it opens in a new window if Preferences say so and there is a document here (once this window has
+        the focus back, so that the new one comes to the front), or else here, asking first about unsaved changes,
+        unless it was asked already (asked: Open… asks before the file chooser).
         """
         showing = window_showing(self.get_application(), path)
-        if showing is None:
-            self.confirm_discard(lambda proceed: proceed and self.open_file(path))
-        else:
+        if showing is not None:
             self.bring_forward(showing)
+        elif self.opens_in_new_windows:
+            self._once_active(lambda: self._open_in_new_window(path))
+        elif asked:
+            self.open_file(path)
+        else:
+            self.confirm_discard(lambda proceed: proceed and self.open_file(path))
 
     def bring_forward(self, other: "PenfoldWindow") -> None:
         """Bring another window to the front, as soon as this one has the focus (it may be back from a file chooser).
@@ -1097,8 +1128,9 @@ class PenfoldWindow(Adw.ApplicationWindow):
         self.recent_button.set_sensitive(available)
         self._recent_action.set_enabled(available)
 
-    def _ask_password(self, path: Path) -> None:
-        """Ask for the password of a PDF until it opens it, or until Cancel."""
+    def _ask_password(self, path: Path, show: Callable[[OpenDocument], bool] | None = None) -> None:
+        """Ask for the password of a PDF until it opens, or until Cancel; then show it (by default, in this window)."""
+        show = show or self._show_document
 
         def try_password(password: str) -> bool:
             try:
@@ -1108,7 +1140,7 @@ class PenfoldWindow(Adw.ApplicationWindow):
             except DocumentOpenError as error:
                 self._cannot_open(path, error)
                 return True
-            self._show_document(document)
+            show(document)
             return True
 
         password_question(path.name, try_password).present(self)

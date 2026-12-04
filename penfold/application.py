@@ -145,14 +145,18 @@ class PenfoldApplication(Adw.Application):
         present_shortcuts_dialog(self.get_active_window(), self)
 
     def _on_open(self) -> None:
-        """Choose a PDF and open it in the active window (Ctrl+O), asking first about unsaved changes."""
+        """Choose a PDF (Ctrl+O) and open it as one chosen in the active window (see PenfoldWindow.open_chosen).
+
+        If it replaces the document, it asks first about unsaved changes: before the file chooser, so that no one looks
+        for a PDF, perhaps far away, only to be asked afterwards.
+        """
         window = self.get_active_window()
 
         def choose(proceed: bool) -> None:
             if proceed:
                 pdf_file_dialog(_("Open a PDF")).open(window, None, self._on_open_chosen, window)
 
-        if isinstance(window, PenfoldWindow):
+        if isinstance(window, PenfoldWindow) and not window.opens_in_new_windows:
             window.confirm_discard(choose)
         else:
             choose(True)
@@ -171,15 +175,8 @@ class PenfoldApplication(Adw.Application):
         path = file.get_path() if file else None
         if path is None:
             return
-        showing = window_showing(self, Path(path))
-        if showing is not None:
-            if isinstance(window, PenfoldWindow):
-                window.bring_forward(showing)  # In its own window, nothing happens.
-            else:
-                showing.present()
-            return
         target = window if isinstance(window, PenfoldWindow) else self._empty_window()
-        target.open_file(Path(path))
+        target.open_chosen(Path(path), asked=True)
 
     def _on_quit(self) -> None:
         """Close every window in turn (Ctrl+Q), asking in each with unsaved changes; Cancel stops quitting."""

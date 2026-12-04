@@ -17,6 +17,7 @@ from penfold.ui.recent_documents import REMEMBERED_DOCUMENTS_KEY, recent_documen
 AUTHOR_NAME_KEY = "author-name"
 SHOW_ANNOTATION_BAR_KEY = "show-annotation-bar"
 RESPECT_PERMISSIONS_KEY = "respect-permissions"
+OPEN_IN_NEW_WINDOWS_KEY = "open-in-new-windows"
 REMEMBER_POSITION_KEY = "remember-position"
 OPEN_LAST_DOCUMENT_KEY = "open-last-document"
 
@@ -39,6 +40,7 @@ class PenfoldPreferencesDialog(Adw.PreferencesDialog):
     author_entry: Gtk.Entry = Gtk.Template.Child()
     annotation_bar_row: Adw.SwitchRow = Gtk.Template.Child()
     permissions_row: Adw.SwitchRow = Gtk.Template.Child()
+    new_windows_row: Adw.SwitchRow = Gtk.Template.Child()
     pages_row: Adw.ComboRow = Gtk.Template.Child()
     images_row: Adw.ComboRow = Gtk.Template.Child()
     documents_row: Adw.SpinRow = Gtk.Template.Child()
@@ -62,6 +64,7 @@ class PenfoldPreferencesDialog(Adw.PreferencesDialog):
         self._settings.bind(AUTHOR_NAME_KEY, self.author_entry, "text", Gio.SettingsBindFlags.DEFAULT)
         self._settings.bind(SHOW_ANNOTATION_BAR_KEY, self.annotation_bar_row, "active", Gio.SettingsBindFlags.DEFAULT)
         self._settings.bind(RESPECT_PERMISSIONS_KEY, self.permissions_row, "active", Gio.SettingsBindFlags.DEFAULT)
+        self._settings.bind(OPEN_IN_NEW_WINDOWS_KEY, self.new_windows_row, "active", Gio.SettingsBindFlags.DEFAULT)
         self._bind_choice(self.pages_row, PAGES_KEY, PageLook)
         self._bind_choice(self.images_row, IMAGES_KEY, ImageLook)
         self._settings.bind(REMEMBERED_DOCUMENTS_KEY, self.documents_row, "value", Gio.SettingsBindFlags.DEFAULT)

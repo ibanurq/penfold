@@ -24,6 +24,7 @@ def settings() -> Iterator[Gio.Settings]:
         "author-name",
         "show-annotation-bar",
         "respect-permissions",
+        "open-in-new-windows",
         "remember-position",
         "remembered-documents",
         "dark-pages",
@@ -272,7 +273,7 @@ def test_the_history_comes_last_with_the_number_first(dialog: "PenfoldPreference
         dialog.position_row,
         dialog.last_document_row,
     ]
-    assert dialog.permissions_row.get_next_sibling() is None  # Alone in Documents, for now.
+    assert dialog.new_windows_row.get_next_sibling() is None  # Documents: Respect Permissions and New Windows.
 
 
 def test_ten_documents_are_remembered_by_default_from_zero_to_twenty(
@@ -388,3 +389,13 @@ def test_clear_history_forgets_every_document_and_greys_out(
     question.force_close()
     assert not remembered.exists()
     assert not dialog.clear_history_row.get_sensitive()
+
+
+def test_open_documents_in_new_windows_is_off_and_just_under_respect_permissions(
+    dialog: "PenfoldPreferencesDialog", settings: Gio.Settings
+) -> None:
+    assert (settings.get_boolean("open-in-new-windows"), dialog.new_windows_row.get_active()) == (False, False)
+    assert dialog.permissions_row.get_next_sibling() is dialog.new_windows_row
+    assert dialog.new_windows_row.get_title() == "Open Documents in New Windows"
+    dialog.new_windows_row.set_active(True)
+    assert settings.get_boolean("open-in-new-windows")
