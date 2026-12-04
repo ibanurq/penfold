@@ -13,7 +13,7 @@ from penfold.ui.file_dialogs import pdf_file_dialog
 from penfold.ui.preferences_dialog import OPEN_LAST_DOCUMENT_KEY, PenfoldPreferencesDialog
 from penfold.ui.recent_documents import REMEMBERED_DOCUMENTS_KEY, recent_documents
 from penfold.ui.shortcuts_dialog import present_shortcuts_dialog
-from penfold.ui.window import WINDOW_ACCELERATORS, PenfoldWindow, present_window_showing
+from penfold.ui.window import WINDOW_ACCELERATORS, PenfoldWindow, window_showing
 
 ACCELERATORS = {
     "app.open": ["<Control>o"],
@@ -98,8 +98,13 @@ class PenfoldApplication(Adw.Application):
         paths = [Path(path) for file in files if (path := file.get_path()) is not None]
         if len(paths) > 1:
             self._empty_window().merge_files(paths)
-        elif paths and not present_window_showing(self, paths[0]):
-            self._empty_window().open_file(paths[0])
+        elif paths:
+            # From the desktop, GNOME lets the window come forward: the file manager hands over its permission.
+            showing = window_showing(self, paths[0])
+            if showing is not None:
+                showing.present()
+            else:
+                self._empty_window().open_file(paths[0])
 
     def new_window(self) -> PenfoldWindow:
         """Open an empty window and return it."""
@@ -166,8 +171,13 @@ class PenfoldApplication(Adw.Application):
         path = file.get_path() if file else None
         if path is None:
             return
-        if present_window_showing(self, Path(path)):
-            return  # Already open: in its own window, nothing happens.
+        showing = window_showing(self, Path(path))
+        if showing is not None:
+            if isinstance(window, PenfoldWindow):
+                window.bring_forward(showing)  # In its own window, nothing happens.
+            else:
+                showing.present()
+            return
         target = window if isinstance(window, PenfoldWindow) else self._empty_window()
         target.open_file(Path(path))
 

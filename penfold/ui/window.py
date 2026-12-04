@@ -73,6 +73,10 @@ LAYOUT_TWO_PAGES = "two-pages"
 DOCUMENT_ROOM = 160
 # How long the panel waits, at most, for a growing window to make room for it.
 SIDEBAR_WAIT_MICROSECONDS = 500_000
+# Bringing another window forward: how long to wait for this one to have the focus back (after a file chooser), and
+# then for the other one to have it, before offering a button that brings it.
+FOCUS_WAIT_MS = 1000
+FORWARD_CHECK_MS = 500
 
 # Window actions and their shortcuts. They need a document, so they are off without one.
 DOCUMENT_ACTIONS = {
@@ -969,8 +973,60 @@ class PenfoldWindow(Adw.ApplicationWindow):
 
         A PDF already open in a window is not opened twice: that window comes to the front, and its own does nothing.
         """
-        if not present_window_showing(self.get_application(), path):
+        showing = window_showing(self.get_application(), path)
+        if showing is None:
             self.confirm_discard(lambda proceed: proceed and self.open_file(path))
+        else:
+            self.bring_forward(showing)
+
+    def bring_forward(self, other: "PenfoldWindow") -> None:
+        """Bring another window to the front, as soon as this one has the focus (it may be back from a file chooser).
+
+        GNOME brings a window forward only when asked from the one with the focus, right after something the user did.
+        When it does not (a PDF dropped from the file manager, which has the focus), a toast here says so, with a button
+        that brings it: a click of the user's own. This window itself is already in front: nothing happens.
+        """
+        if other is not self:
+            self._once_active(lambda: self._present_other(other))
+
+    def _once_active(self, then: Callable[[], object]) -> None:
+        """Call then at once if the window has the focus, or else once it has it, or after FOCUS_WAIT_MS without it."""
+        if self.is_active():
+            then()
+            return
+        waiting: dict[str, int] = {}
+
+        def go() -> None:
+            self.disconnect(waiting["handler"])
+            then()
+
+        def on_active(_window: Gtk.Window, _property: GObject.ParamSpec) -> None:
+            if self.is_active():
+                GLib.source_remove(waiting["timeout"])
+                go()
+
+        def on_timeout() -> bool:
+            go()
+            return GLib.SOURCE_REMOVE
+
+        waiting["handler"] = self.connect("notify::is-active", on_active)
+        waiting["timeout"] = GLib.timeout_add(FOCUS_WAIT_MS, on_timeout)
+
+    def _present_other(self, other: "PenfoldWindow") -> None:
+        self._show_other(other)
+        GLib.timeout_add(FORWARD_CHECK_MS, self._offer_to_show, other)
+
+    def _offer_to_show(self, other: "PenfoldWindow") -> bool:
+        if self.get_visible() and other.get_visible() and not other.is_active():
+            toast = Adw.Toast(title=_("This document is already open in another window"), button_label=_("_Show"))
+            toast.connect("button-clicked", lambda _toast: self._show_other(other))
+            self.toast_overlay.add_toast(toast)
+        return GLib.SOURCE_REMOVE
+
+    @staticmethod
+    def _show_other(other: "PenfoldWindow") -> None:
+        if other.get_visible():  # It may have been closed meanwhile.
+            other.present()
 
     def _set_up_recent_documents(self) -> None:
         """The clock of the welcome page and Recent in each main menu ☰ open the drop-down of the recent documents.
@@ -1353,17 +1409,16 @@ class PenfoldWindow(Adw.ApplicationWindow):
         self.document_view.grab_focus()
 
 
-def present_window_showing(application: Gio.Application | None, path: Path) -> bool:
-    """Bring to the front the window of the application that shows this PDF and return True; False if none shows it.
+def window_showing(application: Gio.Application | None, path: Path) -> PenfoldWindow | None:
+    """The window of the application that shows this PDF, if any.
 
     Only the open windows count: a closed one can still exist in Python, without its document.
     """
     if isinstance(application, Gtk.Application):
         for window in application.get_windows():
             if isinstance(window, PenfoldWindow) and window.shows(path):
-                window.present()
-                return True
-    return False
+                return window
+    return None
 
 
 def same_file(first: Path, second: Path) -> bool:

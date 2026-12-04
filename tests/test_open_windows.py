@@ -5,9 +5,9 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 import pytest
-from gi.repository import Gdk, Gio, Gtk
+from gi.repository import Adw, Gdk, Gio, Gtk
 
-from tests.gtk_helpers import process_pending_events
+from tests.gtk_helpers import process_pending_events, wait_until
 from tests.sample_pdfs import make_pdf
 from tests.test_document_window import window
 from tests.test_page_editing import make_change
@@ -18,6 +18,17 @@ if TYPE_CHECKING:
     from penfold.ui.window import PenfoldWindow
 
 __all__ = ["window"]
+
+ALREADY_OPEN = "This document is already open in another window"
+
+
+@pytest.fixture(autouse=True)
+def quick_waits(application: "PenfoldApplication", monkeypatch: pytest.MonkeyPatch) -> None:  # noqa: ARG001
+    """The waits for the focus are shortened: the tests say themselves when a window has it."""
+    from penfold.ui import window as window_module
+
+    monkeypatch.setattr(window_module, "FOCUS_WAIT_MS", 50)
+    monkeypatch.setattr(window_module, "FORWARD_CHECK_MS", 50)
 
 
 @pytest.fixture
@@ -47,12 +58,35 @@ class ChosenFile:
         return Gio.File.new_for_path(str(self.path))
 
 
-def presented_windows(monkeypatch: pytest.MonkeyPatch, *windows: "PenfoldWindow") -> list["PenfoldWindow"]:
-    """The windows brought to the front from now on, in order."""
-    presented: list[PenfoldWindow] = []
-    for each in windows:
-        monkeypatch.setattr(each, "present", lambda each=each: presented.append(each))
-    return presented
+class Focus:
+    """Which window has the focus, as the desktop says: the first one, and the one brought to the front, unless refused.
+
+    Without a window manager the virtual display says nothing reliable about it.
+    """
+
+    def __init__(self, monkeypatch: pytest.MonkeyPatch, *windows: "PenfoldWindow", refused: bool = False) -> None:
+        self.presented: list[PenfoldWindow] = []
+        self.active: PenfoldWindow | None = windows[0]
+        self.refused = refused
+        for each in windows:
+            monkeypatch.setattr(each, "present", lambda each=each: self._present(each))
+            monkeypatch.setattr(each, "is_active", lambda each=each: each is self.active)
+
+    def give(self, window: "PenfoldWindow | None") -> None:
+        self.active = window
+        if window is not None:
+            window.notify("is-active")
+
+    def _present(self, window: "PenfoldWindow") -> None:
+        self.presented.append(window)
+        if not self.refused:
+            self.active = window
+
+
+def toasts_of(monkeypatch: pytest.MonkeyPatch, window: "PenfoldWindow") -> list[Adw.Toast]:
+    toasts: list[Adw.Toast] = []
+    monkeypatch.setattr(window.toast_overlay, "add_toast", toasts.append)
+    return toasts
 
 
 def dropped(path: Path) -> Gdk.FileList:
@@ -63,10 +97,9 @@ def test_a_recent_document_open_in_another_window_brings_that_window_to_the_fron
     window: "PenfoldWindow", other: "PenfoldWindow", report: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     open_and_wait(other, report)
-    presented = presented_windows(monkeypatch, window, other)
+    focus = Focus(monkeypatch, window, other)
     window.open_recent(report)
-    process_pending_events()
-    assert presented == [other]
+    wait_until(lambda: focus.presented == [other])
     assert window.document is None
 
 
@@ -75,10 +108,9 @@ def test_a_pdf_open_in_another_window_dropped_brings_that_window_to_the_front(
 ) -> None:
     open_and_wait(window, make_pdf(tmp_path / "notes.pdf"))
     open_and_wait(other, report)
-    presented = presented_windows(monkeypatch, window, other)
+    focus = Focus(monkeypatch, window, other)
     assert window._on_drop(Gtk.DropTarget(), dropped(report), 0, 0)
-    process_pending_events()
-    assert presented == [other]
+    wait_until(lambda: focus.presented == [other])
     assert window.document is not None
     assert window.document.file_name == "notes.pdf"
 
@@ -91,11 +123,71 @@ def test_a_pdf_open_in_another_window_chosen_in_open_brings_that_window_to_the_f
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     open_and_wait(other, report)
-    presented = presented_windows(monkeypatch, window, other)
+    focus = Focus(monkeypatch, window, other)
+    application._on_open_chosen(ChosenFile(report), None, window)  # type: ignore[arg-type]
+    wait_until(lambda: focus.presented == [other])
+    assert window.document is None
+
+
+def test_after_open_the_window_is_brought_once_this_one_has_the_focus_back(
+    application: "PenfoldApplication",
+    window: "PenfoldWindow",
+    other: "PenfoldWindow",
+    report: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """GNOME brings a window forward only when asked from the one with the focus: back from the file chooser."""
+    from penfold.ui import window as window_module
+
+    monkeypatch.setattr(window_module, "FOCUS_WAIT_MS", 10_000)
+    open_and_wait(other, report)
+    focus = Focus(monkeypatch, window, other)
+    focus.give(None)  # The file chooser has it.
     application._on_open_chosen(ChosenFile(report), None, window)  # type: ignore[arg-type]
     process_pending_events()
-    assert presented == [other]
-    assert window.document is None
+    assert focus.presented == []
+    focus.give(window)
+    wait_until(lambda: focus.presented == [other])
+
+
+def test_without_the_focus_back_the_window_is_asked_for_after_a_while(
+    window: "PenfoldWindow", other: "PenfoldWindow", report: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    open_and_wait(other, report)
+    focus = Focus(monkeypatch, window, other)
+    focus.give(None)  # A PDF dropped from the file manager, which keeps the focus.
+    assert window._on_drop(Gtk.DropTarget(), dropped(report), 0, 0)
+    wait_until(lambda: focus.presented == [other])
+
+
+def test_when_the_desktop_refuses_a_toast_offers_to_show_the_window(
+    window: "PenfoldWindow", other: "PenfoldWindow", report: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    open_and_wait(other, report)
+    focus = Focus(monkeypatch, window, other, refused=True)
+    toasts = toasts_of(monkeypatch, window)
+    window.open_recent(report)
+    wait_until(lambda: bool(toasts))
+    (toast,) = toasts
+    assert (toast.get_title(), toast.get_button_label()) == (ALREADY_OPEN, "_Show")
+    toast.emit("button-clicked")
+    assert focus.presented == [other, other]  # The click is the user's own: the desktop lets it come forward.
+
+
+def test_no_toast_when_the_window_comes_to_the_front(
+    window: "PenfoldWindow", other: "PenfoldWindow", report: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from penfold.ui import window as window_module
+
+    open_and_wait(other, report)
+    focus = Focus(monkeypatch, window, other)
+    toasts = toasts_of(monkeypatch, window)
+    window.open_recent(report)
+    wait_until(lambda: focus.presented == [other])
+    done = []
+    window_module.GLib.timeout_add(window_module.FORWARD_CHECK_MS * 3, lambda: done.append(True))
+    wait_until(lambda: bool(done))
+    assert toasts == []
 
 
 def test_open_with_a_pdf_already_open_brings_its_window_to_the_front(
@@ -106,10 +198,10 @@ def test_open_with_a_pdf_already_open_brings_its_window_to_the_front(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     open_and_wait(other, report)
-    presented = presented_windows(monkeypatch, window, other)
+    focus = Focus(monkeypatch, window, other)
     application.do_open([Gio.File.new_for_path(str(report))], 1, "")
     process_pending_events()
-    assert presented == [other]
+    assert focus.presented == [other]
     assert window.document is None  # The empty window stays empty, and no window is added.
     assert len(application.get_windows()) == 2
 
@@ -130,13 +222,14 @@ def test_the_pdf_of_the_window_itself_does_nothing_even_with_changes(
     open_and_wait(window, report)
     make_change(window)
     document = window.document
-    presented = presented_windows(monkeypatch, window)
+    focus = Focus(monkeypatch, window)
+    toasts = toasts_of(monkeypatch, window)
     assert window._on_drop(Gtk.DropTarget(), dropped(report), 0, 0)
     window.open_chosen(report)
     process_pending_events()
     assert window.get_visible_dialog() is None  # Nothing is replaced: no question about the unsaved changes.
     assert window.document is document
-    assert presented == [window, window]  # Already in front: bringing it there changes nothing.
+    assert (focus.presented, toasts) == ([], [])
 
 
 def test_a_link_to_an_open_pdf_is_the_same_pdf(
@@ -145,8 +238,7 @@ def test_a_link_to_an_open_pdf_is_the_same_pdf(
     link = tmp_path / "link.pdf"
     link.symlink_to(report)
     open_and_wait(other, report)
-    presented = presented_windows(monkeypatch, window, other)
+    focus = Focus(monkeypatch, window, other)
     window.open_chosen(link)
-    process_pending_events()
-    assert presented == [other]
+    wait_until(lambda: focus.presented == [other])
     assert window.document is None

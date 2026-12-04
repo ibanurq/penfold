@@ -380,7 +380,11 @@ to every window. Only on the screen: saving, printing and extracting never chang
 - **A PDF is never open twice** (1.3). Opening one already open in a window, from Recent, Open…, by dropping it or with
   “Open With”, brings that window to the front instead, with no notice (two copies could each be saved over the
   other’s changes). In its own window nothing happens, not even the question about unsaved changes. The same file
-  reached through a link counts as the same PDF.
+  reached through a link counts as the same PDF. GNOME (Wayland) brings a window forward only when asked from the window
+  with the focus right after something the user did: Recent asks before its drop-down closes, and Open… once its window
+  has the focus back from the file chooser. When the window still does not come forward (a PDF dropped from the file
+  manager, which keeps the focus), a toast in the window it was asked from says “This document is already open in
+  another window”, with a **Show** button that brings it.
 - **Private copy.** While a document is open, Penfold reads it from a private copy of the PDF as it was opened, in a
   temporary folder. Saving always starts from that copy, so after saving one can still undo, and another program
   changing the file meanwhile does not break the document.
