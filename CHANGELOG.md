@@ -5,6 +5,18 @@ All notable changes to Penfold are listed here. The format follows [Keep a Chang
 Version numbers: the second number goes up when features are added (0.5 → 0.6); the third one (0.6.1, 0.6.2…) only
 for visual polish, translations and bug fixes.
 
+## 1.3.0-beta.4 — 2026-12-04
+
+### Added
+- In the Flatpak without access to the home folder (taken away with Flatseal, for example), documents could not be
+  opened again after a restart, so everything of the history is greyed out: the clock of the welcome page, Recent, and
+  in Preferences the number of documents to remember and the two options under it, with a line that says why. The last
+  document does not open at start and documents open at their first page. Nothing kept is lost: it comes back with the
+  access, and Clear History can still clear it.
+
+### Changed
+- Sepia is no longer offered for the pages in night mode, for now: it does not look well with the dark interface.
+
 ## 1.3.0-beta.3 — 2026-12-04
 
 ### Added
