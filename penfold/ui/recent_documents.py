@@ -12,8 +12,9 @@ home folder, and the permission to open them again is lost when the computer res
 import json
 import logging
 import tempfile
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
+from gettext import gettext as _
 from pathlib import Path
 
 from gi.repository import Gio, GLib
@@ -85,6 +86,13 @@ class RecentDocuments:
         entries = [_Entry(key, position), *(entry for entry in entries if entry.key != key)]
         self._write(entries[: max(self._limit(), 0)])
 
+    def forget(self, document: Path) -> None:
+        """Take the document out of the list, with its position (the file itself is not touched)."""
+        entries = self._read()
+        key = _key(document)
+        if any(entry.key == key for entry in entries):
+            self._write([entry for entry in entries if entry.key != key])
+
     def trim(self) -> None:
         """Forget at once the oldest documents beyond the limit, with their positions (the limit went down)."""
         entries = self._read()
@@ -136,6 +144,32 @@ class RecentDocuments:
 def recent_documents(settings: Gio.Settings) -> RecentDocuments:
     """The history, keeping as many documents as the settings say."""
     return RecentDocuments(lambda: settings.get_int(REMEMBERED_DOCUMENTS_KEY))
+
+
+def shown_names(documents: Sequence[Path]) -> list[str]:
+    """The name to show for each document: its file name, with its folder when another one has the same name.
+
+    If the folders have the same name too, the ones above are added until they differ: "Invoice.pdf (2025/Home)".
+    """
+    names: list[str] = []
+    for document in documents:
+        alike = [other for other in documents if other.name == document.name and other != document]
+        if alike:
+            # Translators: a recent document's file name, and the folders that tell it from another with the same name.
+            names.append(_("{name} ({folder})").format(name=document.name, folder=_telling_folders(document, alike)))
+        else:
+            names.append(document.name)
+    return names
+
+
+def _telling_folders(document: Path, alike: Sequence[Path]) -> str:
+    """The last folders of the document's path, as many as needed for no other document to end in the same ones."""
+    folders = document.parent.parts
+    for depth in range(1, len(folders) + 1):
+        last = folders[-depth:]
+        if all(other.parent.parts[-depth:] != last for other in alike):
+            return str(Path(*last))
+    return str(document.parent)
 
 
 def _key(document: Path) -> str:

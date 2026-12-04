@@ -36,6 +36,7 @@ penfold/ui/page_entry.py
 penfold/ui/palette.py
 penfold/ui/preferences_dialog.py
 penfold/ui/printing.py
+penfold/ui/recent_documents.py
 penfold/ui/shortcuts_dialog.py
 penfold/ui/sidebar/annotations_view.py
 penfold/ui/sidebar/bookmarks_view.py

@@ -13,7 +13,7 @@ from penfold import config
 from penfold.document.document import PdfToMerge
 from penfold.document.saving import save
 from penfold.ui.document_view import Fit, ReadingPosition
-from penfold.ui.recent_documents import RecentDocuments, can_remember, recent_documents
+from penfold.ui.recent_documents import RecentDocuments, can_remember, recent_documents, shown_names
 from tests.gtk_helpers import process_pending_events, wait_until, wait_until_stable
 from tests.sample_pdfs import make_pdf
 from tests.test_document_window import open_and_wait, window
@@ -93,6 +93,41 @@ def test_clearing_forgets_every_document_with_its_position(tmp_path: Path) -> No
     recent.remember(tmp_path / "a.pdf", POSITION)
     recent.clear()
     assert (recent.documents(), recent.position(tmp_path / "a.pdf"), recent.path.exists()) == ([], None, False)
+
+
+def test_forgetting_a_document_takes_it_out_with_its_position(tmp_path: Path) -> None:
+    recent = history(tmp_path)
+    for name in ("a", "b", "c"):
+        recent.remember(tmp_path / f"{name}.pdf", POSITION)
+    recent.forget(tmp_path / "b.pdf")
+    recent.forget(tmp_path / "unknown.pdf")  # Not in the list: nothing happens.
+    assert recent.documents() == [tmp_path / "c.pdf", tmp_path / "a.pdf"]
+    assert recent.position(tmp_path / "b.pdf") is None
+    recent.forget(tmp_path / "c.pdf")
+    recent.forget(tmp_path / "a.pdf")
+    assert recent.documents() == []
+
+
+@pytest.mark.parametrize(
+    ("paths", "names"),
+    [
+        (["/home/u/Contract.pdf", "/home/u/Manual.pdf"], ["Contract.pdf", "Manual.pdf"]),
+        (
+            ["/home/u/Home/Invoice.pdf", "/home/u/Manual.pdf", "/home/u/Work/Invoice.pdf"],
+            ["Invoice.pdf (Home)", "Manual.pdf", "Invoice.pdf (Work)"],
+        ),
+        (  # The folders have the same name too: the ones above are added until they differ.
+            ["/home/u/2025/Home/Invoice.pdf", "/home/u/2026/Home/Invoice.pdf", "/home/u/Work/Invoice.pdf"],
+            ["Invoice.pdf (2025/Home)", "Invoice.pdf (2026/Home)", "Invoice.pdf (Work)"],
+        ),
+        (  # One of them has no folder above.
+            ["/Home/Invoice.pdf", "/data/Home/Invoice.pdf"],
+            ["Invoice.pdf (/Home)", "Invoice.pdf (data/Home)"],
+        ),
+    ],
+)
+def test_documents_with_the_same_name_show_their_folders(paths: list[str], names: list[str]) -> None:
+    assert shown_names([Path(path) for path in paths]) == names
 
 
 @pytest.mark.parametrize(

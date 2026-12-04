@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: penfold\n"
 "Report-Msgid-Bugs-To: https://github.com/ibanurq/penfold/issues\n"
-"POT-Creation-Date: 2026-12-03 17:30+0100\n"
+"POT-Creation-Date: 2026-12-04 05:30+0100\n"
 "PO-Revision-Date: 2026-11-18 16:00+0100\n"
 "Last-Translator: ibanurq\n"
 "Language-Team: Spanish\n"
@@ -146,8 +146,8 @@ msgid ""
 "New version: a history of the documents opened most recently, with Documents "
 "to Remember and Clear History in Preferences."
 msgstr ""
-"Nueva versión: un historial de los documentos abiertos más recientemente, con "
-"«Documentos a recordar» y «Eliminar historial» en Preferencias."
+"Nueva versión: un historial de los documentos abiertos más recientemente, "
+"con «Documentos a recordar» y «Eliminar historial» en Preferencias."
 
 #: data/io.github.ibanurq.Penfold.metainfo.xml.in:82
 msgid ""
@@ -1320,6 +1320,12 @@ msgstr "Borrar"
 #, python-brace-format
 msgid "Could not print “{name}”"
 msgstr "No se pudo imprimir «{name}»"
+
+#. Translators: a recent document's file name, and the folders that tell it from another with the same name.
+#: penfold/ui/recent_documents.py:159
+#, python-brace-format
+msgid "{name} ({folder})"
+msgstr "{name} ({folder})"
 
 #: penfold/ui/shortcuts_dialog.py:50
 msgid "Back to the text selection tool"
