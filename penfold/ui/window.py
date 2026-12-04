@@ -169,6 +169,11 @@ class PenfoldWindow(Adw.ApplicationWindow):
         """Whether the window shows no document (a PDF from the desktop opens in an empty window)."""
         return self.document is None
 
+    def shows(self, path: Path) -> bool:
+        """Whether the window shows this PDF, reached by this path or by any other (a link to it); never a new one."""
+        document = self.document
+        return document is not None and not document.is_new and same_file(document.path, path)
+
     # Actions.
 
     def _add_actions(self) -> None:
@@ -957,7 +962,15 @@ class PenfoldWindow(Adw.ApplicationWindow):
             self._history.forget(path)
             self.toast_overlay.add_toast(Adw.Toast(title=_("This document no longer exists or has been moved")))
             return
-        self.confirm_discard(lambda proceed: proceed and self.open_file(path))
+        self.open_chosen(path)
+
+    def open_chosen(self, path: Path) -> None:
+        """Open a PDF chosen in this window, asking first about unsaved changes.
+
+        A PDF already open in a window is not opened twice: that window comes to the front, and its own does nothing.
+        """
+        if not present_window_showing(self.get_application(), path):
+            self.confirm_discard(lambda proceed: proceed and self.open_file(path))
 
     def _set_up_recent_documents(self) -> None:
         """The clock of the welcome page and Recent in each main menu ☰ open the drop-down of the recent documents.
@@ -1227,7 +1240,7 @@ class PenfoldWindow(Adw.ApplicationWindow):
         dialog.present(self)
 
     def _on_drop(self, _target: Gtk.DropTarget, value: Gdk.FileList, _x: float, _y: float) -> bool:
-        """A PDF dropped on the window opens in it, asking first about unsaved changes.
+        """A PDF dropped on the window opens as one chosen in it (see open_chosen).
 
         Several at once open Merge PDFs with them in the list.
         """
@@ -1235,7 +1248,7 @@ class PenfoldWindow(Adw.ApplicationWindow):
         if len(paths) > 1:
             self.merge_files(paths)
         elif paths:
-            self.confirm_discard(lambda proceed: proceed and self.open_file(paths[0]))
+            self.open_chosen(paths[0])
         return bool(paths)
 
     # Unsaved changes.
@@ -1338,6 +1351,27 @@ class PenfoldWindow(Adw.ApplicationWindow):
     def _on_page_chosen(self, _entry: Gtk.Widget, page: int) -> None:
         self.document_view.go_to(page)
         self.document_view.grab_focus()
+
+
+def present_window_showing(application: Gio.Application | None, path: Path) -> bool:
+    """Bring to the front the window of the application that shows this PDF and return True; False if none shows it.
+
+    Only the open windows count: a closed one can still exist in Python, without its document.
+    """
+    if isinstance(application, Gtk.Application):
+        for window in application.get_windows():
+            if isinstance(window, PenfoldWindow) and window.shows(path):
+                window.present()
+                return True
+    return False
+
+
+def same_file(first: Path, second: Path) -> bool:
+    """Whether two paths lead to the same file; if one cannot be read (it is gone), whether they are the same path."""
+    try:
+        return first.samefile(second)
+    except OSError:
+        return first.absolute() == second.absolute()
 
 
 def _save_question() -> Adw.AlertDialog:

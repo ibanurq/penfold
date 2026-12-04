@@ -13,7 +13,7 @@ from penfold.ui.file_dialogs import pdf_file_dialog
 from penfold.ui.preferences_dialog import OPEN_LAST_DOCUMENT_KEY, PenfoldPreferencesDialog
 from penfold.ui.recent_documents import REMEMBERED_DOCUMENTS_KEY, recent_documents
 from penfold.ui.shortcuts_dialog import present_shortcuts_dialog
-from penfold.ui.window import WINDOW_ACCELERATORS, PenfoldWindow
+from penfold.ui.window import WINDOW_ACCELERATORS, PenfoldWindow, present_window_showing
 
 ACCELERATORS = {
     "app.open": ["<Control>o"],
@@ -92,12 +92,13 @@ class PenfoldApplication(Adw.Application):
     def do_open(self, files: Sequence[Gio.File], _n_files: int, _hint: str) -> None:
         """Open a PDF from the desktop in an empty window, the active one first, or else in a new window.
 
-        Several at once open Merge PDFs with them in the list, in such a window.
+        One already open in a window is not opened twice: that window comes to the front. Several at once open Merge
+        PDFs with them in the list, in an empty window.
         """
         paths = [Path(path) for file in files if (path := file.get_path()) is not None]
         if len(paths) > 1:
             self._empty_window().merge_files(paths)
-        elif paths:
+        elif paths and not present_window_showing(self, paths[0]):
             self._empty_window().open_file(paths[0])
 
     def new_window(self) -> PenfoldWindow:
@@ -165,6 +166,8 @@ class PenfoldApplication(Adw.Application):
         path = file.get_path() if file else None
         if path is None:
             return
+        if present_window_showing(self, Path(path)):
+            return  # Already open: in its own window, nothing happens.
         target = window if isinstance(window, PenfoldWindow) else self._empty_window()
         target.open_file(Path(path))
 

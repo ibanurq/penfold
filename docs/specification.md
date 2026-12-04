@@ -377,6 +377,10 @@ to every window. Only on the screen: saving, printing and extracting never chang
   on a window. Several at once open Merge with them in the list.
 - **One instance, several windows.** A PDF from the desktop opens in an empty window if there is one, otherwise in a
   new window. “New Window” opens an empty one.
+- **A PDF is never open twice** (1.3). Opening one already open in a window, from Recent, Open…, by dropping it or with
+  “Open With”, brings that window to the front instead, with no notice (two copies could each be saved over the
+  other’s changes). In its own window nothing happens, not even the question about unsaved changes. The same file
+  reached through a link counts as the same PDF.
 - **Private copy.** While a document is open, Penfold reads it from a private copy of the PDF as it was opened, in a
   temporary folder. Saving always starts from that copy, so after saving one can still undo, and another program
   changing the file meanwhile does not break the document.
@@ -790,7 +794,7 @@ except the one in the window itself, which is already in sight (in other windows
   a name or a folder that does not fit is shortened in the middle, and shown whole on hovering it (only then). Beyond
   about eleven rows, the list scrolls. The row lights up under the pointer, and so does its X.
 - **A click** opens the document in that window, asking first about unsaved changes, as Open… does, and closes the
-  drop-down.
+  drop-down; one already open in another window brings that window to the front (see “Opening”).
 - **The X** (“Remove From List”) takes the document out of the history, with its position, at once and without asking;
   the file is not touched. The drop-down stays open and shrinks; taking out the last one closes it.
 - **A document that no longer exists** is shown as the others; clicking it shows the toast “This document no longer
