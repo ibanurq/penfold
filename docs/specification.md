@@ -67,6 +67,7 @@ and the history could not remember it. Files outside the home folder arrive thro
 penfold/
 ├── main.py, application.py   Start-up, the single application instance, its windows and global actions.
 ├── config.py, errors.py      Version and app ID (filled in by Meson); the errors explained to the user.
+├── home_access.py            Whether documents can be opened again after a restart (the Flatpak's home folder).
 ├── document/                 The PDF and its changes. No GTK, no Poppler: pikepdf (and Pillow, for images) only.
 │   ├── document.py           OpenDocument: an open PDF and everything that can be edited in it, with its history.
 │   ├── sources.py            The source PDFs whose pages make up the document (the opened one and those added).
