@@ -139,7 +139,8 @@ and type come from libadwaita, not from Penfold. Principles:
 
 An `AdwStatusPage` with a gray drawing of a sheet with a marker pen, the title “Welcome to Penfold”, the line “Drag a
 PDF here to open it, or several to merge them”, and two rounded blue buttons, **Open…** and **Merge…**. The header
-holds only “Penfold”, the main menu and the window buttons. There is no list of recent documents.
+holds the recent documents (a clock, `document-open-recent-symbolic`, “Recent Documents” on hovering it) on the left,
+“Penfold”, the main menu and the window buttons.
 
 Dropping one PDF on a window opens it; dropping two or more opens Merge with them in the list. The same goes for “Open
 With → Penfold” in the file manager, and also with a document already open.
@@ -760,7 +761,7 @@ night mode and how the pages and their images look in it.
 
 ### History
 
-*In progress (1.3): the list of recent documents is not shown yet.*
+*In progress (1.3): the list is in the welcome page; “Recent ›” in the main menu is still to come.*
 
 Penfold keeps a **history** of the documents opened most recently, on the computer (`history.json` in the user’s
 data folder, never in the PDFs): a list, the most recent first, with where each one was left. It keeps up to
@@ -776,6 +777,21 @@ forgotten, with their positions, and with 0 nothing is kept.
   lost when the computer restarts. Outside the Flatpak there are no such paths, and every document goes in.
 - **Several windows:** each change reads the file again before writing it, so that windows do not undo each other’s
   changes. A file that cannot be read or written is only logged.
+
+**The list of recent documents** opens from the clock of the welcome page: a drop-down (`Gtk.Popover` with a
+`Gtk.ListBox`) with the documents of the history, the most recent first, read again each time it opens.
+
+- **Each row** shows the file name; when two have the same name, their folder in brackets, “Invoice.pdf (Home)”, and
+  if the folders have the same name too, the ones above until they differ, “Invoice.pdf (2025/Home)”. A long name is
+  shortened in the middle, and shown whole on hovering it. The row lights up under the pointer, and so does its X.
+- **A click** opens the document in that window, asking first about unsaved changes, as Open… does.
+- **The X** (“Remove From List”) takes the document out of the history, with its position, at once and without asking;
+  the file is not touched. The list stays open; taking out the last one closes it.
+- **A document that no longer exists** is shown as the others; clicking it shows the toast “This document no longer
+  exists or has been moved” (always the same words) and takes it out of the list. Start With Last Document does not
+  say anything in that case: the welcome page stays.
+- **With no recent documents** (the first time, after Clear History, or with Documents to Remember at 0), the clock is
+  grey. It follows the file of the history, so other windows and Preferences change it at once.
 
 ### Keyboard shortcuts
 

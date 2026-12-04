@@ -29,6 +29,7 @@ install_data(
   'preferences_dialog.py',
   'printing.py',
   'recent_documents.py',
+  'recent_list.py',
   'shortcuts_dialog.py',
   'text_box_editor.py',
   'text_selection.py',

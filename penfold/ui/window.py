@@ -54,6 +54,7 @@ from penfold.ui.preferences_dialog import (
 )
 from penfold.ui.printing import DocumentPrinting
 from penfold.ui.recent_documents import recent_documents
+from penfold.ui.recent_list import RecentList
 from penfold.ui.sidebar import sidebar as sidebar_views
 from penfold.ui.sidebar.annotations_view import AnnotationsView
 from penfold.ui.sidebar.bookmarks_view import BookmarksView
@@ -130,6 +131,8 @@ class PenfoldWindow(Adw.ApplicationWindow):
     split_view: Adw.OverlaySplitView = Gtk.Template.Child()
     sidebar: PenfoldSidebar = Gtk.Template.Child()
     welcome_menu_button: Gtk.MenuButton = Gtk.Template.Child()
+    recent_button: Gtk.MenuButton = Gtk.Template.Child()
+    recent_popover: Gtk.Popover = Gtk.Template.Child()
     document_header: PenfoldDocumentHeader = Gtk.Template.Child()
     toast_overlay: Adw.ToastOverlay = Gtk.Template.Child()
     document_view: DocumentView = Gtk.Template.Child()
@@ -150,6 +153,7 @@ class PenfoldWindow(Adw.ApplicationWindow):
         self._history = recent_documents(self._settings)
         self._settings.connect(f"changed::{RESPECT_PERMISSIONS_KEY}", self._on_respect_permissions_changed)
         attach_main_menu(self.welcome_menu_button)
+        self._set_up_recent_documents()
         self._add_actions()
         self.document_view.connect("current-page-changed", self._on_current_page_changed)
         self.document_view.connect("zoom-changed", self._on_zoom_changed)
@@ -944,6 +948,49 @@ class PenfoldWindow(Adw.ApplicationWindow):
             logger.info("Could not open the last document, %s", path, exc_info=True)
             return False
         return self._show_document(document, quiet=True)
+
+    def open_recent(self, path: Path) -> None:
+        """Open a recent document in this window, asking first about unsaved changes.
+
+        One that no longer exists says so, always in the same words, and goes out of the list.
+        """
+        if not path.is_file():
+            self._history.forget(path)
+            self.toast_overlay.add_toast(Adw.Toast(title=_("This document no longer exists or has been moved")))
+            return
+        self.confirm_discard(lambda proceed: proceed and self.open_file(path))
+
+    def _set_up_recent_documents(self) -> None:
+        """The clock of the welcome page shows the recent documents, read again each time it opens.
+
+        Without any, it is grey. It follows the file of the history, which other windows and Preferences change too.
+        """
+        self.recent_list = RecentList(self._history)
+        self.recent_list.connect("document-chosen", self._on_recent_chosen)
+        self.recent_list.connect("emptied", lambda _list: self.recent_popover.popdown())
+        self.recent_popover.set_child(self.recent_list)
+        self.recent_popover.connect("show", lambda _popover: self.recent_list.show_documents(self._recent_shown()))
+        try:  # Watching a file needs its folder: the history makes it only when it first writes.
+            self._history.path.parent.mkdir(parents=True, exist_ok=True)
+        except OSError:
+            logger.warning("Could not make the folder of the history", exc_info=True)
+        monitor = Gio.File.new_for_path(str(self._history.path)).monitor_file(Gio.FileMonitorFlags.WATCH_MOVES, None)
+        monitor.connect("changed", lambda *_args: self._show_recent_documents())
+        self.connect("destroy", lambda _window: monitor.cancel())
+        self._history_monitor = monitor
+        self._show_recent_documents()
+
+    def _recent_shown(self) -> list[Path]:
+        """The recent documents to show: all but the one in this window, which is already in sight."""
+        shown = self.document.path.absolute() if self.document is not None and not self.document.is_new else None
+        return [document for document in self._history.documents() if document != shown]
+
+    def _show_recent_documents(self) -> None:
+        self.recent_button.set_sensitive(bool(self._recent_shown()))
+
+    def _on_recent_chosen(self, _list: RecentList, path: str) -> None:
+        self.recent_popover.popdown()
+        self.open_recent(Path(path))
 
     def _ask_password(self, path: Path) -> None:
         """Ask for the password of a PDF until it opens it, or until Cancel."""

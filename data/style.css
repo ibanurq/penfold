@@ -258,3 +258,13 @@ row.author-row:focus-within:not(:focus) {
 .author-entry > text > placeholder {
   font-style: italic;
 }
+
+/* The recent documents: the list's own room around its rows is enough. */
+.recent-popover > contents {
+  padding: 0;
+}
+
+/* The recent documents: while a row is hovered, its X shows its circle, so that it is clear which file it takes out. */
+.recent-list > row:hover .recent-remove {
+  background-color: alpha(currentColor, 0.07);
+}
