@@ -22,9 +22,6 @@ for visual polish, translations and bug fixes.
   Nothing kept is lost: it comes back with the access, and Clear History can still clear it.
 
 ### Changed
-- A PDF already open in a window is not opened twice: that window comes to the front instead, from Recent, Open…,
-  dropping it or Open With. When the desktop does not let it come forward, a notice says “This document is already
-  open in another window”, with a Show button that brings it.
 - Remember Position and Start With Last Document move to the History group, under the number; with it at 0, they are
   greyed out. The last document is the first of the history.
 - Reading positions are kept for as many documents as Documents to Remember says, instead of 200. The positions and
@@ -33,6 +30,11 @@ for visual polish, translations and bug fixes.
   the computer restarts.
 - Shorter names in Preferences: Respect Permissions and Remember Position.
 - Sepia is no longer offered for the pages in night mode, for now: it does not look well with the dark interface.
+
+### Fixed
+- A PDF already open in a window was opened again in another one. Now that window comes to the front instead, from
+  Recent, Open…, dropping it or Open With. When the desktop does not let it come forward, a notice says “This document
+  is already open in another window”, with a Show button that brings it.
 
 ## 1.3.0-beta.4 — 2026-12-04
 
