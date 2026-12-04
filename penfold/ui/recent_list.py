@@ -143,8 +143,9 @@ class RecentPopover(Gtk.Popover):
         Gtk.Popover.do_show(self)
 
     def _on_document_chosen(self, _list: RecentList, path: str) -> None:
-        self.popdown()
+        # Closed afterwards: GNOME brings a window to the front only if asked from the one with the focus, the list.
         self.emit("document-chosen", path)
+        self.popdown()
 
 
 def _shortened_label(text: str) -> Gtk.Label:

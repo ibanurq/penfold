@@ -263,3 +263,22 @@ def test_a_closed_window_stops_following_the_history(
     process_pending_events()
     history.remember(tmp_path / "a.pdf")
     wait_until(closed._history_monitor.is_cancelled)
+
+
+def test_a_click_gives_the_document_before_the_list_closes(
+    history: RecentDocuments, window: "PenfoldWindow", tmp_path: Path
+) -> None:
+    """GNOME brings a window to the front only for one that has the focus: the open list, not the list once closed."""
+    report = make_pdf(tmp_path / "report.pdf")
+    remembered(history, tmp_path / "other.pdf", report)
+    wait_until(window.recent_button.get_sensitive)
+    recent_list = open_clock(window)
+    shown_when_chosen: list[bool] = []
+    window.recent_popover.connect(
+        "document-chosen", lambda popover, _path: shown_when_chosen.append(popover.get_visible())
+    )
+    row = recent_list.get_row_at_index(0)
+    assert row is not None
+    recent_list.emit("row-activated", row)
+    wait_until(lambda: not window.recent_popover.get_visible())
+    assert shown_when_chosen == [True]
