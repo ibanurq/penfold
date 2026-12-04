@@ -242,3 +242,56 @@ def test_a_link_to_an_open_pdf_is_the_same_pdf(
     window.open_chosen(link)
     wait_until(lambda: focus.presented == [other])
     assert window.document is None
+
+
+class Chooser:
+    """The file chooser of Open…: it only notes that it was shown."""
+
+    def __init__(self, shown: list[str]) -> None:
+        self.shown = shown
+
+    def open(self, *_arguments: object) -> None:
+        self.shown.append("chooser")
+
+
+def test_open_asks_about_unsaved_changes_only_once_a_pdf_is_chosen(
+    application: "PenfoldApplication",
+    window: "PenfoldWindow",
+    report: Path,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from tests.test_page_editing import answer, unsaved_question
+
+    shown: list[str] = []
+    monkeypatch.setattr("penfold.application.pdf_file_dialog", lambda _title: Chooser(shown))
+    monkeypatch.setattr(application, "get_active_window", lambda: window)
+    open_and_wait(window, make_pdf(tmp_path / "notes.pdf"))
+    make_change(window)
+    application.activate_action("open", None)
+    process_pending_events()
+    assert shown == ["chooser"]
+    assert window.get_visible_dialog() is None  # Cancelling the chooser leaves everything as it was, unasked.
+    application._on_open_chosen(ChosenFile(report), None, window)  # type: ignore[arg-type]
+    answer(unsaved_question(window), "discard")
+    assert window.document is not None
+    assert window.document.path == report
+
+
+def test_open_asks_nothing_for_a_pdf_open_in_another_window(
+    application: "PenfoldApplication",
+    window: "PenfoldWindow",
+    other: "PenfoldWindow",
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    report = make_pdf(tmp_path / "report.pdf")
+    open_and_wait(window, make_pdf(tmp_path / "notes.pdf"))
+    make_change(window)
+    open_and_wait(other, report)
+    focus = Focus(monkeypatch, window, other)
+    application._on_open_chosen(ChosenFile(report), None, window)  # type: ignore[arg-type]
+    wait_until(lambda: focus.presented == [other])
+    assert window.get_visible_dialog() is None  # Nothing is replaced here.
+    assert window.document is not None
+    assert window.document.file_name == "notes.pdf"
