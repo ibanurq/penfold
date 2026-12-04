@@ -10,6 +10,12 @@ menu main_menu {
       action: "app.open";
     }
 
+    // Opens the drop-down of the recent documents, under the button of the menu; grey without any.
+    item {
+      label: _("_Recent");
+      action: "win.recent-documents";
+    }
+
     item {
       label: _("_Merge PDFs…");
       action: "app.merge";

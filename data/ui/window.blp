@@ -20,18 +20,12 @@ template $PenfoldWindow: Adw.ApplicationWindow {
         child: Adw.ToolbarView {
           [top]
           Adw.HeaderBar {
-            // The recent documents; the list is put in by the window.
+            // The recent documents; the drop-down is put in by the window.
 
             [start]
             MenuButton recent_button {
               icon-name: "document-open-recent-symbolic";
               tooltip-text: _("Recent Documents");
-
-              popover: Popover recent_popover {
-                styles [
-                  "recent-popover",
-                ]
-              };
             }
 
             [end]

@@ -259,6 +259,13 @@ row.author-row:focus-within:not(:focus) {
   font-style: italic;
 }
 
+/* The recent documents: each row has two lines (name and folder), with room above and below, as in GNOME Text
+   Editor. A row of several lines gets none from the list itself. */
+.recent-list > row {
+  padding-top: 6px;
+  padding-bottom: 6px;
+}
+
 /* The recent documents: the list's own room around its rows is enough. */
 .recent-popover > contents {
   padding: 0;

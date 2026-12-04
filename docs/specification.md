@@ -171,7 +171,7 @@ be typed; Enter goes to that page; Ctrl+L puts the focus in the box.
 choice) · Properties. Save, Save As… and Print are grayed out when they cannot be used, for example Print for a PDF
 that does not allow printing.
 
-**Main menu ☰:** Open… (Ctrl+O), Recent › (the recent documents; see “History”), Merge PDFs…, New Window · Night
+**Main menu ☰:** Open… (Ctrl+O), Recent (the recent documents; see “History”), Merge PDFs…, New Window · Night
 Mode (Ctrl+I), with a tick while it is on · Preferences (Ctrl+,), Keyboard Shortcuts (Ctrl+?), Donate (opens the Ko-fi
 page), About Penfold.
 
@@ -778,26 +778,27 @@ forgotten, with their positions, and with 0 nothing is kept.
 - **Several windows:** each change reads the file again before writing it, so that windows do not undo each other’s
   changes. A file that cannot be read or written is only logged.
 
-**The list of recent documents** opens from two places: the clock of the welcome page, a drop-down (`Gtk.Popover`
-with a `Gtk.ListBox`), and **Recent ›** in every main menu ☰, just under Open…, a submenu with the same list (a custom
-item of the `Gtk.PopoverMenu`; GNOME shows it instead of the menu, with “‹ Recent” on top to go back). It has the
-documents of the history, the most recent first, read again each time it opens, except the one in the window itself,
-which is already in sight (in other windows it is listed).
+**The list of recent documents** is a drop-down (`Gtk.Popover` with a `Gtk.ListBox`, as GNOME Text Editor’s list of
+recent documents, without its search) that opens from two places: the clock of the welcome page, and **Recent** in
+every main menu ☰, just under Open…, a plain item that closes the menu and opens the drop-down under its button. Not a
+submenu: in GTK a submenu is another page of the same menu, which takes the width of its widest page, so the list
+would widen the main menu. It has the documents of the history, the most recent first, read again each time it opens,
+except the one in the window itself, which is already in sight (in other windows it is listed).
 
-- **Each row** shows the file name; when two have the same name, their folder in brackets, “Invoice.pdf (Home)”, and
-  if the folders have the same name too, the ones above until they differ, “Invoice.pdf (2025/Home)”. A long name is
-  shortened in the middle, and shown whole on hovering it. The row lights up under the pointer, and so does its X.
+- **Each row** has two lines: the file name and, under it, smaller and dimmed, its folder, with the home folder as “~”
+  (“~/Documents/Home”), so documents with the same name are told apart. The drop-down has a width of its own (360 px):
+  a name or a folder that does not fit is shortened in the middle, and shown whole on hovering it (only then). Beyond
+  about eleven rows, the list scrolls. The row lights up under the pointer, and so does its X.
 - **A click** opens the document in that window, asking first about unsaved changes, as Open… does, and closes the
-  drop-down or the menu.
+  drop-down.
 - **The X** (“Remove From List”) takes the document out of the history, with its position, at once and without asking;
-  the file is not touched. The list stays open; taking out the last one closes it (or the menu).
+  the file is not touched. The drop-down stays open and shrinks; taking out the last one closes it.
 - **A document that no longer exists** is shown as the others; clicking it shows the toast “This document no longer
   exists or has been moved” (always the same words) and takes it out of the list. Start With Last Document does not
   say anything in that case: the welcome page stays.
 - **With no recent documents to show** (the first time, after Clear History, with Documents to Remember at 0, or with
-  only the window's own document), the clock is grey, and so is Recent, without its arrow: GTK does not grey a
-  submenu, so it becomes a plain item whose action is off. They follow the file of the history, so other windows and
-  Preferences change them at once.
+  only the window’s own document), the clock and Recent are grey. They follow the file of the history, so other
+  windows and Preferences change them at once.
 
 ### Keyboard shortcuts
 

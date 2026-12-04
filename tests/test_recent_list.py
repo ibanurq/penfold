@@ -1,15 +1,15 @@
-"""The list of recent documents: the clock of the welcome page, its rows, their X and opening one."""
+"""The recent documents: the drop-down from the clock and from Recent in the main menus, its rows, their X."""
 
 from collections.abc import Iterator
 from pathlib import Path
 from typing import TYPE_CHECKING
 
 import pytest
-from gi.repository import Gio, Gtk, Pango
+from gi.repository import Gio, GLib, Gtk, Pango
 
 from penfold import config
 from penfold.ui.recent_documents import RecentDocuments, recent_documents
-from penfold.ui.recent_list import NAME_WIDTH_CHARS, RecentList
+from penfold.ui.recent_list import LIST_WIDTH, RecentList, shown_folder
 from tests.gtk_helpers import process_pending_events, wait_until
 from tests.sample_pdfs import make_pdf
 from tests.test_document_window import window
@@ -35,14 +35,23 @@ def remembered(history: RecentDocuments, *documents: Path) -> None:
         history.remember(document)
 
 
-def names(recent_list: RecentList) -> list[str]:
+def row_labels(recent_list: RecentList, index: int) -> tuple[Gtk.Label, Gtk.Label]:
+    """The name and the folder of a row."""
+    row = recent_list.get_row_at_index(index)
+    assert row is not None
+    texts = row.get_child().get_first_child()  # type: ignore[union-attr]
+    assert texts is not None
+    name, folder = texts.get_first_child(), texts.get_last_child()
+    assert isinstance(name, Gtk.Label)
+    assert isinstance(folder, Gtk.Label)
+    return name, folder
+
+
+def rows(recent_list: RecentList) -> list[tuple[str, str]]:
     shown = []
     for index in range(len(recent_list.documents)):
-        row = recent_list.get_row_at_index(index)
-        assert row is not None
-        label = row.get_child().get_first_child()  # type: ignore[union-attr]
-        assert isinstance(label, Gtk.Label)
-        shown.append(label.get_label())
+        name, folder = row_labels(recent_list, index)
+        shown.append((name.get_label(), folder.get_label()))
     return shown
 
 
@@ -54,18 +63,42 @@ def remove_button(recent_list: RecentList, index: int) -> Gtk.Button:
     return button
 
 
-def open_clock(window: "PenfoldWindow") -> None:
+def open_clock(window: "PenfoldWindow") -> RecentList:
     window.recent_button.set_active(True)
     wait_until(window.recent_popover.get_visible)
+    return window.recent_popover.recent_list
+
+
+def choose_recent_in(window: "PenfoldWindow", button: Gtk.MenuButton) -> RecentList:
+    """Open a main menu and choose Recent in it."""
+    button.set_active(True)
+    menu = button.get_popover()
+    assert menu is not None
+    wait_until(menu.get_visible)
+    window.activate_action("win.recent-documents", None)
+    menu.popdown()
+    wait_until(window.menu_recent_popover.get_visible)
+    return window.menu_recent_popover.recent_list
+
+
+def test_each_row_has_the_name_and_under_it_the_folder(tmp_path: Path) -> None:
+    home = Path(GLib.get_home_dir())
+    assert shown_folder(home / "Documents" / "Home" / "Invoice.pdf") == "~/Documents/Home"
+    assert shown_folder(home / "Invoice.pdf") == "~"
+    assert shown_folder(Path("/media/usb/Invoice.pdf")) == "/media/usb"
+    recent_list = RecentList(RecentDocuments(lambda: 10, tmp_path / "history.json"))
+    recent_list.show_documents([home / "Home" / "Invoice.pdf", home / "Work" / "Invoice.pdf"])
+    assert rows(recent_list) == [("Invoice.pdf", "~/Home"), ("Invoice.pdf", "~/Work")]  # Told apart by the folder.
 
 
 def test_the_clock_shows_the_recent_documents_the_most_recent_first(
     history: RecentDocuments, window: "PenfoldWindow", tmp_path: Path
 ) -> None:
-    remembered(history, tmp_path / "Home" / "Invoice.pdf", tmp_path / "Manual.pdf", tmp_path / "Work" / "Invoice.pdf")
+    remembered(history, tmp_path / "Home" / "Invoice.pdf", tmp_path / "Manual.pdf")
     wait_until(window.recent_button.get_sensitive)
-    open_clock(window)
-    assert names(window.recent_list) == ["Invoice.pdf (Home)", "Manual.pdf", "Invoice.pdf (Work)"]
+    recent_list = open_clock(window)
+    assert [name for name, _folder in rows(recent_list)] == ["Invoice.pdf", "Manual.pdf"]
+    wait_until(lambda: recent_list.get_width() == LIST_WIDTH)  # Its own width, whatever the names.
 
 
 def test_the_list_is_read_again_each_time_it_opens(
@@ -76,27 +109,44 @@ def test_the_list_is_read_again_each_time_it_opens(
     open_clock(window)
     window.recent_popover.popdown()
     history.remember(tmp_path / "b.pdf")  # Another window opened it.
-    open_clock(window)
-    assert window.recent_list.documents == [tmp_path / "b.pdf", tmp_path / "a.pdf"]
+    assert open_clock(window).documents == [tmp_path / "b.pdf", tmp_path / "a.pdf"]
 
 
-def test_without_recent_documents_the_clock_is_grey(history: RecentDocuments, window: "PenfoldWindow") -> None:
+def test_without_recent_documents_the_clock_and_recent_are_grey(
+    history: RecentDocuments, window: "PenfoldWindow"
+) -> None:
+    action = window.lookup_action("recent-documents")
+    assert action is not None
     assert not window.recent_button.get_sensitive()
+    assert not action.get_enabled()
     history.remember(Path("/a.pdf"))  # From another window: it follows the file of the history.
-    wait_until(window.recent_button.get_sensitive)
+    wait_until(lambda: window.recent_button.get_sensitive() and action.get_enabled())
     history.clear()  # Clear History, in Preferences.
-    wait_until(lambda: not window.recent_button.get_sensitive())
+    wait_until(lambda: not window.recent_button.get_sensitive() and not action.get_enabled())
+
+
+def test_a_long_name_is_shortened_in_the_middle(
+    history: RecentDocuments, window: "PenfoldWindow", tmp_path: Path
+) -> None:
+    remembered(history, tmp_path / ("A long name " * 8 + ".pdf"), tmp_path / "short.pdf")
+    wait_until(window.recent_button.get_sensitive)
+    recent_list = open_clock(window)
+    wait_until(lambda: recent_list.get_width() == LIST_WIDTH)  # Its own width: a long name does not widen it.
+    (long_name, _folder), (short_name, _other) = row_labels(recent_list, 0), row_labels(recent_list, 1)
+    assert long_name.get_ellipsize() == Pango.EllipsizeMode.MIDDLE
+    # Shortened, so the whole name shows on hovering it; the short one is whole, and has no tooltip.
+    assert (long_name.get_layout().is_ellipsized(), short_name.get_layout().is_ellipsized()) == (True, False)
 
 
 def test_the_x_takes_a_document_out_of_the_list_and_the_list_stays_open(
     history: RecentDocuments, window: "PenfoldWindow", tmp_path: Path
 ) -> None:
-    remembered(history, tmp_path / "Home" / "Invoice.pdf", tmp_path / "Manual.pdf", tmp_path / "Work" / "Invoice.pdf")
+    remembered(history, tmp_path / "a.pdf", tmp_path / "b.pdf", tmp_path / "c.pdf")
     wait_until(window.recent_button.get_sensitive)
-    open_clock(window)
-    remove_button(window.recent_list, 0).emit("clicked")
-    assert history.documents() == [tmp_path / "Manual.pdf", tmp_path / "Work" / "Invoice.pdf"]
-    assert names(window.recent_list) == ["Manual.pdf", "Invoice.pdf"]  # The other Invoice no longer needs its folder.
+    recent_list = open_clock(window)
+    remove_button(recent_list, 0).emit("clicked")
+    assert history.documents() == [tmp_path / "b.pdf", tmp_path / "c.pdf"]
+    assert recent_list.documents == [tmp_path / "b.pdf", tmp_path / "c.pdf"]
     assert window.recent_popover.get_visible()
 
 
@@ -104,8 +154,7 @@ def test_the_x_never_touches_the_file(history: RecentDocuments, window: "Penfold
     report = make_pdf(tmp_path / "report.pdf")
     remembered(history, report, tmp_path / "other.pdf")
     wait_until(window.recent_button.get_sensitive)
-    open_clock(window)
-    remove_button(window.recent_list, 0).emit("clicked")
+    remove_button(open_clock(window), 0).emit("clicked")
     assert (history.documents(), report.is_file()) == ([tmp_path / "other.pdf"], True)
 
 
@@ -114,8 +163,7 @@ def test_taking_out_the_last_one_closes_the_list_and_greys_the_clock(
 ) -> None:
     remembered(history, tmp_path / "a.pdf")
     wait_until(window.recent_button.get_sensitive)
-    open_clock(window)
-    remove_button(window.recent_list, 0).emit("clicked")
+    remove_button(open_clock(window), 0).emit("clicked")
     wait_until(lambda: not window.recent_popover.get_visible())
     wait_until(lambda: not window.recent_button.get_sensitive())
     assert history.documents() == []
@@ -127,10 +175,10 @@ def test_a_click_opens_the_document_in_the_window(
     report = make_pdf(tmp_path / "report.pdf")
     remembered(history, tmp_path / "other.pdf", report)
     wait_until(window.recent_button.get_sensitive)
-    open_clock(window)
-    row = window.recent_list.get_row_at_index(1)
+    recent_list = open_clock(window)
+    row = recent_list.get_row_at_index(1)
     assert row is not None
-    window.recent_list.emit("row-activated", row)
+    recent_list.emit("row-activated", row)
     wait_until(lambda: window.document is not None)
     assert window.document is not None
     assert window.document.path == report
@@ -149,58 +197,27 @@ def test_a_document_that_no_longer_exists_says_so_and_goes_out_of_the_list(
     assert (history.documents(), window.document) == ([tmp_path / "other.pdf"], None)
 
 
-def test_a_long_name_is_shortened_in_the_middle_and_shown_whole_on_hovering(tmp_path: Path) -> None:
-    recent_list = RecentList(RecentDocuments(lambda: 10, tmp_path / "history.json"))
-    long_name = "A" * NAME_WIDTH_CHARS + ".pdf"
-    recent_list.show_documents([tmp_path / long_name, tmp_path / "short.pdf"])
-    labels = []
-    for index in range(2):
-        row = recent_list.get_row_at_index(index)
-        assert row is not None
-        label = row.get_child().get_first_child()  # type: ignore[union-attr]
-        assert isinstance(label, Gtk.Label)
-        labels.append(label)
-    assert all(label.get_ellipsize() == Pango.EllipsizeMode.MIDDLE for label in labels)
-    assert (labels[0].get_tooltip_text(), labels[1].get_tooltip_text()) == (long_name, None)
+def test_each_main_menu_has_recent_just_under_open() -> None:
+    from penfold.ui.menus import main_menu
 
-
-def recent_item(button: Gtk.MenuButton) -> tuple[str | None, bool]:
-    """The action of the item under Open… in a main menu, and whether it is a submenu."""
-    model = button.get_menu_model()
-    assert model is not None
-    section = model.get_item_link(0, Gio.MENU_LINK_SECTION)
+    menu = main_menu()
+    section = menu.get_item_link(0, Gio.MENU_LINK_SECTION)
     assert section is not None
-    action = section.get_item_attribute_value(1, Gio.MENU_ATTRIBUTE_ACTION, None)
-    submenu = section.get_item_link(1, Gio.MENU_LINK_SUBMENU) is not None
-    return (action.get_string() if action is not None else None), submenu
+    actions = [section.get_item_attribute_value(item, Gio.MENU_ATTRIBUTE_ACTION, None) for item in range(2)]
+    assert [action.get_string() for action in actions if action is not None] == ["app.open", "win.recent-documents"]
+    assert section.get_item_link(1, Gio.MENU_LINK_SUBMENU) is None  # A plain item: the menu keeps its width.
 
 
-def main_menu_buttons(window: "PenfoldWindow") -> list[Gtk.MenuButton]:
-    return [window.welcome_menu_button, window.sidebar.main_menu_button, window.document_header.main_menu_button]
-
-
-def test_each_main_menu_has_recent_just_under_open_in_grey_without_documents(
-    history: RecentDocuments,  # noqa: ARG001 (empty)
-    window: "PenfoldWindow",
-) -> None:
-    action = window.lookup_action("no-recent-documents")
-    assert action is not None
-    assert not action.get_enabled()
-    for button in main_menu_buttons(window):
-        assert recent_item(button) == ("win.no-recent-documents", False)  # A plain item in grey, without the arrow.
-
-
-def test_with_documents_recent_is_a_submenu_with_the_list(
+def test_recent_opens_the_list_under_the_main_menu_it_was_chosen_in(
     history: RecentDocuments, window: "PenfoldWindow", tmp_path: Path
 ) -> None:
-    history.remember(tmp_path / "a.pdf")
-    wait_until(lambda: all(recent_item(button) == (None, True) for button in main_menu_buttons(window)))
-    history.clear()
-    wait_until(lambda: all(recent_item(button)[1] is False for button in main_menu_buttons(window)))
-    history.remember(tmp_path / "b.pdf")  # Back again: the list is put in the new submenu.
-    wait_until(lambda: all(recent_item(button)[1] for button in main_menu_buttons(window)))
-    for submenu in window.recent_submenus:
-        assert submenu.recent_list.get_parent() is not None
+    remembered(history, tmp_path / "a.pdf")
+    wait_until(window.recent_button.get_sensitive)
+    recent_list = choose_recent_in(window, window.welcome_menu_button)
+    assert window.menu_recent_popover.get_parent() is window.welcome_menu_button
+    assert recent_list.documents == [tmp_path / "a.pdf"]
+    window.menu_recent_popover.popdown()
+    wait_until(lambda: window.menu_recent_popover.get_parent() is None)  # Taken away once closed.
 
 
 def test_the_document_of_the_window_is_not_in_its_own_list(
@@ -209,46 +226,30 @@ def test_the_document_of_the_window_is_not_in_its_own_list(
     report = make_pdf(tmp_path / "report.pdf")
     assert window.open_file(report)
     process_pending_events()
+    action = window.lookup_action("recent-documents")
+    assert action is not None
     assert history.documents() == [report]
-    assert not window.recent_button.get_sensitive()  # Only its own document: grey.
-    assert all(recent_item(button)[1] is False for button in main_menu_buttons(window))
+    assert (window.recent_button.get_sensitive(), action.get_enabled()) == (False, False)  # Only its own: grey.
     history.remember(tmp_path / "other.pdf")
-    wait_until(lambda: recent_item(window.document_header.main_menu_button)[1])
-    submenu = window.recent_submenus[2]
-    submenu.popover.popup()
-    wait_until(submenu.popover.get_visible)
-    assert submenu.recent_list.documents == [tmp_path / "other.pdf"]
-    submenu.popover.popdown()
+    wait_until(action.get_enabled)
+    recent_list = choose_recent_in(window, window.document_header.main_menu_button)
+    assert recent_list.documents == [tmp_path / "other.pdf"]
+    window.menu_recent_popover.popdown()
 
 
-def test_a_click_in_the_main_menu_opens_the_document_and_closes_the_menu(
+def test_a_click_in_the_list_of_recent_opens_the_document_and_closes_it(
     history: RecentDocuments, window: "PenfoldWindow", tmp_path: Path
 ) -> None:
     report = make_pdf(tmp_path / "report.pdf")
     history.remember(report)
-    wait_until(lambda: recent_item(window.welcome_menu_button)[1])
-    submenu = window.recent_submenus[0]
-    submenu.popover.popup()
-    wait_until(submenu.popover.get_visible)
-    row = submenu.recent_list.get_row_at_index(0)
+    wait_until(window.recent_button.get_sensitive)
+    recent_list = choose_recent_in(window, window.welcome_menu_button)
+    row = recent_list.get_row_at_index(0)
     assert row is not None
-    submenu.recent_list.emit("row-activated", row)
-    wait_until(lambda: window.document is not None and not submenu.popover.get_visible())
+    recent_list.emit("row-activated", row)
+    wait_until(lambda: window.document is not None and not window.menu_recent_popover.get_visible())
     assert window.document is not None
     assert window.document.path == report
-
-
-def test_taking_out_the_last_one_closes_the_main_menu(
-    history: RecentDocuments, window: "PenfoldWindow", tmp_path: Path
-) -> None:
-    history.remember(tmp_path / "a.pdf")
-    wait_until(lambda: recent_item(window.welcome_menu_button)[1])
-    submenu = window.recent_submenus[0]
-    submenu.popover.popup()
-    wait_until(submenu.popover.get_visible)
-    remove_button(submenu.recent_list, 0).emit("clicked")
-    wait_until(lambda: not submenu.popover.get_visible())
-    wait_until(lambda: recent_item(window.welcome_menu_button) == ("win.no-recent-documents", False))
 
 
 def test_a_closed_window_stops_following_the_history(
