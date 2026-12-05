@@ -27,3 +27,10 @@ following third-party works, each under its own license, which is compatible wit
   Flatpak. Text boxes are drawn with Liberation Sans, and those of other programs in Courier New (or Courier) with
   Liberation Mono, which has its measures; the characters they use are embedded in the PDFs saved, and characters
   they lack are drawn, and embedded, with other fonts of the system.
+
+## Debian GNU/Linux Installation Guide
+
+- Project: https://www.debian.org/releases/stable/installmanual — Copyright © 2004–2026 the Debian Installer team.
+- License: GNU General Public License, as the manual states (with the text of version 2 in its Appendix F).
+- Not included in Penfold: it is the document shown in the README screenshots (`docs/images/`), with annotations
+  added.

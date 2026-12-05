@@ -4,96 +4,100 @@
 
 # Penfold
 
-A PDF reader that also annotates documents, fills in forms and organizes their pages.
+A PDF reader that also organizes their pages and bookmarks, adds annotations and fills in forms.
 
 I made it because I wanted a single, simple, free-licensed tool that lets me do everything I have needed to do with PDF
 files on my personal computer over quite a few years.
 
 <p align="center">
-  <img src="docs/images/start_screen.png" width="50%" alt="Penfold's start screen">
+  <img src="docs/images/start_screen.png" width="60%" alt="Penfold's start screen">
 </p>
 
 ## Features
 
 - **Add pages** from other PDFs, and blank pages.
 - **Merge files** into a single file.
-- **Pages**: reorder, extract, delete and rotate.
-- **Bookmarks**: add, rename, reorder and delete.
+- **Pages**: reorder, rotate, extract and delete.
+- **Bookmarks**: add, edit and delete.
 - **Annotations**: add, edit and delete highlights, underlines (also squiggly) and strikethroughs.
 - **Graphic elements**: add, edit and delete comments, text boxes, callouts, rectangles, circles, polygons, arrows, polylines, clouds, freehand drawings, images and stamps.
-- **Forms**.
+- Fill in **forms**.
 
 ## Screenshots
 
 <p align="center">
-  <img src="docs/images/bookmarks.png" width="95%" alt="Bookmarks panel">
+  <br>
+  <em>The Merge PDFs window. Drag and drop to change the order.</em><br>
+  <img src="docs/images/merge_dialog.png" alt="Merge PDFs window">
 </p>
 
 <p align="center">
-  <img src="docs/images/pages.png" width="95%" alt="Thumbnail view">
+  <br>
+  <em>The thumbnails panel, with the window to extract pages. Right-click the selected pages to rotate or delete them, and drag them to move them.</em><br>
+  <img src="docs/images/pages.png" alt="Thumbnail view">
 </p>
 
 <p align="center">
-  <img src="docs/images/annotations.png" width="95%" alt="Annotations panel and two-page view">
+  <br>
+  <em>The bookmarks panel. Right-click one or several to edit them, and drag them to move them.</em><br>
+  <img src="docs/images/bookmarks.png" alt="Bookmarks panel">
 </p>
 
 <p align="center">
-  <img src="docs/images/night_mode.png" width="95%" alt="Night mode">
+  <br>
+  <em>The annotations panel, with its filter by type. Right-click, here or on the document itself, to edit them; the options depend on the type of annotation.</em><br>
+  <img src="docs/images/annotations.png" alt="Annotations panel">
 </p>
 
 <p align="center">
-  <img src="docs/images/merge_dialog.png" width="32%" alt="Merge PDF dialog">
-  <img src="docs/images/extract_dialog.png" width="32%" alt="Extract Pages dialog">
-  <img src="docs/images/print_dialog.png" width="32%" alt="Dialog to choose which annotations to print">
+  <br>
+  <em>Choose which tools the annotation bar shows. In the picture, some annotations made with Penfold; the polygon with a cloud line shows its vertices, to change its shape.</em><br>
+  <img src="docs/images/annotation_bar.png" alt="Annotation bar">
+</p>
+
+<p align="center">
+  <br>
+  <em>Night mode, with the left panel hidden. Even with the annotation bar off, you can highlight (H) or underline (U) the selected text.</em><br>
+  <img src="docs/images/night_mode.png" alt="Night mode">
 </p>
 
 ## Details
 
-- Drag and drop with the mouse to reorder the files to merge, and to reorder pages in the thumbnail view and bookmarks.
-- Keyboard shortcuts (the list opens with `Ctrl + ?`).
+- Pages, bookmarks and the files to merge are reordered by dragging them with the mouse.
+- The editing menu of pages, bookmarks and annotations opens with the right mouse button.
 - Multiple selection (Shift or Ctrl) of pages in the thumbnail view and of bookmarks.
+- Configurable annotation bar.
 - Light and dark mode, following the system.
 - Night mode, with different filters for the pages and the images.
-- Resizable left panel.
-- Whether to respect the document's permissions is up to the user (ISO 32000).
+- Resizable left panel, which can be hidden.
 - The thumbnail view fits as many thumbnails as the panel's width allows, and you can zoom them in or out.
 - Read with continuous scrolling or two pages side by side.
-- The various elements (thumbnails, bookmarks and annotations) are edited with the right mouse button. Editing
-  annotations made in other programs may be limited.
 - Forms can be saved to keep editing them later, or flattened to send them to others.
 - When printing, you can choose which kinds of annotations are printed.
+- Keyboard shortcuts (the list opens with `Ctrl + ?`).
+- Configurable document history, which can be cleared all at once or document by document.
+- Whether to respect the document's permissions is up to the user (ISO 32000).
 - Penfold never runs the code (JavaScript) that a PDF may contain.
-- And more!
 
 ## Installation
 
 Download [Penfold](https://github.com/ibanurq/penfold/releases/latest/download/penfold.flatpak) and install it with a
-double click (your system needs Flatpak and Flathub: [how to set them up](https://flathub.org/setup)).
+double click (your system needs [Flatpak and Flathub](https://flathub.org/setup)).
 
 Or from the terminal:
 
     flatpak install --user ~/Downloads/penfold.flatpak
 
-Once installed, it will not update itself to a new version. You will need to download the new version and install
-it with the same command.
-
-I'm thinking about what options I have to make that possible...
+Penfold does not update itself. To get a new version, download it and install it with the same command.
 
 ## Permissions
 
-Penfold has permission to read and write in your home folder. Because of this, your software manager may label it as
-“potentially unsafe”.
+Penfold has access to your home folder to remember its history (recent documents, where you left them, etc.) after
+you restart your computer.
 
-It has this permission so that it can remember the last document and open it directly, at the position where you left
-it. Without that permission, after a restart, this feature simply does not work.
-
-If you would rather it did not have this permission, turn it off with
-[Flatseal](https://flathub.org/apps/com.github.tchx84.Flatseal) (for example). Penfold will keep working the same way,
-with no error messages; it will just no longer open the last document after a restart.
-
-<p align="center">
-  <img src="docs/images/flatseal_permissions.png" width="60%" alt="Penfold's permissions in Flatseal">
-</p>
+If you would rather it did not have this permission, you can remove it with
+[Flatseal](https://flathub.org/apps/com.github.tchx84.Flatseal) (for example). Penfold will keep working the same,
+except for the history.
 
 ## Languages
 
