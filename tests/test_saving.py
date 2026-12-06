@@ -7,11 +7,12 @@ from pathlib import Path
 import pikepdf
 import pytest
 
-from penfold.document.annotations import Kind, new_annotation
+from penfold.document.annotations import Kind, managed_copy, new_annotation
 from penfold.document.commands.annotations import AddAnnotations, ChangeAnnotation, DeleteAnnotations
 from penfold.document.commands.pages import DeletePages, MovePages, RotatePages
 from penfold.document.document import OpenDocument
 from penfold.document.pages import Page
+from penfold.document.pdf_values import numbers
 from penfold.document.saving import save
 from penfold.document.sources import SourceFile
 from penfold.errors import SaveError
@@ -199,8 +200,8 @@ def test_a_changed_note_of_another_program_is_written_again(document: OpenDocume
     document.execute(ChangeAnnotation(document, note, changed))
     with save_over(document) as pdf:
         annots = pdf.pages[4].obj.Annots
-        assert [str(annots[index].Contents) for index in range(len(annots))] == ["Bye"]
-        assert str(annots[0].T) == "Someone"
+        assert [str(annots[index].Subtype) for index in range(len(annots))] == ["/Text", "/Popup"]
+        assert (str(annots[0].Contents), str(annots[0].T)) == ("Bye", "Someone")
 
 
 def test_annotations_made_and_deleted_are_not_written(document: OpenDocument) -> None:
@@ -389,3 +390,138 @@ def test_pages_of_other_pdfs_are_copied_in_with_what_they_hold(document: OpenDoc
         assert saved_link.Dest[0].objgen == saved.pages[1].obj.objgen  # it still leads to its page
     reopened = OpenDocument.open(document.path)
     assert [reopened.page_label(position) for position in range(3)] == ["i", "2", "3"]
+
+
+def make_conversation_pdf(path: Path) -> Path:
+    """A PDF whose page has a conversation (a comment, a reply, a reply to it) and a mark on the comment."""
+    make_pdf(path, page_count=1)
+    with pikepdf.open(path, allow_overwriting_input=True) as pdf:
+
+        def note(text: str, **entries: object) -> pikepdf.Object:
+            dictionary = pikepdf.Dictionary(
+                Type=pikepdf.Name.Annot,
+                Subtype=pikepdf.Name.Text,
+                Rect=[100, 700, 120, 720],
+                Contents=pikepdf.String(text),
+                T=pikepdf.String("Ana"),
+                F=28,
+            )
+            for key, value in entries.items():
+                dictionary[f"/{key}"] = value
+            return pdf.make_indirect(dictionary)
+
+        first = note("Shall we check this?")
+        reply = note("Yes.", IRT=first, F=156)  # Locked.
+        answer = note("Thanks.", IRT=reply)
+        mark = note("", IRT=first, State=pikepdf.String("Marked"), StateModel=pikepdf.String("Marked"))
+        pdf.pages[0].Annots = pdf.make_indirect(pikepdf.Array([first, reply, answer, mark]))
+        pdf.save(path)
+    return path
+
+
+def annotations_of(pdf: pikepdf.Pdf) -> list[pikepdf.Object]:
+    """The annotations of the first page."""
+    annots = pdf.pages[0].obj.Annots
+    return [annots[index] for index in range(len(annots))]
+
+
+def contents(annotation: pikepdf.Object) -> str:
+    return str(annotation.Contents) if "/Contents" in annotation else ""
+
+
+def change_text(document: OpenDocument, text: str, new_text: str) -> None:
+    (annotation,) = [item for item in document.annotations if item.text == text]
+    changed = dataclasses.replace(managed_copy(annotation), text=new_text)
+    document.execute(ChangeAnnotation(document, annotation, changed))
+
+
+def answers(pdf: pikepdf.Pdf) -> dict[str, str]:
+    """What each annotation of the first page answers, by their texts."""
+    annots = [item for item in annotations_of(pdf) if item.Subtype != pikepdf.Name.Popup]
+    return {contents(item) or str(item.get("/State")): contents(item.IRT) if "/IRT" in item else "" for item in annots}
+
+
+def test_changing_a_message_keeps_its_conversation_whole(tmp_path: Path) -> None:
+    document = OpenDocument.open(make_conversation_pdf(tmp_path / "conversation.pdf"))
+    change_text(document, "Shall we check this?", "Shall we check this page?")
+    with save_over(document) as pdf:
+        assert answers(pdf) == {
+            "Yes.": "Shall we check this page?",  # It answers what took its message's place.
+            "Thanks.": "Yes.",
+            "Marked": "Shall we check this page?",  # So does its mark.
+            "Shall we check this page?": "",
+        }
+    read = OpenDocument.open(tmp_path / "conversation.pdf").annotations
+    keys = {item.text: item.key for item in read}
+    assert {item.text: item.in_reply_to for item in read} == {
+        "Shall we check this page?": "",
+        "Yes.": keys["Shall we check this page?"],
+        "Thanks.": keys["Yes."],
+    }
+
+
+def test_a_changed_reply_still_answers_its_message_and_is_answered(tmp_path: Path) -> None:
+    document = OpenDocument.open(make_conversation_pdf(tmp_path / "conversation.pdf"))
+    change_text(document, "Yes.", "Yes, today.")
+    with save_over(document) as pdf:
+        assert answers(pdf) == {
+            "Shall we check this?": "",
+            "Thanks.": "Yes, today.",
+            "Marked": "Shall we check this?",
+            "Yes, today.": "Shall we check this?",
+        }
+
+
+def test_a_message_and_its_reply_both_changed_answer_each_other(tmp_path: Path) -> None:
+    document = OpenDocument.open(make_conversation_pdf(tmp_path / "conversation.pdf"))
+    change_text(document, "Shall we check this?", "Check it?")
+    change_text(document, "Thanks.", "Thank you.")
+    with save_over(document) as pdf:
+        assert answers(pdf) == {
+            "Yes.": "Check it?",
+            "Marked": "Check it?",
+            "Check it?": "",
+            "Thank you.": "Yes.",
+        }
+
+
+def test_a_changed_annotation_keeps_its_lock(tmp_path: Path) -> None:
+    document = OpenDocument.open(make_conversation_pdf(tmp_path / "conversation.pdf"))
+    change_text(document, "Yes.", "Yes, today.")
+    with save_over(document) as pdf:
+        (reply,) = [item for item in annotations_of(pdf) if contents(item) == "Yes, today."]
+        assert int(reply.F) == 4 | 16 | 128  # Penfold's own (printed, upright), and still locked.
+
+
+def test_a_reply_s_popup_is_open_so_that_its_conversation_shows_it_unfolded(tmp_path: Path) -> None:
+    document = OpenDocument.open(make_conversation_pdf(tmp_path / "conversation.pdf"))
+    change_text(document, "Shall we check this?", "Check it?")
+    change_text(document, "Yes.", "Yes, today.")
+    with save_over(document) as pdf:
+        popups = {
+            str(item.Parent.Contents): bool(item.Open)
+            for item in annotations_of(pdf)
+            if item.Subtype == pikepdf.Name.Popup
+        }
+        assert popups == {"Check it?": False, "Yes, today.": True}
+
+
+def test_a_comment_s_popup_is_beside_it_on_its_right(tmp_path: Path) -> None:
+    document = OpenDocument.open(make_pdf(tmp_path / "a4.pdf", page_count=1))
+    comment = new_annotation(Kind.COMMENT, 0, (100, 100, 120, 120), (1.0, 1.0, 0.0), "Ana", text="Here")
+    document.execute(AddAnnotations(document, [comment]))
+    with save_over(document) as pdf:
+        (popup,) = [item for item in annotations_of(pdf) if item.Subtype == pikepdf.Name.Popup]
+        top = float(pdf.pages[0].mediabox[3]) - 100
+        assert numbers(popup.Rect) == pytest.approx([130, top - 120, 310, top], abs=0.001)
+
+
+def test_a_comment_by_the_right_edge_has_its_popup_on_its_left(tmp_path: Path) -> None:
+    document = OpenDocument.open(make_pdf(tmp_path / "a4.pdf", page_count=1))
+    width = 595.0  # An A4 page of make_pdf.
+    comment = new_annotation(Kind.COMMENT, 0, (width - 30, 100, width - 10, 120), (1.0, 1.0, 0.0), "Ana", text="Edge")
+    document.execute(AddAnnotations(document, [comment]))
+    with save_over(document) as pdf:
+        (popup,) = [item for item in annotations_of(pdf) if item.Subtype == pikepdf.Name.Popup]
+        left, _bottom, right, _top = numbers(popup.Rect) or []
+        assert (left, right) == pytest.approx((width - 30 - 10 - 180, width - 30 - 10), abs=0.001)

@@ -138,6 +138,12 @@ def subtypes(target: Path) -> list[str]:
         ]
 
 
+def without_popups(annots: pikepdf.Object) -> list[pikepdf.Object]:
+    """The annotations written, but the pop-up windows of their comments."""
+    items = [annots[index] for index in range(len(annots))]
+    return [item for item in items if item.Subtype != pikepdf.Name.Popup]
+
+
 def saved(document: OpenDocument, target: Path) -> list[str]:
     save(document.save_plan(target))
     return subtypes(target)
@@ -149,7 +155,7 @@ def test_every_type_is_written_with_the_standards_entries(document: OpenDocument
     target = tmp_path / "saved.pdf"
     save(document.save_plan(target))
     with pikepdf.open(target) as pdf:
-        written = pdf.pages[1].Annots
+        written = without_popups(pdf.pages[1].Annots)
         assert len(written) == len(annotations)
         for index, annotation in enumerate(annotations):
             entry = written[index]
@@ -204,7 +210,13 @@ def test_every_type_is_written_with_the_standards_entries(document: OpenDocument
         assert top > 517
         assert "/Contents" not in underline
         assert floats(squiggly.QuadPoints) == [72, 682, 300, 682, 72, 664, 300, 664]
-        assert "/Popup" not in comment
+        popup = comment.Popup  # Where other viewers show its text: closed (saving.py places it).
+        assert (popup.Subtype, popup.Parent.objgen, bool(popup.Open), int(popup.F)) == (
+            pikepdf.Name.Popup,
+            comment.objgen,
+            False,
+            28,
+        )
     assert pikepdf.open(target).check() == []
 
 
@@ -432,7 +444,7 @@ def test_their_format_is_written_as_the_standard_keeps_it(document: OpenDocument
     target = tmp_path / "saved.pdf"
     save(document.save_plan(target))
     with pikepdf.open(target) as pdf:
-        written = pdf.pages[0].Annots
+        written = without_popups(pdf.pages[0].Annots)
         (
             highlight,
             _underline,

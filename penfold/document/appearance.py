@@ -29,6 +29,7 @@ from penfold.document.annotations import (
     FILL_STRENGTH,
     HIGHLIGHTER_INTENTS,
     KEPT_DRAWINGS,
+    KEPT_FLAGS,
     LINE_WIDTH,
     TEXT_BOX_BACKGROUND,
     TEXT_BOX_BORDER,
@@ -55,6 +56,7 @@ from penfold.document.clouds import (
 from penfold.document.geometry import HALF_TURN, Rectangle
 from penfold.document.images import DRAWING, STAMP_IMAGE
 from penfold.document.page_frame import PageFrame
+from penfold.document.pdf_values import numbers
 
 # The line width of the comment's outline, in points (the others are in each annotation's style).
 COMMENT_LINE_WIDTH = 1.5
@@ -74,11 +76,17 @@ SQUIGGLE_SHARE = 1 / 6
 SQUIGGLE_MINIMUM = 1.5
 # A comment is a square of this side, in points.
 COMMENT_SIZE = 20.0
+# The pop-up window of a comment, where other viewers show its text: its width and height, and its gap from the comment.
+POPUP_SIZE = (180.0, 120.0)
+POPUP_GAP = 10.0
 # What PDF 2.0 says a stamp that is not an image is (/IT).
 STAMP_INTENT = "Stamp"
 # Annotation flags (/F, 12.5.3): "Print", it is printed; "NoRotate", it stays upright when the page is turned.
 PRINT_FLAG = 4
 NO_ROTATE_FLAG = 16
+# A comment's pop-up window, as other programs write it: printed (if open), not zoomed, not turned.
+NO_ZOOM_FLAG = 8
+POPUP_FLAGS = PRINT_FLAG | NO_ZOOM_FLAG | NO_ROTATE_FLAG
 # A circle drawn with four Bézier curves: how far the control points are from the ends.
 KAPPA = 0.5522848
 DECIMALS = 3
@@ -106,8 +114,14 @@ BUBBLE: tuple[tuple[str, tuple[float, ...]], ...] = (
 Point = tuple[float, float]
 
 
-def write_annotation(pdf: pikepdf.Pdf, annotation: Annotation, page: pikepdf.Page, frame: PageFrame) -> None:
-    """Add an annotation made in Penfold to a page of the PDF, placed with the frame of the page as shown.
+def write_annotation(
+    pdf: pikepdf.Pdf, annotation: Annotation, page: pikepdf.Page, frame: PageFrame
+) -> pikepdf.Dictionary:
+    """Add an annotation made in Penfold to a page of the PDF, placed with the frame of the page as shown; return it.
+
+    It keeps the flags that say what may be done with it (KEPT_FLAGS). A comment gets its pop-up window, where other
+    viewers show its text: closed, or open if it is a reply, so that they show it unfolded in its conversation. What it
+    answers (/IRT) is written by saving, which knows where that annotation is.
 
     Raises:
         ValueError: it is not one Penfold writes, or a text box has no drawing.
@@ -123,11 +137,36 @@ def write_annotation(pdf: pikepdf.Pdf, annotation: Annotation, page: pikepdf.Pag
     dictionary = pikepdf.Dictionary(_common_entries(annotation, page))
     for key, value in entries.items():
         dictionary[key] = value
+    dictionary.F = int(dictionary.F) | (annotation.flags & KEPT_FLAGS)
     dictionary.AP = pikepdf.Dictionary(N=appearance)
     annots = page.obj.get("/Annots")
     if not isinstance(annots, pikepdf.Array):
         page.obj.Annots = annots = pdf.make_indirect(pikepdf.Array())
-    annots.append(pdf.make_indirect(dictionary))
+    written = pdf.make_indirect(dictionary)
+    annots.append(written)
+    if annotation.kind is Kind.COMMENT:
+        written.Popup = popup = pdf.make_indirect(_popup(written, page, frame, is_open=bool(annotation.in_reply_to)))
+        annots.append(popup)
+    return written
+
+
+def _popup(comment: pikepdf.Dictionary, page: pikepdf.Page, frame: PageFrame, *, is_open: bool) -> pikepdf.Dictionary:
+    """The pop-up window of a written comment: beside it, on its right or else on its left, within the page."""
+    page_left, page_bottom, page_right, page_top = frame.crop_box
+    left, _bottom, right, top = numbers(comment.Rect) or (0.0, 0.0, 0.0, 0.0)
+    width, height = POPUP_SIZE
+    x = right + POPUP_GAP if right + POPUP_GAP + width <= page_right else left - POPUP_GAP - width
+    x = max(page_left, min(x, page_right - width))
+    y = max(page_bottom + height, min(top, page_top))
+    return pikepdf.Dictionary(
+        Type=pikepdf.Name.Annot,
+        Subtype=pikepdf.Name.Popup,
+        P=page.obj,
+        Parent=comment,
+        Rect=pikepdf.Array(_rounded((x, y - height, x + width, y))),
+        F=POPUP_FLAGS,
+        Open=is_open,
+    )
 
 
 def _drawn(pdf: pikepdf.Pdf, annotation: Annotation, frame: PageFrame) -> tuple[dict[str, object], pikepdf.Object]:

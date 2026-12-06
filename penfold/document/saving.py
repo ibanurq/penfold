@@ -105,8 +105,10 @@ def save(plan: SavePlan) -> int:
             placed = _arrange_pages(pdf, originals, plan.pages, others)
             deleted = [original for index, original in enumerate(originals) if index not in placed]
             _move_annotations(plan.moved, plan.pages, placed)
+            read = _read_objects(placed)
             _remove_annotations(pdf, plan.removed, placed)
-            _write_annotations(pdf, plan.annotations, plan.pages, placed)
+            written = _write_annotations(pdf, plan.annotations, plan.pages, placed)
+            _link_replies(plan.annotations, placed, read, written)
             _write_labels(pdf, plan.pages)
             _remove_fields_of_pages(pdf, deleted)
             _bring_in_forms(pdf, plan.pages, others)
@@ -242,15 +244,56 @@ def _moved_points(values: list[float], dx: float, dy: float) -> pikepdf.Array:
 
 def _write_annotations(
     pdf: pikepdf.Pdf, annotations: tuple[Annotation, ...], pages: tuple[Page, ...], placed: dict[int, pikepdf.Page]
-) -> None:
-    """Write the annotations made in Penfold on their pages, in the frame of each page before Penfold turned it."""
+) -> dict[str, pikepdf.Dictionary]:
+    """Write the annotations made in Penfold on their pages, in the frame of each page before Penfold turned it.
+
+    Return what was written, by the key of each annotation (annotations.py).
+    """
     turns = {page.source_index: page.rotation for page in pages}
+    written = {}
     for annotation in annotations:
         page = placed.get(annotation.page)
         if page is not None:
             frame = PageFrame.of(page)
             frame = replace(frame, rotation=(frame.rotation - turns[annotation.page]) % FULL_TURN)
-            write_annotation(pdf, annotation, page, frame)
+            written[annotation.key] = write_annotation(pdf, annotation, page, frame)
+    return written
+
+
+def _read_objects(placed: dict[int, pikepdf.Page]) -> dict[str, pikepdf.Object]:
+    """The annotations of the pages as they were read, by their key (annotations.py): their page and origin.
+
+    It runs right after the pages are placed, while their /Annots are still in the order they were read in.
+    """
+    return {
+        f"{source_index}:{origin}": item
+        for source_index, page in placed.items()
+        for origin, item in enumerate(_items(page.obj.get("/Annots")))
+    }
+
+
+def _link_replies(
+    annotations: tuple[Annotation, ...],
+    placed: dict[int, pikepdf.Page],
+    read: dict[str, pikepdf.Object],
+    written: dict[str, pikepdf.Dictionary],
+) -> None:
+    """Keep the conversations whole: each reply written answers its message, wherever that is now.
+
+    A reply Penfold wrote answers the message as written again, or as it was read if it was not. A reply, mark or state
+    of the PDF that answers a message written again answers what took its place.
+    """
+    for annotation in annotations:
+        reply = written.get(annotation.key)
+        message = written.get(annotation.in_reply_to, read.get(annotation.in_reply_to))
+        if reply is not None and annotation.in_reply_to and message is not None:
+            reply.IRT = message
+    taking_place = {read[key].objgen: item for key, item in written.items() if key in read and read[key].is_indirect}
+    for page in placed.values():
+        for item in _items(page.obj.get("/Annots")):
+            answered = item.get("/IRT") if isinstance(item, pikepdf.Dictionary) else None
+            if isinstance(answered, pikepdf.Dictionary) and answered.is_indirect and answered.objgen in taking_place:
+                item.IRT = taking_place[answered.objgen]
 
 
 def _write_labels(pdf: pikepdf.Pdf, pages: tuple[Page, ...]) -> None:

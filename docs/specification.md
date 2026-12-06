@@ -510,7 +510,9 @@ Preferences as `/T` (`Penfold` if it is empty). Text in `/Contents` is UTF-16.
 - **Cloud:** drawn as a polygon, seen closed and with its bumps as it is drawn. New clouds are hollow, with a 1 pt line.
 - **Comment:** a popover pointing at the place, with a multi-line box and Cancel · Apply (Enter: new line; Ctrl+Enter:
   Apply; Esc: Cancel; empty: nothing is made). On hover, its text in a tooltip (at most ten lines and about 500
-  characters; longer, with “…” at the end). No `/Popup` is written.
+  characters; longer, with “…” at the end). Each comment is written with its pop-up window (`/Popup`, 180 × 120 pt,
+  10 pt beside it on its right, or on its left if there is no room, within the page; flags 28), where other viewers
+  show its text and conversation: closed for a first message, open for a reply, so that they show it unfolded.
 - **Text box:** written **directly in the box, on the page**, which grows downwards as the text needs; Ctrl+Enter or a
   click outside accept, Esc cancels; empty, nothing is made. The text is laid out with Pango and saved as a drawing with
   the glyphs embedded (Liberation Sans, under the SIL Open Font License, allows it); characters it lacks are drawn, and
@@ -557,7 +559,9 @@ Preferences as `/T` (`Penfold` if it is empty). Text in `/Contents` is UTF-16.
 - **Replies** (in progress, 1.4). An annotation that answers another of its page (`/IRT`, without `/RT /Group`) is a
   reply to it, and its replies and theirs make a conversation. Penfold reads them, and the flags of every annotation
   (`/F`, such as its lock), but does not show them yet: each reply is still listed and drawn on its own. A reply to
-  something not listed, to another page, or in a ring of replies starts a conversation of its own.
+  something not listed, to another page, or in a ring of replies starts a conversation of its own. Saving keeps them
+  whole: an annotation written again keeps what it answers and its ReadOnly, Locked and LockedContents flags, and the
+  replies, marks and states that answered it answer what took its place.
 
 ### Editing annotations
 

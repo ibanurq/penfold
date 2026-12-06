@@ -58,6 +58,12 @@ BLACK_TEXT = re.compile(r"(?:^|\s)(?:0(?:\.0*)?\s+g|0(?:\.0*)?\s+0(?:\.0*)?\s+0(
 NOT_LISTED = frozenset({"/Link", "/Widget", "/Popup"})
 # An annotation that answers another (/IRT) only groups with it when its relation (/RT) is this one; else it replies.
 GROUP_RELATION = "Group"
+# Annotation flags (/F, 12.5.3) that say what may be done with it, kept when Penfold writes it again: "ReadOnly", no
+# interaction; "Locked", not deleted, moved or changed but in its text; "LockedContents", its text not changed.
+READ_ONLY_FLAG = 64
+LOCKED_FLAG = 128
+LOCKED_CONTENTS_FLAG = 512
+KEPT_FLAGS = READ_ONLY_FLAG | LOCKED_FLAG | LOCKED_CONTENTS_FLAG
 # The name of a stamp that has none (/Name, ISO 32000-1, table 181).
 DEFAULT_STAMP = "Draft"
 # A polyline has at least two vertices: one straight stretch; a polygon at least three, to hold some of the page.
