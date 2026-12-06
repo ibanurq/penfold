@@ -552,7 +552,12 @@ Preferences as `/T` (`Penfold` if it is empty). Text in `/Contents` is UTF-16.
   - **Text Elements:** comments, text boxes (also callouts), insert-text marks;
   - **Images and Stamps:** images (stamps whose drawing is an image) and the other stamps;
   - **Other Types:** everything else that is listed (attachments, sounds, redactions, watermarks…). Links, form fields
-    and pop-ups are not listed.
+    and pop-ups are not listed, nor the marks and review states of an annotation (another annotation that answers it
+    with `/State`): they are not messages.
+- **Replies** (in progress, 1.4). An annotation that answers another of its page (`/IRT`, without `/RT /Group`) is a
+  reply to it, and its replies and theirs make a conversation. Penfold reads them, and the flags of every annotation
+  (`/F`, such as its lock), but does not show them yet: each reply is still listed and drawn on its own. A reply to
+  something not listed, to another page, or in a ring of replies starts a conversation of its own.
 
 ### Editing annotations
 

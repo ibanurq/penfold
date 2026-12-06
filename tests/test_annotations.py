@@ -615,3 +615,92 @@ def test_the_one_most_hit_and_on_top_is_chosen(tmp_path: Path) -> None:
     assert topmost(annotations, {0: Hit.ON, 1: Hit.ON, 2: Hit.INSIDE}) is first  # On it beats inside it.
     assert topmost(annotations, {1: Hit.ON}) is read
     assert topmost(annotations, {0: Hit.NONE}) is None
+
+
+def note(text: str, **entries: object) -> pikepdf.Dictionary:
+    return annotation("/Text", [100, 700, 120, 720], Contents=pikepdf.String(text), **entries)
+
+
+def test_replies_know_the_message_they_answer(tmp_path: Path) -> None:
+    path = make_pdf(tmp_path / "conversation.pdf", page_count=1)
+    with pikepdf.open(path, allow_overwriting_input=True) as pdf:
+        first = pdf.make_indirect(note("Shall we check this paragraph?"))
+        reply = pdf.make_indirect(note("Yes, this afternoon.", IRT=first))
+        answer = pdf.make_indirect(note("Thanks.", IRT=reply, RT=pikepdf.Name.R))
+        another = pdf.make_indirect(note("I changed the second sentence.", IRT=first))
+        pdf.pages[0].Annots = pdf.make_indirect(pikepdf.Array([first, reply, answer, another]))
+        pdf.save(path)
+    with pikepdf.open(path) as pdf:
+        read = sorted(read_annotations(pdf), key=lambda item: item.origin or 0)
+    answered = [(item.key, item.in_reply_to) for item in read]
+    assert answered == [("0:0", ""), ("0:1", "0:0"), ("0:2", "0:1"), ("0:3", "0:0")]
+
+
+def test_grouped_annotations_do_not_answer_each_other(tmp_path: Path) -> None:
+    path = make_pdf(tmp_path / "grouped.pdf", page_count=1)
+    with pikepdf.open(path, allow_overwriting_input=True) as pdf:
+        first = pdf.make_indirect(annotation("/Square", [100, 100, 200, 200]))
+        grouped = pdf.make_indirect(annotation("/Circle", [100, 100, 200, 200], IRT=first, RT=pikepdf.Name.Group))
+        pdf.pages[0].Annots = pdf.make_indirect(pikepdf.Array([first, grouped]))
+        pdf.save(path)
+    with pikepdf.open(path) as pdf:
+        assert [item.in_reply_to for item in read_annotations(pdf)] == ["", ""]
+
+
+def test_marks_and_review_states_are_not_listed(tmp_path: Path) -> None:
+    path = make_pdf(tmp_path / "marked.pdf", page_count=1)
+    with pikepdf.open(path, allow_overwriting_input=True) as pdf:
+        first = pdf.make_indirect(note("Check this"))
+        marked = note("", IRT=first, State=pikepdf.String("Marked"), StateModel=pikepdf.String("Marked"), F=30)
+        accepted = note("", IRT=first, State=pikepdf.String("Accepted"), StateModel=pikepdf.String("Review"))
+        pdf.pages[0].Annots = pdf.make_indirect(
+            pikepdf.Array([first, pdf.make_indirect(marked), pdf.make_indirect(accepted)])
+        )
+        pdf.save(path)
+    with pikepdf.open(path) as pdf:
+        assert [item.text for item in read_annotations(pdf)] == ["Check this"]
+
+
+def test_a_reply_to_what_is_not_listed_or_in_a_ring_starts_a_conversation(tmp_path: Path) -> None:
+    path = make_pdf(tmp_path / "broken.pdf", page_count=2)
+    with pikepdf.open(path, allow_overwriting_input=True) as pdf:
+        link = pdf.make_indirect(annotation("/Link", [0, 0, 10, 10]))
+        elsewhere = pdf.make_indirect(note("On the second page"))
+        to_link = pdf.make_indirect(note("To a link", IRT=link))
+        to_other_page = pdf.make_indirect(note("To another page", IRT=elsewhere))
+        to_itself = pdf.make_indirect(note("To itself"))
+        to_itself.IRT = to_itself
+        ring_one = pdf.make_indirect(note("Ring one"))
+        ring_two = pdf.make_indirect(note("Ring two", IRT=ring_one))
+        ring_one.IRT = ring_two
+        after_ring = pdf.make_indirect(note("After the ring", IRT=ring_one))
+        pdf.pages[0].Annots = pdf.make_indirect(
+            pikepdf.Array([link, to_link, to_other_page, to_itself, ring_one, ring_two, after_ring])
+        )
+        pdf.pages[1].Annots = pdf.make_indirect(pikepdf.Array([elsewhere]))
+        pdf.save(path)
+    with pikepdf.open(path) as pdf:
+        read = [item for item in read_annotations(pdf) if item.page == 0]
+    replies = {item.text: item.in_reply_to for item in read}
+    assert replies == {
+        "To a link": "",
+        "To another page": "",
+        "To itself": "",
+        "Ring one": "",
+        "Ring two": "",
+        "After the ring": "0:4",  # The ring is broken, but it still answers the first of it.
+    }
+
+
+def test_flags_are_read(tmp_path: Path) -> None:
+    assert read_one(tmp_path, "/Square", F=156).flags == 156  # Locked, and printed, not zoomed, not turned.
+    assert read_one(tmp_path, "/Square").flags == 0
+    assert read_one(tmp_path, "/Square", F=pikepdf.String("4")).flags == 0
+    assert read_one(tmp_path, "/Square", F=-4).flags == 0
+
+
+def test_an_annotation_made_in_penfold_is_called_by_its_name() -> None:
+    made = new_annotation(Kind.COMMENT, 2, (0, 0, 20, 20), (1.0, 1.0, 0.0), "Ana")
+    assert made.key == made.name
+    assert made.in_reply_to == ""
+    assert made.flags == 0

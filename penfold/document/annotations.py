@@ -8,6 +8,10 @@ stamps otherwise (images.py); text boxes with a callout line (/IT /FreeTextCallo
 (/BE << /S /C >>) is a line style, of closed shapes and text boxes: a polygon with one is a cloud (clouds.py).
 Rectangles and freehand drawings made with a highlighter pen by other programs (/IT /Highlight, /InkHighlight) stay
 highlighters.
+
+An annotation may answer another of its page (/IRT, 12.5.6.2): its replies, and their replies, are a conversation that
+starts with it. One that only groups with another (/RT /Group) does not answer it. The marks and review states of an
+annotation (another annotation with /State, answering it) are not listed: they are not messages.
 """
 
 import enum
@@ -52,6 +56,8 @@ FONT_SETTING = re.compile(r"/([^\s/]+)\s+([\d.]+)\s+Tf")
 BLACK_TEXT = re.compile(r"(?:^|\s)(?:0(?:\.0*)?\s+g|0(?:\.0*)?\s+0(?:\.0*)?\s+0(?:\.0*)?\s+rg)(?:\s|$)")
 # Never listed: they are not notes (links, form fields, pop-up windows of notes…).
 NOT_LISTED = frozenset({"/Link", "/Widget", "/Popup"})
+# An annotation that answers another (/IRT) only groups with it when its relation (/RT) is this one; else it replies.
+GROUP_RELATION = "Group"
 # The name of a stamp that has none (/Name, ISO 32000-1, table 181).
 DEFAULT_STAMP = "Draft"
 # A polyline has at least two vertices: one straight stretch; a polygon at least three, to hold some of the page.
@@ -275,6 +281,10 @@ class Annotation:
     A highlighter is a rectangle or a freehand drawing of another program made with a highlighter pen: its colour
     multiplies what is under it, as a highlight's does, so that the text stays as dark as it was. A rectangle's has no
     line: its colour fills it. Penfold does not make them, but draws them so when they are changed.
+
+    Its flags are those of its /F (12.5.3), such as whether it is locked. One that answers another (/IRT) knows the key
+    of the one it answers (in_reply_to): what the annotations of a page call each other, the page and origin of one
+    read from a PDF, the name of one made in Penfold.
     """
 
     page: int
@@ -303,6 +313,13 @@ class Annotation:
     callout: tuple[Point, ...] = ()
     typewriter: bool = False
     highlighter: bool = False
+    flags: int = 0
+    in_reply_to: str = ""
+
+    @property
+    def key(self) -> str:
+        """What another annotation of its page calls it when it answers it."""
+        return f"{self.page}:{self.origin}" if self.origin is not None else self.name
 
     @property
     def multiplied(self) -> bool:
@@ -565,9 +582,11 @@ def read_annotations(pdf: pikepdf.Pdf, first_page: int = 0) -> list[Annotation]:
         annots = page.obj.get("/Annots")
         if not isinstance(annots, pikepdf.Array):
             continue
+        items = [annots[position] for position in range(len(annots))]
+        positions = {item.objgen: position for position, item in enumerate(items) if item.is_indirect}
         of_type: dict[str, int] = {}
-        for position in range(len(annots)):
-            annotation = annots[position]
+        on_page = []
+        for position, annotation in enumerate(items):
             if not isinstance(annotation, pikepdf.Dictionary):
                 continue
             subtype = str(annotation.get("/Subtype"))
@@ -575,13 +594,52 @@ def read_annotations(pdf: pikepdf.Pdf, first_page: int = 0) -> list[Annotation]:
             of_type[subtype] = drawn + 1
             read = _read_annotation(annotation, index, position, frame)
             if read is not None:
-                annotations.append(replace(read, drawn_place=drawn))
+                answered = _answered(annotation, positions)
+                in_reply_to = f"{index}:{answered}" if answered is not None else ""
+                on_page.append(replace(read, drawn_place=drawn, in_reply_to=in_reply_to))
+        annotations.extend(_answering_listed(on_page))
     return sorted(annotations, key=lambda item: (item.page, item.rectangle[1], item.rectangle[0]))
+
+
+def _answered(annotation: pikepdf.Dictionary, positions: dict[tuple[int, int], int]) -> int | None:
+    """The place in its page's /Annots of the annotation it replies to (/IRT), if it replies to one of its page."""
+    target = annotation.get("/IRT")
+    if not isinstance(target, pikepdf.Dictionary) or not target.is_indirect:
+        return None
+    if name(annotation.get("/RT")) == GROUP_RELATION:
+        return None
+    return positions.get(target.objgen)
+
+
+def _answering_listed(annotations: list[Annotation]) -> list[Annotation]:
+    """The annotations of a page, those that reply answering one listed, and never, through others, themselves.
+
+    One that replies to an annotation not listed (a pop-up window, a link, a mark) or that is in a ring of replies
+    starts a conversation instead.
+    """
+    answers = {annotation.key: annotation.in_reply_to for annotation in annotations}
+
+    def answers_listed(annotation: Annotation) -> bool:
+        if annotation.in_reply_to not in answers:
+            return False
+        seen = set()
+        current = annotation.in_reply_to
+        while current in answers and current not in seen:
+            if current == annotation.key:
+                return False
+            seen.add(current)
+            current = answers[current]
+        return True
+
+    return [
+        annotation if not annotation.in_reply_to or answers_listed(annotation) else replace(annotation, in_reply_to="")
+        for annotation in annotations
+    ]
 
 
 def _read_annotation(annotation: pikepdf.Dictionary, page: int, origin: int, frame: PageFrame) -> Annotation | None:
     subtype = annotation.get("/Subtype")
-    if not isinstance(subtype, pikepdf.Name) or str(subtype) in NOT_LISTED:
+    if not isinstance(subtype, pikepdf.Name) or str(subtype) in NOT_LISTED or _is_state(annotation):
         return None
     area = frame.place(annotation.get("/Rect"))
     if area is None:
@@ -632,7 +690,19 @@ def _read_annotation(annotation: pikepdf.Dictionary, page: int, origin: int, fra
         callout=callout,
         typewriter=kind is Kind.TEXT_BOX and name(annotation.get("/IT")) == TYPEWRITER_INTENT,
         highlighter=highlighter,
+        flags=_flags(annotation.get("/F")),
     )
+
+
+def _flags(value: object) -> int:
+    """The flags of an annotation (/F), none if they are not a whole number of them."""
+    flags = number(value)
+    return int(flags) if flags is not None and math.isfinite(flags) and flags >= 0 else 0
+
+
+def _is_state(annotation: pikepdf.Dictionary) -> bool:
+    """Whether it is a mark or a review state of the annotation it answers (12.5.6.10): not a message."""
+    return "/IRT" in annotation and ("/State" in annotation or "/StateModel" in annotation)
 
 
 def _with_vertices(annotation: pikepdf.Dictionary, kind: Kind, frame: PageFrame) -> tuple[Kind, tuple[Point, ...]]:
