@@ -2,7 +2,7 @@
 
 A conversation goes as a whole: deleting a message takes away the replies that hang from it; moving a comment moves
 the comments of its conversation as far, and giving it a colour gives them that colour, so that other viewers, which
-show each message, show them together.
+show each message, show them together. On the pages, the icon of the first comment alone shows for its conversation.
 """
 
 from dataclasses import replace
@@ -29,12 +29,7 @@ def with_replies(annotations: list[Annotation], chosen: list[Annotation]) -> lis
 
 def conversation(annotations: list[Annotation], message: Annotation) -> list[Annotation]:
     """Every message of the conversation of one: the first, and all that hang from it."""
-    by_key = {annotation.key: annotation for annotation in annotations if annotation.page == message.page}
-    first, seen = message, {message.key}
-    while first.in_reply_to in by_key and first.in_reply_to not in seen:
-        first = by_key[first.in_reply_to]
-        seen.add(first.key)
-    return with_replies(annotations, [first])
+    return with_replies(annotations, [_first(_by_key(annotations), message)])
 
 
 def changed_alongside(
@@ -59,3 +54,32 @@ def changed_alongside(
             follower = managed_copy(replace(managed_copy(follower), color=changed.color))
         alongside.append((other, follower))
     return alongside
+
+
+def folded_replies(annotations: list[Annotation]) -> list[Annotation]:
+    """The comments that answer a conversation started by a comment: its icon alone shows on the page for all of it.
+
+    A reply to an annotation of another type (a highlight answered in another program) shows as a comment of its own.
+    """
+    by_key = _by_key(annotations)
+    return [
+        annotation
+        for annotation in annotations
+        if annotation.kind is Kind.COMMENT
+        and annotation.in_reply_to
+        and (first := _first(by_key, annotation)) is not annotation
+        and first.kind is Kind.COMMENT
+    ]
+
+
+def _by_key(annotations: list[Annotation]) -> dict[str, Annotation]:
+    return {annotation.key: annotation for annotation in annotations}
+
+
+def _first(by_key: dict[str, Annotation], message: Annotation) -> Annotation:
+    """The first message of the conversation of one, following what each answers (never round a ring)."""
+    first, seen = message, {message.key}
+    while first.in_reply_to in by_key and first.in_reply_to not in seen:
+        first = by_key[first.in_reply_to]
+        seen.add(first.key)
+    return first

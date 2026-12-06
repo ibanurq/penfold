@@ -1201,6 +1201,7 @@ class PenfoldWindow(Adw.ApplicationWindow):
             return False
         self._close_document()
         self.document, self.renderer = document, renderer
+        renderer.hide_annotations(document.left_out_by_poppler)
         self._remember_document()
         self._show_recent_documents()  # Its own document is not in the list of the window.
         document.respect_permissions(self._settings.get_boolean(RESPECT_PERMISSIONS_KEY))
@@ -1243,13 +1244,15 @@ class PenfoldWindow(Adw.ApplicationWindow):
         if Change.PAGES in changes:
             self._update_page_actions()
             self.renderer.set_pages(self.document.pages, self.document.sources.spans)
+            # The pages of a PDF added come with their annotations, and their replies folded.
+            self.renderer.hide_annotations(self.document.left_out_by_poppler)
             self.document_view.pages_changed()
             self.pages_view.pages_changed()
             self.search_view.pages_changed()
             self.annotations_view.pages_changed()
             self.bookmarks_view.pages_changed()
         if Change.ANNOTATIONS in changes:
-            self.renderer.hide_annotations(self.document.replaced_annotations)
+            self.renderer.hide_annotations(self.document.left_out_by_poppler)
             self.annotations_view.annotations_changed()
             self.document_view.annotations_changed()
             self.pages_view.annotations_changed()

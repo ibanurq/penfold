@@ -7,7 +7,7 @@ import pytest
 
 from penfold.document.annotations import Annotation, Kind, new_annotation
 from penfold.document.commands.annotations import AddAnnotations, ChangeAnnotation
-from penfold.document.conversations import changed_alongside, conversation, with_replies
+from penfold.document.conversations import changed_alongside, conversation, folded_replies, with_replies
 from penfold.document.document import OpenDocument
 from tests.sample_pdfs import make_pdf
 
@@ -93,3 +93,21 @@ def test_a_change_alongside_is_one_edit(tmp_path: Path, messages: list[Annotatio
     assert colors == {"First": BLUE, "Alone": YELLOW, "Answer": BLUE, "Reply": BLUE, "Other reply": BLUE}
     document.undo()
     assert {annotation.color for annotation in document.annotations} == {YELLOW}
+
+
+def test_the_replies_of_a_comment_fold_into_its_icon(messages: list[Annotation]) -> None:
+    assert texts(folded_replies(messages)) == ["Answer", "Reply", "Other reply"]
+
+
+def test_replies_to_another_type_show_on_their_own() -> None:
+    highlight = new_annotation(Kind.HIGHLIGHT, 0, (0, 0, 50, 10), YELLOW, "Ana")
+    reply = comment(105, "On the highlight", highlight)
+    answer = comment(110, "On the reply", reply)
+    assert folded_replies([highlight, reply, answer]) == []
+
+
+def test_the_document_shows_the_first_comment_of_each_conversation(tmp_path: Path, messages: list[Annotation]) -> None:
+    document = OpenDocument.open(make_pdf(tmp_path / "plain.pdf", page_count=1))
+    document.execute(AddAnnotations(document, messages))
+    assert texts(document.shown_annotations) == ["First", "Alone"]
+    assert document.left_out_by_poppler == []  # Penfold draws its own.

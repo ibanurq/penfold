@@ -360,7 +360,7 @@ class DocumentView(Gtk.Widget, Gtk.Scrollable):
 
     def annotations_changed(self) -> None:
         """Paint the annotations Penfold manages again, after one was made or the change undone."""
-        self.annotation_layer.update([] if self.document is None else self.document.annotations, self._hidden)
+        self.annotation_layer.update([] if self.document is None else self.document.shown_annotations, self._hidden)
         editor = self.handle_editor
         annotations = [] if self.document is None else self.document.annotations
         if editor is not None and not any(item is editor.original for item in annotations):
@@ -1222,7 +1222,7 @@ class DocumentView(Gtk.Widget, Gtk.Scrollable):
         if point is None or self.document is None or self.renderer is None:
             return None
         page = self.renderer.layout[point.page]
-        for annotation in reversed(self.document.annotations):  # The last made is on top.
+        for annotation in reversed(self.document.shown_annotations):  # The last made is on top.
             if annotation.kind is Kind.COMMENT and annotation.text and annotation.page == page.source:
                 left, top, right, bottom = self._upright_rectangle(page, annotation)
                 if left <= point.x <= right and top <= point.y <= bottom:
@@ -1238,7 +1238,8 @@ class DocumentView(Gtk.Widget, Gtk.Scrollable):
         source_x, source_y = page.to_source(point.x, point.y)
         reach = HIT_REACH / self.zoom
         hits: dict[int, Hit] = {}
-        for index, annotation in enumerate(self.document.annotations):
+        shown = self.document.shown_annotations
+        for index, annotation in enumerate(shown):
             if annotation.page != page.source:
                 continue
             if annotation.kind is Kind.COMMENT:
@@ -1246,7 +1247,7 @@ class DocumentView(Gtk.Widget, Gtk.Scrollable):
                 hits[index] = Hit.ON if left <= point.x <= right and top <= point.y <= bottom else Hit.NONE
             else:
                 hits[index] = hit(annotation, source_x, source_y, reach)
-        return topmost(self.document.annotations, hits)
+        return topmost(shown, hits)
 
     def _upright_rectangle(self, page: ShownPage, annotation: Annotation) -> Rectangle:
         """Where a comment is on a page as shown: upright, keeping the corner that is its top left unturned."""

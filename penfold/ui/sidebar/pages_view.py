@@ -360,7 +360,7 @@ class PagesView(Gtk.Box):
             self.renderer.disconnect(self._rendered_handler)
         self.document, self.renderer = document, renderer
         self.annotation_layer.kept_looks = kept_looks
-        self.annotation_layer.update(document.annotations)
+        self.annotation_layer.update(document.shown_annotations)
         self._rendered_handler = renderer.connect("tile-rendered", self._on_tile_rendered)
         self._cells.clear()
         self.visible_areas = {}
@@ -405,7 +405,7 @@ class PagesView(Gtk.Box):
         """Draw again the thumbnails of the pages whose annotations changed (made, changed, deleted, undone…)."""
         if self.document is None or self.renderer is None:
             return
-        changed = self.annotation_layer.update(self.document.annotations)
+        changed = self.annotation_layer.update(self.document.shown_annotations)
         for position, cell in self._cells.items():
             if self.renderer.layout[position].source in changed:
                 cell.thumbnail.queue_draw()

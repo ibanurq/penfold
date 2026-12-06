@@ -558,7 +558,9 @@ Preferences as `/T` (`Penfold` if it is empty). Text in `/Contents` is UTF-16.
     with `/State`): they are not messages.
 - **Replies** (in progress, 1.4). An annotation that answers another of its page (`/IRT`, without `/RT /Group`) is a
   reply to it, and its replies and theirs make a conversation. Penfold reads them, and the flags of every annotation
-  (`/F`, such as its lock), but does not show them yet: each reply is still listed and drawn on its own. A reply to
+  (`/F`, such as its lock). On the pages, a conversation started by a comment shows the icon of its first comment
+  alone: its replies are neither drawn nor clicked (in the side panel each is still listed on its own). A reply to an
+  annotation of another type (a highlight answered in another program) shows as a comment of its own. A reply to
   something not listed, to another page, or in a ring of replies starts a conversation of its own. Saving keeps them
   whole: an annotation written again keeps what it answers and its ReadOnly, Locked and LockedContents flags, and the
   replies, marks and states that answered it answer what took its place. A conversation goes as a whole: deleting a message

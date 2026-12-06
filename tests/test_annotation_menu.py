@@ -1091,15 +1091,26 @@ def test_a_comment_s_colour_goes_to_its_conversation_as_one_edit(conversation_wi
     assert not any(item.managed for item in window.document.annotations)
 
 
-def test_deleting_a_message_deletes_the_replies_that_hang_from_it(conversation_window: "PenfoldWindow") -> None:
+def test_only_the_first_comment_of_a_conversation_shows_and_is_clicked(conversation_window: "PenfoldWindow") -> None:
     window = conversation_window
     assert window.document is not None
-    right_click(window, 107, 713)  # The reply, over the first.
-    assert window.annotation_editing.annotation is not None
-    assert window.annotation_editing.annotation.text == "Reply"
+    assert window.renderer is not None
+    first = annotation(window, Kind.COMMENT)
+    assert [item.text for item in window.document.shown_annotations] == ["First"]
+    assert set(window.renderer._hidden[0]) == {("Text", 1), ("Text", 2)}  # Poppler leaves the replies out.
+    right_click(window, 128, 692)  # Where only the last reply would be.
+    assert window.annotation_editing.menu is None
+    right_click(window, 112, 708)  # Over the first and two replies: the first.
+    assert window.annotation_editing.annotation is first
+
+
+def test_deleting_a_conversation_s_comment_deletes_its_replies(conversation_window: "PenfoldWindow") -> None:
+    window = conversation_window
+    assert window.document is not None
+    right_click(window, 102, 718)
     window.activate_action("win.delete-annotation")
     process_pending_events()
-    assert [item.text for item in window.document.annotations] == ["First"]
+    assert window.document.annotations == []
     assert window._edit_toast is not None
     toast, _command = window._edit_toast
     assert toast.get_title() == "Annotation deleted"  # The one chosen.

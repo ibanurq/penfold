@@ -250,14 +250,14 @@ class AnnotationEditing:
         if document is None or renderer is None or not any(item is annotation for item in document.annotations):
             return
         if not annotation.managed:
-            renderer.hide_annotations([*document.replaced_annotations, annotation])
+            renderer.hide_annotations([*document.left_out_by_poppler, annotation])
 
         def done(changed: Annotation | None) -> None:
             if changed is not None and document.permissions.annotate:
                 drawn = redrawn(changed) if changed.kind in TEXT_BOXES and changed.managed else changed
                 self._execute_change(document, annotation, drawn)
             elif not annotation.managed:
-                renderer.hide_annotations(document.replaced_annotations)
+                renderer.hide_annotations(document.left_out_by_poppler)
 
         # A mark shows as Penfold draws it from the start: it will be drawn again, and Poppler's own drawing of it
         # multiplies its colour with the page under it, which it cannot do painted apart. So does a highlighter's, if
@@ -349,7 +349,7 @@ class AnnotationEditing:
         color = annotation.color or (0.0, 0.0, 0.0)
         view.set_hidden(annotation)
         if not annotation.managed:
-            renderer.hide_annotations([*document.replaced_annotations, annotation])
+            renderer.hide_annotations([*document.left_out_by_poppler, annotation])
         editor = view.write_text_box(position, corner, width, color, style=annotation.style, text=annotation.text)
         buffer = editor.text_view.get_buffer()
         framed = annotation.kind is Kind.CALLOUT or annotation.style.cloudy
@@ -369,7 +369,7 @@ class AnnotationEditing:
             view.set_hidden(None)
             if framed:
                 view.set_preview(None)
-            renderer.hide_annotations(document.replaced_annotations)
+            renderer.hide_annotations(document.left_out_by_poppler)
             if text and text != annotation.text:
                 self._change(annotation, lambda copy: with_text(copy, text, source_size))
 

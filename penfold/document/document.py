@@ -11,6 +11,7 @@ import pikepdf
 from penfold.document.access_permissions import AccessPermissions
 from penfold.document.annotations import Annotation, AnnotationGroup, read_annotations
 from penfold.document.bookmarks import Bookmark, for_added_pages, leading_to, read_bookmarks
+from penfold.document.conversations import folded_replies
 from penfold.document.forms import FieldValue, FormField, read_form_fields
 from penfold.document.geometry import Rectangle, turned_size
 from penfold.document.history import Change, Command, History
@@ -428,6 +429,18 @@ class OpenDocument:
             annotation for annotation in self.annotations if not annotation.managed and not annotation.moved_as_is
         )
         return [annotation for key, annotation in self._read_annotations.items() if key not in unchanged]
+
+    @property
+    def shown_annotations(self) -> list[Annotation]:
+        """The annotations shown on the pages: all but the replies folded into the icon of their conversation."""
+        folded = {id(annotation) for annotation in folded_replies(self.annotations)}
+        return [annotation for annotation in self.annotations if id(annotation) not in folded]
+
+    @property
+    def left_out_by_poppler(self) -> list[Annotation]:
+        """The annotations of the source PDFs Poppler does not draw: those replaced, and the replies folded."""
+        folded = [annotation for annotation in folded_replies(self.annotations) if not annotation.managed]
+        return [*self.replaced_annotations, *folded]
 
     def _filled_in(self) -> tuple[tuple[FormField, FieldValue], ...]:
         """The fields whose values differ from the PDF's, with those values, to write them."""
