@@ -1,17 +1,20 @@
 """The Annotations view of the side panel: annotations in five groups.
 
-It lists them, filters them by group and goes to one on a click. Rows are selected as in Pages and Bookmarks, and the
-selection is cleared the same way. A right click on a row, a long press, or the Menu key (or Shift+F10) asks for the
-menu of its annotation, the same as on the page.
+It lists them, filters them by group and goes to one on a click. A conversation of comments is one row, that of its
+first comment, with how many replies it has under its text (document/conversations.py). Rows are selected as in Pages
+and Bookmarks, and the selection is cleared the same way. A right click on a row, a long press, or the Menu key (or
+Shift+F10) asks for the menu of its annotation, the same as on the page.
 """
 
 import time
 from gettext import gettext as _
+from gettext import ngettext
 from typing import ClassVar
 
 from gi.repository import Gdk, Gio, GLib, GObject, Graphene, Gtk, Pango
 
 from penfold.document.annotations import TEXT_MARKUPS, Annotation, AnnotationGroup, Kind
+from penfold.document.conversations import reply_counts
 from penfold.document.document import OpenDocument
 from penfold.rendering.page_content import PageContent
 from penfold.rendering.renderer import Renderer
@@ -92,7 +95,7 @@ class AnnotationItem(GObject.Object):
 
 
 class AnnotationRow(Gtk.Box):
-    """The type's icon before "Page N"; the author on the right; under them, the coloured text."""
+    """The type's icon before "Page N"; the author on the right; under them, the coloured text, and its replies."""
 
     __gtype_name__ = "PenfoldAnnotationRow"
 
@@ -115,14 +118,24 @@ class AnnotationRow(Gtk.Box):
         self.body = Gtk.Label(xalign=0, wrap=True, wrap_mode=Pango.WrapMode.WORD_CHAR, lines=ROW_TEXT_LINES)
         self.body.set_ellipsize(Pango.EllipsizeMode.END)
         self.body.set_hexpand(True)
+        self.replies = Gtk.Label(xalign=0, visible=False)
+        self.replies.add_css_class("dim-label")
+        texts = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
+        texts.append(self.body)
+        texts.append(self.replies)
         bottom.append(self.color_bar)
-        bottom.append(self.body)
+        bottom.append(texts)
         self.append(top)
         self.append(bottom)
 
     def show_kind(self, kind: Kind) -> None:
         """Show the icon of the annotation's type."""
         self.icon.set_from_icon_name(KIND_ICONS[kind])
+
+    def show_replies(self, count: int) -> None:
+        """Show how many replies its conversation has, under its text; nothing if it has none."""
+        self.replies.set_label(ngettext("{count} reply", "{count} replies", count).format(count=count))
+        self.replies.set_visible(count > 0)
 
     def show_text(self, text: str | None) -> None:
         """Show the annotation's text, "No text" if it has none, or nothing while it is being read (None)."""
@@ -166,6 +179,7 @@ class AnnotationsView(Gtk.Box):
         # The annotations of the pages the document still has, and where each page is now.
         self._present: list[Annotation] = []
         self._positions: dict[int, int] = {}
+        self._replies: dict[str, int] = {}
         self._group_names = group_names()
         self._page_format = _("Page {label}")
         self._kind_names = kind_names()
@@ -222,9 +236,10 @@ class AnnotationsView(Gtk.Box):
             position = document.page_position(annotation.page)
             if position is not None:
                 self._positions[annotation.page] = position
+        self._replies = reply_counts(document.annotations)
         order = list(AnnotationGroup)
         self._present = sorted(
-            (annotation for annotation in document.annotations if annotation.page in self._positions),
+            (annotation for annotation in document.shown_annotations if annotation.page in self._positions),
             key=lambda item: (
                 order.index(item.group),
                 self._positions[item.page],
@@ -340,6 +355,7 @@ class AnnotationsView(Gtk.Box):
         row.color_bar.set_color(display_color(annotation))
         # An image has no colour: no line, though its place stays, so that the texts of the rows line up.
         row.color_bar.set_opacity(0 if annotation.kind is Kind.IMAGE else 1)
+        row.show_replies(self._replies.get(annotation.key, 0))
         self._rows[id(annotation)] = row
         self._show_mark(row)
         if id(annotation) in self._texts or not self._needs_marked_text(annotation):
@@ -355,7 +371,8 @@ class AnnotationsView(Gtk.Box):
     def _name_row(self, item: Gtk.ListItem, row: AnnotationRow) -> None:
         """What screen readers say for a row: the type, which the row shows only as an icon, and what it reads."""
         kind = self._kind_names[shown_kind(row.annotation)] if row.annotation is not None else ""
-        name_row(item, kind, row.page.get_text(), row.author.get_text(), row.body.get_text())
+        replies = row.replies.get_text() if row.replies.get_visible() else ""
+        name_row(item, kind, row.page.get_text(), row.author.get_text(), row.body.get_text(), replies)
 
     def _on_unbind(self, _factory: Gtk.SignalListItemFactory, item: Gtk.ListItem) -> None:
         row = item.get_child()

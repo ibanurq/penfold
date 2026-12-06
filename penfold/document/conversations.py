@@ -83,3 +83,13 @@ def _first(by_key: dict[str, Annotation], message: Annotation) -> Annotation:
         first = by_key[first.in_reply_to]
         seen.add(first.key)
     return first
+
+
+def reply_counts(annotations: list[Annotation]) -> dict[str, int]:
+    """How many replies each conversation of comments has, by the key of its first comment (none if it has none)."""
+    by_key = _by_key(annotations)
+    counts: dict[str, int] = {}
+    for reply in folded_replies(annotations):
+        first = _first(by_key, reply)
+        counts[first.key] = counts.get(first.key, 0) + 1
+    return counts

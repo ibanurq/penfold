@@ -8,6 +8,7 @@ import pikepdf
 import pytest
 from gi.repository import Gdk, Gio, Graphene, Gtk
 
+from penfold.document.annotations import AnnotationGroup
 from penfold.ui.sidebar.pages_view import column_count
 from penfold.ui.tick_list import TickList
 from tests.gtk_helpers import process_pending_events, wait_until, wait_until_stable
@@ -688,3 +689,38 @@ def test_an_image_has_no_colour_line(window: "PenfoldWindow", tmp_path: Path) ->
     wait_until(lambda: len(view._rows) == 2)
     lines = {item.kind: view._rows[id(item)].color_bar.get_opacity() for item in view.shown_annotations()}
     assert lines == {Kind.IMAGE: 0, Kind.RECTANGLE: 1}  # Its place stays, so that the texts line up.
+
+
+def test_a_conversation_is_one_row_that_says_how_many_replies_it_has(window: "PenfoldWindow", tmp_path: Path) -> None:
+    path = make_pdf(tmp_path / "conversation.pdf", page_count=1)
+    with pikepdf.open(path, allow_overwriting_input=True) as pdf:
+
+        def note(text: str, top: float, **entries: object) -> pikepdf.Object:
+            dictionary = pikepdf.Dictionary(
+                Type=pikepdf.Name.Annot,
+                Subtype=pikepdf.Name.Text,
+                Rect=[10, top - 20, 30, top],
+                Contents=pikepdf.String(text),
+            )
+            for key, value in entries.items():
+                dictionary[f"/{key}"] = value
+            return pdf.make_indirect(dictionary)
+
+        first = note("First", 800)
+        reply = note("Reply", 795, IRT=first)
+        answer = note("Answer", 790, IRT=reply)
+        other = note("Other reply", 795, IRT=first)
+        alone = note("Alone", 500)
+        pdf.pages[0].Annots = pdf.make_indirect(pikepdf.Array([first, reply, answer, other, alone]))
+        pdf.save(path)
+    open_and_wait(window, path)
+    view = window.annotations_view
+    assert [annotation.text for annotation in view.shown_annotations()] == ["First", "Alone"]
+    assert view._counts == {AnnotationGroup.TEXT_ELEMENTS: 2}
+    wait_until(lambda: len(view.bound_rows()) == 2)
+    replies = {
+        row.annotation.text: row.replies.get_text() if row.replies.get_visible() else None
+        for row in view.bound_rows()
+        if row.annotation is not None
+    }
+    assert replies == {"First": "3 replies", "Alone": None}

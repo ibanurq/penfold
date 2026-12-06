@@ -7,7 +7,13 @@ import pytest
 
 from penfold.document.annotations import Annotation, Kind, new_annotation
 from penfold.document.commands.annotations import AddAnnotations, ChangeAnnotation
-from penfold.document.conversations import changed_alongside, conversation, folded_replies, with_replies
+from penfold.document.conversations import (
+    changed_alongside,
+    conversation,
+    folded_replies,
+    reply_counts,
+    with_replies,
+)
 from penfold.document.document import OpenDocument
 from tests.sample_pdfs import make_pdf
 
@@ -111,3 +117,7 @@ def test_the_document_shows_the_first_comment_of_each_conversation(tmp_path: Pat
     document.execute(AddAnnotations(document, messages))
     assert texts(document.shown_annotations) == ["First", "Alone"]
     assert document.left_out_by_poppler == []  # Penfold draws its own.
+
+
+def test_each_conversation_counts_its_replies(messages: list[Annotation]) -> None:
+    assert reply_counts(messages) == {named(messages, "First").key: 3}
