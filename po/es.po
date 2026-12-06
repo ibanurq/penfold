@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: penfold\n"
 "Report-Msgid-Bugs-To: https://github.com/ibanurq/penfold/issues\n"
-"POT-Creation-Date: 2026-12-06 16:35+0100\n"
+"POT-Creation-Date: 2026-12-06 17:41+0100\n"
 "PO-Revision-Date: 2026-11-18 16:00+0100\n"
 "Last-Translator: ibanurq\n"
 "Language-Team: Spanish\n"
@@ -143,6 +143,14 @@ msgstr "Elegir qué anotaciones se imprimen"
 
 #: data/io.github.ibanurq.Penfold.metainfo.xml.in:77
 msgid ""
+"New version: the conversations in comments are read whole while the pointer "
+"rests on a comment, and are kept whole when they are changed."
+msgstr ""
+"Nueva versión: las conversaciones de los comentarios se leen enteras al dejar "
+"el ratón sobre un comentario, y se conservan enteras al cambiarlas."
+
+#: data/io.github.ibanurq.Penfold.metainfo.xml.in:82
+msgid ""
 "New version: a list of the recent documents, a History group in Preferences, "
 "and a document already open comes to the front instead of opening twice."
 msgstr ""
@@ -150,7 +158,7 @@ msgstr ""
 "en Preferencias, y un documento ya abierto pasa delante en lugar de abrirse "
 "dos veces."
 
-#: data/io.github.ibanurq.Penfold.metainfo.xml.in:82
+#: data/io.github.ibanurq.Penfold.metainfo.xml.in:87
 msgid ""
 "New version: a night mode for reading in the dark, clouds and cloudy lines, "
 "and a choice of the tools shown in the annotation bar."
@@ -158,7 +166,7 @@ msgstr ""
 "Nueva versión: un modo nocturno para leer a oscuras, nubes y líneas de nube, "
 "y elegir qué herramientas salen en la barra de anotaciones."
 
-#: data/io.github.ibanurq.Penfold.metainfo.xml.in:87
+#: data/io.github.ibanurq.Penfold.metainfo.xml.in:92
 msgid ""
 "Fixes and small improvements: long bookmark titles are shown whole, a gray "
 "open lock for ignored permissions, clearer icons for highlights and "
@@ -169,7 +177,7 @@ msgstr ""
 "resaltar y polígonos, y una pregunta más sencilla sobre los cambios sin "
 "guardar."
 
-#: data/io.github.ibanurq.Penfold.metainfo.xml.in:92
+#: data/io.github.ibanurq.Penfold.metainfo.xml.in:97
 msgid ""
 "Second stable version: squiggly underlines, freehand drawings, images, "
 "stamps, polylines, polygons and callouts, and annotations made in other "
@@ -179,7 +187,7 @@ msgstr ""
 "imágenes, sellos, polilíneas, polígonos y globos, y las anotaciones hechas "
 "con otros programas se cambian sin avisos."
 
-#: data/io.github.ibanurq.Penfold.metainfo.xml.in:97
+#: data/io.github.ibanurq.Penfold.metainfo.xml.in:102
 msgid ""
 "First stable version: read, annotate and organize PDFs, merge files, extract "
 "pages and fill in forms."

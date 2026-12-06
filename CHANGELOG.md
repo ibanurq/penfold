@@ -5,6 +5,12 @@ All notable changes to Penfold are listed here. The format follows [Keep a Chang
 Version numbers: the second number goes up when features are added (0.5 → 0.6); the third one (0.6.1, 0.6.2…) only
 for visual polish, translations and bug fixes.
 
+## 1.4-alpha.1 — 2026-12-06
+
+### Added
+- Conversations in comments: they are kept whole when changed, shown as one comment, and read whole while the pointer
+  rests on it.
+
 ## 1.3.0 — 2026-12-04
 
 ### Added
