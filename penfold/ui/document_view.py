@@ -16,6 +16,7 @@ from gi.repository import Adw, Gdk, GLib, GObject, Graphene, Gsk, Gtk, Poppler
 
 from penfold.document.annotations import Annotation, Hit, Kind, Style, hit, topmost
 from penfold.document.callouts import callout_bounds
+from penfold.document.conversations import thread
 from penfold.document.document import OpenDocument
 from penfold.document.geometry import Rectangle, Size, merge_lines
 from penfold.rendering.kept_look import KeptLooks
@@ -25,6 +26,7 @@ from penfold.rendering.renderer import Renderer, TileKey, grid, round_scale
 from penfold.rendering.text_box import Color
 from penfold.rendering.text_search import SearchResult
 from penfold.ui.annotation_layer import AnnotationLayer
+from penfold.ui.conversation_popover import Conversation, ConversationHover
 from penfold.ui.dark_pages import NO_LOOKS, DarkLooks, NightModeWatch, filtered, image_areas, paint_page
 from penfold.ui.form_layer import FormLayer, ShownBox
 from penfold.ui.handle_editor import HandleEditor
@@ -67,9 +69,6 @@ HIT_REACH = 4.0
 MARK_MARGIN = 3.0
 MARK_WIDTH = 2.0
 MARK_RADIUS = 4.0
-# A comment's tooltip shows at most this many lines and characters, then "…".
-TOOLTIP_LINES = 10
-TOOLTIP_CHARACTERS = 500
 # How long a remembered manual zoom is kept while the window settles after opening (the panel appears, the window
 # grows), instead of fitting the zoom to each new width.
 START_HOLD_MILLISECONDS = 1500
@@ -156,14 +155,6 @@ class AnnotationClick:
     annotation: Annotation
     x: float
     y: float
-
-
-def tooltip_text(text: str) -> str:
-    """A comment's text for its tooltip: cut after some lines, and some characters for a long line, with "…"."""
-    lines = text.strip().splitlines()
-    whole = "\n".join(lines)
-    short = "\n".join(lines[:TOOLTIP_LINES])[:TOOLTIP_CHARACTERS].rstrip()
-    return whole if short == whole else short + "…"
 
 
 def clamp_zoom(zoom: float) -> float:
@@ -360,6 +351,7 @@ class DocumentView(Gtk.Widget, Gtk.Scrollable):
 
     def annotations_changed(self) -> None:
         """Paint the annotations Penfold manages again, after one was made or the change undone."""
+        self.conversation_hover.close()
         self.annotation_layer.update([] if self.document is None else self.document.shown_annotations, self._hidden)
         editor = self.handle_editor
         annotations = [] if self.document is None else self.document.annotations
@@ -705,6 +697,7 @@ class DocumentView(Gtk.Widget, Gtk.Scrollable):
     # Current page.
 
     def _on_scrolled(self, _adjustment: Gtk.Adjustment) -> None:
+        self.conversation_hover.close()
         self._move_fields()
         self._update_current_page()
         self.queue_draw()
@@ -1186,10 +1179,10 @@ class DocumentView(Gtk.Widget, Gtk.Scrollable):
         long_press = Gtk.GestureLongPress(touch_only=True)
         long_press.connect("pressed", lambda _gesture, x, y: self._ask_for_menu(x, y))
         self.add_controller(long_press)
-        drag = Gtk.GestureDrag(button=Gdk.BUTTON_PRIMARY)
-        drag.connect("drag-update", self._on_drag_update)
-        drag.connect("drag-end", self._on_drag_end)
-        self.add_controller(drag)
+        self._drag = Gtk.GestureDrag(button=Gdk.BUTTON_PRIMARY)
+        self._drag.connect("drag-update", self._on_drag_update)
+        self._drag.connect("drag-end", self._on_drag_end)
+        self.add_controller(self._drag)
         motion = Gtk.EventControllerMotion()
         motion.connect("motion", self._on_motion)
         motion.connect("leave", self._on_leave)
@@ -1197,9 +1190,8 @@ class DocumentView(Gtk.Widget, Gtk.Scrollable):
         keys = Gtk.EventControllerKey()
         keys.connect("key-pressed", self._on_key_pressed)
         self.add_controller(keys)
-        # The text of a comment, when the pointer is over it.
-        self.set_has_tooltip(True)
-        self.connect("query-tooltip", self._on_query_tooltip)
+        # The conversation of a comment, while the pointer rests on its icon.
+        self.conversation_hover = ConversationHover(self, self._conversation_of)
 
     def page_point(self, x: float, y: float, clamp: bool = False) -> PagePoint | None:
         """Convert a point of the widget to a point of a page; with clamp, the nearest page if it falls between."""
@@ -1217,13 +1209,13 @@ class DocumentView(Gtk.Widget, Gtk.Scrollable):
         return PagePoint(box.page, (page_y - box.y) / self.zoom, (page_x - box.x) / self.zoom)
 
     def comment_at(self, x: float, y: float) -> Annotation | None:
-        """Return the comment with text under a point of the widget, if any."""
+        """Return the comment whose icon is under a point of the widget, if any."""
         point = self.page_point(x, y)
         if point is None or self.document is None or self.renderer is None:
             return None
         page = self.renderer.layout[point.page]
         for annotation in reversed(self.document.shown_annotations):  # The last made is on top.
-            if annotation.kind is Kind.COMMENT and annotation.text and annotation.page == page.source:
+            if annotation.kind is Kind.COMMENT and annotation.page == page.source:
                 left, top, right, bottom = self._upright_rectangle(page, annotation)
                 if left <= point.x <= right and top <= point.y <= bottom:
                     return annotation
@@ -1257,6 +1249,7 @@ class DocumentView(Gtk.Widget, Gtk.Scrollable):
 
     def _ask_for_menu(self, x: float, y: float) -> None:
         """Ask for the menu of the annotation under a point, if there is one; elsewhere, nothing happens."""
+        self.conversation_hover.close()
         if self.text_editor is not None:
             self.text_editor.finish(apply=True)
         if self.handle_editor is not None:
@@ -1278,12 +1271,12 @@ class DocumentView(Gtk.Widget, Gtk.Scrollable):
         left, top = page.to_source(shown_x - side / 2, shown_y - side / 2)
         return left, top, left + side, top + side
 
-    def _on_query_tooltip(self, _view: Gtk.Widget, x: int, y: int, _keyboard: bool, tooltip: Gtk.Tooltip) -> bool:
-        comment = self.comment_at(x, y)
-        if comment is None:
-            return False
-        tooltip.set_text(tooltip_text(comment.text))
-        return True
+    def _conversation_of(self, comment: Annotation) -> Conversation | None:
+        """The messages of a comment's conversation, as read, and where its icon is (None if no longer shown)."""
+        place = self.view_rectangle(comment)
+        if self.document is None or place is None or not any(item is comment for item in self.document.annotations):
+            return None
+        return thread(self.document.annotations, comment), place
 
     def link_at(self, x: float, y: float) -> Link | None:
         """Return the link under a point of the widget, if any."""
@@ -1343,6 +1336,7 @@ class DocumentView(Gtk.Widget, Gtk.Scrollable):
 
         While a text box is being written, a press outside it only applies it.
         """
+        self.conversation_hover.close()
         if self.text_editor is not None:
             self.text_editor.finish(apply=True)
             return
@@ -1474,12 +1468,15 @@ class DocumentView(Gtk.Widget, Gtk.Scrollable):
     def _on_motion(self, _controller: Gtk.EventControllerMotion, x: float, y: float) -> None:
         self._pointer = (x, y)
         self._show_cursor(x, y)
+        # While the button is held (a drag), no conversation opens.
+        self.conversation_hover.point_at(None if self._drag.is_active() else self.comment_at(x, y))
         if self.image_placer is not None:
             self.image_placer.hover(x, y)
         if self.vertex_drawer is not None:
             self.vertex_drawer.hover(x, y)
 
     def _on_leave(self, _controller: Gtk.EventControllerMotion) -> None:
+        self.conversation_hover.close()
         if self.image_placer is not None:
             self.image_placer.leave()
 
@@ -1552,6 +1549,7 @@ class DocumentView(Gtk.Widget, Gtk.Scrollable):
 
         Before, the keys go to an annotation being moved or resized, or to a polyline or polygon being drawn.
         """
+        self.conversation_hover.close()
         # Keys a form field leaves (the arrows at the ends of its text…) are not for the view.
         if self.renderer is None or self._vadjustment is None or self._hadjustment is None or self.get_focus_child():
             return False

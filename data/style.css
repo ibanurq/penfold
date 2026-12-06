@@ -162,6 +162,11 @@ textview.form-field > text {
   margin-bottom: 78px;
 }
 
+/* A message of a conversation, in the popover shown while the pointer rests on its comment. */
+.message-card {
+  padding: 8px 10px;
+}
+
 /* The box where the text of a comment is written. */
 .comment-text {
   padding: 8px;

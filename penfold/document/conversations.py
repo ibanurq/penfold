@@ -32,6 +32,38 @@ def conversation(annotations: list[Annotation], message: Annotation) -> list[Ann
     return with_replies(annotations, [_first(_by_key(annotations), message)])
 
 
+def thread(annotations: list[Annotation], comment: Annotation) -> list[tuple[Annotation, int]]:
+    """The messages of a comment's conversation as they are read, each with how deep it answers (0: the first).
+
+    Each message is followed by its replies, oldest first, and theirs. A comment that answers what is not a comment
+    stands alone, as its icon does on the page.
+    """
+    first = _first(_by_key(annotations), comment)
+    if first.kind is not Kind.COMMENT:
+        return [(comment, 0)]
+    replies: dict[str, list[Annotation]] = {}
+    for message in conversation(annotations, first):
+        if message is not first:
+            replies.setdefault(message.in_reply_to, []).append(message)
+    read: list[tuple[Annotation, int]] = []
+    seen: set[int] = set()
+    waiting = [(first, 0)]
+    while waiting:
+        message, depth = waiting.pop()
+        if id(message) in seen:
+            continue
+        seen.add(id(message))
+        read.append((message, depth))
+        answers = sorted(replies.get(message.key, []), key=_written)
+        waiting.extend((answer, depth + 1) for answer in reversed(answers))
+    return read
+
+
+def _written(message: Annotation) -> tuple[bool, float]:
+    """When a message was written, for putting the oldest first; those with no date go after, as they are."""
+    return message.created is None, message.created.timestamp() if message.created is not None else 0.0
+
+
 def changed_alongside(
     annotations: list[Annotation], before: Annotation, changed: Annotation, page_size: Size
 ) -> list[tuple[Annotation, Annotation]]:

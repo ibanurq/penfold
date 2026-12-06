@@ -1,6 +1,7 @@
 """Conversations: a message and the replies that hang from it go as a whole."""
 
 from dataclasses import replace
+from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
@@ -12,6 +13,7 @@ from penfold.document.conversations import (
     conversation,
     folded_replies,
     reply_counts,
+    thread,
     with_replies,
 )
 from penfold.document.document import OpenDocument
@@ -121,3 +123,25 @@ def test_the_document_shows_the_first_comment_of_each_conversation(tmp_path: Pat
 
 def test_each_conversation_counts_its_replies(messages: list[Annotation]) -> None:
     assert reply_counts(messages) == {named(messages, "First").key: 3}
+
+
+def test_a_thread_reads_each_message_before_its_replies_oldest_first(messages: list[Annotation]) -> None:
+    read = [(message.text, depth) for message, depth in thread(messages, named(messages, "Answer"))]
+    assert read == [("First", 0), ("Reply", 1), ("Answer", 2), ("Other reply", 1)]
+    assert [(message.text, depth) for message, depth in thread(messages, named(messages, "Alone"))] == [("Alone", 0)]
+
+
+def test_a_thread_puts_the_replies_with_no_date_last() -> None:
+    first = comment(100, "First")
+    undated = replace(comment(105, "Undated", first), created=None)
+    late = replace(comment(105, "Late", first), created=datetime(2026, 12, 6, 12, tzinfo=UTC))
+    early = replace(comment(105, "Early", first), created=datetime(2026, 12, 6, 9, tzinfo=UTC))
+    read = [message.text for message, _depth in thread([undated, late, first, early], first)]
+    assert read == ["First", "Early", "Late", "Undated"]
+
+
+def test_a_reply_to_another_type_is_a_thread_of_its_own() -> None:
+    highlight = new_annotation(Kind.HIGHLIGHT, 0, (0, 0, 50, 10), YELLOW, "Ana")
+    reply = comment(105, "On the highlight", highlight)
+    answer = comment(110, "On the reply", reply)
+    assert thread([highlight, reply, answer], reply) == [(reply, 0)]

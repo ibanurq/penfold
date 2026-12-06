@@ -74,7 +74,7 @@ def test_ctrl_enter_applies_and_cancelling_makes_nothing(comment_window: "Penfol
     assert [comment.text for comment in made(window)] == ["Note"]
 
 
-def test_the_text_of_a_comment_shows_when_the_pointer_is_over_it(comment_window: "PenfoldWindow") -> None:
+def test_the_pointer_finds_the_comment_under_it(comment_window: "PenfoldWindow") -> None:
     window = comment_window
     popover = click(window, 0, 200, 300)
     popover.text_view.get_buffer().set_text("Hello")
@@ -109,13 +109,3 @@ def test_right_after_another_pdf_opens_the_pointer_is_over_its_pages(window: "Pe
     assert view.comment_at(*point) is None
     assert view.annotation_at(*point) is None
     assert view.link_at(*point) is None
-
-
-def test_a_long_comment_is_cut_in_its_tooltip() -> None:
-    from penfold.ui.document_view import TOOLTIP_CHARACTERS, TOOLTIP_LINES, tooltip_text
-
-    assert tooltip_text("Check this\r\nand that\n") == "Check this\nand that"
-    many_lines = "\n".join(f"Line {number}" for number in range(1, 15))
-    assert tooltip_text(many_lines) == "\n".join(f"Line {number}" for number in range(1, TOOLTIP_LINES + 1)) + "…"
-    one_long_line = "word " * 200
-    assert tooltip_text(one_long_line) == one_long_line[:TOOLTIP_CHARACTERS].rstrip() + "…"

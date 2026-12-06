@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: penfold\n"
 "Report-Msgid-Bugs-To: https://github.com/ibanurq/penfold/issues\n"
-"POT-Creation-Date: 2026-12-06 16:18+0100\n"
+"POT-Creation-Date: 2026-12-06 16:35+0100\n"
 "PO-Revision-Date: 2026-11-18 16:00+0100\n"
 "Last-Translator: ibanurq\n"
 "Language-Team: Spanish\n"
@@ -854,6 +854,13 @@ msgstr "Cambiar nombre"
 #: penfold/ui/comment_popover.py:39
 msgid "_Apply"
 msgstr "_Aplicar"
+
+#: penfold/ui/conversation_popover.py:91
+#, python-brace-format
+msgid "and {count} more message"
+msgid_plural "and {count} more messages"
+msgstr[0] "y {count} mensaje más"
+msgstr[1] "y {count} mensajes más"
 
 #: penfold/ui/dialogs/add_pages_dialog.py:38
 msgid "Letter"

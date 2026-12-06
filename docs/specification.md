@@ -509,8 +509,7 @@ Preferences as `/T` (`Penfold` if it is empty). Text in `/Contents` is UTF-16.
   vertices, nothing is made. New polygons are hollow.
 - **Cloud:** drawn as a polygon, seen closed and with its bumps as it is drawn. New clouds are hollow, with a 1 pt line.
 - **Comment:** a popover pointing at the place, with a multi-line box and Cancel · Apply (Enter: new line; Ctrl+Enter:
-  Apply; Esc: Cancel; empty: nothing is made). On hover, its text in a tooltip (at most ten lines and about 500
-  characters; longer, with “…” at the end). Each comment is written with its pop-up window (`/Popup`, 180 × 120 pt,
+  Apply; Esc: Cancel; empty: nothing is made). On hover, its conversation (see Replies). Each comment is written with its pop-up window (`/Popup`, 180 × 120 pt,
   10 pt beside it on its right, or on its left if there is no room, within the page; flags 28), where other viewers
   show its text and conversation: closed for a first message, open for a reply, so that they show it unfolded.
 - **Text box:** written **directly in the box, on the page**, which grows downwards as the text needs; Ctrl+Enter or a
@@ -568,6 +567,15 @@ Preferences as `/T` (`Penfold` if it is empty). Text in `/Contents` is UTF-16.
   deletes the replies that hang from it (and, on saving, the marks and states of all of them), as one edit with its
   toast; moving a comment, or giving it another color, moves the other comments of its conversation as far or gives
   them that color, as one edit.
+  When the pointer rests on the icon of a comment (half a second, as a tooltip), its whole conversation opens in a
+  popover pointing at it, only to read: a card for each message, with its author (bold), its date and time on the
+  right (dimmed: when it was written, else when it was changed; in the reader's time, the date format of their region
+  with the whole year, and hours and minutes), and its text (at most ten lines and about 500 characters; longer, with
+  “…” at the end). Replies go under the message they answer, oldest first, indented with a line. A comment without
+  replies shows one card, and a comment that answers another type of annotation shows its own alone. What does not
+  fit in the view leaves a last dimmed line, “and 3 more messages”. It has the look of a menu (light, or dark gray with
+  a dark interface), and closes when the pointer leaves the icon, and on a click, a scroll, a key or a change of the
+  annotations. Nothing opens while a button is held (a drag), or for a conversation without any text.
 
 ### Editing annotations
 
