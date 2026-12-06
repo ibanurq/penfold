@@ -21,8 +21,8 @@ MESSAGE_LINES = 10
 MESSAGE_CHARACTERS = 500
 # How long the pointer rests on an icon before its conversation opens, as a tooltip does.
 HOVER_MILLISECONDS = 500
-# The width of the cards, in pixels.
-CARDS_WIDTH = 360
+# The width of the cards, in pixels: narrow, for a comment alone is what is usual, and it covers little of the page.
+CARDS_WIDTH = 260
 # Room kept between the popover and the edges of the view, for its arrow, its padding and its shadow.
 ROOM_MARGIN = 48
 SPACING = 6
