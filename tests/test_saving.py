@@ -10,6 +10,7 @@ import pytest
 from penfold.document.annotations import Kind, managed_copy, new_annotation
 from penfold.document.commands.annotations import AddAnnotations, ChangeAnnotation, DeleteAnnotations
 from penfold.document.commands.pages import DeletePages, MovePages, RotatePages
+from penfold.document.conversations import with_replies
 from penfold.document.document import OpenDocument
 from penfold.document.pages import Page
 from penfold.document.pdf_values import numbers
@@ -525,3 +526,19 @@ def test_a_comment_by_the_right_edge_has_its_popup_on_its_left(tmp_path: Path) -
         (popup,) = [item for item in annotations_of(pdf) if item.Subtype == pikepdf.Name.Popup]
         left, _bottom, right, _top = numbers(popup.Rect) or []
         assert (left, right) == pytest.approx((width - 30 - 10 - 180, width - 30 - 10), abs=0.001)
+
+
+def test_deleting_a_message_takes_out_its_replies_and_marks(tmp_path: Path) -> None:
+    document = OpenDocument.open(make_conversation_pdf(tmp_path / "conversation.pdf"))
+    (first,) = [item for item in document.annotations if item.text == "Shall we check this?"]
+    document.execute(DeleteAnnotations(document, with_replies(document.annotations, [first])))
+    with save_over(document) as pdf:
+        assert annotations_of(pdf) == []
+
+
+def test_deleting_a_reply_keeps_the_marks_of_its_message(tmp_path: Path) -> None:
+    document = OpenDocument.open(make_conversation_pdf(tmp_path / "conversation.pdf"))
+    (reply,) = [item for item in document.annotations if item.text == "Yes."]
+    document.execute(DeleteAnnotations(document, with_replies(document.annotations, [reply])))
+    with save_over(document) as pdf:
+        assert answers(pdf) == {"Shall we check this?": "", "Marked": "Shall we check this?"}

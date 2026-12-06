@@ -1057,3 +1057,51 @@ def test_a_callout_changed_is_as_tall_as_its_text_needs(callout_window: "Penfold
     assert (left, top, right) == pytest.approx(old.rectangle[:3])
     assert bottom - top == pytest.approx(text_height("Old callout", 200))  # Not as its other program made it.
     assert changed.callout[2] == pytest.approx((left, (top + bottom) / 2))
+
+
+def make_conversation_pdf(path: Path) -> Path:
+    """A comment of another program with a reply, and a reply to it, each icon 5 points lower and to the right."""
+    make_pdf(path, page_count=1)
+    with pikepdf.open(path, allow_overwriting_input=True) as pdf:
+        first = pdf.make_indirect(entry("/Text", [100, 700, 120, 720], Contents=pikepdf.String("First"), F=28))
+        reply = pdf.make_indirect(entry("/Text", [105, 695, 125, 715], Contents=pikepdf.String("Reply"), IRT=first))
+        answer = pdf.make_indirect(entry("/Text", [110, 690, 130, 710], Contents=pikepdf.String("Answer"), IRT=reply))
+        pdf.pages[0].Annots = pdf.make_indirect(pikepdf.Array([first, reply, answer]))
+        pdf.save(path)
+    return path
+
+
+@pytest.fixture
+def conversation_window(window: "PenfoldWindow", tmp_path: Path) -> "PenfoldWindow":
+    assert open_and_wait(window, make_conversation_pdf(tmp_path / "conversation.pdf"))
+    return window
+
+
+def test_a_comment_s_colour_goes_to_its_conversation_as_one_edit(conversation_window: "PenfoldWindow") -> None:
+    window = conversation_window
+    assert window.document is not None
+    right_click(window, 102, 718)  # Only the first is there.
+    assert window.annotation_editing.annotation is not None
+    assert window.annotation_editing.annotation.text == "First"
+    window.activate_action("win.annotation-menu-color", GLib.Variant.new_string(GREEN))
+    process_pending_events()
+    green = pytest.approx((0x8F / 255, 0xF0 / 255, 0xA4 / 255))
+    assert [item.color for item in window.document.annotations] == [green, green, green]
+    window.activate_action("win.undo")
+    assert not any(item.managed for item in window.document.annotations)
+
+
+def test_deleting_a_message_deletes_the_replies_that_hang_from_it(conversation_window: "PenfoldWindow") -> None:
+    window = conversation_window
+    assert window.document is not None
+    right_click(window, 107, 713)  # The reply, over the first.
+    assert window.annotation_editing.annotation is not None
+    assert window.annotation_editing.annotation.text == "Reply"
+    window.activate_action("win.delete-annotation")
+    process_pending_events()
+    assert [item.text for item in window.document.annotations] == ["First"]
+    assert window._edit_toast is not None
+    toast, _command = window._edit_toast
+    assert toast.get_title() == "Annotation deleted"  # The one chosen.
+    toast.emit("button-clicked")
+    assert sorted(item.text for item in window.document.annotations) == ["Answer", "First", "Reply"]

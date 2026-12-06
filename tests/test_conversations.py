@@ -1,0 +1,95 @@
+"""Conversations: a message and the replies that hang from it go as a whole."""
+
+from dataclasses import replace
+from pathlib import Path
+
+import pytest
+
+from penfold.document.annotations import Annotation, Kind, new_annotation
+from penfold.document.commands.annotations import AddAnnotations, ChangeAnnotation
+from penfold.document.conversations import changed_alongside, conversation, with_replies
+from penfold.document.document import OpenDocument
+from tests.sample_pdfs import make_pdf
+
+YELLOW = (1.0, 1.0, 0.0)
+BLUE = (0.0, 0.0, 1.0)
+A4 = (595.0, 842.0)
+
+
+def comment(left: float, text: str, answering: Annotation | None = None) -> Annotation:
+    made = new_annotation(Kind.COMMENT, 0, (left, 100, left + 20, 120), YELLOW, "Ana", text=text)
+    return replace(made, in_reply_to=answering.key if answering else "")
+
+
+@pytest.fixture
+def messages() -> list[Annotation]:
+    """A comment, a reply, a reply to the reply, another reply, and a comment of its own."""
+    first = comment(100, "First")
+    reply = comment(105, "Reply", first)
+    answer = comment(110, "Answer", reply)
+    other = comment(105, "Other reply", first)
+    alone = comment(300, "Alone")
+    return [first, alone, answer, reply, other]
+
+
+def texts(annotations: list[Annotation]) -> list[str]:
+    return [annotation.text for annotation in annotations]
+
+
+def named(annotations: list[Annotation], text: str) -> Annotation:
+    return next(annotation for annotation in annotations if annotation.text == text)
+
+
+def test_a_message_goes_with_the_replies_that_hang_from_it(messages: list[Annotation]) -> None:
+    assert texts(with_replies(messages, [named(messages, "Reply")])) == ["Answer", "Reply"]
+    assert texts(with_replies(messages, [named(messages, "First")])) == ["First", "Answer", "Reply", "Other reply"]
+    assert texts(with_replies(messages, [named(messages, "Alone")])) == ["Alone"]
+
+
+def test_the_conversation_of_any_message_is_all_of_it(messages: list[Annotation]) -> None:
+    whole = ["First", "Answer", "Reply", "Other reply"]
+    assert texts(conversation(messages, named(messages, "Answer"))) == whole
+    assert texts(conversation(messages, named(messages, "First"))) == whole
+    assert texts(conversation(messages, named(messages, "Alone"))) == ["Alone"]
+
+
+def test_moving_a_comment_moves_its_conversation_as_far(messages: list[Annotation]) -> None:
+    first = named(messages, "First")
+    moved_first = replace(first, rectangle=(130, 140, 150, 160))
+    alongside = changed_alongside(messages, first, moved_first, A4)
+    assert {before.text: after.rectangle for before, after in alongside} == {
+        "Answer": (140, 140, 160, 160),
+        "Reply": (135, 140, 155, 160),
+        "Other reply": (135, 140, 155, 160),
+    }
+
+
+def test_colouring_a_comment_colours_its_conversation(messages: list[Annotation]) -> None:
+    reply = named(messages, "Reply")
+    alongside = changed_alongside(messages, reply, replace(reply, color=BLUE), A4)
+    assert {before.text: after.color for before, after in alongside} == {
+        "First": BLUE,
+        "Answer": BLUE,
+        "Other reply": BLUE,
+    }
+    assert all(after.managed and after.rectangle == before.rectangle for before, after in alongside)
+
+
+def test_other_changes_and_other_types_do_not_go_alongside(messages: list[Annotation]) -> None:
+    first = named(messages, "First")
+    assert changed_alongside(messages, first, replace(first, text="Changed"), A4) == []
+    square = new_annotation(Kind.RECTANGLE, 0, (0, 0, 50, 50), YELLOW, "Ana")
+    reply = comment(105, "To the square", square)
+    assert changed_alongside([square, reply], square, replace(square, color=BLUE), A4) == []
+
+
+def test_a_change_alongside_is_one_edit(tmp_path: Path, messages: list[Annotation]) -> None:
+    document = OpenDocument.open(make_pdf(tmp_path / "plain.pdf", page_count=1))
+    document.execute(AddAnnotations(document, messages))
+    first = named(document.annotations, "First")
+    blue = replace(first, color=BLUE)
+    document.execute(ChangeAnnotation(document, first, blue, changed_alongside(document.annotations, first, blue, A4)))
+    colors = {annotation.text: annotation.color for annotation in document.annotations}
+    assert colors == {"First": BLUE, "Alone": YELLOW, "Answer": BLUE, "Reply": BLUE, "Other reply": BLUE}
+    document.undo()
+    assert {annotation.color for annotation in document.annotations} == {YELLOW}

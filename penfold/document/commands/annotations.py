@@ -3,7 +3,7 @@
 Each is an edit that can be undone like any other.
 """
 
-from collections.abc import Iterable
+from collections.abc import Iterable, Sequence
 
 from penfold.document.annotations import Annotation
 from penfold.document.document import OpenDocument
@@ -91,31 +91,44 @@ class ChangeAnnotation:
 
     The copy is managed: Penfold draws it and writes it when the document is saved. One read from a PDF keeps its
     origin, so that saving takes the original out of its page; or else it was only moved, keeping its drawing, and
-    saving moves it in its page.
+    saving moves it in its page. Others may change alongside it in the same edit (the other comments of its
+    conversation: conversations.py).
     """
 
     changes = Change.ANNOTATIONS
 
-    def __init__(self, document: OpenDocument, annotation: Annotation, changed: Annotation) -> None:
-        """Prepare the change of an annotation of the document.
+    def __init__(
+        self,
+        document: OpenDocument,
+        annotation: Annotation,
+        changed: Annotation,
+        alongside: Sequence[tuple[Annotation, Annotation]] = (),
+    ) -> None:
+        """Prepare the change of an annotation of the document, and of others alongside it.
 
         Raises:
-            ValueError: the annotation is not in the document, or the copy is not a managed copy of it.
+            ValueError: an annotation is not in the document, or its copy is not a managed copy of it.
         """
-        if not any(item is annotation for item in document.annotations):
-            message = "the annotation to change is not in the document"
-            raise ValueError(message)
+        for before in (annotation, *(other for other, _changed in alongside)):
+            if not any(item is before for item in document.annotations):
+                message = "the annotation to change is not in the document"
+                raise ValueError(message)
         self._document = document
         self.annotation = annotation
-        self.changed = self._checked(changed)
+        self.changed = _checked(annotation, changed)
+        self.alongside = [(other, _checked(other, follower)) for other, follower in alongside]
 
     def apply(self) -> None:
-        """Put the changed copy in the annotation's place."""
+        """Put the changed copies in the annotations' places."""
         self._swap(self.annotation, self.changed)
+        for other, follower in self.alongside:
+            self._swap(other, follower)
 
     def revert(self) -> None:
-        """Put the annotation back as it was."""
+        """Put the annotations back as they were."""
         self._swap(self.changed, self.annotation)
+        for other, follower in self.alongside:
+            self._swap(follower, other)
 
     def retouch(self, changed: Annotation) -> None:
         """Change the copy again while it is being edited (Format…); use it through OpenDocument.amend.
@@ -123,18 +136,24 @@ class ChangeAnnotation:
         Raises:
             ValueError: the copy is not a managed copy of the annotation.
         """
-        current, self.changed = self.changed, self._checked(changed)
+        current, self.changed = self.changed, _checked(self.annotation, changed)
         self._swap(current, self.changed)
-
-    def _checked(self, changed: Annotation) -> Annotation:
-        if not changed.managed and not changed.moved_as_is:
-            message = "a changed annotation is drawn and written by Penfold, unless it was only moved"
-            raise ValueError(message)
-        before = self.annotation
-        if (changed.page, changed.kind, changed.origin) != (before.page, before.kind, before.origin):
-            message = "a changed annotation keeps its page, kind and origin"
-            raise ValueError(message)
-        return changed
 
     def _swap(self, old: Annotation, new: Annotation) -> None:
         self._document.annotations = [new if item is old else item for item in self._document.annotations]
+
+
+def _checked(before: Annotation, changed: Annotation) -> Annotation:
+    """A changed copy of an annotation, if it is one.
+
+    Raises:
+        ValueError: it is not drawn and written by Penfold, nor only moved, or it is on another page, of another kind
+            or from another place of the PDF.
+    """
+    if not changed.managed and not changed.moved_as_is:
+        message = "a changed annotation is drawn and written by Penfold, unless it was only moved"
+        raise ValueError(message)
+    if (changed.page, changed.kind, changed.origin) != (before.page, before.kind, before.origin):
+        message = "a changed annotation keeps its page, kind and origin"
+        raise ValueError(message)
+    return changed

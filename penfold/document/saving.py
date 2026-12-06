@@ -19,7 +19,7 @@ from pathlib import Path
 
 import pikepdf
 
-from penfold.document.annotations import Annotation, AnnotationGroup, group_of
+from penfold.document.annotations import Annotation, AnnotationGroup, group_of, is_state
 from penfold.document.appearance import pdf_date, write_annotation
 from penfold.document.bookmarks import BOLD_FLAG, ITALIC_FLAG, Bookmark, View
 from penfold.document.form_filling import fill_in, flatten_form
@@ -109,6 +109,7 @@ def save(plan: SavePlan) -> int:
             _remove_annotations(pdf, plan.removed, placed)
             written = _write_annotations(pdf, plan.annotations, plan.pages, placed)
             _link_replies(plan.annotations, placed, read, written)
+            _remove_orphan_states(pdf, placed, read)
             _write_labels(pdf, plan.pages)
             _remove_fields_of_pages(pdf, deleted)
             _bring_in_forms(pdf, plan.pages, others)
@@ -463,6 +464,33 @@ def _print_group(annotation: pikepdf.Object) -> AnnotationGroup | None:
     if not isinstance(annotation, pikepdf.Dictionary) or not isinstance(annotation.get("/Subtype"), pikepdf.Name):
         return None
     return group_of(annotation)
+
+
+def _remove_orphan_states(pdf: pikepdf.Pdf, placed: dict[int, pikepdf.Page], read: dict[str, pikepdf.Object]) -> None:
+    """Take out of their pages the marks and states of the messages deleted, with their pop-up windows.
+
+    It runs once the replies are linked: a mark whose message was written again answers it again.
+    """
+    for source_index, page in placed.items():
+        items = list(_items(page.obj.get("/Annots")))
+        present = {item.objgen for item in items if item.is_indirect}
+        deleted = {
+            item.objgen
+            for key, item in read.items()
+            if key.partition(":")[0] == str(source_index) and item.is_indirect and item.objgen not in present
+        }
+        orphans = {item.objgen for item in items if item.is_indirect and _answers(item, deleted)}
+        if orphans:
+            kept = [item for item in items if item.objgen not in orphans and not _popup_of(item, orphans)]
+            page.obj.Annots = pdf.make_indirect(pikepdf.Array(kept))
+
+
+def _answers(item: pikepdf.Object, deleted: set[tuple[int, int]]) -> bool:
+    """Whether it is a mark or a state of one of the annotations deleted from its page."""
+    if not isinstance(item, pikepdf.Dictionary) or not is_state(item):
+        return False
+    answered = item.get("/IRT")
+    return isinstance(answered, pikepdf.Dictionary) and answered.is_indirect and answered.objgen in deleted
 
 
 def _popup_of(annotation: pikepdf.Object, dropped: set[tuple[int, int]]) -> bool:

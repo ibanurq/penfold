@@ -561,7 +561,10 @@ Preferences as `/T` (`Penfold` if it is empty). Text in `/Contents` is UTF-16.
   (`/F`, such as its lock), but does not show them yet: each reply is still listed and drawn on its own. A reply to
   something not listed, to another page, or in a ring of replies starts a conversation of its own. Saving keeps them
   whole: an annotation written again keeps what it answers and its ReadOnly, Locked and LockedContents flags, and the
-  replies, marks and states that answered it answer what took its place.
+  replies, marks and states that answered it answer what took its place. A conversation goes as a whole: deleting a message
+  deletes the replies that hang from it (and, on saving, the marks and states of all of them), as one edit with its
+  toast; moving a comment, or giving it another color, moves the other comments of its conversation as far or gives
+  them that color, as one edit.
 
 ### Editing annotations
 

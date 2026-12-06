@@ -14,6 +14,9 @@ that does not allow annotating shows the menu with everything greyed out.
 An annotation of a PDF is changed without asking, even if Penfold cannot draw all of its look (its foreign look): it
 takes Penfold's look, and Undo gives it back. One with what Penfold does not make at all (a rectangle or a circle with
 a cloudy border, a measure) is only moved or deleted: the rest of its menu is greyed out.
+
+A conversation goes as a whole (document/conversations.py): deleting a message deletes the replies that hang from it;
+moving a comment or changing its colour moves or colours the other comments of its conversation in the same edit.
 """
 
 from collections.abc import Callable
@@ -26,6 +29,7 @@ from gi.repository import Gio, GLib, Gtk
 from penfold.document.annotations import TEXT_BOXES, TEXT_MARKUPS, Annotation, Kind, managed_copy
 from penfold.document.callouts import framing_alone
 from penfold.document.commands.annotations import ChangeAnnotation, DeleteAnnotations
+from penfold.document.conversations import changed_alongside, with_replies
 from penfold.document.document import OpenDocument
 from penfold.document.history import Command
 from penfold.document.reshaping import can_move, can_resize, turned
@@ -251,7 +255,7 @@ class AnnotationEditing:
         def done(changed: Annotation | None) -> None:
             if changed is not None and document.permissions.annotate:
                 drawn = redrawn(changed) if changed.kind in TEXT_BOXES and changed.managed else changed
-                document.execute(ChangeAnnotation(document, annotation, drawn))
+                self._execute_change(document, annotation, drawn)
             elif not annotation.managed:
                 renderer.hide_annotations(document.replaced_annotations)
 
@@ -379,7 +383,7 @@ class AnnotationEditing:
             self.menu.popdown()
         if document is None or not chosen or not document.permissions.annotate:
             return
-        command = DeleteAnnotations(document, chosen)
+        command = DeleteAnnotations(document, with_replies(document.annotations, chosen))
         document.execute(command)
         count = len(chosen)
         self._show_undo_toast(
@@ -397,7 +401,15 @@ class AnnotationEditing:
         elif changed.kind is Kind.TEXT_BOX:
             changed = redrawn(changed)
         if changed != annotation:
-            document.execute(ChangeAnnotation(document, annotation, changed))
+            self._execute_change(document, annotation, changed)
+
+    def _execute_change(self, document: OpenDocument, annotation: Annotation, changed: Annotation) -> None:
+        """Change an annotation, and the other comments of its conversation with it, as one edit."""
+        renderer = self._document_view.renderer
+        position = document.page_position(annotation.page)
+        page_size = None if renderer is None or position is None else renderer.layout[position].source_size
+        alongside = [] if page_size is None else changed_alongside(document.annotations, annotation, changed, page_size)
+        document.execute(ChangeAnnotation(document, annotation, changed, alongside))
 
 
 def _can_resize(annotation: Annotation) -> bool:

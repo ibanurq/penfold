@@ -645,7 +645,7 @@ def _answering_listed(annotations: list[Annotation]) -> list[Annotation]:
 
 def _read_annotation(annotation: pikepdf.Dictionary, page: int, origin: int, frame: PageFrame) -> Annotation | None:
     subtype = annotation.get("/Subtype")
-    if not isinstance(subtype, pikepdf.Name) or str(subtype) in NOT_LISTED or _is_state(annotation):
+    if not isinstance(subtype, pikepdf.Name) or str(subtype) in NOT_LISTED or is_state(annotation):
         return None
     area = frame.place(annotation.get("/Rect"))
     if area is None:
@@ -706,7 +706,7 @@ def _flags(value: object) -> int:
     return int(flags) if flags is not None and math.isfinite(flags) and flags >= 0 else 0
 
 
-def _is_state(annotation: pikepdf.Dictionary) -> bool:
+def is_state(annotation: pikepdf.Dictionary) -> bool:
     """Whether it is a mark or a review state of the annotation it answers (12.5.6.10): not a message."""
     return "/IRT" in annotation and ("/State" in annotation or "/StateModel" in annotation)
 

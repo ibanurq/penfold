@@ -6,6 +6,7 @@ install_data(
   'bookmarks.py',
   'callouts.py',
   'clouds.py',
+  'conversations.py',
   'document.py',
   'extracting.py',
   'form_filling.py',
