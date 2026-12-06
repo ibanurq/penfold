@@ -379,8 +379,8 @@ def _kept_drawing(
         state.ca = opacity
         resources.ExtGState = pikepdf.Dictionary(Look=state)
         content = f"q /Look gs {DRAWING} Do Q"
-        # As a group, the drawing is painted whole and then made faint once: without it, Chrome makes it faint again
-        # in each drawing nested inside.
+        # As a group, the drawing is painted whole and then made faint once: without it, some viewers make it faint
+        # again in each drawing nested inside.
         if "/Group" not in drawing:
             drawing.Group = pikepdf.Dictionary(S=pikepdf.Name.Transparency)
     stream = pikepdf.Stream(pdf, content.encode())
@@ -753,7 +753,7 @@ def _line_style(annotation: Annotation) -> str:
 def _comment(annotation: Annotation, frame: PageFrame) -> _Written:
     """The speech bubble filled with the colour and outlined in black, upright however the page is turned.
 
-    Viewers keep comments upright (NoRotate): Poppler and Acrobat do even without the flag, which is set anyway.
+    Viewers keep comments upright (NoRotate): Poppler and others do even without the flag, which is set anyway.
     """
     left, top, right, bottom = annotation.rectangle
     centre_x, centre_y = frame.pdf_point((left + right) / 2, (top + bottom) / 2)

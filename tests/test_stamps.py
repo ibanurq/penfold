@@ -119,7 +119,7 @@ def test_its_opacity_goes_in_its_drawing_too(tmp_path: Path) -> None:
         saved = only(pdf.pages[0].obj.Annots)
         assert float(saved.CA) == 0.5
         assert float(saved.AP.N.Resources.ExtGState.Look.ca) == 0.5
-        assert str(saved.AP.N.Resources.XObject[DRAWING].Group.S) == "/Transparency"  # Faint once, in Chrome too.
+        assert str(saved.AP.N.Resources.XObject[DRAWING].Group.S) == "/Transparency"  # Faint once, in every viewer.
     shown = pixel(render(target), 130, 222)
     assert shown == pytest.approx(tuple(round((1 + value) / 2 * 255) for value in GREEN), abs=12)  # Half over white.
 

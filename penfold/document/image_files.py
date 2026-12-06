@@ -106,7 +106,7 @@ def _resolution(image: Image.Image) -> tuple[float, float]:
 
 
 def _jpeg(pdf: pikepdf.Pdf, data: bytes, image: Image.Image) -> pikepdf.Stream:
-    """A JPEG as it is (DCTDecode); a CMYK one from Adobe programs has its colours inverted, as they write them."""
+    """A JPEG as it is (DCTDecode); a CMYK one with an APP14 marker has its colours inverted, as it was written."""
     picture = _picture(pdf, data, image.size, image.mode)
     picture.Filter = pikepdf.Name.DCTDecode
     if image.mode == "CMYK" and "adobe" in image.info:

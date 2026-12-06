@@ -252,8 +252,8 @@ First release candidate of Penfold 1.1: fixes found in the first beta.
 - A new callout’s box is 130 points wide, narrower than a text box’s (200).
 
 ### Fixed
-- An image or a stamp with a low opacity is no longer almost invisible in Chrome: it is made faint once, not again in
-  each drawing nested inside it.
+- An image or a stamp with a low opacity is no longer almost invisible in some viewers: it is made faint once, not
+  again in each drawing nested inside it.
 - A dimension line of another program drawn away from the points it measures is picked where it draws its line, not
   only at its ends.
 - With a large zoom, opening a menu on the page (such as the right-click menu) no longer makes the page jump to its
