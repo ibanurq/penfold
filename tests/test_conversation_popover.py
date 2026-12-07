@@ -9,8 +9,9 @@ from typing import TYPE_CHECKING
 import pytest
 from gi.repository import Gtk
 
-from penfold.document.annotations import Annotation, Kind, new_annotation
+from penfold.document.annotations import LOCKED_CONTENTS_FLAG, LOCKED_FLAG, Annotation, Kind, new_annotation
 from penfold.document.commands.annotations import AddAnnotations
+from penfold.ui.annotation_icons import LOCK_ICON
 from penfold.ui.conversation_popover import (
     HOVER_MILLISECONDS,
     MESSAGE_CHARACTERS,
@@ -158,3 +159,26 @@ def test_a_click_or_a_change_closes_the_conversation(conversation_window: "Penfo
 def test_off_the_icon_nothing_opens(conversation_window: "PenfoldWindow") -> None:
     view = conversation_window.document_view
     assert view.comment_at(*widget_point(conversation_window, 0, 250, 300)) is None
+
+
+def red_locks(root: Gtk.Widget) -> list[Gtk.Image]:
+    return [
+        widget
+        for widget in widgets(root)
+        if isinstance(widget, Gtk.Image) and widget.get_icon_name() == LOCK_ICON and widget.has_css_class("error")
+    ]
+
+
+def test_a_message_with_a_lock_has_a_red_lock_after_its_author() -> None:
+    first = message("First")
+    locked = replace(message("Locked", first, "Luis"), flags=LOCKED_FLAG)
+    text_locked = replace(message("Its text locked", first), flags=LOCKED_CONTENTS_FLAG)
+    content = conversation_content([(first, 0), (locked, 1), (text_locked, 1)])
+    plain, held, text_held = cards(content)
+    assert (red_locks(plain), len(red_locks(held)), len(red_locks(text_held))) == ([], 1, 1)
+    (lock,) = red_locks(held)
+    header = lock.get_parent()
+    assert header is not None
+    author = header.get_first_child()
+    assert isinstance(author, Gtk.Label)
+    assert (author.get_label(), author.get_next_sibling()) == ("Luis", lock)

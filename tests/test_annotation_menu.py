@@ -1225,3 +1225,20 @@ def test_delete_in_the_panel_keeps_those_locked(
     assert notices == ["Annotation deleted; 1 locked one was not", "Locked annotation: not deleted"]
     window.activate_action("win.undo")  # The text box, deleted alone.
     assert len(window.annotations_view.shown_annotations()) == 2
+
+
+def test_the_rows_of_locked_annotations_have_a_red_lock(window: "PenfoldWindow", tmp_path: Path) -> None:
+    assert open_and_wait(window, lock_in_pdf(make_annotated_pdf(tmp_path / "locked.pdf"), {3: LOCKED_FLAG}))
+    view = show_notes_in_panel(window).annotations_view
+    wait_until(lambda: len(view.bound_rows()) == 2)
+    shown = {row.annotation.kind: row.lock.get_visible() for row in view.bound_rows() if row.annotation is not None}
+    assert shown == {Kind.COMMENT: True, Kind.TEXT_BOX: False}
+
+
+def test_a_lock_in_a_reply_shows_on_the_row_of_its_conversation(window: "PenfoldWindow", tmp_path: Path) -> None:
+    path = lock_in_pdf(make_conversation_pdf(tmp_path / "conversation.pdf"), {2: LOCKED_CONTENTS_FLAG})
+    assert open_and_wait(window, path)
+    view = show_notes_in_panel(window).annotations_view
+    wait_until(lambda: len(view.bound_rows()) == 1)
+    (row,) = view.bound_rows()
+    assert row.lock.get_visible()  # Also for a lock of the text alone, which only keeps the text.

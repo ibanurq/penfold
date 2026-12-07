@@ -302,8 +302,8 @@ What the three list views share:
   close it). All five are ticked by default.
 - The list has the five sections of the groups, each with a count (“Text Elements (2)”), sorted by page and position.
   Every annotation type the PDF has falls into one of them.
-- **Each row:** a small icon of the type on the left; “Page N” in bold and the author on the right in gray (or
-  “(External)” without one); under it, up to about four lines of its text, with a vertical bar in the annotation’s
+- **Each row:** a small icon of the type on the left; “Page N” in bold, followed by a red lock for a locked annotation
+  (see Replies, Locks), and the author on the right in gray (or “(External)” without one); under it, up to about four lines of its text, with a vertical bar in the annotation’s
   color. White or colorless annotations from other programs use orange `#c64600` for the bar, so it can be seen;
   images, which have no color, have no bar.
   Text markups without text of their own show the marked text in quotation marks; stamps, which stamp they are (their
@@ -573,6 +573,10 @@ Preferences as `/T` (`Penfold` if it is empty). Text in `/Contents` is UTF-16.
   (LockedContents) only keeps its text. In a conversation, a message is not deleted while it or any reply that hangs
   from it is locked, and a comment is not moved or given another color while any comment of its conversation is
   locked (they change with it). Anyone may still reply, also to a locked message: a reply does not change it.
+  A **red closed lock** (`changes-prevent-symbolic`, as that of a PDF whose permissions deny something) says why: in
+  the cards of the popover and of the Conversation dialog, after the author of each message with a lock, and in the
+  Annotations view, after “Page N” of an annotation with a lock, or of a conversation with a lock in any message. A
+  lock of the text alone shows it too. Nothing shows it on the pages, so as not to fill them with locks.
   When the pointer rests on the icon of a comment (half a second, as a tooltip), its whole conversation opens in a
   popover pointing at it, only to read: a card for each message, with its author (bold), its date and time on the
   right (dimmed: when it was written, else when it was changed; in the reader's time, the date format of their region

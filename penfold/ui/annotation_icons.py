@@ -8,12 +8,14 @@ highlighter pen) show as highlights, and polygons with a cloudy line as clouds.
 
 from gettext import gettext as _
 
-from gi.repository import Gio, GLib
+from gi.repository import Gio, GLib, Gtk
 
 from penfold.document.annotations import Annotation, Kind
 from penfold.document.stamps import STAMP_GROUPS
 
 SELECT_TEXT_ICON = "font-select-symbolic"
+# A closed lock: in red (the style class "error") for what is locked, as for a PDF whose permissions deny something.
+LOCK_ICON = "changes-prevent-symbolic"
 KIND_ICONS = {
     Kind.HIGHLIGHT: "penfold-type-highlight-symbolic",
     Kind.UNDERLINE: "format-text-underline-symbolic",
@@ -33,6 +35,14 @@ KIND_ICONS = {
     Kind.STAMP: "penfold-type-stamp-symbolic",
     Kind.OTHER: "penfold-type-other-symbolic",
 }
+
+
+def lock_image() -> Gtk.Image:
+    """The red closed lock of a locked annotation, which says why what it keeps from being done is grayed out."""
+    image = Gtk.Image(icon_name=LOCK_ICON)
+    image.add_css_class("error")
+    image.update_property([Gtk.AccessibleProperty.LABEL], [_("Locked")])
+    return image
 
 
 def kind_names() -> dict[Kind, str]:

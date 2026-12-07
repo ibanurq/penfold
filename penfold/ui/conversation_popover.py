@@ -16,6 +16,7 @@ from gettext import ngettext
 from gi.repository import Gdk, GLib, Gtk, Pango
 
 from penfold.document.annotations import Annotation
+from penfold.ui.annotation_icons import lock_image
 
 # A message shows at most this many lines and characters, then "…".
 MESSAGE_LINES = 10
@@ -51,14 +52,19 @@ def written_on(when: datetime) -> str:
 
 
 def message_card(message: Annotation, whole: bool = False, footer: Footer | None = None) -> Gtk.Widget:
-    """A card with who wrote a message, when, and what (only what it has): cut if long, or whole; and its footer."""
-    header = Gtk.Box(spacing=12)
-    author = Gtk.Label(label=message.author, xalign=0, hexpand=True, ellipsize=Pango.EllipsizeMode.END)
+    """A card with who wrote a message, when, and what (only what it has): cut if long, or whole; and its footer.
+
+    A red lock follows the author of a message with a lock.
+    """
+    header = Gtk.Box(spacing=6)
+    author = Gtk.Label(label=message.author, xalign=0, ellipsize=Pango.EllipsizeMode.END)
     author.add_css_class("heading")
     header.append(author)
+    if message.has_lock:
+        header.append(lock_image())
     when = message.created or message.modified
     if when is not None:
-        date = Gtk.Label(label=written_on(when))
+        date = Gtk.Label(label=written_on(when), xalign=1, hexpand=True, margin_start=6)
         date.add_css_class("caption")
         date.add_css_class("dim-label")
         header.append(date)

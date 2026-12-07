@@ -12,6 +12,7 @@ from penfold.document.conversations import (
     changed_alongside,
     conversation,
     folded_replies,
+    locked_conversations,
     may_change,
     may_change_text,
     may_delete,
@@ -203,3 +204,10 @@ def test_a_lock_of_the_text_alone_only_keeps_the_text(messages: list[Annotation]
     assert may_change(held, reply)
     first = named(locking(messages, "First"), "First")
     assert (first.locked, first.text_locked) == (True, True)  # A lock holds its text too.
+
+
+def test_a_conversation_with_a_lock_in_a_reply_is_known_by_its_first(messages: list[Annotation]) -> None:
+    assert locked_conversations(messages) == set()
+    held = locking(messages, "Answer", LOCKED_CONTENTS_FLAG)
+    assert locked_conversations(held) == {named(held, "First").key}
+    assert locked_conversations(locking(messages, "First")) == set()  # Its own lock: its row shows it already.

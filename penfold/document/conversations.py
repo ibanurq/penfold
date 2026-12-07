@@ -175,6 +175,12 @@ def _first(by_key: dict[str, Annotation], message: Annotation) -> Annotation:
     return first
 
 
+def locked_conversations(annotations: list[Annotation]) -> set[str]:
+    """The keys of the first comments of conversations with a lock in a reply (it keeps the whole in its place)."""
+    by_key = _by_key(annotations)
+    return {_first(by_key, reply).key for reply in folded_replies(annotations) if reply.has_lock}
+
+
 def reply_counts(annotations: list[Annotation]) -> dict[str, int]:
     """How many replies each conversation of comments has, by the key of its first comment (none if it has none)."""
     by_key = _by_key(annotations)

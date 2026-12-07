@@ -7,6 +7,7 @@ from gi.repository import Adw, Gtk
 from penfold import config
 from penfold.document.access_permissions import AccessPermissions
 from penfold.document.document import OpenDocument
+from penfold.ui.annotation_icons import LOCK_ICON
 from penfold.ui.menus import attach_main_menu
 
 # The template uses this widget by name: importing it also registers its type with GTK.
@@ -15,7 +16,7 @@ from penfold.ui.page_entry import PenfoldPageEntry
 # In front of the title while the document has unsaved changes.
 UNSAVED_MARK = "• "
 # The lock in front of the title of a PDF with permissions that deny something: (icon, style class).
-RESPECTED_LOCK = ("changes-prevent-symbolic", "error")
+RESPECTED_LOCK = (LOCK_ICON, "error")
 IGNORED_LOCK = ("changes-allow-symbolic", "dim-label")
 
 

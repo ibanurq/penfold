@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: penfold\n"
 "Report-Msgid-Bugs-To: https://github.com/ibanurq/penfold/issues\n"
-"POT-Creation-Date: 2026-12-07 07:35+0100\n"
+"POT-Creation-Date: 2026-12-07 07:52+0100\n"
 "PO-Revision-Date: 2026-11-18 16:00+0100\n"
 "Last-Translator: ibanurq\n"
 "Language-Team: Spanish\n"
@@ -507,7 +507,7 @@ msgid "Go to Page"
 msgstr "Ir a la página"
 
 #: data/ui/preferences_dialog.blp:13 data/ui/sidebar/sidebar.blp:69
-#: penfold/ui/shortcuts_dialog.py:46 penfold/ui/sidebar/annotations_view.py:175
+#: penfold/ui/shortcuts_dialog.py:46 penfold/ui/sidebar/annotations_view.py:184
 msgid "Annotations"
 msgstr "Anotaciones"
 
@@ -725,136 +725,140 @@ msgstr "Girar a la _derecha"
 msgid "_Delete"
 msgstr "_Eliminar"
 
-#: penfold/ui/annotation_icons.py:41 penfold/ui/shortcuts_dialog.py:48
+#: penfold/ui/annotation_icons.py:44 penfold/ui/sidebar/annotations_view.py:388
+msgid "Locked"
+msgstr "Bloqueada"
+
+#: penfold/ui/annotation_icons.py:51 penfold/ui/shortcuts_dialog.py:48
 msgid "Highlight"
 msgstr "Resaltar"
 
-#: penfold/ui/annotation_icons.py:42 penfold/ui/shortcuts_dialog.py:49
+#: penfold/ui/annotation_icons.py:52 penfold/ui/shortcuts_dialog.py:49
 msgid "Underline"
 msgstr "Subrayar"
 
-#: penfold/ui/annotation_icons.py:43
+#: penfold/ui/annotation_icons.py:53
 msgid "Squiggly Underline"
 msgstr "Subrayado ondulado"
 
-#: penfold/ui/annotation_icons.py:44
+#: penfold/ui/annotation_icons.py:54
 msgid "Strike Through"
 msgstr "Tachar"
 
-#: penfold/ui/annotation_icons.py:45
+#: penfold/ui/annotation_icons.py:55
 msgid "Comment"
 msgstr "Comentario"
 
-#: penfold/ui/annotation_icons.py:46
+#: penfold/ui/annotation_icons.py:56
 msgid "Text Box"
 msgstr "Cuadro de texto"
 
-#: penfold/ui/annotation_icons.py:47
+#: penfold/ui/annotation_icons.py:57
 msgid "Callout"
 msgstr "Globo"
 
-#: penfold/ui/annotation_icons.py:48
+#: penfold/ui/annotation_icons.py:58
 msgid "Rectangle"
 msgstr "Rectángulo"
 
-#: penfold/ui/annotation_icons.py:49
+#: penfold/ui/annotation_icons.py:59
 msgid "Circle"
 msgstr "Círculo"
 
-#: penfold/ui/annotation_icons.py:50
+#: penfold/ui/annotation_icons.py:60
 msgid "Polygon"
 msgstr "Polígono"
 
-#: penfold/ui/annotation_icons.py:51
+#: penfold/ui/annotation_icons.py:61
 msgid "Cloud"
 msgstr "Nube"
 
-#: penfold/ui/annotation_icons.py:52
+#: penfold/ui/annotation_icons.py:62
 msgid "Arrow"
 msgstr "Flecha"
 
-#: penfold/ui/annotation_icons.py:53
+#: penfold/ui/annotation_icons.py:63
 msgid "Polyline"
 msgstr "Polilínea"
 
-#: penfold/ui/annotation_icons.py:54
+#: penfold/ui/annotation_icons.py:64
 msgid "Freehand"
 msgstr "Mano alzada"
 
-#: penfold/ui/annotation_icons.py:55
+#: penfold/ui/annotation_icons.py:65
 msgid "Image"
 msgstr "Imagen"
 
-#: penfold/ui/annotation_icons.py:56
+#: penfold/ui/annotation_icons.py:66
 msgid "Stamp"
 msgstr "Sello"
 
-#: penfold/ui/annotation_icons.py:57
+#: penfold/ui/annotation_icons.py:67
 msgid "Other Annotation"
 msgstr "Otra anotación"
 
 #. Translators: the names of stamps, which say what state a document is in, as the annotation list shows them.
-#: penfold/ui/annotation_icons.py:72
+#: penfold/ui/annotation_icons.py:82
 msgid "Approved"
 msgstr "Aprobado"
 
-#: penfold/ui/annotation_icons.py:73
+#: penfold/ui/annotation_icons.py:83
 msgid "As Is"
 msgstr "Tal cual"
 
-#: penfold/ui/annotation_icons.py:74
+#: penfold/ui/annotation_icons.py:84
 msgid "Confidential"
 msgstr "Confidencial"
 
-#: penfold/ui/annotation_icons.py:75
+#: penfold/ui/annotation_icons.py:85
 msgid "Departmental"
 msgstr "Departamental"
 
-#: penfold/ui/annotation_icons.py:76
+#: penfold/ui/annotation_icons.py:86
 msgid "Draft"
 msgstr "Borrador"
 
-#: penfold/ui/annotation_icons.py:77
+#: penfold/ui/annotation_icons.py:87
 msgid "Experimental"
 msgstr "Experimental"
 
-#: penfold/ui/annotation_icons.py:78
+#: penfold/ui/annotation_icons.py:88
 msgid "Expired"
 msgstr "Caducado"
 
-#: penfold/ui/annotation_icons.py:79
+#: penfold/ui/annotation_icons.py:89
 msgid "Final"
 msgstr "Final"
 
-#: penfold/ui/annotation_icons.py:80
+#: penfold/ui/annotation_icons.py:90
 msgid "For Comment"
 msgstr "Para comentarios"
 
-#: penfold/ui/annotation_icons.py:81
+#: penfold/ui/annotation_icons.py:91
 msgid "For Public Release"
 msgstr "Para difusión pública"
 
-#: penfold/ui/annotation_icons.py:82
+#: penfold/ui/annotation_icons.py:92
 msgid "Not Approved"
 msgstr "No aprobado"
 
-#: penfold/ui/annotation_icons.py:83
+#: penfold/ui/annotation_icons.py:93
 msgid "Not For Public Release"
 msgstr "No apto para difusión pública"
 
-#: penfold/ui/annotation_icons.py:84
+#: penfold/ui/annotation_icons.py:94
 msgid "Paid"
 msgstr "Pagado"
 
-#: penfold/ui/annotation_icons.py:85
+#: penfold/ui/annotation_icons.py:95
 msgid "Received"
 msgstr "Recibido"
 
-#: penfold/ui/annotation_icons.py:86
+#: penfold/ui/annotation_icons.py:96
 msgid "Sold"
 msgstr "Vendido"
 
-#: penfold/ui/annotation_icons.py:87
+#: penfold/ui/annotation_icons.py:97
 msgid "Top Secret"
 msgstr "Alto secreto"
 
@@ -873,7 +877,7 @@ msgid "Choose Tools"
 msgstr "Elegir herramientas"
 
 #: penfold/ui/bookmark_editing.py:125
-#: penfold/ui/sidebar/annotations_view.py:184
+#: penfold/ui/sidebar/annotations_view.py:195
 #: penfold/ui/sidebar/bookmarks_view.py:655
 #: penfold/ui/sidebar/pages_view.py:275 penfold/ui/sidebar/search_view.py:108
 #, python-brace-format
@@ -900,7 +904,7 @@ msgstr "Cambiar nombre"
 msgid "_Apply"
 msgstr "_Aplicar"
 
-#: penfold/ui/conversation_popover.py:112
+#: penfold/ui/conversation_popover.py:118
 #, python-brace-format
 msgid "and {count} more message; double-click to open the conversation"
 msgid_plural "and {count} more messages; double-click to open the conversation"
@@ -1140,39 +1144,39 @@ msgstr "{paper}, {size}"
 msgid "%B %-d, %Y, %H:%M"
 msgstr "%-d de %B de %Y, %H:%M"
 
-#: penfold/ui/document_header.py:63
+#: penfold/ui/document_header.py:64
 msgid "This document has the following access permissions:"
 msgstr "Este documento tiene los siguientes permisos de acceso:"
 
-#: penfold/ui/document_header.py:64
+#: penfold/ui/document_header.py:65
 msgid "They have been ignored as set in Preferences."
 msgstr "Se han ignorado de acuerdo a lo indicado en Preferencias."
 
-#: penfold/ui/document_header.py:64
+#: penfold/ui/document_header.py:65
 msgid "They can be ignored in Preferences."
 msgstr "Se pueden ignorar desde Preferencias."
 
-#: penfold/ui/document_header.py:72
+#: penfold/ui/document_header.py:73
 msgid "It cannot be printed"
 msgstr "No se puede imprimir"
 
-#: penfold/ui/document_header.py:73
+#: penfold/ui/document_header.py:74
 msgid "Its forms cannot be filled in"
 msgstr "No se pueden rellenar sus formularios"
 
-#: penfold/ui/document_header.py:74
+#: penfold/ui/document_header.py:75
 msgid "It cannot be annotated"
 msgstr "No se puede anotar"
 
-#: penfold/ui/document_header.py:75
+#: penfold/ui/document_header.py:76
 msgid "Its pages and bookmarks cannot be changed"
 msgstr "No se pueden cambiar sus páginas ni sus marcadores"
 
-#: penfold/ui/document_header.py:76
+#: penfold/ui/document_header.py:77
 msgid "Its text cannot be copied"
 msgstr "No se puede copiar su texto"
 
-#: penfold/ui/document_header.py:77
+#: penfold/ui/document_header.py:78
 msgid "Its form cannot be flattened"
 msgstr "No se puede aplanar su formulario"
 
@@ -1528,34 +1532,34 @@ msgstr "Abrir el menú de lo seleccionado"
 msgid "Clear the selection"
 msgstr "Quitar la selección"
 
-#: penfold/ui/sidebar/annotations_view.py:137
+#: penfold/ui/sidebar/annotations_view.py:146
 #, python-brace-format
 msgid "{count} reply"
 msgid_plural "{count} replies"
 msgstr[0] "{count} respuesta"
 msgstr[1] "{count} respuestas"
 
-#: penfold/ui/sidebar/annotations_view.py:148
+#: penfold/ui/sidebar/annotations_view.py:157
 msgid "No text"
 msgstr "Sin texto"
 
-#: penfold/ui/sidebar/annotations_view.py:171
+#: penfold/ui/sidebar/annotations_view.py:180
 msgid "Filter"
 msgstr "Filtro"
 
-#: penfold/ui/sidebar/annotations_view.py:276
+#: penfold/ui/sidebar/annotations_view.py:288
 msgid "No annotations of the types shown"
 msgstr "Ninguna anotación de los tipos elegidos"
 
-#: penfold/ui/sidebar/annotations_view.py:276
+#: penfold/ui/sidebar/annotations_view.py:288
 msgid "This PDF has no annotations"
 msgstr "Este PDF no tiene anotaciones"
 
-#: penfold/ui/sidebar/annotations_view.py:354
+#: penfold/ui/sidebar/annotations_view.py:366
 msgid "(External)"
 msgstr "(Externa)"
 
-#: penfold/ui/sidebar/annotations_view.py:464
+#: penfold/ui/sidebar/annotations_view.py:478
 #, python-brace-format
 msgid "{group} ({count})"
 msgstr "{group} ({count})"

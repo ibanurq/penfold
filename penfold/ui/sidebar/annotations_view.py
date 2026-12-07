@@ -14,11 +14,11 @@ from typing import ClassVar
 from gi.repository import Gdk, Gio, GLib, GObject, Graphene, Gtk, Pango
 
 from penfold.document.annotations import TEXT_MARKUPS, Annotation, AnnotationGroup, Kind
-from penfold.document.conversations import reply_counts
+from penfold.document.conversations import locked_conversations, reply_counts
 from penfold.document.document import OpenDocument
 from penfold.rendering.page_content import PageContent
 from penfold.rendering.renderer import Renderer
-from penfold.ui.annotation_icons import KIND_ICONS, kind_names, shown_kind, stamp_name
+from penfold.ui.annotation_icons import KIND_ICONS, kind_names, lock_image, shown_kind, stamp_name
 from penfold.ui.context_menu import is_menu_key
 from penfold.ui.sidebar.view_header import (
     RecentUse,
@@ -95,7 +95,10 @@ class AnnotationItem(GObject.Object):
 
 
 class AnnotationRow(Gtk.Box):
-    """The type's icon before "Page N"; the author on the right; under them, the coloured text, and its replies."""
+    """A row: the type's icon, "Page N" and a red lock if locked, the author on the right; under them, the text.
+
+    The text is coloured as the annotation, and under it go how many replies its conversation has.
+    """
 
     __gtype_name__ = "PenfoldAnnotationRow"
 
@@ -106,12 +109,14 @@ class AnnotationRow(Gtk.Box):
         self.annotation: Annotation | None = None
         top = Gtk.Box(spacing=6)
         self.icon = Gtk.Image()
-        self.page = Gtk.Label(xalign=0, hexpand=True)
+        self.page = Gtk.Label(xalign=0)
         self.page.add_css_class("heading")
-        self.author = Gtk.Label(xalign=1, ellipsize=Pango.EllipsizeMode.END)
+        self.lock = lock_image()
+        self.author = Gtk.Label(xalign=1, hexpand=True, ellipsize=Pango.EllipsizeMode.END)
         self.author.add_css_class("dim-label")
         top.append(self.icon)
         top.append(self.page)
+        top.append(self.lock)
         top.append(self.author)
         bottom = Gtk.Box(spacing=8)
         self.color_bar = ColorBar()
@@ -131,6 +136,10 @@ class AnnotationRow(Gtk.Box):
     def show_kind(self, kind: Kind) -> None:
         """Show the icon of the annotation's type."""
         self.icon.set_from_icon_name(KIND_ICONS[kind])
+
+    def show_lock(self, locked: bool) -> None:
+        """Show the red lock after "Page N", or not."""
+        self.lock.set_visible(locked)
 
     def show_replies(self, count: int) -> None:
         """Show how many replies its conversation has, under its text; nothing if it has none."""
@@ -180,6 +189,8 @@ class AnnotationsView(Gtk.Box):
         self._present: list[Annotation] = []
         self._positions: dict[int, int] = {}
         self._replies: dict[str, int] = {}
+        # The first comments of the conversations with a lock in a reply: their rows show the lock too.
+        self._locked: set[str] = set()
         self._group_names = group_names()
         self._page_format = _("Page {label}")
         self._kind_names = kind_names()
@@ -237,6 +248,7 @@ class AnnotationsView(Gtk.Box):
             if position is not None:
                 self._positions[annotation.page] = position
         self._replies = reply_counts(document.annotations)
+        self._locked = locked_conversations(document.annotations)
         order = list(AnnotationGroup)
         self._present = sorted(
             (annotation for annotation in document.shown_annotations if annotation.page in self._positions),
@@ -356,6 +368,7 @@ class AnnotationsView(Gtk.Box):
         # An image has no colour: no line, though its place stays, so that the texts of the rows line up.
         row.color_bar.set_opacity(0 if annotation.kind is Kind.IMAGE else 1)
         row.show_replies(self._replies.get(annotation.key, 0))
+        row.show_lock(annotation.has_lock or annotation.key in self._locked)
         self._rows[id(annotation)] = row
         self._show_mark(row)
         if id(annotation) in self._texts or not self._needs_marked_text(annotation):
@@ -372,7 +385,8 @@ class AnnotationsView(Gtk.Box):
         """What screen readers say for a row: the type, which the row shows only as an icon, and what it reads."""
         kind = self._kind_names[shown_kind(row.annotation)] if row.annotation is not None else ""
         replies = row.replies.get_text() if row.replies.get_visible() else ""
-        name_row(item, kind, row.page.get_text(), row.author.get_text(), row.body.get_text(), replies)
+        locked = _("Locked") if row.lock.get_visible() else ""
+        name_row(item, kind, row.page.get_text(), locked, row.author.get_text(), row.body.get_text(), replies)
 
     def _on_unbind(self, _factory: Gtk.SignalListItemFactory, item: Gtk.ListItem) -> None:
         row = item.get_child()

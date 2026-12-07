@@ -349,9 +349,14 @@ class Annotation:
         return bool(self.flags & LOCKED_FLAG)
 
     @property
-    def text_locked(self) -> bool:
-        """Whether its text may not be changed: it is locked, or only its text is (LockedContents)."""
+    def has_lock(self) -> bool:
+        """Whether it has a lock: it is locked, or only its text is (LockedContents). The red lock shows it."""
         return bool(self.flags & (LOCKED_FLAG | LOCKED_CONTENTS_FLAG))
+
+    @property
+    def text_locked(self) -> bool:
+        """Whether its text may not be changed: any lock keeps it."""
+        return self.has_lock
 
     @property
     def group(self) -> AnnotationGroup:
