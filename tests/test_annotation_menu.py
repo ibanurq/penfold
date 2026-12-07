@@ -290,7 +290,7 @@ def test_the_menu_has_the_items_of_the_type() -> None:
     assert section is not None
     items = [section.get_item_attribute_value(item, "label", None) for item in range(section.get_n_items())]
     assert [label.get_string() for label in items if label is not None] == [
-        "_Open Conversation…",
+        "_Open Comment…",
         "_Edit Text…",
         "_Move",
         "_Unlock",

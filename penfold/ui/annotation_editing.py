@@ -2,7 +2,7 @@
 
 The menu has the six colours at the top (the annotation's own with a ring; greyed out for images, which have none, and
 stamps, whose colour goes with the stamp) and, below, what can be done with that type of annotation. A click on a colour
-changes it and closes the menu; Open Conversation… (comments) opens the comment's conversation in its dialogue, as a
+changes it and closes the menu; Open Comment… (comments) opens the comment's conversation in its dialogue, as a
 double click on its icon does, where the text of each message is changed; Edit Text… edits that of a text box on the
 page; Format… opens its Format panel beside it, whose changes show at once and are undone as one edit; Move and Resize
 (Move and Reshape for polylines, polygons and callouts, whose handles change their shape) shows its handles on the page,
@@ -20,7 +20,7 @@ a cloudy border, a measure) is only moved or deleted: the rest of its menu is gr
 A conversation goes as a whole (document/conversations.py): deleting a message deletes the replies that hang from it;
 moving a comment or changing its colour moves or colours the other comments of its conversation in the same edit.
 
-A locked annotation (document/conversations.py) has everything greyed out but Open Conversation…: it is not coloured,
+A locked annotation (document/conversations.py) has everything greyed out but Open Comment…: it is not coloured,
 moved, formatted, turned, given another stamp or deleted, nor its text changed; a comment is not coloured or moved while
 any message of its conversation is locked, nor deleted while a reply that hangs from it is. One whose text alone is
 locked (LockedContents) only has Edit Text… greyed out. Delete with some annotations selected in the panel deletes those
@@ -92,7 +92,7 @@ class AnnotationEditing:
         show_toast: Callable[[str, Command | None, Adw.ToastOverlay | None], None],
         author: Callable[[], str],
     ) -> None:
-        """Add the menu's actions to the window: its colour, Open Conversation…, Edit Text…, Format… and Delete.
+        """Add the menu's actions to the window: its colour, Open Comment…, Edit Text…, Format… and Delete.
 
         Show_toast shows a notice, with Undo if it is about an edit, in the window or in the overlay given (that of the
         conversation open); author gives the name of the preferences, which replies are written with.
@@ -268,7 +268,7 @@ class AnnotationEditing:
             reply=self._reply,
             change_text=self._change_text,
             change_lock=self._change_lock,
-            delete=lambda message: self.delete([message]),
+            delete=lambda message: self.delete([message], from_dialog=True),
         )
         dialog = ConversationDialog(messages, actions)
         dialog.connect("closed", self._on_conversation_closed)
@@ -500,10 +500,11 @@ class AnnotationEditing:
 
         editor.on_done = write
 
-    def delete(self, annotations: list[Annotation] | None = None) -> None:
+    def delete(self, annotations: list[Annotation] | None = None, *, from_dialog: bool = False) -> None:
         """Delete some annotations (by default, that of the menu), with a toast to undo it.
 
-        Those locked, or with a locked reply hanging from them, stay: the toast says how many.
+        Those locked, or with a locked reply hanging from them, stay: the toast says how many. From a comment's
+        dialogue (one message), the toast says whether a reply or the comment went.
         """
         document = self._document()
         chosen = annotations if annotations is not None else [self.annotation] if self.annotation else []
@@ -521,7 +522,11 @@ class AnnotationEditing:
         document.execute(command)
         # In the conversation, if it is still open (a reply deleted): the window's notices would be under it.
         overlay = None if self.conversation is None else self.conversation.toast_overlay
-        notice = deleted_notice(len(chosen), len(deleted) - len(chosen), len(kept))
+        replies = len(deleted) - len(chosen)
+        if from_dialog:
+            notice = message_deleted_notice(chosen[0].key != self._conversation_key, replies)
+        else:
+            notice = deleted_notice(len(chosen), replies, len(kept))
         self._show_toast(notice, command, overlay)
 
     def _change(self, annotation: Annotation, change: Callable[[Annotation], Annotation]) -> None:
@@ -549,16 +554,28 @@ def deleted_notice(count: int, replies: int, kept: int = 0) -> str:
 
     Kept is how many of those chosen were locked and stay.
     """
-    deleted = ngettext("Annotation deleted", "{count} annotations deleted", count).format(count=count)
-    if replies:
-        deleted = ngettext("{deleted}, with {count} reply", "{deleted}, with {count} replies", replies).format(
-            deleted=deleted, count=replies
-        )
+    deleted = _with_replies(
+        ngettext("Annotation deleted", "{count} annotations deleted", count).format(count=count), replies
+    )
     if not kept:
         return deleted
     # Translators: what follows the annotations deleted, as in "2 annotations deleted; 1 locked one was not".
     return ngettext("{deleted}; {count} locked one was not", "{deleted}; {count} locked ones were not", kept).format(
         deleted=deleted, count=kept
+    )
+
+
+def message_deleted_notice(reply: bool, replies: int) -> str:
+    """The notice of Delete in a comment's dialogue: a reply or the comment deleted, and the replies under it."""
+    return _with_replies(_("Reply deleted") if reply else _("Comment deleted"), replies)
+
+
+def _with_replies(deleted: str, replies: int) -> str:
+    """What was deleted and, if any, how many replies went with it."""
+    if not replies:
+        return deleted
+    return ngettext("{deleted}, with {count} reply", "{deleted}, with {count} replies", replies).format(
+        deleted=deleted, count=replies
     )
 
 
@@ -604,7 +621,7 @@ def _menu_model(  # noqa: PLR0913 (what each type has)
 ) -> Gio.Menu:
     """The menu of an annotation: its colours, what can be done with its type, Lock (or Unlock) and Delete.
 
-    Open Conversation…, Edit Text…, Format…, Change Stamp, the handles' item and the turns, each only if it has it.
+    Open Comment…, Edit Text…, Format…, Change Stamp, the handles' item and the turns, each only if it has it.
 
     It is one section, with separators of its own between the groups (as every context menu, ui/context_menu.py).
     """
@@ -612,7 +629,7 @@ def _menu_model(  # noqa: PLR0913 (what each type has)
     if colored:
         items.append_item(custom_item(COLORS))
     if conversation:
-        items.append(_("_Open Conversation…"), "win.open-conversation")
+        items.append(_("_Open Comment…"), "win.open-conversation")
     if with_text:
         items.append(_("_Edit Text…"), "win.edit-annotation-text")
     if with_format:

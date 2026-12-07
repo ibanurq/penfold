@@ -1,4 +1,4 @@
-"""The "Conversation" dialogue: a comment's conversation, opened from its menu or with a double click on its icon."""
+"""The "Comment" dialogue: a comment and its replies, opened from its menu or with a double click on its icon."""
 
 from collections.abc import Iterator
 from dataclasses import replace
@@ -57,7 +57,7 @@ def test_a_double_click_on_the_icon_opens_the_whole_conversation(conversation_wi
     view._on_pressed(None, 2, *widget_point(conversation_window, 0, 200, 300))  # type: ignore[arg-type]
     process_pending_events()
     dialog = opened(conversation_window)
-    assert dialog.get_title() == "Conversation"
+    assert dialog.get_title() == "Comment"
     assert texts(dialog) == ["First", LONG_TEXT]  # The text whole, not cut as in the popover.
     assert view.selection is None
 
@@ -268,8 +268,11 @@ def test_ctrl_z_while_writing_undoes_what_was_written(conversation_window: "Penf
 
 
 def test_deleting_a_reply_keeps_the_dialogue_open_with_its_notice(conversation_window: "PenfoldWindow") -> None:
-    from penfold.ui.annotation_editing import deleted_notice
+    from penfold.ui.annotation_editing import deleted_notice, message_deleted_notice
 
+    assert message_deleted_notice(reply=True, replies=0) == "Reply deleted"
+    assert message_deleted_notice(reply=True, replies=2) == "Reply deleted, with 2 replies"
+    assert message_deleted_notice(reply=False, replies=1) == "Comment deleted, with 1 reply"
     assert deleted_notice(1, 0) == "Annotation deleted"
     assert deleted_notice(1, 3) == "Annotation deleted, with 3 replies"
     assert deleted_notice(2, 1) == "2 annotations deleted, with 1 reply"
@@ -287,7 +290,7 @@ def test_deleting_a_reply_keeps_the_dialogue_open_with_its_notice(conversation_w
     assert texts(dialog) == ["First"]
     toast = conversation_window._edit_toast
     assert toast is not None
-    assert toast[0].get_title() == "Annotation deleted"
+    assert toast[0].get_title() == "Reply deleted"
     assert dialog._undo_or_redo(redo=False)
     process_pending_events()
     assert texts(dialog) == ["First", LONG_TEXT]
@@ -296,7 +299,7 @@ def test_deleting_a_reply_keeps_the_dialogue_open_with_its_notice(conversation_w
     assert conversation_window.annotation_editing.conversation is None
     toast = conversation_window._edit_toast
     assert toast is not None
-    assert toast[0].get_title() == "Annotation deleted, with 1 reply"
+    assert toast[0].get_title() == "Comment deleted, with 1 reply"
     assert not [item for item in document.annotations if item.kind is Kind.COMMENT]
 
 

@@ -115,8 +115,8 @@ def conversation_content(
     if more:
         left_out = Gtk.Label(
             label=ngettext(
-                "and {count} more message; double-click to open the conversation",
-                "and {count} more messages; double-click to open the conversation",
+                "and {count} more reply; double-click to open the comment",
+                "and {count} more replies; double-click to open the comment",
                 more,
             ).format(count=more),
             xalign=0,

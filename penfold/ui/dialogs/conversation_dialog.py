@@ -1,6 +1,6 @@
-"""The "Conversation" dialogue: a comment's conversation, a card for each message with its whole text, to reply.
+"""The "Comment" dialogue: a comment and its replies, a card for each message with its whole text, to reply.
 
-It opens from Open Conversation… in a comment's menu (on the page or in the Annotations view) and with a double click
+It opens from Open Comment… in a comment's menu (on the page or in the Annotations view) and with a double click
 on its icon. The cards are those of the popover shown while the pointer rests on the icon (ui/conversation_popover.py):
 the author, the date and the text, the replies under the message they answer, indented with a line. Here the text is
 whole, and the cards scroll when they do not fit. It follows the changes of the document while it is open, and closes
@@ -130,7 +130,7 @@ class ConversationDialog(Adw.Dialog):
 
     def __init__(self, messages: Messages, actions: MessageActions) -> None:
         """Create the dialogue with the messages of a conversation, as they are read."""
-        super().__init__(title=_("Conversation"), content_width=CONTENT_WIDTH)
+        super().__init__(title=_("Comment"), content_width=CONTENT_WIDTH)
         self._actions = actions
         self._messages: Messages = []
         # The message being answered or changed, and the card where it is written (one at a time).

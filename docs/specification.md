@@ -512,9 +512,9 @@ Preferences as `/T` (`Penfold` if it is empty). Text in `/Contents` is UTF-16.
   vertices, nothing is made. New polygons are hollow.
 - **Cloud:** drawn as a polygon, seen closed and with its bumps as it is drawn. New clouds are hollow, with a 1 pt line.
 - **Comment:** a popover pointing at the place, with a multi-line box and Cancel · Apply (Enter: new line; Ctrl+Enter:
-  Apply; Esc: Cancel; empty: nothing is made). On hover, its conversation (see Replies). Each comment is written with its pop-up window (`/Popup`, 180 × 120 pt,
+  Apply; Esc: Cancel; empty: nothing is made). On hover, the comment and its replies (see Replies). Each comment is written with its pop-up window (`/Popup`, 180 × 120 pt,
   10 pt beside it on its right, or on its left if there is no room, within the page; flags 28), where other viewers
-  show its text and conversation: closed for a first message, open for a reply, so that they show it unfolded.
+  show its text and replies: closed for a comment, open for a reply, so that they show it unfolded.
 - **Text box:** written **directly in the box, on the page**, which grows downwards as the text needs; Ctrl+Enter or a
   click outside accept, Esc cancels; empty, nothing is made. The text is laid out with Pango and saved as a drawing with
   the glyphs embedded (Liberation Sans, under the SIL Open Font License, allows it); characters it lacks are drawn, and
@@ -557,63 +557,64 @@ Preferences as `/T` (`Penfold` if it is empty). Text in `/Contents` is UTF-16.
   - **Images and Stamps:** images (stamps whose drawing is an image) and the other stamps;
   - **Other Types:** everything else that is listed (attachments, sounds, redactions, watermarks…). Links, form fields
     and pop-ups are not listed, nor the marks and review states of an annotation (another annotation that answers it
-    with `/State`): they are not messages.
-- **Replies** (in progress, 1.4). An annotation that answers another of its page (`/IRT`, without `/RT /Group`) is a
-  reply to it, and its replies and theirs make a conversation. Penfold reads them, and the flags of every annotation
-  (`/F`, such as its lock). On the pages, a conversation started by a comment shows the icon of its first comment
-  alone: its replies are neither drawn nor clicked. In the side panel it is one row, that of its first comment, with
-  how many replies it has under its text, dimmed (“3 replies”), and counts as one in its group. A reply to an
-  annotation of another type (a highlight answered in another program) shows as a comment of its own. A reply to
-  something not listed, to another page, or in a ring of replies starts a conversation of its own. Saving keeps them
-  whole: an annotation written again keeps what it answers and its ReadOnly, Locked and LockedContents flags, and the
-  replies, marks and states that answered it answer what took its place. A conversation goes as a whole: deleting a message
+    with `/State`): they are not replies.
+- **Replies** (in progress, 1.4). The interface speaks of **comments** and their **replies** alone (a reply to a
+  reply is a reply too): “Open Comment…”, the Comment dialog, “3 replies”. An annotation that answers another of its
+  page (`/IRT`, without `/RT /Group`) is a reply to it. Penfold reads them, and the flags of every annotation (`/F`,
+  such as its lock). On the pages, a comment shows its own icon alone: the replies that hang from it are neither drawn
+  nor clicked. In the side panel it is one row, that of the comment, with how many replies it has under its text,
+  dimmed (“3 replies”), and counts as one in its group. A reply to an annotation of another type (a highlight answered
+  in another program) shows as a comment of its own. A reply to something not listed, to another page, or in a ring of
+  replies shows as a comment of its own, with the replies that hang from it. Saving keeps them whole: an annotation
+  written again keeps what it answers and its ReadOnly, Locked and LockedContents flags, and the replies, marks and
+  states that answered it answer what took its place. A comment goes with its replies: deleting a comment or a reply
   deletes the replies that hang from it (and, on saving, the marks and states of all of them), as one edit with its
-  toast; moving a comment, or giving it another color, moves the other comments of its conversation as far or gives
-  them that color, as one edit.
+  toast; moving a comment, or giving it another color, moves its replies as far or gives them that color, as one edit.
   **Locks** (in progress, 1.4) of every annotation are respected, and what they keep from being done is grayed out.
   A locked annotation (the Locked flag) is not given another color, moved, formatted, turned, given another stamp or
   deleted, nor its text changed (as in other programs, more than the standard asks); one whose text alone is locked
-  (LockedContents) only keeps its text. In a conversation, a message is not deleted while it or any reply that hangs
-  from it is locked, and a comment is not moved or given another color while any comment of its conversation is
-  locked (they change with it). Anyone may still reply, also to a locked message: a reply does not change it.
-  **Lock** in the menu of any annotation, and in that of each message of the Conversation dialog, puts both flags
+  (LockedContents) only keeps its text. A comment or a reply is not deleted while it or any reply that hangs from it
+  is locked, and a comment is not moved or given another color while it or any of its replies is locked (they change
+  with it). Anyone may still reply, also to what is locked: a reply does not change it.
+  **Lock** in the menu of any annotation, and in that of each card of the Comment dialog, puts both flags
   (Locked and LockedContents); on an annotation with a lock it is **Unlock**, which takes both away (ReadOnly is left
   as it is). Anyone may, as the standard has it. Each is one edit, without a toast, undone with Undo. One of another
   program keeps the drawing its program made: saving only changes its flags in its place.
   A **red closed lock** (`changes-prevent-symbolic`, as that of a PDF whose permissions deny something) says why: in
-  the cards of the popover and of the Conversation dialog, after the author of each message with a lock, and in the
-  Annotations view, after “Page N” of an annotation with a lock, or of a conversation with a lock in any message. A
-  lock of the text alone shows it too. Nothing shows it on the pages, so as not to fill them with locks.
-  When the pointer rests on the icon of a comment (half a second, as a tooltip), its whole conversation opens in a
-  popover pointing at it, only to read: a card for each message, with its author (bold), its date and time on the
-  right (dimmed: when it was written, else when it was changed; in the reader's time, the date format of their region
-  with the whole year, and hours and minutes), and its text (at most ten lines and about 500 characters; longer, with
-  “…” at the end). Replies go under the message they answer, oldest first, indented with a line. A comment without
-  replies shows one card, and a comment that answers another type of annotation shows its own alone. What does not
-  fit in the view leaves a last dimmed line, “and 3 more messages; double-click to open the conversation”. It has the
-  look of a menu (light, or dark gray with a dark interface), and closes when the pointer leaves the icon, and on a
-  click, a scroll, a key or a change of the annotations. Nothing opens while a button is held (a drag), or for a
-  conversation without any text.
-  **Open Conversation…** in a comment’s menu (on the page or on its row in the Annotations view), or a double click on
-  its icon, opens the **Conversation** dialog (also in a PDF that does not allow annotating: it is to read): the cards
-  of the popover, with each text whole, 380 pixels wide, as tall as they need up to what the window allows, then
-  scrolling. It follows the changes of the annotations while it is open (an undo, a redo), keeping where it was
-  scrolled, and closes if the conversation is no longer there. Ctrl+Z and Ctrl+Shift+Z undo and redo while it is open
-  (while writing in a box, what was written there). Each card has **Reply** and a menu (⋮, “More Options”) at its
-  right; when the PDF does not allow annotating, they are grayed out. Reply it opens a card where the reply will go, the last of the replies to that message,
-  with the name of the preferences (or “Penfold”), a box of several lines with the cursor in it, Cancel and Reply
-  (grayed out while the text is blank). Enter starts a new line, Ctrl+Enter replies, Esc cancels; replying to another
-  message moves the card there with what was written, and a change of the document keeps it. The reply is a comment
-  answering that message (`/IRT`), with the color of the conversation’s first comment, its icon a step (5 pt) right
-  and down from the one furthest down and right of the conversation, inside the page, so that viewers that show each
-  message as an icon show every one; one edit, undone with Undo. The menu has **Edit Text**, **Lock** (or **Unlock**:
-  see Locks) and, in a section of its own, **Delete**. Edit Text is grayed out but in the reader’s own messages (the same author as the name of the
-  preferences, without the spaces round it, or “Penfold” without one) and those without an author: the one rule of
-  who changes a text, so that no one is made to say what they did not say (it does not truly protect: it keeps from
-  doing it without meaning to); also for a locked message (see Locks). It writes over the message’s card, with its author and its text: Cancel and Apply
-  (Ctrl+Enter applies, Esc cancels); one card is written at a time. Delete deletes the message and the replies that
-  hang from it (the first message: the whole conversation, and the dialog closes), with the toast of Delete (see
-  Editing annotations) in the dialog while it stays open; it is grayed out while a lock holds it (see Locks).
+  the cards of the popover and of the Comment dialog, after the author of each comment or reply with a lock, and in
+  the Annotations view, after “Page N” of an annotation with a lock, or of a comment with a lock in it or in any of
+  its replies. A lock of the text alone shows it too. Nothing shows it on the pages, so as not to fill them with locks.
+  When the pointer rests on the icon of a comment (half a second, as a tooltip), the comment and all its replies open
+  in a popover pointing at it, only to read: a card for each, with its author (bold), its date and time on the right
+  (dimmed: when it was written, else when it was changed; in the reader's time, the date format of their region with
+  the whole year, and hours and minutes), and its text (at most ten lines and about 500 characters; longer, with “…”
+  at the end). Replies go under what they answer, oldest first, indented with a line. A comment without replies shows
+  one card, and a comment that answers another type of annotation shows its own alone. What does not fit in the view
+  leaves a last dimmed line, “and 3 more replies; double-click to open the comment”. It has the look of a menu
+  (light, or dark gray with a dark interface), and closes when the pointer leaves the icon, and on a click, a scroll,
+  a key or a change of the annotations. Nothing opens while a button is held (a drag), or for a comment without any
+  text in it or its replies.
+  **Open Comment…** in a comment’s menu (on the page or on its row in the Annotations view), or a double click on its
+  icon, opens the **Comment** dialog (also in a PDF that does not allow annotating: it is to read): the cards of the
+  popover, with each text whole, 380 pixels wide, as tall as they need up to what the window allows, then scrolling.
+  It follows the changes of the annotations while it is open (an undo, a redo), keeping where it was scrolled, and
+  closes if the comment is no longer there. Ctrl+Z and Ctrl+Shift+Z undo and redo while it is open (while writing in a
+  box, what was written there). Each card has **Reply** and a menu (⋮, “More Options”) at its right; when the PDF does
+  not allow annotating, they are grayed out. Reply opens a card where the reply will go, the last of the replies to
+  that card, with the name of the preferences (or “Penfold”), a box of several lines with the cursor in it, Cancel and
+  Reply (grayed out while the text is blank). Enter starts a new line, Ctrl+Enter replies, Esc cancels; replying to
+  another card moves the card there with what was written, and a change of the document keeps it. The reply is a
+  comment answering that one (`/IRT`), with the color of the comment, its icon a step (5 pt) right and down from the
+  one furthest down and right among the comment and its replies, inside the page, so that viewers that show each reply
+  as an icon show every one; one edit, undone with Undo. The menu has **Edit Text**, **Lock** (or **Unlock**: see
+  Locks) and, in a section of its own, **Delete**. Edit Text is grayed out but in the reader’s own comments and
+  replies (the same author as the name of the preferences, without the spaces round it, or “Penfold” without one) and
+  those without an author: the one rule of who changes a text, so that no one is made to say what they did not say
+  (it does not truly protect: it keeps from doing it without meaning to); also for a locked one (see Locks). It writes
+  over the card, with its author and its text: Cancel and Apply (Ctrl+Enter applies, Esc cancels); one card is written
+  at a time. Delete deletes the comment or the reply and the replies that hang from it (the comment: all of it, and
+  the dialog closes), with a toast that says which (“Reply deleted”, “Comment deleted, with 2 replies”), in the dialog
+  while it stays open; it is grayed out while a lock holds it (see Locks).
 
 ### Editing annotations
 
@@ -621,12 +622,12 @@ A **right click on an annotation** (on the page or on its row in the Annotations
 opens a menu, also while an annotation tool is active (it stays active). The annotation is outlined while the menu is
 open; when several are under the pointer, a line wins over the empty inside of a shape, and otherwise the topmost wins.
 A right click elsewhere does nothing. When the PDF does not allow annotating, everything in the menu is grayed out; for a
-locked annotation, everything but Open Conversation… (see Replies, Locks), and for one whose text alone is locked,
+locked annotation, everything but Open Comment… (see Replies, Locks), and for one whose text alone is locked,
 Edit Text….
 
 ```
 ( ● ) ( ● ) ( ● ) ( ● ) ( ● ) ( ● )     the six colors; one click changes and closes
-Open Conversation…                      comments
+Open Comment…                           comments
 Edit Text…                              text boxes and callouts
 Format…                                 every type but comments (grayed out for stamps without a drawing)
 Change Stamp ▸                          stamps: Penfold’s eight, the stamp’s own marked
@@ -637,7 +638,7 @@ Lock                                    “Unlock” for an annotation with a lo
 Delete
 ```
 
-- **Open Conversation…:** the Conversation dialog of the comment (see Replies).
+- **Open Comment…:** the Comment dialog (see Replies).
 - **Edit Text…:** a text box or a callout by writing on the page, as when it was made (a
   callout’s line and a cloudy border stay shown meanwhile, and follow the box as it grows).
 - **Format…:** a popover beside the annotation, without covering it: the six colors and rows for its type. Changes
