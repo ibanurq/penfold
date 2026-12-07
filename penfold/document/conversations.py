@@ -82,6 +82,17 @@ def new_reply(
     return replace(moved(made, (REPLY_STEP, REPLY_STEP), page_size), in_reply_to=message.key)
 
 
+def may_change_text(message: Annotation, reader: str) -> bool:
+    """Whether a reader may change the text of a message: the one rule of who edits, for the menu and the dialogue.
+
+    Only its author (the same name, without the spaces round it), so that no one is made to say what they did not say;
+    a message without an author is everyone's. It does not truly protect (the name of the preferences changes in a
+    click): it keeps from changing someone else's words without meaning to.
+    """
+    author = message.author.strip()
+    return not author or author == reader.strip()
+
+
 def _written(message: Annotation) -> tuple[bool, float]:
     """When a message was written, for putting the oldest first; those with no date go after, as they are."""
     return message.created is None, message.created.timestamp() if message.created is not None else 0.0

@@ -3,14 +3,15 @@
 The menu has the six colours at the top (the annotation's own with a ring; greyed out for images, which have none, and
 stamps, whose colour goes with the stamp) and, below, what can be done with that type of annotation. A click on a colour
 changes it and closes the menu; Open Conversation… (comments) opens the comment's conversation in its dialogue, as a
-double click on its icon does; Edit Text… edits the text of a comment in its popover and that of a text box on the
+double click on its icon does, where the text of each message is changed; Edit Text… edits that of a text box on the
 page; Format… opens its Format panel beside it, whose changes show at once and are undone as one edit; Move and Resize
 (Move and Reshape for polylines, polygons and callouts, whose handles change their shape) shows its handles on the page,
 and the change is one edit too; Rotate Left and Rotate Right turn an image a quarter around its centre, as one edit;
 Change Stamp gives a stamp another of Penfold's eight, keeping its centre and its height, as one edit; Delete deletes it
-without asking, with a toast to undo it. While the menu is open, the annotation is outlined. Annotations of types
-Penfold does not make only have Delete; a stamp of a PDF without its drawing is only moved (Format… greyed out). A PDF
-that does not allow annotating shows the menu with everything greyed out.
+without asking, with a toast to undo it (which says how many replies went with it, if any). While the menu is open, the
+annotation is outlined. Annotations of types Penfold does not make only have Delete; a stamp of a PDF without its
+drawing is only moved (Format… greyed out). A PDF that does not allow annotating shows the menu with everything greyed
+out.
 
 An annotation of a PDF is changed without asking, even if Penfold cannot draw all of its look (its foreign look): it
 takes Penfold's look, and Undo gives it back. One with what Penfold does not make at all (a rectangle or a circle with
@@ -25,12 +26,12 @@ from dataclasses import replace
 from gettext import gettext as _
 from gettext import ngettext
 
-from gi.repository import Gio, GLib, Gtk
+from gi.repository import Adw, Gio, GLib, Gtk
 
 from penfold.document.annotations import DEFAULT_AUTHOR, TEXT_BOXES, TEXT_MARKUPS, Annotation, Kind, managed_copy
 from penfold.document.callouts import framing_alone
 from penfold.document.commands.annotations import AddAnnotations, ChangeAnnotation, DeleteAnnotations
-from penfold.document.conversations import changed_alongside, new_reply, thread, with_replies
+from penfold.document.conversations import changed_alongside, may_change_text, new_reply, thread, with_replies
 from penfold.document.document import OpenDocument
 from penfold.document.geometry import Size
 from penfold.document.history import Command
@@ -39,16 +40,14 @@ from penfold.document.stamps import STAMPS
 from penfold.rendering.stamp_look import restamped
 from penfold.rendering.text_box import redrawn, with_text, written_frame
 from penfold.ui.annotation_icons import stamp_menu, stamp_name
-from penfold.ui.comment_popover import CommentPopover
 from penfold.ui.context_menu import COLORS, SEPARATOR, color_row, context_menu, custom_item, separator
-from penfold.ui.dialogs.conversation_dialog import ConversationDialog
+from penfold.ui.dialogs.conversation_dialog import ConversationDialog, MessageActions
 from penfold.ui.document_view import AnnotationClick, DocumentView
 from penfold.ui.format_popover import UNCOLORED, FormatPopover, has_format
 from penfold.ui.palette import ANNOTATION_COLORS, color_to_hex, hex_to_color
 
 # No colour circle is ringed for a colour that is not one of the palette's.
 NO_COLOR = ""
-WITH_TEXT = frozenset({Kind.COMMENT, *TEXT_BOXES})
 # Types whose handles move their vertices (or a callout's tip and knee), changing their shape: Move and Reshape.
 RESHAPED = frozenset({Kind.POLYLINE, Kind.POLYGON, Kind.CALLOUT})
 # Types that turn a quarter at a time.
@@ -65,12 +64,13 @@ class AnnotationEditing:
         window: Gtk.ApplicationWindow,
         document_view: DocumentView,
         document: Callable[[], OpenDocument | None],
-        show_undo_toast: Callable[[str, Command], None],
+        show_undo_toast: Callable[[str, Command, Adw.ToastOverlay | None], None],
         author: Callable[[], str],
     ) -> None:
         """Add the menu's actions to the window: its colour, Open Conversation…, Edit Text…, Format… and Delete.
 
-        Author gives the name of the preferences, which replies are written with.
+        Show_undo_toast shows a notice with Undo, in the window or in the overlay given (that of the conversation open);
+        author gives the name of the preferences, which replies are written with.
         """
         self._window = window
         self._author = author
@@ -80,7 +80,6 @@ class AnnotationEditing:
         # The annotation whose menu is open.
         self.annotation: Annotation | None = None
         self.menu: Gtk.PopoverMenu | None = None
-        self.comment_popover: CommentPopover | None = None
         self.format_popover: FormatPopover | None = None
         # The conversation open, and the key of its first message, by which it is found again after each change.
         self.conversation: ConversationDialog | None = None
@@ -146,7 +145,7 @@ class AnnotationEditing:
         model = _menu_model(
             colored=colored,
             conversation=annotation.kind is Kind.COMMENT,
-            with_text=annotation.kind in WITH_TEXT,
+            with_text=annotation.kind in TEXT_BOXES,
             with_format=has_format(annotation.kind),
             reshape=_reshape_label(annotation),
             turnable=annotation.kind in TURNABLE,
@@ -228,8 +227,16 @@ class AnnotationEditing:
         if self.conversation is not None:
             self.conversation.close()
         messages = thread(document.annotations, comment)
-        author = self._author().strip() or DEFAULT_AUTHOR
-        dialog = ConversationDialog(messages, author, document.permissions.annotate, self._reply)
+        reader = self._reader()
+        actions = MessageActions(
+            author=reader,
+            allowed=document.permissions.annotate,
+            may_change_text=lambda message: may_change_text(message, reader),
+            reply=self._reply,
+            change_text=lambda message, text: self._change(message, lambda copy: replace(copy, text=text)),
+            delete=lambda message: self.delete([message]),
+        )
+        dialog = ConversationDialog(messages, actions)
         dialog.connect("closed", self._on_conversation_closed)
         self.conversation = dialog
         self._conversation_key = messages[0][0].key
@@ -243,9 +250,14 @@ class AnnotationEditing:
         annotations = document.annotations if document is not None else []
         first = next((item for item in annotations if item.key == self._conversation_key), None)
         if first is None:
-            self.conversation.close()
+            closed, self.conversation = self.conversation, None  # Notices go to the window from now on.
+            closed.close()
             return
         self.conversation.show_messages(thread(annotations, first))
+
+    def _reader(self) -> str:
+        """The name of the reader: that of the preferences, or Penfold's if none (as annotations made are signed)."""
+        return self._author().strip() or DEFAULT_AUTHOR
 
     def _reply(self, message: Annotation, text: str) -> None:
         """Answer a message with a reply, as one edit (undone with Undo, as any annotation made)."""
@@ -268,12 +280,11 @@ class AnnotationEditing:
             self._conversation_key = ""
 
     def edit_text(self) -> None:
-        """Edit the text of the annotation of the menu: a comment in its popover, a text box or callout on the page."""
+        """Edit the text of the text box or callout of the menu, on the page (a comment's, in its conversation)."""
         annotation = self.annotation
-        if annotation is None or annotation.kind not in WITH_TEXT:
+        if annotation is None or annotation.kind not in TEXT_BOXES:
             return
-        edit = self._edit_comment if annotation.kind is Kind.COMMENT else self._edit_text_box
-        self._when_menu_closed(lambda: edit(annotation))
+        self._when_menu_closed(lambda: self._edit_text_box(annotation))
 
     def _when_menu_closed(self, then: Callable[[], None]) -> None:
         """Do something once the menu has closed.
@@ -379,25 +390,6 @@ class AnnotationEditing:
             self._format_change = None
         GLib.idle_add(popover.unparent)  # Once it has finished closing.
 
-    def _edit_comment(self, annotation: Annotation) -> None:
-        """The comment's popover, with its text, pointing at its bubble; Apply changes the text."""
-        place = self._document_view.view_rectangle(annotation)
-        if place is None:
-            return
-        popover = CommentPopover(
-            lambda text: self._change(annotation, lambda copy: replace(copy, text=text)), annotation.text
-        )
-        popover.set_parent(self._document_view)
-        popover.set_pointing_to(place)
-        popover.connect("closed", self._on_comment_closed)
-        self.comment_popover = popover
-        popover.popup()
-
-    def _on_comment_closed(self, popover: Gtk.Popover) -> None:
-        if self.comment_popover is popover:
-            self.comment_popover = None
-        GLib.idle_add(popover.unparent)  # Once it has finished closing.
-
     def _edit_text_box(self, annotation: Annotation) -> None:
         """Write over the text box, upright as it was written, with its format and text; it is hidden meanwhile.
 
@@ -453,12 +445,12 @@ class AnnotationEditing:
             self.menu.popdown()
         if document is None or not chosen or not document.permissions.annotate:
             return
-        command = DeleteAnnotations(document, with_replies(document.annotations, chosen))
+        deleted = with_replies(document.annotations, chosen)
+        command = DeleteAnnotations(document, deleted)
         document.execute(command)
-        count = len(chosen)
-        self._show_undo_toast(
-            ngettext("Annotation deleted", "{count} annotations deleted", count).format(count=count), command
-        )
+        # In the conversation, if it is still open (a reply deleted): the window's notices would be under it.
+        overlay = None if self.conversation is None else self.conversation.toast_overlay
+        self._show_undo_toast(deleted_notice(len(chosen), len(deleted) - len(chosen)), command, overlay)
 
     def _change(self, annotation: Annotation, change: Callable[[Annotation], Annotation]) -> None:
         """Change an annotation as a managed copy: one of a PDF takes Penfold's look (unless it is only moved)."""
@@ -478,6 +470,16 @@ class AnnotationEditing:
         page_size = self._page_size(annotation)
         alongside = [] if page_size is None else changed_alongside(document.annotations, annotation, changed, page_size)
         document.execute(ChangeAnnotation(document, annotation, changed, alongside))
+
+
+def deleted_notice(count: int, replies: int) -> str:
+    """The notice of a deletion: how many annotations were chosen and, if any, how many replies went with them."""
+    deleted = ngettext("Annotation deleted", "{count} annotations deleted", count).format(count=count)
+    if not replies:
+        return deleted
+    return ngettext("{deleted}, with {count} reply", "{deleted}, with {count} replies", replies).format(
+        deleted=deleted, count=replies
+    )
 
 
 def _can_resize(annotation: Annotation) -> bool:

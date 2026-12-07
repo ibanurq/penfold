@@ -4,45 +4,71 @@ It opens from Open Conversation… in a comment's menu (on the page or in the An
 on its icon. The cards are those of the popover shown while the pointer rests on the icon (ui/conversation_popover.py):
 the author, the date and the text, the replies under the message they answer, indented with a line. Here the text is
 whole, and the cards scroll when they do not fit. It follows the changes of the document while it is open, and closes
-if the conversation is no longer there.
+if the conversation is no longer there. Ctrl+Z and Ctrl+Shift+Z undo and redo while it is open (while writing in a
+box, what was written there).
 
-Each card has Reply (greyed out when the PDF does not allow annotating). It opens a card where the reply will go,
-the last of the replies to that message: the reader's name, a box of several lines, Cancel and Reply. Enter starts a
-new line, Ctrl+Enter replies, Esc cancels; Reply is greyed out while the text is blank. Replying to another message
-moves that card there, with what was written.
+Each card has Reply and a menu (⋮) with Edit Text and Delete; what cannot be done is greyed out (everything, when the
+PDF does not allow annotating; Edit Text, in a message of another author). Reply opens a card where the reply will go,
+the last of the replies to that message: the reader's name, a box of several lines, Cancel and Reply. Edit Text
+writes over the message's card, with its text: Cancel and Apply. In both, Enter starts a new line, Ctrl+Enter applies,
+Esc cancels, and the button is greyed out while the text is blank. One card is written at a time: replying to another
+message moves the card of the reply there, with what was written. Delete deletes the message and the replies that hang
+from it (the first message: the whole conversation), with a notice to undo it.
 """
 
 from collections.abc import Callable
+from dataclasses import dataclass
 from gettext import gettext as _
 
-from gi.repository import Adw, Gdk, GLib, Gtk, Pango
+from gi.repository import Adw, Gdk, Gio, GLib, Gtk, Pango
 
 from penfold.document.annotations import Annotation
 from penfold.ui.conversation_popover import Messages, conversation_content
 
-# Narrow, as the popover: a comment alone is what is usual (decided by the user: about 60 % of 540).
-CONTENT_WIDTH = 320
+# Decided by the user: narrower than at first (540), wider than the popover; a comment alone is what is usual.
+CONTENT_WIDTH = 380
 MARGIN = 12
-# The box where a reply is written: its height at first, and at most, before it scrolls.
-REPLY_HEIGHT = 64
-REPLY_MAX_HEIGHT = 200
+# The box where a text is written: its height at first, and at most, before it scrolls.
+WRITING_HEIGHT = 64
+WRITING_MAX_HEIGHT = 200
 
 
-class ReplyCard(Gtk.Box):
-    """The card where a reply is written: the reader's name, the box, Cancel and Reply."""
+@dataclass(frozen=True)
+class MessageActions:
+    """What the dialogue can do with the messages, and who writes.
 
-    __gtype_name__ = "PenfoldReplyCard"
+    Author is the name a reply is written with; allowed, whether the PDF allows annotating; may_change_text, whether
+    the reader may change the text of a message (the rule of who edits).
+    """
 
-    def __init__(self, author: str, on_reply: Callable[[str], None], on_cancel: Callable[[], None]) -> None:
-        """Create the card; on_reply gets the text, stripped, and on_cancel is called on Cancel or Esc."""
+    author: str
+    allowed: bool
+    may_change_text: Callable[[Annotation], bool]
+    reply: Callable[[Annotation, str], None]
+    change_text: Callable[[Annotation, str], None]
+    delete: Callable[[Annotation], None]
+
+
+class WritingCard(Gtk.Box):
+    """A card where a text is written: a name, a box of several lines, Cancel and the button that applies it."""
+
+    __gtype_name__ = "PenfoldWritingCard"
+
+    def __init__(
+        self, name: str, text: str, button: str, on_apply: Callable[[str], None], on_cancel: Callable[[], None]
+    ) -> None:
+        """Create the card with a text, or empty.
+
+        On_apply gets the text, stripped; on_cancel is called on Cancel or Esc.
+        """
         super().__init__(orientation=Gtk.Orientation.VERTICAL, spacing=6)
         self.add_css_class("card")
         self.add_css_class("message-card")
-        self._on_reply = on_reply
+        self._on_apply = on_apply
         self._on_cancel = on_cancel
-        name = Gtk.Label(label=author, xalign=0, ellipsize=Pango.EllipsizeMode.END)
-        name.add_css_class("heading")
-        self.append(name)
+        heading = Gtk.Label(label=name, xalign=0, ellipsize=Pango.EllipsizeMode.END)
+        heading.add_css_class("heading")
+        self.append(heading)
         self.text_view = Gtk.TextView(wrap_mode=Gtk.WrapMode.WORD_CHAR, accepts_tab=False)
         self.text_view.add_css_class("comment-text")
         keys = Gtk.EventControllerKey()
@@ -50,8 +76,8 @@ class ReplyCard(Gtk.Box):
         self.text_view.add_controller(keys)
         scrolled = Gtk.ScrolledWindow(
             child=self.text_view,
-            min_content_height=REPLY_HEIGHT,
-            max_content_height=REPLY_MAX_HEIGHT,
+            min_content_height=WRITING_HEIGHT,
+            max_content_height=WRITING_MAX_HEIGHT,
             propagate_natural_height=True,
             hscrollbar_policy=Gtk.PolicyType.NEVER,
         )
@@ -59,31 +85,33 @@ class ReplyCard(Gtk.Box):
         self.append(scrolled)
         cancel = Gtk.Button(label=_("_Cancel"), use_underline=True)
         cancel.connect("clicked", lambda _button: on_cancel())
-        self.reply_button = Gtk.Button(label=_("_Reply"), use_underline=True, sensitive=False)
-        self.reply_button.add_css_class("suggested-action")
-        self.reply_button.connect("clicked", lambda _button: self.reply())
+        self.apply_button = Gtk.Button(label=button, use_underline=True, sensitive=False)
+        self.apply_button.add_css_class("suggested-action")
+        self.apply_button.connect("clicked", lambda _button: self.apply())
         buttons = Gtk.Box(spacing=6, halign=Gtk.Align.END)
         buttons.append(cancel)
-        buttons.append(self.reply_button)
+        buttons.append(self.apply_button)
         self.append(buttons)
-        self.text_view.get_buffer().connect("changed", lambda _buffer: self.reply_button.set_sensitive(bool(self.text)))
+        buffer = self.text_view.get_buffer()
+        buffer.connect("changed", lambda _buffer: self.apply_button.set_sensitive(bool(self.text)))
+        buffer.set_text(text)
 
     @property
     def text(self) -> str:
         """The text written, without the spaces around it."""
         return self.text_view.get_buffer().props.text.strip()
 
-    def reply(self) -> None:
-        """Reply with the text written, if any."""
+    def apply(self) -> None:
+        """Apply the text written, if any."""
         if self.text:
-            self._on_reply(self.text)
+            self._on_apply(self.text)
 
     def _on_key_pressed(
         self, _controller: Gtk.EventControllerKey, keyval: int, _keycode: int, state: Gdk.ModifierType
     ) -> bool:
-        """Ctrl+Enter replies and Esc cancels; Enter alone starts a new line, as in any box of several lines."""
+        """Ctrl+Enter applies and Esc cancels; Enter alone starts a new line, as in any box of several lines."""
         if keyval in {Gdk.KEY_Return, Gdk.KEY_KP_Enter} and state & Gdk.ModifierType.CONTROL_MASK:
-            self.reply()
+            self.apply()
             return True
         if keyval == Gdk.KEY_Escape:
             self._on_cancel()
@@ -92,72 +120,85 @@ class ReplyCard(Gtk.Box):
 
 
 class ConversationDialog(Adw.Dialog):
-    """Shows the messages of a conversation and lets the reader reply to any of them."""
+    """Shows the messages of a conversation, to reply to them, change their text or delete them."""
 
     __gtype_name__ = "PenfoldConversationDialog"
 
-    def __init__(
-        self, messages: Messages, author: str, can_reply: bool, on_reply: Callable[[Annotation, str], None]
-    ) -> None:
-        """Create the dialogue with the messages of a conversation, as they are read.
-
-        Author is the name a reply is written with; on_reply gets the message answered and the text of the reply.
-        """
+    def __init__(self, messages: Messages, actions: MessageActions) -> None:
+        """Create the dialogue with the messages of a conversation, as they are read."""
         super().__init__(title=_("Conversation"), content_width=CONTENT_WIDTH)
-        self._author = author
-        self._can_reply = can_reply
-        self._on_reply = on_reply
+        self._actions = actions
         self._messages: Messages = []
-        # The message being answered, and the card where its reply is written.
+        # The message being answered or changed, and the card where it is written (one at a time).
         self.answering: Annotation | None = None
-        self.reply_card: ReplyCard | None = None
+        self.editing: Annotation | None = None
+        self.writing_card: WritingCard | None = None
         # Its height follows the cards, up to what the window allows; then they scroll.
         self._scrolled = Gtk.ScrolledWindow(hscrollbar_policy=Gtk.PolicyType.NEVER, propagate_natural_height=True)
         toolbar_view = Adw.ToolbarView(content=self._scrolled)
         toolbar_view.add_top_bar(Adw.HeaderBar())
-        self.set_child(toolbar_view)
+        # Its own notices: those of the window would be under it.
+        self.toast_overlay = Adw.ToastOverlay(child=toolbar_view)
+        self.set_child(self.toast_overlay)
+        self._add_undo_keys()
         self.show_messages(messages)
 
     def show_messages(self, messages: Messages) -> None:
-        """Show the cards of the messages where the reader was, with the reply being written if its message is there."""
+        """Show the cards of the messages where the reader was, with the card being written if its message is there."""
         self._messages = messages
-        if self.answering is not None:
-            key = self.answering.key
-            self.answering = next((message for message, _depth in messages if message.key == key), None)
-            if self.answering is None:
-                self.reply_card = None
+        keys = {message.key: message for message, _depth in messages}
+        self.answering = None if self.answering is None else keys.get(self.answering.key)
+        self.editing = None if self.editing is None else keys.get(self.editing.key)
+        if self.answering is None and self.editing is None:
+            self.writing_card = None
         self._show()
 
     def reply_to(self, message: Annotation) -> None:
         """Open the card to write a reply to a message, under its replies, and put the cursor in it."""
-        if not self._can_reply:
+        if not self._actions.allowed:
             return
-        self.answering = message
-        if self.reply_card is None:
-            self.reply_card = ReplyCard(self._author, self._send, self.cancel_reply)
+        if self.answering is None:
+            self.writing_card = WritingCard(self._actions.author, "", _("_Reply"), self._send_reply, self.cancel)
+        self.answering, self.editing = message, None
         self._show()
-        GLib.idle_add(self._focus_reply)  # Once it is in place, so that the view scrolls to it.
+        GLib.idle_add(self._focus_writing)  # Once it is in place, so that the view scrolls to it.
 
-    def cancel_reply(self) -> None:
-        """Close the card of the reply being written, losing what was written."""
-        self.answering = None
-        self.reply_card = None
+    def edit_text(self, message: Annotation) -> None:
+        """Write over a message's card, with its text, to change it."""
+        if not (self._actions.allowed and self._actions.may_change_text(message)):
+            return
+        self.writing_card = WritingCard(message.author, message.text.strip(), _("_Apply"), self._send_text, self.cancel)
+        self.answering, self.editing = None, message
+        self._show()
+        GLib.idle_add(self._focus_writing)
+
+    def cancel(self) -> None:
+        """Close the card being written, losing what was written."""
+        self.answering = self.editing = None
+        self.writing_card = None
         self._show()
 
-    def _send(self, text: str) -> None:
+    def _send_reply(self, text: str) -> None:
         answered = self.answering
-        if answered is None:
-            return
-        self.answering = None
-        self.reply_card = None
-        self._on_reply(answered, text)  # The document changes, and show_messages shows the reply.
-        self.set_focus(None)  # Its card is gone, and the focus with it: not to the first button instead.
+        self.cancel()
+        if answered is not None:
+            self._actions.reply(answered, text)  # The document changes, and show_messages shows the reply.
+        self.set_focus(None)  # The card is gone, and the focus with it: not to the first button instead.
 
-    def _focus_reply(self) -> bool:
-        """Put the cursor in the box of the reply, and show its whole card, buttons and all."""
-        card = self.reply_card
+    def _send_text(self, text: str) -> None:
+        changed = self.editing
+        self.cancel()
+        if changed is not None and text != changed.text.strip():
+            self._actions.change_text(changed, text)
+        self.set_focus(None)
+
+    def _focus_writing(self) -> bool:
+        """Put the cursor at the end of the text being written, and show its whole card, buttons and all."""
+        card = self.writing_card
         if card is not None:
             card.text_view.grab_focus()
+            buffer = card.text_view.get_buffer()
+            buffer.place_cursor(buffer.get_end_iter())
             viewport = self._scrolled.get_child()
             if isinstance(viewport, Gtk.Viewport):
                 viewport.scroll_to(card, None)
@@ -165,11 +206,16 @@ class ConversationDialog(Adw.Dialog):
 
     def _show(self) -> None:
         entries: list[tuple[Annotation | Gtk.Widget, int]] = list(self._messages)
-        if self.reply_card is not None and self.answering is not None:
-            parent = self.reply_card.get_parent()
+        card = self.writing_card
+        if card is not None:
+            parent = card.get_parent()
             if isinstance(parent, Gtk.Box):
-                parent.remove(self.reply_card)  # Taken from the cards shown before, to go in the new ones.
-            entries.insert(*_reply_place(self._messages, self.answering, self.reply_card))
+                parent.remove(card)  # Taken from the cards shown before, to go in the new ones.
+            if self.answering is not None:
+                entries.insert(*_reply_place(self._messages, self.answering, card))
+            elif self.editing is not None:
+                index = next(i for i, (message, _depth) in enumerate(self._messages) if message is self.editing)
+                entries[index] = (card, self._messages[index][1])
         content = conversation_content(entries, whole=True, footer=self._footer)
         content.set_margin_top(MARGIN)
         content.set_margin_bottom(MARGIN)
@@ -182,13 +228,63 @@ class ConversationDialog(Adw.Dialog):
             GLib.idle_add(_scroll_back, adjustment, position)  # Once the new cards are measured.
 
     def _footer(self, message: Annotation) -> Gtk.Widget:
-        """Reply, at the right of a card."""
-        reply = Gtk.Button(label=_("Reply"), sensitive=self._can_reply)
+        """Reply and the message's menu, at the right of its card."""
+        allowed = self._actions.allowed
+        reply = Gtk.Button(label=_("Reply"), sensitive=allowed)
         reply.add_css_class("flat")
         reply.connect("clicked", lambda _button: self.reply_to(message))
-        box = Gtk.Box(halign=Gtk.Align.END)
+        edit = Gio.SimpleAction.new("edit-text", None)
+        edit.set_enabled(allowed and self._actions.may_change_text(message))
+        edit.connect("activate", lambda _action, _parameter: self.edit_text(message))
+        delete = Gio.SimpleAction.new("delete", None)
+        delete.set_enabled(allowed)
+        delete.connect("activate", lambda _action, _parameter: self._actions.delete(message))
+        group = Gio.SimpleActionGroup()
+        group.add_action(edit)
+        group.add_action(delete)
+        menu = Gtk.MenuButton(
+            icon_name="view-more-symbolic", menu_model=_message_menu(), tooltip_text=_("More Options")
+        )
+        menu.add_css_class("flat")
+        box = Gtk.Box(halign=Gtk.Align.END, spacing=6)
+        box.insert_action_group("message", group)
         box.append(reply)
+        box.append(menu)
         return box
+
+    def _add_undo_keys(self) -> None:
+        """Ctrl+Z and Ctrl+Shift+Z: those of the window do not reach it while the dialogue is open."""
+        keys = Gtk.ShortcutController(propagation_phase=Gtk.PropagationPhase.CAPTURE)
+        for trigger, callback in (("<Control>z", self._undo), ("<Shift><Control>z", self._redo)):
+            action = Gtk.CallbackAction.new(callback)
+            keys.add_shortcut(Gtk.Shortcut.new(Gtk.ShortcutTrigger.parse_string(trigger), action))
+        self.add_controller(keys)
+
+    def _undo(self, _widget: Gtk.Widget, _args: GLib.Variant | None) -> bool:
+        return self._undo_or_redo(redo=False)
+
+    def _redo(self, _widget: Gtk.Widget, _args: GLib.Variant | None) -> bool:
+        return self._undo_or_redo(redo=True)
+
+    def _undo_or_redo(self, *, redo: bool) -> bool:
+        """Undo or redo what was written in the box being written, if the cursor is in it; else, the last edit."""
+        focus = self.get_focus()
+        name = "redo" if redo else "undo"
+        if isinstance(focus, Gtk.TextView):
+            return focus.activate_action(f"text.{name}", None)
+        return self.activate_action(f"win.{name}", None)
+
+
+def _message_menu() -> Gio.Menu:
+    """The menu of a message: Edit Text, and Delete in a section of its own."""
+    menu = Gio.Menu()
+    changing = Gio.Menu()
+    changing.append(_("_Edit Text"), "message.edit-text")
+    menu.append_section(None, changing)
+    deleting = Gio.Menu()
+    deleting.append(_("_Delete"), "message.delete")
+    menu.append_section(None, deleting)
+    return menu
 
 
 def _reply_place(

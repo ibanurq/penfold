@@ -10,7 +10,7 @@ from gi.repository import Gdk, Gio, Gtk
 from penfold import config
 from penfold.document.annotations import Annotation, Kind
 from penfold.document.commands.annotations import AddAnnotations, DeleteAnnotations
-from penfold.ui.dialogs.conversation_dialog import ConversationDialog, ReplyCard
+from penfold.ui.dialogs.conversation_dialog import ConversationDialog, WritingCard
 from tests.gtk_helpers import process_pending_events
 from tests.sample_pdfs import make_pdf
 from tests.test_annotation_menu import annotation, make_annotated_pdf
@@ -38,7 +38,7 @@ def conversation_window(window: "PenfoldWindow", tmp_path: Path) -> "PenfoldWind
 
 def texts(dialog: ConversationDialog) -> list[str]:
     """The text of each message's card (not the card of a reply being written), out of its buttons."""
-    return [own_labels(card)[-1] for card in cards(dialog) if not isinstance(card, ReplyCard)]
+    return [own_labels(card)[-1] for card in cards(dialog) if not isinstance(card, WritingCard)]
 
 
 def own_labels(card: Gtk.Widget) -> list[str]:
@@ -95,9 +95,9 @@ def test_it_follows_the_changes_and_closes_when_the_conversation_goes(conversati
     assert conversation_window.annotation_editing.conversation is None
 
 
-def writing(dialog: ConversationDialog) -> ReplyCard:
+def writing(dialog: ConversationDialog) -> WritingCard:
     """The card of the reply being written (to read it again where it was seen closed)."""
-    card = dialog.reply_card
+    card = dialog.writing_card
     assert card is not None
     return card
 
@@ -135,20 +135,20 @@ def test_reply_opens_a_card_under_the_replies_of_its_message_and_replies(convers
     first_button, _reply_button = reply_buttons(dialog)
     first_button.emit("clicked")
     process_pending_events()
-    card = dialog.reply_card
+    card = dialog.writing_card
     assert card is not None
     assert labels(card)[0] == "Iban"
-    assert card.text_view.has_focus()
+    assert dialog.get_focus() is card.text_view
     content = dialog._scrolled.get_child()
     assert content is not None
     shown = [widget for widget in widgets(content) if widget.has_css_class("message-card")]
     assert shown.index(card) == len(shown) - 1  # After the reply to the first message: where its reply will go.
-    assert not card.reply_button.get_sensitive()  # Nothing written yet.
+    assert not card.apply_button.get_sensitive()  # Nothing written yet.
     card.text_view.get_buffer().set_text("  Thanks  ")
-    assert card.reply_button.get_sensitive()
-    card.reply_button.emit("clicked")
+    assert card.apply_button.get_sensitive()
+    card.apply_button.emit("clicked")
     process_pending_events()
-    assert dialog.reply_card is None
+    assert dialog.writing_card is None
     assert texts(dialog) == ["First", LONG_TEXT, "Thanks"]
     reply = document.annotations[-1]
     assert (reply.text, reply.author, reply.in_reply_to) == ("Thanks", "Iban", first_of(conversation_window).key)
@@ -164,11 +164,11 @@ def test_ctrl_enter_replies_and_esc_cancels(conversation_window: "PenfoldWindow"
     _first_button, reply_button = reply_buttons(dialog)
     reply_button.emit("clicked")
     process_pending_events()
-    card = dialog.reply_card
+    card = dialog.writing_card
     assert card is not None
     card._on_key_pressed(None, Gdk.KEY_Escape, 0, Gdk.ModifierType(0))  # type: ignore[arg-type]
     process_pending_events()
-    assert dialog.reply_card is None
+    assert dialog.writing_card is None
     assert len(cards(dialog)) == 2  # The card of the reply is gone.
     reply_buttons(dialog)[1].emit("clicked")
     process_pending_events()
@@ -187,12 +187,12 @@ def test_the_reply_being_written_stays_through_a_change(conversation_window: "Pe
     process_pending_events()
     dialog = opened(conversation_window)
     dialog.reply_to(first)
-    card = dialog.reply_card
+    card = dialog.writing_card
     assert card is not None
     card.text_view.get_buffer().set_text("Half written")
     document.execute(AddAnnotations(document, [message("Meanwhile", first)]))
     process_pending_events()
-    assert dialog.reply_card is card
+    assert dialog.writing_card is card
     assert card.text == "Half written"
     assert texts(dialog) == ["First", LONG_TEXT, "Meanwhile"]
 
@@ -206,4 +206,93 @@ def test_without_permission_to_annotate_reply_is_greyed_out(window: "PenfoldWind
     assert buttons
     assert not any(button.get_sensitive() for button in buttons)
     dialog.reply_to(annotation(window, Kind.COMMENT))
-    assert dialog.reply_card is None
+    assert dialog.writing_card is None
+
+
+def footers(dialog: ConversationDialog) -> list[Gtk.Widget]:
+    """The row of buttons under each message's card, where its menu's actions are."""
+    return [
+        parent
+        for widget in widgets(dialog)
+        if isinstance(widget, Gtk.MenuButton) and (parent := widget.get_parent()) is not None
+    ]
+
+
+@pytest.mark.usefixtures("named_iban")
+def test_only_the_author_changes_a_text_and_anyone_deletes(conversation_window: "PenfoldWindow") -> None:
+    document = conversation_window.document
+    assert document is not None
+    first = first_of(conversation_window)
+    document.execute(AddAnnotations(document, [message("Mine", first, "Iban")]))
+    conversation_window.annotation_editing.show_conversation(first)
+    process_pending_events()
+    dialog = opened(conversation_window)
+    ana, luis, mine = footers(dialog)
+    for others in (ana, luis):
+        others.activate_action("message.edit-text", None)  # Greyed out: nothing happens.
+        assert dialog.writing_card is None
+    mine.activate_action("message.edit-text", None)
+    card = dialog.writing_card
+    assert card is not None
+    assert (dialog.editing is not None, card.text) == (True, "Mine")
+    card.text_view.get_buffer().set_text("Mine, changed")
+    card.apply_button.emit("clicked")
+    process_pending_events()
+    assert texts(dialog) == ["First", LONG_TEXT, "Mine, changed"]
+    assert dialog._undo_or_redo(redo=False)  # Ctrl+Z, with the dialogue open.
+    process_pending_events()
+    assert texts(dialog) == ["First", LONG_TEXT, "Mine"]
+    assert dialog._undo_or_redo(redo=True)
+    process_pending_events()
+    assert texts(dialog) == ["First", LONG_TEXT, "Mine, changed"]
+
+
+def test_ctrl_z_while_writing_undoes_what_was_written(conversation_window: "PenfoldWindow") -> None:
+    document = conversation_window.document
+    assert document is not None
+    first = first_of(conversation_window)
+    conversation_window.annotation_editing.show_conversation(first)
+    process_pending_events()
+    dialog = opened(conversation_window)
+    dialog.reply_to(first)
+    process_pending_events()
+    card = writing(dialog)
+    assert dialog.get_focus() is card.text_view
+    card.text_view.get_buffer().insert_interactive_at_cursor("Typed", -1, True)  # As typed, to be undone.
+    edits = document.can_undo
+    dialog._undo_or_redo(redo=False)
+    process_pending_events()
+    assert card.text == ""  # The box's own undo.
+    assert (document.can_undo, len(cards(dialog))) == (edits, 3)
+
+
+def test_deleting_a_reply_keeps_the_dialogue_open_with_its_notice(conversation_window: "PenfoldWindow") -> None:
+    from penfold.ui.annotation_editing import deleted_notice
+
+    assert deleted_notice(1, 0) == "Annotation deleted"
+    assert deleted_notice(1, 3) == "Annotation deleted, with 3 replies"
+    assert deleted_notice(2, 1) == "2 annotations deleted, with 1 reply"
+    document = conversation_window.document
+    assert document is not None
+    first = first_of(conversation_window)
+    conversation_window.annotation_editing.show_conversation(first)
+    process_pending_events()
+    dialog = opened(conversation_window)
+    _first, reply = footers(dialog)
+    reply.activate_action("message.delete", None)
+    process_pending_events()
+    assert opened(conversation_window) is dialog
+    assert texts(dialog) == ["First"]
+    toast = conversation_window._edit_toast
+    assert toast is not None
+    assert toast[0].get_title() == "Annotation deleted"
+    assert dialog._undo_or_redo(redo=False)
+    process_pending_events()
+    assert texts(dialog) == ["First", LONG_TEXT]
+    footers(dialog)[0].activate_action("message.delete", None)  # The first: the whole conversation.
+    process_pending_events()
+    assert conversation_window.annotation_editing.conversation is None
+    toast = conversation_window._edit_toast
+    assert toast is not None
+    assert toast[0].get_title() == "Annotation deleted, with 1 reply"
+    assert not [item for item in document.annotations if item.kind is Kind.COMMENT]

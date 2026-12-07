@@ -481,8 +481,8 @@ class PenfoldWindow(Adw.ApplicationWindow):
         deleted = ngettext("{count} page extracted and deleted", "{count} pages extracted and deleted", count)
         self._show_undo_toast(deleted.format(count=count), command)
 
-    def _show_undo_toast(self, title: str, command: Command) -> None:
-        """Show a notice with Undo for an edit."""
+    def _show_undo_toast(self, title: str, command: Command, overlay: Adw.ToastOverlay | None = None) -> None:
+        """Show a notice with Undo for an edit, in the window or in an overlay of a dialogue over it."""
         toast = Adw.Toast(title=title, button_label=_("_Undo"))
 
         def undo(_toast: Adw.Toast) -> None:
@@ -490,10 +490,10 @@ class PenfoldWindow(Adw.ApplicationWindow):
                 self.document.undo()
 
         toast.connect("button-clicked", undo)
-        self._show_edit_toast(toast, command)
+        self._show_edit_toast(toast, command, overlay)
 
-    def _show_edit_toast(self, toast: Adw.Toast, command: Command) -> None:
-        """Show a notice about an edit; it goes away as soon as the edit is no longer the last one."""
+    def _show_edit_toast(self, toast: Adw.Toast, command: Command, overlay: Adw.ToastOverlay | None = None) -> None:
+        """Show a notice about an edit, in the window or in an overlay; it goes once the edit is no longer the last."""
 
         def forget(dismissed: Adw.Toast) -> None:
             if self._edit_toast is not None and self._edit_toast[0] is dismissed:
@@ -501,7 +501,7 @@ class PenfoldWindow(Adw.ApplicationWindow):
 
         toast.connect("dismissed", forget)
         self._edit_toast = (toast, command)
-        self.toast_overlay.add_toast(toast)
+        (overlay or self.toast_overlay).add_toast(toast)
 
     def _dismiss_stale_edit_toast(self) -> None:
         """Take away the notice about an edit once that edit was undone or another one came after it."""

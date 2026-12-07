@@ -579,17 +579,24 @@ Preferences as `/T` (`Penfold` if it is empty). Text in `/Contents` is UTF-16.
   conversation without any text.
   **Open Conversation…** in a comment’s menu (on the page or on its row in the Annotations view), or a double click on
   its icon, opens the **Conversation** dialog (also in a PDF that does not allow annotating: it is to read): the cards
-  of the popover, with each text whole, 320 pixels wide, as tall as they need up to what the window allows, then
+  of the popover, with each text whole, 380 pixels wide, as tall as they need up to what the window allows, then
   scrolling. It follows the changes of the annotations while it is open (an undo, a redo), keeping where it was
-  scrolled, and closes if the conversation is no longer there. Each card has **Reply** at its right (grayed out when
-  the PDF does not allow annotating): it opens a card where the reply will go, the last of the replies to that message,
+  scrolled, and closes if the conversation is no longer there. Ctrl+Z and Ctrl+Shift+Z undo and redo while it is open
+  (while writing in a box, what was written there). Each card has **Reply** and a menu (⋮, “More Options”) at its
+  right; when the PDF does not allow annotating, they are grayed out. Reply it opens a card where the reply will go, the last of the replies to that message,
   with the name of the preferences (or “Penfold”), a box of several lines with the cursor in it, Cancel and Reply
   (grayed out while the text is blank). Enter starts a new line, Ctrl+Enter replies, Esc cancels; replying to another
   message moves the card there with what was written, and a change of the document keeps it. The reply is a comment
   answering that message (`/IRT`), with the color of the conversation’s first comment, its icon a step (5 pt) right
   and down from the one furthest down and right of the conversation, inside the page, so that viewers that show each
-  message as an icon show every one; one edit, undone with Undo. Changing or deleting a message from the dialog is in
-  progress.
+  message as an icon show every one; one edit, undone with Undo. The menu has **Edit Text** and, in a section of its
+  own, **Delete**. Edit Text is grayed out but in the reader’s own messages (the same author as the name of the
+  preferences, without the spaces round it, or “Penfold” without one) and those without an author: the one rule of
+  who changes a text, so that no one is made to say what they did not say (it does not truly protect: it keeps from
+  doing it without meaning to). It writes over the message’s card, with its author and its text: Cancel and Apply
+  (Ctrl+Enter applies, Esc cancels); one card is written at a time. Delete deletes the message and the replies that
+  hang from it (the first message: the whole conversation, and the dialog closes), with the toast of Delete (see
+  Editing annotations) in the dialog while it stays open.
 
 ### Editing annotations
 
@@ -601,7 +608,7 @@ A right click elsewhere does nothing. When the PDF does not allow annotating, ev
 ```
 ( ● ) ( ● ) ( ● ) ( ● ) ( ● ) ( ● )     the six colors; one click changes and closes
 Open Conversation…                      comments
-Edit Text…                              comments, text boxes and callouts
+Edit Text…                              text boxes and callouts
 Format…                                 every type but comments (grayed out for stamps without a drawing)
 Change Stamp ▸                          stamps: Penfold’s eight, the stamp’s own marked
 Move and Resize                         “Move and Reshape” for polylines, polygons, clouds and callouts; “Move” for comments and stamps without a drawing; “Adjust Ends” for text markups
@@ -611,7 +618,7 @@ Delete
 ```
 
 - **Open Conversation…:** the Conversation dialog of the comment (see Replies).
-- **Edit Text…:** a comment in its popover (in progress: it moves to the Conversation dialog); a text box or a callout by writing on the page, as when it was made (a
+- **Edit Text…:** a text box or a callout by writing on the page, as when it was made (a
   callout’s line and a cloudy border stay shown meanwhile, and follow the box as it grows).
 - **Format…:** a popover beside the annotation, without covering it: the six colors and rows for its type. Changes
   apply at once, without an Apply button; Esc or a click outside close it; everything changed is one undo step.
@@ -661,7 +668,8 @@ Delete
 - **Rotate Left, Rotate Right** (images): a quarter turn around its centre, anticlockwise or clockwise, as the page is
   seen; its width and height swap. If it no longer fits in the page, it is shrunk to fit, keeping its proportion, and
   it is moved in from the edges as far as it needs. Its drawing is kept, turned. One undo step.
-- **Delete:** no question; a toast “Annotation deleted” with “Undo”.
+- **Delete:** no question; a toast “Annotation deleted” with “Undo” (“Annotation deleted, with 3 replies” when replies
+  went with it).
 - **Annotations from other programs** of the sixteen types are edited like Penfold’s, **without asking**, and have
   handles from the start (a freehand drawing without strokes, `/InkList`, a polyline without two vertices,
   `/Vertices`, or a polygon without three, counts as another type; a polygon that repeats its first vertex at its end

@@ -12,6 +12,7 @@ from penfold.document.conversations import (
     changed_alongside,
     conversation,
     folded_replies,
+    may_change_text,
     new_reply,
     reply_counts,
     thread,
@@ -165,3 +166,10 @@ def test_a_new_reply_stays_inside_its_page() -> None:
     reply = new_reply([first], first, "Reply", "", A4)
     assert reply.rectangle == (575.0, 822.0, 595.0, 842.0)
     assert reply.author == "Penfold"  # As every annotation made without a name in the preferences.
+
+
+def test_only_the_author_may_change_a_text_and_a_message_without_one_is_everyones() -> None:
+    message = comment(100, "Hello")  # By Ana.
+    assert may_change_text(message, " Ana ")
+    assert not may_change_text(message, "Luis")
+    assert may_change_text(replace(message, author="  "), "Luis")

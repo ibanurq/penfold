@@ -198,17 +198,23 @@ def test_without_permission_to_annotate_everything_is_greyed_out(window: "Penfol
         assert not action.get_enabled()
 
 
-def test_edit_text_changes_a_comment_in_its_popover(annotated_window: "PenfoldWindow") -> None:
+def test_the_text_of_a_comment_is_changed_in_its_conversation(annotated_window: "PenfoldWindow") -> None:
     window = annotated_window
     right_click(window, 530, 790)
     assert window.annotation_editing.annotation == annotation(window, Kind.COMMENT)
-    window.activate_action("win.edit-annotation-text")
+    window.activate_action("win.edit-annotation-text")  # Not in a comment's menu: it does nothing.
     process_pending_events()
-    popover = window.annotation_editing.comment_popover
-    assert popover is not None
-    assert popover.text == "Old note"
-    popover.text_view.get_buffer().set_text("New note")
-    popover.apply_button.emit("clicked")
+    assert window.document_view.text_editor is None
+    window.activate_action("win.open-conversation")
+    process_pending_events()
+    dialog = window.annotation_editing.conversation
+    assert dialog is not None
+    dialog.edit_text(annotation(window, Kind.COMMENT))  # Without an author: anyone's.
+    card = dialog.writing_card
+    assert card is not None
+    assert card.text == "Old note"
+    card.text_view.get_buffer().set_text("New note")
+    card.apply_button.emit("clicked")
     process_pending_events()
     comment = annotation(window, Kind.COMMENT)
     assert (comment.text, comment.managed) == ("New note", True)
@@ -974,14 +980,15 @@ def callout_window(window: "PenfoldWindow", tmp_path: Path) -> "PenfoldWindow":
 
 
 def test_a_callout_has_the_menu_and_the_format_of_a_text_box(callout_window: "PenfoldWindow") -> None:
-    from penfold.ui.annotation_editing import WITH_TEXT, _reshape_label
+    from penfold.document.annotations import TEXT_BOXES
+    from penfold.ui.annotation_editing import _reshape_label
 
     window = callout_window
     old = annotation(window, Kind.CALLOUT)
     assert old.foreign_look == ()
     right_click(window, 219, 727.5)  # On its line, halfway.
     assert window.annotation_editing.annotation is old
-    assert (old.kind in WITH_TEXT, _reshape_label(old)) == (True, "_Move and Reshape")
+    assert (old.kind in TEXT_BOXES, _reshape_label(old)) == (True, "_Move and Reshape")
     assert window.annotation_editing.menu is not None
     window.annotation_editing.menu.popdown()
     process_pending_events()
@@ -1123,6 +1130,6 @@ def test_deleting_a_conversation_s_comment_deletes_its_replies(conversation_wind
     assert window.document.annotations == []
     assert window._edit_toast is not None
     toast, _command = window._edit_toast
-    assert toast.get_title() == "Annotation deleted"  # The one chosen.
+    assert toast.get_title() == "Annotation deleted, with 2 replies"  # The one chosen, and what went with it.
     toast.emit("button-clicked")
     assert sorted(item.text for item in window.document.annotations) == ["Answer", "First", "Reply"]
