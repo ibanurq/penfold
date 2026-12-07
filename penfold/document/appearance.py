@@ -58,8 +58,10 @@ from penfold.document.images import DRAWING, STAMP_IMAGE
 from penfold.document.page_frame import PageFrame
 from penfold.document.pdf_values import numbers
 
-# The line width of the comment's outline, in points (the others are in each annotation's style).
+# The line width of the comment's outline, in points (the others are in each annotation's style), and of the lines of
+# text inside it.
 COMMENT_LINE_WIDTH = 1.5
+COMMENT_TEXT_LINE_WIDTH = 1.0
 # In a text box's default appearance (/DA), the standard font with the measures of its own (Helvetica, Courier).
 STANDARD_FONTS = {Typeface.SANS: "Helv", Typeface.MONO: "Cour"}
 # The arrowhead: the length of its two strokes with a line of 1 point, how much more for each point wider, and their
@@ -110,6 +112,8 @@ BUBBLE: tuple[tuple[str, tuple[float, ...]], ...] = (
     ("l", (3, 2)),
     ("c", (1.89543045, 2, 1, 2.89543056, 1, 4)),
 )
+# Penfold's three lines of text inside the bubble, the last one shorter, as from (x, y) to (x, y) in the same grid.
+BUBBLE_LINES: tuple[tuple[float, float, float, float], ...] = ((4.5, 5, 11.5, 5), (4.5, 7, 11.5, 7), (4.5, 9, 8.5, 9))
 
 Point = tuple[float, float]
 
@@ -754,21 +758,25 @@ def _line_style(annotation: Annotation) -> str:
 
 
 def _comment(annotation: Annotation, frame: PageFrame) -> _Written:
-    """The speech bubble filled with the colour and outlined in black, upright however the page is turned.
+    """The speech bubble filled with the colour and outlined in black, with three lines of text inside.
 
-    Viewers keep comments upright (NoRotate): Poppler and others do even without the flag, which is set anyway.
+    It stays upright however the page is turned. Viewers keep comments upright (NoRotate): Poppler and others do
+    even without the flag, which is set anyway.
     """
     left, top, right, bottom = annotation.rectangle
     centre_x, centre_y = frame.pdf_point((left + right) / 2, (top + bottom) / 2)
     scale = COMMENT_SIZE / BUBBLE_GRID
-    operations = []
-    for operator, coordinates in BUBBLE:
-        # From the grid (from its top left corner) to the page (from the bottom), around the comment's centre.
+
+    def placed(coordinates: tuple[float, ...]) -> str:
+        """Points of the grid (from its top left corner) on the page (from the bottom), around the comment's centre."""
         points = [
             (centre_x + (x - BUBBLE_GRID / 2) * scale, centre_y + (BUBBLE_GRID / 2 - y) * scale)
             for x, y in zip(coordinates[::2], coordinates[1::2], strict=True)
         ]
-        operations.append(f"{_numbers(coordinate for point in points for coordinate in point)} {operator}")
+        return _numbers(coordinate for point in points for coordinate in point)
+
+    operations = [f"{placed(coordinates)} {operator}" for operator, coordinates in BUBBLE]
+    lines = [f"{placed(line[:2])} m {placed(line[2:])} l" for line in BUBBLE_LINES]
     half = COMMENT_SIZE / 2
     entries: dict[str, object] = {
         "/Rect": pikepdf.Array(_rounded((centre_x - half, centre_y - half, centre_x + half, centre_y + half))),
@@ -776,7 +784,17 @@ def _comment(annotation: Annotation, frame: PageFrame) -> _Written:
         "/Name": pikepdf.Name.Comment,
         "/Open": False,
     }
-    return _Written(entries, [f"{_color(annotation)} rg 0 G {COMMENT_LINE_WIDTH:g} w 1 J 1 j", *operations, "h B"])
+    return _Written(
+        entries,
+        [
+            f"{_color(annotation)} rg 0 G {COMMENT_LINE_WIDTH:g} w 1 J 1 j",
+            *operations,
+            "h B",
+            f"{COMMENT_TEXT_LINE_WIDTH:g} w",
+            *lines,
+            "S",
+        ],
+    )
 
 
 def utf16(text: str) -> pikepdf.String:

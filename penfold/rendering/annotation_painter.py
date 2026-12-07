@@ -25,8 +25,10 @@ from penfold.document.annotations import (
 from penfold.document.appearance import (
     BUBBLE,
     BUBBLE_GRID,
+    BUBBLE_LINES,
     COMMENT_LINE_WIDTH,
     COMMENT_SIZE,
+    COMMENT_TEXT_LINE_WIDTH,
     arrowhead_wings,
     arrowheads,
     background_color,
@@ -351,7 +353,7 @@ def _paint_text_box(context: cairo.Context, page: ShownPage, annotation: Annotat
 
 
 def _paint_comment(context: cairo.Context, page: ShownPage, annotation: Annotation) -> None:
-    """The speech bubble, filled with its colour and outlined in black.
+    """The speech bubble, filled with its colour and outlined in black, with three lines of text.
 
     Upright, it keeps the corner that is its top left on the unturned page, as viewers do with NoRotate (12.5.3).
     """
@@ -375,4 +377,13 @@ def _paint_comment(context: cairo.Context, page: ShownPage, annotation: Annotati
     context.set_line_width(COMMENT_LINE_WIDTH)
     context.set_line_cap(cairo.LINE_CAP_ROUND)
     context.set_line_join(cairo.LINE_JOIN_ROUND)
+    context.stroke()
+    context.save()
+    context.translate(corner_x, corner_y)
+    context.scale(COMMENT_SIZE / BUBBLE_GRID, COMMENT_SIZE / BUBBLE_GRID)
+    for start_x, start_y, end_x, end_y in BUBBLE_LINES:
+        context.move_to(start_x, start_y)
+        context.line_to(end_x, end_y)
+    context.restore()
+    context.set_line_width(COMMENT_TEXT_LINE_WIDTH)
     context.stroke()

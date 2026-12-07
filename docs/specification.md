@@ -439,7 +439,7 @@ Preferences as `/T` (`Penfold` if it is empty). Text in `/Contents` is UTF-16.
 | Arrow | `/Line` | Dragging from its start to its end | A 1 pt line with an open arrowhead at the end (`/LE`) |
 | Polyline | `/PolyLine` | Clicking at each of its vertices | A 1 pt line from vertex to vertex (`/Vertices`), with round corners; no arrowheads (`/LE`), which can be chosen as an arrow’s |
 | Freehand | `/Ink` | Dragging; each stroke is one annotation | A 2 pt line through the points of the stroke (`/InkList`), drawn as a smooth curve (Catmull-Rom, as Bézier curves), with round ends and corners |
-| Comment | `/Text` | Clicking, then writing its text | GNOME’s comment bubble, filled with the color |
+| Comment | `/Text` | Clicking, then writing its text | GNOME’s comment bubble, filled with the color, with three lines of text inside (the last one shorter) |
 | Text box | `/FreeText` (cloudy border: `/BE << /S /C /I 1 >>` and `/RD`) | Dragging to set its width, then writing on the page | A faint background (14 %) and a 1 pt border in the color; black Liberation Sans 11 pt |
 | Callout | `/FreeText`, `/IT /FreeTextCallout` | Three clicks (its tip, its knee, where its line joins its box), then writing on the page | A text box, and a 1 pt line in the color from its box to what it points at, with a knee and an open arrowhead |
 | Image | `/Stamp`, `/IT /StampImage` | Choosing its file, then clicking | The image, as big as it is printed (see “Images from files”); if bigger than the page, shrunk to fit an inch inside its edges |

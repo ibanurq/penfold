@@ -220,6 +220,19 @@ def test_every_type_is_written_with_the_standards_entries(document: OpenDocument
     assert pikepdf.open(target).check() == []
 
 
+def test_a_comment_is_drawn_with_three_lines_of_text(document: OpenDocument, tmp_path: Path) -> None:
+    add(document, [item for item in every_kind(1) if item.kind is Kind.COMMENT])
+    target = tmp_path / "saved.pdf"
+    save(document.save_plan(target))
+    with pikepdf.open(target) as pdf:
+        (comment,) = without_popups(pdf.pages[1].Annots)
+        _bubble, text_lines = comment.AP.N.read_bytes().decode().split("\nh B\n")  # Filled and outlined, then:
+        width, *lines, stroke = text_lines.split("\n")
+        assert (width, stroke) == ("1 w", "S")  # Three thin lines, the last one shorter.
+        lengths = [float(line.split()[3]) - float(line.split()[0]) for line in lines]
+        assert lengths == pytest.approx([8.75, 8.75, 5.0])
+
+
 def test_a_cloud_is_written_as_a_polygon_with_its_bumps(document: OpenDocument, tmp_path: Path) -> None:
     add(document, every_kind(1)[-1:])
     target = tmp_path / "saved.pdf"
