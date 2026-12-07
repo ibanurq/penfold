@@ -72,6 +72,11 @@
   <url type="donation">https://ko-fi.com/ibanurq</url>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="1.4-alpha.3" date="2026-12-07" type="development">
+      <description>
+        <p>New version: annotations are locked and unlocked, and what a lock keeps from being done is grayed out.</p>
+      </description>
+    </release>
     <release version="1.4-alpha.2" date="2026-12-07" type="development">
       <description>
         <p>New version: the conversation of a comment opens in a dialog, where any message can be answered, and messages changed or deleted.</p>

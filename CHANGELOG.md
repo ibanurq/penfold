@@ -5,6 +5,15 @@ All notable changes to Penfold are listed here. The format follows [Keep a Chang
 Version numbers: the second number goes up when features are added (0.5 → 0.6); the third one (0.6.1, 0.6.2…) only
 for visual polish, translations and bug fixes.
 
+## 1.4-alpha.3 — 2026-12-07
+
+### Added
+- Lock and Unlock in the menu of every annotation and of each message of a conversation, with a red lock on what is
+  locked.
+
+### Changed
+- Locked annotations, also those of other programs, have what their lock keeps from being done grayed out.
+
 ## 1.4-alpha.2 — 2026-12-07
 
 ### Added
