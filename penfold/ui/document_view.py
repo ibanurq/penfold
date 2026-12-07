@@ -73,6 +73,8 @@ MARK_RADIUS = 4.0
 # grows), instead of fitting the zoom to each new width.
 START_HOLD_MILLISECONDS = 1500
 SELECTION_STYLES = {1: Poppler.SelectionStyle.GLYPH, 2: Poppler.SelectionStyle.WORD, 3: Poppler.SelectionStyle.LINE}
+# The presses of a double click: on a comment's icon, it opens its conversation.
+DOUBLE_CLICK = 2
 
 
 class Fit(enum.Enum):
@@ -178,6 +180,8 @@ class DocumentView(Gtk.Widget, Gtk.Scrollable):
         "page-clicked": (GObject.SignalFlags.RUN_FIRST, None, (GObject.TYPE_PYOBJECT,)),
         # A right click (or a long press) on an annotation, for its menu: an AnnotationClick.
         "annotation-menu-requested": (GObject.SignalFlags.RUN_FIRST, None, (GObject.TYPE_PYOBJECT,)),
+        # A double click on a comment's icon, to open its conversation: the comment.
+        "conversation-requested": (GObject.SignalFlags.RUN_FIRST, None, (GObject.TYPE_PYOBJECT,)),
     }
 
     hscroll_policy = GObject.Property(type=Gtk.ScrollablePolicy, default=Gtk.ScrollablePolicy.MINIMUM)
@@ -1334,7 +1338,8 @@ class DocumentView(Gtk.Widget, Gtk.Scrollable):
     def _on_pressed(self, _gesture: Gtk.GestureClick, n_press: int, x: float, y: float) -> None:
         """A press starts a selection (or a shape); a double click selects a word and a triple click a line.
 
-        While a text box is being written, a press outside it only applies it.
+        A double click on a comment's icon asks for its conversation instead. While a text box is being written, a press
+        outside it only applies it.
         """
         self.conversation_hover.close()
         if self.text_editor is not None:
@@ -1361,6 +1366,15 @@ class DocumentView(Gtk.Widget, Gtk.Scrollable):
         if self.placing:
             self._set_selection(None)
             self._click = self.page_point(x, y)
+            return
+        self._press_on_text(n_press, x, y)
+
+    def _press_on_text(self, n_press: int, x: float, y: float) -> None:
+        """Start a selection where pressed, of a word or a line with more presses; or open a comment's conversation."""
+        if n_press == DOUBLE_CLICK and (comment := self.comment_at(x, y)) is not None:
+            self._press = None
+            self._set_selection(None)
+            self.emit("conversation-requested", comment)
             return
         self._press = self.page_point(x, y)
         self._press_style = SELECTION_STYLES.get(min(n_press, 3), Poppler.SelectionStyle.GLYPH)

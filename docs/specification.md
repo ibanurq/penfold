@@ -573,9 +573,16 @@ Preferences as `/T` (`Penfold` if it is empty). Text in `/Contents` is UTF-16.
   with the whole year, and hours and minutes), and its text (at most ten lines and about 500 characters; longer, with
   “…” at the end). Replies go under the message they answer, oldest first, indented with a line. A comment without
   replies shows one card, and a comment that answers another type of annotation shows its own alone. What does not
-  fit in the view leaves a last dimmed line, “and 3 more messages”. It has the look of a menu (light, or dark gray with
-  a dark interface), and closes when the pointer leaves the icon, and on a click, a scroll, a key or a change of the
-  annotations. Nothing opens while a button is held (a drag), or for a conversation without any text.
+  fit in the view leaves a last dimmed line, “and 3 more messages; double-click to open the conversation”. It has the
+  look of a menu (light, or dark gray with a dark interface), and closes when the pointer leaves the icon, and on a
+  click, a scroll, a key or a change of the annotations. Nothing opens while a button is held (a drag), or for a
+  conversation without any text.
+  **Open Conversation…** in a comment’s menu (on the page or on its row in the Annotations view), or a double click on
+  its icon, opens the **Conversation** dialog (also in a PDF that does not allow annotating: it is to read): the cards
+  of the popover, with each text whole, 540 pixels wide, as tall as they need up to what the window allows, then
+  scrolling. It follows the changes of the annotations while it is open (an undo, a redo), keeping where it was
+  scrolled, and closes if the conversation is no longer there. Replying and changing or deleting a message from it are
+  in progress.
 
 ### Editing annotations
 
@@ -586,6 +593,7 @@ A right click elsewhere does nothing. When the PDF does not allow annotating, ev
 
 ```
 ( ● ) ( ● ) ( ● ) ( ● ) ( ● ) ( ● )     the six colors; one click changes and closes
+Open Conversation…                      comments
 Edit Text…                              comments, text boxes and callouts
 Format…                                 every type but comments (grayed out for stamps without a drawing)
 Change Stamp ▸                          stamps: Penfold’s eight, the stamp’s own marked
@@ -595,7 +603,8 @@ Rotate Right                            images
 Delete
 ```
 
-- **Edit Text…:** a comment in its popover; a text box or a callout by writing on the page, as when it was made (a
+- **Open Conversation…:** the Conversation dialog of the comment (see Replies).
+- **Edit Text…:** a comment in its popover (in progress: it moves to the Conversation dialog); a text box or a callout by writing on the page, as when it was made (a
   callout’s line and a cloudy border stay shown meanwhile, and follow the box as it grows).
 - **Format…:** a popover beside the annotation, without covering it: the six colors and rows for its type. Changes
   apply at once, without an Apply button; Esc or a click outside close it; everything changed is one undo step.

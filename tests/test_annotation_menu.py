@@ -268,6 +268,16 @@ def test_the_menu_has_the_items_of_the_type() -> None:
         ["_Format…", "_Adjust Ends", "_Delete"],
         ["_Edit Text…", "_Move", "_Delete"],
     ]
+    comment = _menu_model(colored=True, conversation=True, with_text=True, with_format=False, reshape="_Move")
+    section = comment.get_item_link(0, "section")
+    assert section is not None
+    items = [section.get_item_attribute_value(item, "label", None) for item in range(section.get_n_items())]
+    assert [label.get_string() for label in items if label is not None] == [
+        "_Open Conversation…",
+        "_Edit Text…",
+        "_Move",
+        "_Delete",
+    ]
 
 
 def open_format(window: "PenfoldWindow", x: float, y: float) -> "FormatPopover":

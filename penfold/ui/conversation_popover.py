@@ -3,7 +3,8 @@
 It opens a moment after the pointer stops on the icon, pointing at it, and closes when the pointer leaves it or the
 reader clicks, scrolls or types. Each card has the author, the date and the text, cut if long; the replies go under
 the message they answer, indented with a line. A comment without replies is a conversation of one card. What does
-not fit in the view is counted in a last line.
+not fit in the view is counted in a last line, which says how to read it all: a double click opens the conversation
+(ui/dialogs/conversation_dialog.py, whose cards are these, with their whole text).
 """
 
 import locale
@@ -47,8 +48,8 @@ def written_on(when: datetime) -> str:
     return (moment.format(f"{pattern} %R") if moment is not None else None) or ""
 
 
-def message_card(message: Annotation) -> Gtk.Widget:
-    """A card with who wrote a message, when, and what (only what it has)."""
+def message_card(message: Annotation, whole: bool = False) -> Gtk.Widget:
+    """A card with who wrote a message, when, and what (only what it has): cut if long, or whole."""
     header = Gtk.Box(spacing=12)
     author = Gtk.Label(label=message.author, xalign=0, hexpand=True, ellipsize=Pango.EllipsizeMode.END)
     author.add_css_class("heading")
@@ -66,15 +67,22 @@ def message_card(message: Annotation) -> Gtk.Widget:
     if message.text.strip():
         # The cards set the width; the text wraps to it.
         text = Gtk.Label(
-            label=shortened(message.text), xalign=0, wrap=True, wrap_mode=Pango.WrapMode.WORD_CHAR, max_width_chars=1
+            label=message.text.strip() if whole else shortened(message.text),
+            xalign=0,
+            wrap=True,
+            wrap_mode=Pango.WrapMode.WORD_CHAR,
+            max_width_chars=1,
         )
         card.append(text)
     return card
 
 
-def conversation_content(messages: Messages, more: int = 0) -> Gtk.Box:
-    """The cards of some messages, as they are read, and a last line counting the ones left out, if any."""
-    content = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=SPACING, width_request=CARDS_WIDTH)
+def conversation_content(messages: Messages, more: int = 0, *, whole: bool = False) -> Gtk.Box:
+    """The cards of some messages, as they are read, and a last line counting the ones left out, if any.
+
+    Their texts cut, at the width of the popover; or whole, as wide as they are given.
+    """
+    content = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=SPACING, width_request=-1 if whole else CARDS_WIDTH)
     holders = [content]  # The box of the cards of each depth, along the branch being read.
     for message, depth in messages:
         del holders[depth + 1 :]
@@ -85,10 +93,14 @@ def conversation_content(messages: Messages, more: int = 0) -> Gtk.Box:
             branch.append(replies)
             holders[-1].append(branch)
             holders.append(replies)
-        holders[depth].append(message_card(message))
+        holders[depth].append(message_card(message, whole))
     if more:
         left_out = Gtk.Label(
-            label=ngettext("and {count} more message", "and {count} more messages", more).format(count=more),
+            label=ngettext(
+                "and {count} more message; double-click to open the conversation",
+                "and {count} more messages; double-click to open the conversation",
+                more,
+            ).format(count=more),
             xalign=0,
             wrap=True,
             max_width_chars=1,

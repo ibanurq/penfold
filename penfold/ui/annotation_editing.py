@@ -2,7 +2,8 @@
 
 The menu has the six colours at the top (the annotation's own with a ring; greyed out for images, which have none, and
 stamps, whose colour goes with the stamp) and, below, what can be done with that type of annotation. A click on a colour
-changes it and closes the menu; Edit Text… edits the text of a comment in its popover and that of a text box on the
+changes it and closes the menu; Open Conversation… (comments) opens the comment's conversation in its dialogue, as a
+double click on its icon does; Edit Text… edits the text of a comment in its popover and that of a text box on the
 page; Format… opens its Format panel beside it, whose changes show at once and are undone as one edit; Move and Resize
 (Move and Reshape for polylines, polygons and callouts, whose handles change their shape) shows its handles on the page,
 and the change is one edit too; Rotate Left and Rotate Right turn an image a quarter around its centre, as one edit;
@@ -29,7 +30,7 @@ from gi.repository import Gio, GLib, Gtk
 from penfold.document.annotations import TEXT_BOXES, TEXT_MARKUPS, Annotation, Kind, managed_copy
 from penfold.document.callouts import framing_alone
 from penfold.document.commands.annotations import ChangeAnnotation, DeleteAnnotations
-from penfold.document.conversations import changed_alongside, with_replies
+from penfold.document.conversations import changed_alongside, thread, with_replies
 from penfold.document.document import OpenDocument
 from penfold.document.history import Command
 from penfold.document.reshaping import can_move, can_resize, turned
@@ -39,6 +40,7 @@ from penfold.rendering.text_box import redrawn, with_text, written_frame
 from penfold.ui.annotation_icons import stamp_menu, stamp_name
 from penfold.ui.comment_popover import CommentPopover
 from penfold.ui.context_menu import COLORS, SEPARATOR, color_row, context_menu, custom_item, separator
+from penfold.ui.dialogs.conversation_dialog import ConversationDialog
 from penfold.ui.document_view import AnnotationClick, DocumentView
 from penfold.ui.format_popover import UNCOLORED, FormatPopover, has_format
 from penfold.ui.palette import ANNOTATION_COLORS, color_to_hex, hex_to_color
@@ -64,7 +66,8 @@ class AnnotationEditing:
         document: Callable[[], OpenDocument | None],
         show_undo_toast: Callable[[str, Command], None],
     ) -> None:
-        """Add the menu's actions to the window: its colour, Edit Text…, Format… and Delete."""
+        """Add the menu's actions to the window: its colour, Open Conversation…, Edit Text…, Format… and Delete."""
+        self._window = window
         self._document_view = document_view
         self._document = document
         self._show_undo_toast = show_undo_toast
@@ -73,6 +76,9 @@ class AnnotationEditing:
         self.menu: Gtk.PopoverMenu | None = None
         self.comment_popover: CommentPopover | None = None
         self.format_popover: FormatPopover | None = None
+        # The conversation open, and the key of its first message, by which it is found again after each change.
+        self.conversation: ConversationDialog | None = None
+        self._conversation_key = ""
         # The change the Format panel open has made, retouched by each later change of the panel (one edit).
         self._format_change: ChangeAnnotation | None = None
         # What to do once the menu has closed and given the focus back (editing a text, which takes the focus).
@@ -81,6 +87,8 @@ class AnnotationEditing:
             "annotation-menu-color", GLib.VariantType.new("s"), GLib.Variant.new_string(NO_COLOR)
         )
         self._color.connect("activate", self._on_color_chosen)
+        self._open_conversation = Gio.SimpleAction.new("open-conversation", None)
+        self._open_conversation.connect("activate", lambda _action, _parameter: self.open_conversation())
         self._edit_text = Gio.SimpleAction.new("edit-annotation-text", None)
         self._edit_text.connect("activate", lambda _action, _parameter: self.edit_text())
         self._format = Gio.SimpleAction.new("format-annotation", None)
@@ -99,9 +107,10 @@ class AnnotationEditing:
         self._delete = Gio.SimpleAction.new("delete-annotation", None)
         self._delete.connect("activate", lambda _action, _parameter: self.delete())
         actions = (self._color, self._edit_text, self._format, self._reshape, self._turn_left, self._turn_right)
-        for action in (*actions, self._stamp, self._delete):
+        for action in (*actions, self._open_conversation, self._stamp, self._delete):
             window.add_action(action)
         document_view.connect("annotation-menu-requested", self._on_menu_requested)
+        document_view.connect("conversation-requested", lambda _view, comment: self.show_conversation(comment))
 
     def _on_menu_requested(self, _view: DocumentView, click: AnnotationClick) -> None:
         self.open_menu(click.annotation, click.x, click.y)
@@ -130,6 +139,7 @@ class AnnotationEditing:
         self._delete.set_enabled(allowed)
         model = _menu_model(
             colored=colored,
+            conversation=annotation.kind is Kind.COMMENT,
             with_text=annotation.kind in WITH_TEXT,
             with_format=has_format(annotation.kind),
             reshape=_reshape_label(annotation),
@@ -196,6 +206,44 @@ class AnnotationEditing:
             return  # It is that stamp already.
         rotation = document.own_rotation(page.source)
         self._change(annotation, lambda copy: restamped(copy, stamp, stamp_name(name), page, rotation))
+
+    def open_conversation(self) -> None:
+        """Open the conversation of the comment of the menu, once the menu has closed."""
+        annotation = self.annotation
+        if annotation is None or annotation.kind is not Kind.COMMENT:
+            return
+        self._when_menu_closed(lambda: self.show_conversation(annotation))
+
+    def show_conversation(self, comment: Annotation) -> None:
+        """Open the dialogue of a comment's conversation; to read it, also in a PDF that does not allow annotating."""
+        document = self._document()
+        if document is None:
+            return
+        if self.conversation is not None:
+            self.conversation.close()
+        messages = thread(document.annotations, comment)
+        dialog = ConversationDialog(messages)
+        dialog.connect("closed", self._on_conversation_closed)
+        self.conversation = dialog
+        self._conversation_key = messages[0][0].key
+        dialog.present(self._window)
+
+    def annotations_changed(self) -> None:
+        """Show the conversation open as it is now, or close it if it is no longer there."""
+        if self.conversation is None:
+            return
+        document = self._document()
+        annotations = document.annotations if document is not None else []
+        first = next((item for item in annotations if item.key == self._conversation_key), None)
+        if first is None:
+            self.conversation.close()
+            return
+        self.conversation.show_messages(thread(annotations, first))
+
+    def _on_conversation_closed(self, dialog: ConversationDialog) -> None:
+        if self.conversation is dialog:
+            self.conversation = None
+            self._conversation_key = ""
 
     def edit_text(self) -> None:
         """Edit the text of the annotation of the menu: a comment in its popover, a text box or callout on the page."""
@@ -438,20 +486,23 @@ def _menu_model(  # noqa: PLR0913 (what each type has)
     *,
     colored: bool,
     with_text: bool,
+    conversation: bool = False,
     with_format: bool,
     reshape: str | None,
     turnable: bool = False,
     stamp: bool = False,
 ) -> Gio.Menu:
-    """The menu of an annotation: colours, Edit Text…, Format…, Change Stamp, the handles' item, the turns, Delete.
+    """The menu of an annotation: its colours, what can be done with its type, and Delete.
 
-    Each only if it has it.
+    Open Conversation…, Edit Text…, Format…, Change Stamp, the handles' item and the turns, each only if it has it.
 
     It is one section, with separators of its own between the groups (as every context menu, ui/context_menu.py).
     """
     items = Gio.Menu()
     if colored:
         items.append_item(custom_item(COLORS))
+    if conversation:
+        items.append(_("_Open Conversation…"), "win.open-conversation")
     if with_text:
         items.append(_("_Edit Text…"), "win.edit-annotation-text")
     if with_format:
@@ -463,7 +514,7 @@ def _menu_model(  # noqa: PLR0913 (what each type has)
     if turnable:
         items.append(_("Rotate _Left"), "win.rotate-annotation-left")
         items.append(_("Rotate _Right"), "win.rotate-annotation-right")
-    if with_text or with_format or stamp or reshape or turnable:
+    if conversation or with_text or with_format or stamp or reshape or turnable:
         items.append_item(custom_item(SEPARATOR))
     items.append(_("_Delete"), "win.delete-annotation")
     menu = Gio.Menu()

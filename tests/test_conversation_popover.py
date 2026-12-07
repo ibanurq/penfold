@@ -105,7 +105,8 @@ def test_what_does_not_fit_is_counted_in_a_last_line() -> None:
     short = fitting_content(messages, 400)
     shown = len(cards(short))
     assert 1 <= shown < len(messages)
-    assert labels(short)[-1] == f"and {len(messages) - shown} more messages"
+    left_out = len(messages) - shown
+    assert labels(short)[-1] == f"and {left_out} more messages; double-click to open the conversation"
     assert len(cards(fitting_content(messages, 1))) == 1  # The first, at least.
 
 

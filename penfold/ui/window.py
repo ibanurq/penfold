@@ -1256,6 +1256,7 @@ class PenfoldWindow(Adw.ApplicationWindow):
             self.annotations_view.annotations_changed()
             self.document_view.annotations_changed()
             self.pages_view.annotations_changed()
+            self.annotation_editing.annotations_changed()
         if Change.BOOKMARKS in changes:
             self.bookmarks_view.bookmarks_changed()
             self.bookmark_editing.update_actions()
