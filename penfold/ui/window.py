@@ -757,7 +757,11 @@ class PenfoldWindow(Adw.ApplicationWindow):
         )
         self._settings.connect(f"changed::{HIDDEN_TOOLS_KEY}", self._on_hidden_tools_changed)
         self.annotation_editing = AnnotationEditing(
-            self, self.document_view, lambda: self.document, self._show_undo_toast
+            self,
+            self.document_view,
+            lambda: self.document,
+            self._show_undo_toast,
+            lambda: self._settings.get_string(AUTHOR_NAME_KEY),
         )
         self.annotations_view = AnnotationsView()
         self.annotations_view.connect("annotation-activated", self._on_destination_activated)

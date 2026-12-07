@@ -27,11 +27,12 @@ from gettext import ngettext
 
 from gi.repository import Gio, GLib, Gtk
 
-from penfold.document.annotations import TEXT_BOXES, TEXT_MARKUPS, Annotation, Kind, managed_copy
+from penfold.document.annotations import DEFAULT_AUTHOR, TEXT_BOXES, TEXT_MARKUPS, Annotation, Kind, managed_copy
 from penfold.document.callouts import framing_alone
-from penfold.document.commands.annotations import ChangeAnnotation, DeleteAnnotations
-from penfold.document.conversations import changed_alongside, thread, with_replies
+from penfold.document.commands.annotations import AddAnnotations, ChangeAnnotation, DeleteAnnotations
+from penfold.document.conversations import changed_alongside, new_reply, thread, with_replies
 from penfold.document.document import OpenDocument
+from penfold.document.geometry import Size
 from penfold.document.history import Command
 from penfold.document.reshaping import can_move, can_resize, turned
 from penfold.document.stamps import STAMPS
@@ -65,9 +66,14 @@ class AnnotationEditing:
         document_view: DocumentView,
         document: Callable[[], OpenDocument | None],
         show_undo_toast: Callable[[str, Command], None],
+        author: Callable[[], str],
     ) -> None:
-        """Add the menu's actions to the window: its colour, Open Conversation…, Edit Text…, Format… and Delete."""
+        """Add the menu's actions to the window: its colour, Open Conversation…, Edit Text…, Format… and Delete.
+
+        Author gives the name of the preferences, which replies are written with.
+        """
         self._window = window
+        self._author = author
         self._document_view = document_view
         self._document = document
         self._show_undo_toast = show_undo_toast
@@ -222,7 +228,8 @@ class AnnotationEditing:
         if self.conversation is not None:
             self.conversation.close()
         messages = thread(document.annotations, comment)
-        dialog = ConversationDialog(messages)
+        author = self._author().strip() or DEFAULT_AUTHOR
+        dialog = ConversationDialog(messages, author, document.permissions.annotate, self._reply)
         dialog.connect("closed", self._on_conversation_closed)
         self.conversation = dialog
         self._conversation_key = messages[0][0].key
@@ -239,6 +246,21 @@ class AnnotationEditing:
             self.conversation.close()
             return
         self.conversation.show_messages(thread(annotations, first))
+
+    def _reply(self, message: Annotation, text: str) -> None:
+        """Answer a message with a reply, as one edit (undone with Undo, as any annotation made)."""
+        document = self._document()
+        page_size = self._page_size(message)
+        if document is None or page_size is None or not document.permissions.annotate:
+            return
+        reply = new_reply(document.annotations, message, text, self._author(), page_size)
+        document.execute(AddAnnotations(document, [reply]))
+
+    def _page_size(self, annotation: Annotation) -> Size | None:
+        """The size of the page of an annotation, inside which it stays."""
+        document, renderer = self._document(), self._document_view.renderer
+        position = None if document is None else document.page_position(annotation.page)
+        return None if renderer is None or position is None else renderer.layout[position].source_size
 
     def _on_conversation_closed(self, dialog: ConversationDialog) -> None:
         if self.conversation is dialog:
@@ -453,9 +475,7 @@ class AnnotationEditing:
 
     def _execute_change(self, document: OpenDocument, annotation: Annotation, changed: Annotation) -> None:
         """Change an annotation, and the other comments of its conversation with it, as one edit."""
-        renderer = self._document_view.renderer
-        position = document.page_position(annotation.page)
-        page_size = None if renderer is None or position is None else renderer.layout[position].source_size
+        page_size = self._page_size(annotation)
         alongside = [] if page_size is None else changed_alongside(document.annotations, annotation, changed, page_size)
         document.execute(ChangeAnnotation(document, annotation, changed, alongside))
 

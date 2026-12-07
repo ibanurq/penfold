@@ -3,13 +3,18 @@
 A conversation goes as a whole: deleting a message takes away the replies that hang from it; moving a comment moves
 the comments of its conversation as far, and giving it a colour gives them that colour, so that other viewers, which
 show each message, show them together. On the pages, the icon of the first comment alone shows for its conversation.
+A reply made in Penfold takes the colour of its conversation and goes a step down the staircase of its icons.
 """
 
 from dataclasses import replace
 
-from penfold.document.annotations import Annotation, Kind, managed_copy
+from penfold.document.annotations import Annotation, Kind, managed_copy, new_annotation
 from penfold.document.geometry import Size
 from penfold.document.reshaping import moved
+
+# How far a new reply's icon goes from the last of its conversation, right and down, in points: one step of a
+# staircase, so that viewers that show each message as an icon show every one.
+REPLY_STEP = 5.0
 
 
 def with_replies(annotations: list[Annotation], chosen: list[Annotation]) -> list[Annotation]:
@@ -57,6 +62,24 @@ def thread(annotations: list[Annotation], comment: Annotation) -> list[tuple[Ann
         answers = sorted(replies.get(message.key, []), key=_written)
         waiting.extend((answer, depth + 1) for answer in reversed(answers))
     return read
+
+
+def new_reply(
+    annotations: list[Annotation], message: Annotation, text: str, author: str, page_size: Size
+) -> Annotation:
+    """A reply made now to a message: a comment answering it, with the colour of its conversation's first comment.
+
+    Its icon goes a step right and down from the last of the conversation, the one furthest down and right (two
+    replies to the same message would otherwise fall on the same place); as far as it stays inside its page.
+    """
+    messages = [shown for shown, _depth in thread(annotations, message)]
+    last = max(
+        (shown for shown in messages if shown.kind is Kind.COMMENT),
+        key=lambda shown: shown.rectangle[0] + shown.rectangle[1],
+        default=message,
+    )
+    made = new_annotation(Kind.COMMENT, message.page, last.rectangle, messages[0].color, author, text=text)
+    return replace(moved(made, (REPLY_STEP, REPLY_STEP), page_size), in_reply_to=message.key)
 
 
 def _written(message: Annotation) -> tuple[bool, float]:

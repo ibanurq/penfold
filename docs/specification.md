@@ -579,10 +579,17 @@ Preferences as `/T` (`Penfold` if it is empty). Text in `/Contents` is UTF-16.
   conversation without any text.
   **Open Conversation…** in a comment’s menu (on the page or on its row in the Annotations view), or a double click on
   its icon, opens the **Conversation** dialog (also in a PDF that does not allow annotating: it is to read): the cards
-  of the popover, with each text whole, 540 pixels wide, as tall as they need up to what the window allows, then
+  of the popover, with each text whole, 320 pixels wide, as tall as they need up to what the window allows, then
   scrolling. It follows the changes of the annotations while it is open (an undo, a redo), keeping where it was
-  scrolled, and closes if the conversation is no longer there. Replying and changing or deleting a message from it are
-  in progress.
+  scrolled, and closes if the conversation is no longer there. Each card has **Reply** at its right (grayed out when
+  the PDF does not allow annotating): it opens a card where the reply will go, the last of the replies to that message,
+  with the name of the preferences (or “Penfold”), a box of several lines with the cursor in it, Cancel and Reply
+  (grayed out while the text is blank). Enter starts a new line, Ctrl+Enter replies, Esc cancels; replying to another
+  message moves the card there with what was written, and a change of the document keeps it. The reply is a comment
+  answering that message (`/IRT`), with the color of the conversation’s first comment, its icon a step (5 pt) right
+  and down from the one furthest down and right of the conversation, inside the page, so that viewers that show each
+  message as an icon show every one; one edit, undone with Undo. Changing or deleting a message from the dialog is in
+  progress.
 
 ### Editing annotations
 

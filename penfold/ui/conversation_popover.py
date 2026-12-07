@@ -9,7 +9,7 @@ not fit in the view is counted in a last line, which says how to read it all: a 
 
 import locale
 import math
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from datetime import datetime
 from gettext import ngettext
 
@@ -31,6 +31,8 @@ SPACING = 6
 # What a conversation shows: each message with how deep it answers (0: the first), and the icon it points at.
 Messages = list[tuple[Annotation, int]]
 Conversation = tuple[Messages, Gdk.Rectangle]
+# What goes under each message's card, if anything (the dialogue's buttons).
+Footer = Callable[[Annotation], Gtk.Widget]
 
 
 def shortened(text: str) -> str:
@@ -48,8 +50,8 @@ def written_on(when: datetime) -> str:
     return (moment.format(f"{pattern} %R") if moment is not None else None) or ""
 
 
-def message_card(message: Annotation, whole: bool = False) -> Gtk.Widget:
-    """A card with who wrote a message, when, and what (only what it has): cut if long, or whole."""
+def message_card(message: Annotation, whole: bool = False, footer: Footer | None = None) -> Gtk.Widget:
+    """A card with who wrote a message, when, and what (only what it has): cut if long, or whole; and its footer."""
     header = Gtk.Box(spacing=12)
     author = Gtk.Label(label=message.author, xalign=0, hexpand=True, ellipsize=Pango.EllipsizeMode.END)
     author.add_css_class("heading")
@@ -74,13 +76,22 @@ def message_card(message: Annotation, whole: bool = False) -> Gtk.Widget:
             max_width_chars=1,
         )
         card.append(text)
+    if footer is not None:
+        card.append(footer(message))
     return card
 
 
-def conversation_content(messages: Messages, more: int = 0, *, whole: bool = False) -> Gtk.Box:
+def conversation_content(
+    messages: Sequence[tuple[Annotation | Gtk.Widget, int]],
+    more: int = 0,
+    *,
+    whole: bool = False,
+    footer: Footer | None = None,
+) -> Gtk.Box:
     """The cards of some messages, as they are read, and a last line counting the ones left out, if any.
 
-    Their texts cut, at the width of the popover; or whole, as wide as they are given.
+    Their texts cut, at the width of the popover; or whole, as wide as they are given, each with its footer. A widget
+    among the messages goes as it is, in its place (the card where a reply is written).
     """
     content = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=SPACING, width_request=-1 if whole else CARDS_WIDTH)
     holders = [content]  # The box of the cards of each depth, along the branch being read.
@@ -93,7 +104,8 @@ def conversation_content(messages: Messages, more: int = 0, *, whole: bool = Fal
             branch.append(replies)
             holders[-1].append(branch)
             holders.append(replies)
-        holders[depth].append(message_card(message, whole))
+        card = message if isinstance(message, Gtk.Widget) else message_card(message, whole, footer)
+        holders[depth].append(card)
     if more:
         left_out = Gtk.Label(
             label=ngettext(

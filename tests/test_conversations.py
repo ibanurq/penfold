@@ -12,6 +12,7 @@ from penfold.document.conversations import (
     changed_alongside,
     conversation,
     folded_replies,
+    new_reply,
     reply_counts,
     thread,
     with_replies,
@@ -145,3 +146,22 @@ def test_a_reply_to_another_type_is_a_thread_of_its_own() -> None:
     reply = comment(105, "On the highlight", highlight)
     answer = comment(110, "On the reply", reply)
     assert thread([highlight, reply, answer], reply) == [(reply, 0)]
+
+
+def test_a_new_reply_goes_a_step_down_the_staircase_with_the_colour_of_the_first(messages: list[Annotation]) -> None:
+    first = named(messages, "First")
+    blue_first = replace(first, color=BLUE)
+    annotations = [blue_first if item is first else item for item in messages]
+    reply = new_reply(annotations, blue_first, "Thanks", "Luis", A4)
+    assert (reply.kind, reply.text, reply.author, reply.color) == (Kind.COMMENT, "Thanks", "Luis", BLUE)
+    assert reply.in_reply_to == first.key
+    assert reply.rectangle == (115.0, 105.0, 135.0, 125.0)  # From the last icon, the answer at 110, not from the first.
+    again = new_reply([*annotations, reply], blue_first, "And again", "Luis", A4)
+    assert again.rectangle == (120.0, 110.0, 140.0, 130.0)  # Two replies to the same message do not fall on one place.
+
+
+def test_a_new_reply_stays_inside_its_page() -> None:
+    first = replace(comment(100, "First"), rectangle=(570.0, 820.0, 590.0, 840.0))
+    reply = new_reply([first], first, "Reply", "", A4)
+    assert reply.rectangle == (575.0, 822.0, 595.0, 842.0)
+    assert reply.author == "Penfold"  # As every annotation made without a name in the preferences.
