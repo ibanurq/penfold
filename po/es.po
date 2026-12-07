@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: penfold\n"
 "Report-Msgid-Bugs-To: https://github.com/ibanurq/penfold/issues\n"
-"POT-Creation-Date: 2026-12-07 09:57+0100\n"
+"POT-Creation-Date: 2026-12-07 12:36+0100\n"
 "PO-Revision-Date: 2026-11-18 16:00+0100\n"
 "Last-Translator: ibanurq\n"
 "Language-Team: Spanish\n"
@@ -121,27 +121,23 @@ msgid "Thumbnail view"
 msgstr "Vista de miniaturas"
 
 #: data/io.github.ibanurq.Penfold.metainfo.xml.in:50
-msgid "Annotations panel and two-page view"
-msgstr "Panel de anotaciones y vista de dos páginas"
+msgid "Annotations panel"
+msgstr "Panel de anotaciones"
 
 #: data/io.github.ibanurq.Penfold.metainfo.xml.in:54
+msgid "Choosing the tools of the annotation bar"
+msgstr "Elegir las herramientas de la barra de anotaciones"
+
+#: data/io.github.ibanurq.Penfold.metainfo.xml.in:58
 #: penfold/ui/shortcuts_dialog.py:86
 msgid "Night mode"
 msgstr "Modo nocturno"
 
-#: data/io.github.ibanurq.Penfold.metainfo.xml.in:58
+#: data/io.github.ibanurq.Penfold.metainfo.xml.in:62
 msgid "Merging PDFs"
 msgstr "Combinar PDF"
 
-#: data/io.github.ibanurq.Penfold.metainfo.xml.in:62
-msgid "Extracting pages"
-msgstr "Extraer páginas"
-
-#: data/io.github.ibanurq.Penfold.metainfo.xml.in:66
-msgid "Choosing which annotations to print"
-msgstr "Elegir qué anotaciones se imprimen"
-
-#: data/io.github.ibanurq.Penfold.metainfo.xml.in:77
+#: data/io.github.ibanurq.Penfold.metainfo.xml.in:73
 msgid ""
 "New version: annotations are locked and unlocked, and what a lock keeps from "
 "being done is grayed out."
@@ -149,7 +145,7 @@ msgstr ""
 "Nueva versión: las anotaciones se bloquean y desbloquean, y lo que impide un "
 "candado sale en gris."
 
-#: data/io.github.ibanurq.Penfold.metainfo.xml.in:82
+#: data/io.github.ibanurq.Penfold.metainfo.xml.in:78
 msgid ""
 "New version: the conversation of a comment opens in a dialog, where any "
 "message can be answered, and messages changed or deleted."
@@ -157,7 +153,7 @@ msgstr ""
 "Nueva versión: la conversación de un comentario se abre en un diálogo, donde "
 "se responde a cualquier mensaje y se cambian o eliminan los mensajes."
 
-#: data/io.github.ibanurq.Penfold.metainfo.xml.in:87
+#: data/io.github.ibanurq.Penfold.metainfo.xml.in:83
 msgid ""
 "New version: the conversations in comments are read whole while the pointer "
 "rests on a comment, and are kept whole when they are changed."
@@ -165,7 +161,7 @@ msgstr ""
 "Nueva versión: las conversaciones de los comentarios se leen enteras al "
 "dejar el ratón sobre un comentario, y se conservan enteras al cambiarlas."
 
-#: data/io.github.ibanurq.Penfold.metainfo.xml.in:92
+#: data/io.github.ibanurq.Penfold.metainfo.xml.in:88
 msgid ""
 "New version: a list of the recent documents, a History group in Preferences, "
 "and a document already open comes to the front instead of opening twice."
@@ -174,7 +170,7 @@ msgstr ""
 "en Preferencias, y un documento ya abierto pasa delante en lugar de abrirse "
 "dos veces."
 
-#: data/io.github.ibanurq.Penfold.metainfo.xml.in:97
+#: data/io.github.ibanurq.Penfold.metainfo.xml.in:93
 msgid ""
 "New version: a night mode for reading in the dark, clouds and cloudy lines, "
 "and a choice of the tools shown in the annotation bar."
@@ -182,7 +178,7 @@ msgstr ""
 "Nueva versión: un modo nocturno para leer a oscuras, nubes y líneas de nube, "
 "y elegir qué herramientas salen en la barra de anotaciones."
 
-#: data/io.github.ibanurq.Penfold.metainfo.xml.in:102
+#: data/io.github.ibanurq.Penfold.metainfo.xml.in:98
 msgid ""
 "Fixes and small improvements: long bookmark titles are shown whole, a gray "
 "open lock for ignored permissions, clearer icons for highlights and "
@@ -193,7 +189,7 @@ msgstr ""
 "resaltar y polígonos, y una pregunta más sencilla sobre los cambios sin "
 "guardar."
 
-#: data/io.github.ibanurq.Penfold.metainfo.xml.in:107
+#: data/io.github.ibanurq.Penfold.metainfo.xml.in:103
 msgid ""
 "Second stable version: squiggly underlines, freehand drawings, images, "
 "stamps, polylines, polygons and callouts, and annotations made in other "
@@ -203,7 +199,7 @@ msgstr ""
 "imágenes, sellos, polilíneas, polígonos y globos, y las anotaciones hechas "
 "con otros programas se cambian sin avisos."
 
-#: data/io.github.ibanurq.Penfold.metainfo.xml.in:112
+#: data/io.github.ibanurq.Penfold.metainfo.xml.in:108
 msgid ""
 "First stable version: read, annotate and organize PDFs, merge files, extract "
 "pages and fill in forms."
@@ -825,67 +821,67 @@ msgid "Other Annotation"
 msgstr "Otra anotación"
 
 #. Translators: the names of stamps, which say what state a document is in, as the annotation list shows them.
-#: penfold/ui/annotation_icons.py:82
+#: penfold/ui/annotation_icons.py:90
 msgid "Approved"
 msgstr "Aprobado"
 
-#: penfold/ui/annotation_icons.py:83
+#: penfold/ui/annotation_icons.py:91
 msgid "As Is"
 msgstr "Tal cual"
 
-#: penfold/ui/annotation_icons.py:84
+#: penfold/ui/annotation_icons.py:92
 msgid "Confidential"
 msgstr "Confidencial"
 
-#: penfold/ui/annotation_icons.py:85
+#: penfold/ui/annotation_icons.py:93
 msgid "Departmental"
 msgstr "Departamental"
 
-#: penfold/ui/annotation_icons.py:86
+#: penfold/ui/annotation_icons.py:94
 msgid "Draft"
 msgstr "Borrador"
 
-#: penfold/ui/annotation_icons.py:87
+#: penfold/ui/annotation_icons.py:95
 msgid "Experimental"
 msgstr "Experimental"
 
-#: penfold/ui/annotation_icons.py:88
+#: penfold/ui/annotation_icons.py:96
 msgid "Expired"
 msgstr "Caducado"
 
-#: penfold/ui/annotation_icons.py:89
+#: penfold/ui/annotation_icons.py:97
 msgid "Final"
 msgstr "Final"
 
-#: penfold/ui/annotation_icons.py:90
+#: penfold/ui/annotation_icons.py:98
 msgid "For Comment"
 msgstr "Para comentarios"
 
-#: penfold/ui/annotation_icons.py:91
+#: penfold/ui/annotation_icons.py:99
 msgid "For Public Release"
 msgstr "Para difusión pública"
 
-#: penfold/ui/annotation_icons.py:92
+#: penfold/ui/annotation_icons.py:100
 msgid "Not Approved"
 msgstr "No aprobado"
 
-#: penfold/ui/annotation_icons.py:93
+#: penfold/ui/annotation_icons.py:101
 msgid "Not For Public Release"
 msgstr "No apto para difusión pública"
 
-#: penfold/ui/annotation_icons.py:94
+#: penfold/ui/annotation_icons.py:102
 msgid "Paid"
 msgstr "Pagado"
 
-#: penfold/ui/annotation_icons.py:95
+#: penfold/ui/annotation_icons.py:103
 msgid "Received"
 msgstr "Recibido"
 
-#: penfold/ui/annotation_icons.py:96
+#: penfold/ui/annotation_icons.py:104
 msgid "Sold"
 msgstr "Vendido"
 
-#: penfold/ui/annotation_icons.py:97
+#: penfold/ui/annotation_icons.py:105
 msgid "Top Secret"
 msgstr "Alto secreto"
 

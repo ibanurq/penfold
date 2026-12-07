@@ -560,7 +560,7 @@ Preferences as `/T` (`Penfold` if it is empty). Text in `/Contents` is UTF-16.
   - **Other Types:** everything else that is listed (attachments, sounds, redactions, watermarks…). Links, form fields
     and pop-ups are not listed, nor the marks and review states of an annotation (another annotation that answers it
     with `/State`): they are not replies.
-- **Replies** (in progress, 1.4). The interface speaks of **comments** and their **replies** alone (a reply to a
+- **Replies** (1.4). The interface speaks of **comments** and their **replies** alone (a reply to a
   reply is a reply too): “Open Comment…”, the Comment dialog, “3 replies”. An annotation that answers another of its
   page (`/IRT`, without `/RT /Group`) is a reply to it. Penfold reads them, and the flags of every annotation (`/F`,
   such as its lock). On the pages, a comment shows its own icon alone: the replies that hang from it are neither drawn
@@ -573,7 +573,7 @@ Preferences as `/T` (`Penfold` if it is empty). Text in `/Contents` is UTF-16.
   comment or a reply deletes the replies that hang from it (and, on saving, the marks and states of all of them), as
   one edit with its toast; moving a comment, or giving it another color, moves its replies as far or gives them that
   color, as one edit.
-  **Locks** (in progress, 1.4) of every annotation are respected, and what they keep from being done is grayed out.
+  **Locks** (1.4) of every annotation are respected, and what they keep from being done is grayed out.
   A locked annotation (the Locked flag) is not given another color, moved, formatted, turned, given another stamp or
   deleted, nor its text changed (as in other programs, more than the standard asks); one whose text alone is locked
   (LockedContents) only keeps its text. A comment or a reply is not deleted while it or any reply that hangs from it

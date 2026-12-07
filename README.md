@@ -21,6 +21,7 @@ files on my personal computer over quite a few years.
 - **Bookmarks**: add, edit and delete.
 - **Annotations**: add, edit and delete highlights, underlines (also squiggly) and strikethroughs.
 - **Graphic elements**: add, edit and delete comments, text boxes, callouts, rectangles, circles, polygons, arrows, polylines, clouds, freehand drawings, images and stamps.
+- **Comments with replies**: reply to any comment, also to those of other programs; and **lock** any annotation, so that it is not changed by mistake.
 - Fill in **forms**.
 
 ## Screenshots

@@ -47,8 +47,12 @@
       <image>https://raw.githubusercontent.com/ibanurq/penfold/main/docs/images/pages.png</image>
     </screenshot>
     <screenshot>
-      <caption>Annotations panel and two-page view</caption>
+      <caption>Annotations panel</caption>
       <image>https://raw.githubusercontent.com/ibanurq/penfold/main/docs/images/annotations.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>Choosing the tools of the annotation bar</caption>
+      <image>https://raw.githubusercontent.com/ibanurq/penfold/main/docs/images/annotation_bar.png</image>
     </screenshot>
     <screenshot>
       <caption>Night mode</caption>
@@ -57,14 +61,6 @@
     <screenshot>
       <caption>Merging PDFs</caption>
       <image>https://raw.githubusercontent.com/ibanurq/penfold/main/docs/images/merge_dialog.png</image>
-    </screenshot>
-    <screenshot>
-      <caption>Extracting pages</caption>
-      <image>https://raw.githubusercontent.com/ibanurq/penfold/main/docs/images/extract_dialog.png</image>
-    </screenshot>
-    <screenshot>
-      <caption>Choosing which annotations to print</caption>
-      <image>https://raw.githubusercontent.com/ibanurq/penfold/main/docs/images/print_dialog.png</image>
     </screenshot>
   </screenshots>
   <url type="homepage">https://github.com/ibanurq/penfold</url>
