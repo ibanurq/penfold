@@ -4,12 +4,17 @@ A document is read from a private copy of its file, taken when it is opened. Sav
 pages Penfold reads as they were: the edits, and undoing them after saving, still refer to the PDF as it was opened.
 PDFs whose pages are added to the document are copied in the same way.
 
+A PDF prepared for fast web viewing (linearized) whose linearization data is broken is not copied as it is but written
+again without it: Poppler, which draws the pages, trusts that data and may then miss a page and shift the others, while
+pikepdf ignores it, so the two would not read the same pages.
+
 Every page of every source has a number of its own, its source index: the pages of the opened PDF are numbered first,
 from 0, then those of each PDF added, in turn. Bookmarks, annotations and the pages of the document name a page by its
 source index, which never changes, whatever is added, moved or deleted.
 """
 
 import bisect
+import io
 import shutil
 import tempfile
 import weakref
@@ -47,6 +52,8 @@ class SourceFile:
         try:
             shutil.copyfile(path, self.path)
             self.pdf = open_source(self.path, password)
+            if has_broken_linearization(self.pdf):
+                self.pdf = self._write_again(path)
         except DocumentOpenError:
             self._remove_folder()
             raise
@@ -58,6 +65,24 @@ class SourceFile:
         """Release the PDF and remove the copy."""
         self.pdf.close()
         self._remove_folder()
+
+    def _write_again(self, path: Path) -> pikepdf.Pdf:
+        """Write the copy again from the PDF read, without its linearization, and open it.
+
+        It keeps the encryption, the passwords and the permissions of the file.
+
+        Raises:
+            DocumentOpenError: the PDF cannot be written again.
+        """
+        written = self.path.with_name(f"written-{COPY_NAME}")
+        try:
+            self.pdf.save(written, encryption=self.pdf.is_encrypted)
+        except pikepdf.PdfError as error:
+            raise DocumentOpenError(str(path)) from error
+        finally:
+            self.pdf.close()
+        written.replace(self.path)
+        return open_source(self.path, self.password)
 
 
 def open_source(path: Path, password: str = "") -> pikepdf.Pdf:
@@ -73,6 +98,16 @@ def open_source(path: Path, password: str = "") -> pikepdf.Pdf:
         raise PasswordRequiredError(str(path)) from error
     except (pikepdf.PdfError, OSError, ValueError) as error:
         raise DocumentOpenError(str(path)) from error
+
+
+def has_broken_linearization(pdf: pikepdf.Pdf) -> bool:
+    """Whether a PDF says it is prepared for fast web viewing (linearized) but its linearization data is wrong."""
+    if not pdf.is_linearized:
+        return False
+    try:
+        return not pdf.check_linearization(io.StringIO())
+    except pikepdf.PdfError:
+        return True
 
 
 @dataclass(frozen=True)

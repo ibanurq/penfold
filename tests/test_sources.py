@@ -2,6 +2,7 @@
 
 from pathlib import Path
 
+import pikepdf
 import pytest
 
 from penfold.document.sources import (
@@ -9,12 +10,20 @@ from penfold.document.sources import (
     Sources,
     SourceSpan,
     count_pages,
+    has_broken_linearization,
     locate,
     needs_password,
     opens_with,
 )
 from penfold.errors import AssemblyNotAllowedError, DocumentOpenError, PasswordRequiredError
-from tests.sample_pdfs import OWNER_PASSWORD, USER_PASSWORD, make_pdf, make_pdf_with_password, make_pdf_with_permissions
+from tests.sample_pdfs import (
+    OWNER_PASSWORD,
+    USER_PASSWORD,
+    make_linearized_pdf,
+    make_pdf,
+    make_pdf_with_password,
+    make_pdf_with_permissions,
+)
 
 SPANS = (SourceSpan(Path("a.pdf"), 0, 3), SourceSpan(Path("b.pdf"), 3, 2), SourceSpan(Path("c.pdf"), 5, 1))
 
@@ -44,6 +53,35 @@ def test_added_pdfs_are_copied_and_numbered_after_the_others(tmp_path: Path) -> 
     sources.close()
     assert not first.path.exists()
     assert not sources.spans[0].path.exists()
+
+
+def test_a_pdf_with_broken_linearization_is_copied_without_it(tmp_path: Path) -> None:
+    opened = make_linearized_pdf(tmp_path / "broken.pdf", page_count=4, broken=True)
+    before = opened.read_bytes()
+    with pikepdf.open(opened) as pdf:
+        assert has_broken_linearization(pdf)
+    source = SourceFile(opened)
+    assert not source.pdf.is_linearized
+    assert len(source.pdf.pages) == 4
+    assert opened.read_bytes() == before  # the file itself is never changed
+    source.close()
+
+
+def test_a_pdf_with_sound_linearization_is_copied_as_it_is(tmp_path: Path) -> None:
+    opened = make_linearized_pdf(tmp_path / "sound.pdf")
+    source = SourceFile(opened)
+    assert not has_broken_linearization(source.pdf)
+    assert source.path.read_bytes() == opened.read_bytes()
+    source.close()
+
+
+def test_a_pdf_written_again_keeps_its_password(tmp_path: Path) -> None:
+    opened = make_linearized_pdf(tmp_path / "protected.pdf", broken=True, password=USER_PASSWORD)
+    source = SourceFile(opened, USER_PASSWORD)
+    assert not source.pdf.is_linearized
+    assert needs_password(source.path)
+    assert opens_with(source.path, USER_PASSWORD)
+    source.close()
 
 
 def test_pages_are_counted_before_merging(tmp_path: Path) -> None:

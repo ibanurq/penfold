@@ -1,5 +1,6 @@
 """Small PDFs built on the fly for the tests, so the repository needs no binary test files for these cases."""
 
+import re
 from pathlib import Path
 
 import pikepdf
@@ -75,6 +76,31 @@ def make_pdf_with_permissions(path: Path, *permissions: str) -> Path:
 
 USER_PASSWORD = "secret"
 OWNER_PASSWORD = "owner"
+
+
+def make_linearized_pdf(path: Path, page_count: int = 4, *, broken: bool = False, password: str = "") -> Path:
+    """Write a PDF prepared for fast web viewing (linearized) and return its path.
+
+    Args:
+        path: where to write it.
+        page_count: number of pages.
+        broken: make its linearization data wrong, as some PDFs found in the wild have it: the hint stream says its
+            shared object table starts past its end.
+        password: encrypt it with this as both its passwords, allowing everything.
+    """
+    make_pdf(path, page_count=page_count)
+    with pikepdf.open(path, allow_overwriting_input=True) as pdf:
+        encryption = pikepdf.Encryption(owner=password, user=password) if password else False
+        pdf.save(path, linearize=True, encryption=encryption)
+    if broken:
+        data = path.read_bytes()
+        hints = re.search(rb"/H \[ (\d+)", data)
+        assert hints is not None
+        table = re.compile(rb"/S (\d+)").search(data, int(hints[1]))
+        assert table is not None
+        past_the_end = b"9" * len(table[1])  # the same length, so that no offset in the file moves
+        path.write_bytes(data[: table.start(1)] + past_the_end + data[table.end(1) :])
+    return path
 
 
 def make_pdf_with_password(path: Path, *permissions: str, page_count: int = 3) -> Path:

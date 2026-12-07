@@ -395,7 +395,10 @@ to every window. Only on the screen: saving, printing and extracting never chang
   another window”, with a **Show** button that brings it.
 - **Private copy.** While a document is open, Penfold reads it from a private copy of the PDF as it was opened, in a
   temporary folder. Saving always starts from that copy, so after saving one can still undo, and another program
-  changing the file meanwhile does not break the document.
+  changing the file meanwhile does not break the document. A PDF prepared for fast web viewing (linearized) whose
+  linearization data is broken is not copied as it is but written again without it (keeping its encryption): the
+  library that draws the pages trusts that data and would miss a page and shift the others. The file itself is not
+  changed.
 - A PDF that needs a password to open asks for it (see “Passwords and user access permissions”).
 - **Last document.** With “Start With Last Document” on, Penfold started without files opens the last document shown
   (the first of the history), at its position if it is remembered. If there is none, or it no longer exists or cannot be opened, the welcome page
