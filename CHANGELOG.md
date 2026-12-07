@@ -5,6 +5,14 @@ All notable changes to Penfold are listed here. The format follows [Keep a Chang
 Version numbers: the second number goes up when features are added (0.5 → 0.6); the third one (0.6.1, 0.6.2…) only
 for visual polish, translations and bug fixes.
 
+## 1.4-alpha.2 — 2026-12-07
+
+### Added
+- The Conversation dialog: a comment's conversation, to reply to any message and to change or delete one.
+
+### Changed
+- The text of a comment is changed in its conversation, no longer from its right-click menu.
+
 ## 1.4-alpha.1 — 2026-12-06
 
 ### Added
