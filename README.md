@@ -19,9 +19,10 @@ files on my personal computer over quite a few years.
 - **Merge files** into a single file.
 - **Pages**: reorder, rotate, extract and delete.
 - **Bookmarks**: add, edit and delete.
-- **Annotations**: add, edit and delete highlights, underlines (also squiggly) and strikethroughs.
-- **Graphic elements**: add, edit and delete comments, text boxes, callouts, rectangles, circles, polygons, arrows, polylines, clouds, freehand drawings, images and stamps.
-- **Comments with replies**: reply to any comment, also to those of other programs; and **lock** any annotation, so that it is not changed by mistake.
+- **Text highlights**: add, edit and delete highlights, underlines (also squiggly) and strikethroughs.
+- **Geometric shapes**: add, edit and delete rectangles, circles, polygons, arrows, polylines, clouds and freehand drawings.
+- **Elements with text**: add, edit and delete text boxes, callouts, and comments (with the option to reply).
+- **Other types**: images and stamps.
 - Fill in **forms**.
 
 ## Screenshots
