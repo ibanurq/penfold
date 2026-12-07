@@ -153,6 +153,7 @@ def test_reply_opens_a_card_under_the_replies_of_its_message_and_replies(convers
     assert texts(dialog) == ["First", LONG_TEXT, "Thanks"]
     reply = document.annotations[-1]
     assert (reply.text, reply.author, reply.in_reply_to) == ("Thanks", "Iban", first_of(conversation_window).key)
+    assert reply.subject == "Comment"  # The title other programs show over it.
     document.undo()
     process_pending_events()
     assert texts(dialog) == ["First", LONG_TEXT]

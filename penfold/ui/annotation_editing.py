@@ -64,7 +64,7 @@ from penfold.document.reshaping import can_move, can_resize, turned
 from penfold.document.stamps import STAMPS
 from penfold.rendering.stamp_look import restamped
 from penfold.rendering.text_box import redrawn, with_text, written_frame
-from penfold.ui.annotation_icons import stamp_menu, stamp_name
+from penfold.ui.annotation_icons import comment_subject, stamp_menu, stamp_name
 from penfold.ui.context_menu import COLORS, SEPARATOR, color_row, context_menu, custom_item, separator
 from penfold.ui.dialogs.conversation_dialog import ConversationDialog, MessageActions
 from penfold.ui.document_view import AnnotationClick, DocumentView
@@ -299,7 +299,7 @@ class AnnotationEditing:
         page_size = self._page_size(message)
         if document is None or page_size is None or not document.permissions.annotate:
             return
-        reply = new_reply(document.annotations, message, text, self._author(), page_size)
+        reply = new_reply(document.annotations, message, text, self._author(), page_size, subject=comment_subject())
         document.execute(AddAnnotations(document, [reply]))
 
     def change_lock(self) -> None:

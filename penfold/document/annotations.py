@@ -328,6 +328,7 @@ class Annotation:
     flags: int = 0
     read_flags: int = 0
     in_reply_to: str = ""
+    subject: str = ""
 
     @property
     def key(self) -> str:
@@ -397,8 +398,11 @@ def new_annotation(  # noqa: PLR0913 (what an annotation is made of)
     style: Style | None = None,
     stamp: str = "",
     callout: tuple[Point, ...] = (),
+    subject: str = "",
 ) -> Annotation:
     """Make an annotation in Penfold, now, by an author ("Penfold" if none is set), with a unique name.
+
+    A subject is the title other programs show over it (/Subj): a comment's is the name of its type.
 
     It looks as new annotations of its type do, unless a style is given. An image has no colour (its drawing is that
     of image_files.py); a stamp has its name (document/stamps.py) and its drawing (rendering/stamp_look.py); a callout
@@ -417,6 +421,7 @@ def new_annotation(  # noqa: PLR0913 (what an annotation is made of)
         rectangle=rectangle,
         text=text,
         author=author.strip() or DEFAULT_AUTHOR,
+        subject=subject,
         color=None if kind is Kind.IMAGE else color,
         quads=quads,
         line=line,
@@ -717,6 +722,7 @@ def _read_annotation(annotation: pikepdf.Dictionary, page: int, origin: int, fra
         rectangle=area,
         text=text(annotation.get("/Contents")),
         author=text(annotation.get("/T")),
+        subject=text(annotation.get("/Subj")),
         color=color,
         quads=_quads(annotation.get("/QuadPoints"), frame),
         line=look.line(frame) if kind is Kind.ARROW else None,

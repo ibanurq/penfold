@@ -56,6 +56,7 @@ def test_a_click_asks_for_the_text_and_apply_makes_the_comment(comment_window: "
     process_pending_events()
     (comment,) = made(window)
     assert (comment.kind, comment.page, comment.text) == (Kind.COMMENT, 0, "Check\\nthis")
+    assert comment.subject == "Comment"  # The title other programs show over it, in the interface's language.
     assert comment.rectangle == pytest.approx((190, 290, 210, 310))  # Centred on the click.
     assert (popover.get_visible(), window.annotating.tool) == (False, Tool.COMMENT)  # The tool stays.
     assert window.document_view._preview is None

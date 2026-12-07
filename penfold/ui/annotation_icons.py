@@ -68,6 +68,14 @@ def kind_names() -> dict[Kind, str]:
     }
 
 
+def comment_subject() -> str:
+    """The title written in the comments and replies made (/Subj), which other programs show over them: "Comment".
+
+    In the language of the interface, as the name of the type.
+    """
+    return kind_names()[Kind.COMMENT]
+
+
 def shown_kind(annotation: Annotation) -> Kind:
     """The type an annotation shows as (icon and name): a highlighter's, a highlight; a cloudy polygon's, a cloud."""
     if annotation.highlighter:

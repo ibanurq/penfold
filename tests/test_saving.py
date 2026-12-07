@@ -507,6 +507,26 @@ def test_a_reply_s_popup_is_open_so_that_its_conversation_shows_it_unfolded(tmp_
         assert popups == {"Check it?": False, "Yes, today.": True}
 
 
+def test_a_comment_is_written_with_its_subject_and_one_read_keeps_its_own(tmp_path: Path) -> None:
+    path = make_conversation_pdf(tmp_path / "conversation.pdf")
+    with pikepdf.open(path, allow_overwriting_input=True) as pdf:
+        annotations_of(pdf)[0].Subj = pikepdf.String("Nota rápida")  # As another program titles it.
+        pdf.save(path)
+    document = OpenDocument.open(path)
+    assert [item.subject for item in document.annotations] == ["Nota rápida", "", ""]
+    change_text(document, "Shall we check this?", "Check it?")
+    change_text(document, "Yes.", "Yes, today.")
+    made = new_annotation(Kind.COMMENT, 0, (300, 100, 320, 120), (1.0, 1.0, 0.0), "Ana", text="New", subject="Comment")
+    document.execute(AddAnnotations(document, [made]))
+    with save_over(document) as pdf:
+        subjects = {
+            contents(item): str(item.Subj) if "/Subj" in item else None
+            for item in annotations_of(pdf)
+            if item.Subtype == pikepdf.Name.Text and "/State" not in item
+        }
+        assert subjects == {"Check it?": "Nota rápida", "Yes, today.": None, "Thanks.": None, "New": "Comment"}
+
+
 def test_a_comment_s_popup_is_beside_it_on_its_right(tmp_path: Path) -> None:
     document = OpenDocument.open(make_pdf(tmp_path / "a4.pdf", page_count=1))
     comment = new_annotation(Kind.COMMENT, 0, (100, 100, 120, 120), (1.0, 1.0, 0.0), "Ana", text="Here")

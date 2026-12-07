@@ -68,10 +68,12 @@ def thread(annotations: list[Annotation], comment: Annotation) -> list[tuple[Ann
     return read
 
 
-def new_reply(
-    annotations: list[Annotation], message: Annotation, text: str, author: str, page_size: Size
+def new_reply(  # noqa: PLR0913 (what a reply is made of)
+    annotations: list[Annotation], message: Annotation, text: str, author: str, page_size: Size, *, subject: str = ""
 ) -> Annotation:
     """A reply made now to a message: a comment answering it, with the colour of its conversation's first comment.
+
+    The subject is the title other programs show over it (/Subj), the name of a comment.
 
     Its icon goes a step right and down from the last of the conversation, the one furthest down and right (two
     replies to the same message would otherwise fall on the same place); as far as it stays inside its page.
@@ -82,7 +84,9 @@ def new_reply(
         key=lambda shown: shown.rectangle[0] + shown.rectangle[1],
         default=message,
     )
-    made = new_annotation(Kind.COMMENT, message.page, last.rectangle, messages[0].color, author, text=text)
+    made = new_annotation(
+        Kind.COMMENT, message.page, last.rectangle, messages[0].color, author, text=text, subject=subject
+    )
     return replace(moved(made, (REPLY_STEP, REPLY_STEP), page_size), in_reply_to=message.key)
 
 

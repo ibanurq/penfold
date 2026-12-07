@@ -401,7 +401,7 @@ class _Written:
 
 
 def _common_entries(annotation: Annotation, page: pikepdf.Page) -> dict[str, object]:
-    """What every annotation has: type, page, unique name, author, dates, flags, colour and text."""
+    """What every annotation has: type, page, unique name, author, dates, flags, colour, text and subject."""
     created = pdf_date(annotation.created)
     entries: dict[str, object] = {
         "/Type": pikepdf.Name.Annot,
@@ -418,6 +418,9 @@ def _common_entries(annotation: Annotation, page: pikepdf.Page) -> dict[str, obj
         entries["/C"] = pikepdf.Array(_rounded(annotation.color or (0.0, 0.0, 0.0)))
     if annotation.text:
         entries["/Contents"] = utf16(annotation.text)
+    if annotation.subject:
+        # The title other programs show over it; one read from a PDF keeps its own.
+        entries["/Subj"] = utf16(annotation.subject)
     return entries
 
 

@@ -48,7 +48,7 @@ from penfold.errors import ImageOpenError
 from penfold.rendering.layout import ShownPage
 from penfold.rendering.stamp_look import stamp_drawing, stamp_size
 from penfold.rendering.text_box import CALLOUT_WIDTH, DEFAULT_WIDTH, NARROWEST, text_box_pdf, text_height
-from penfold.ui.annotation_icons import stamp_name
+from penfold.ui.annotation_icons import comment_subject, stamp_name
 from penfold.ui.annotation_toolbar import AnnotationToolbar, Tool
 from penfold.ui.comment_popover import CommentPopover
 from penfold.ui.document_view import DocumentView, PageClick
@@ -501,7 +501,9 @@ class Annotating:
         def make(text: str) -> None:
             document = self._document()
             if document is not None and self.allowed:
-                comment = new_annotation(Kind.COMMENT, page, square, color, author, text=text)
+                comment = new_annotation(
+                    Kind.COMMENT, page, square, color, author, text=text, subject=comment_subject()
+                )
                 document.execute(AddAnnotations(document, [comment]))
 
         popover = CommentPopover(make)

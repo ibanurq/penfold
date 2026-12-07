@@ -514,7 +514,9 @@ Preferences as `/T` (`Penfold` if it is empty). Text in `/Contents` is UTF-16.
 - **Comment:** a popover pointing at the place, with a multi-line box and Cancel · Apply (Enter: new line; Ctrl+Enter:
   Apply; Esc: Cancel; empty: nothing is made). On hover, the comment and its replies (see Replies). Each comment is written with its pop-up window (`/Popup`, 180 × 120 pt,
   10 pt beside it on its right, or on its left if there is no room, within the page; flags 28), where other viewers
-  show its text and replies: closed for a comment, open for a reply, so that they show it unfolded.
+  show its text and replies: closed for a comment, open for a reply, so that they show it unfolded. Comments and
+  replies are written with the title other programs show over them (`/Subj`): “Comment”, in the language of the
+  interface.
 - **Text box:** written **directly in the box, on the page**, which grows downwards as the text needs; Ctrl+Enter or a
   click outside accept, Esc cancels; empty, nothing is made. The text is laid out with Pango and saved as a drawing with
   the glyphs embedded (Liberation Sans, under the SIL Open Font License, allows it); characters it lacks are drawn, and
@@ -566,10 +568,11 @@ Preferences as `/T` (`Penfold` if it is empty). Text in `/Contents` is UTF-16.
   dimmed (“3 replies”), and counts as one in its group. A reply to an annotation of another type (a highlight answered
   in another program) shows as a comment of its own. A reply to something not listed, to another page, or in a ring of
   replies shows as a comment of its own, with the replies that hang from it. Saving keeps them whole: an annotation
-  written again keeps what it answers and its ReadOnly, Locked and LockedContents flags, and the replies, marks and
-  states that answered it answer what took its place. A comment goes with its replies: deleting a comment or a reply
-  deletes the replies that hang from it (and, on saving, the marks and states of all of them), as one edit with its
-  toast; moving a comment, or giving it another color, moves its replies as far or gives them that color, as one edit.
+  written again keeps what it answers, its title (`/Subj`) and its ReadOnly, Locked and LockedContents flags, and the
+  replies, marks and states that answered it answer what took its place. A comment goes with its replies: deleting a
+  comment or a reply deletes the replies that hang from it (and, on saving, the marks and states of all of them), as
+  one edit with its toast; moving a comment, or giving it another color, moves its replies as far or gives them that
+  color, as one edit.
   **Locks** (in progress, 1.4) of every annotation are respected, and what they keep from being done is grayed out.
   A locked annotation (the Locked flag) is not given another color, moved, formatted, turned, given another stamp or
   deleted, nor its text changed (as in other programs, more than the standard asks); one whose text alone is locked
