@@ -38,12 +38,14 @@ class MessageActions:
     """What the dialogue can do with the messages, and who writes.
 
     Author is the name a reply is written with; allowed, whether the PDF allows annotating; may_change_text, whether
-    the reader may change the text of a message (the rule of who edits).
+    the reader may change the text of a message (the rule of who edits, and that its text is not locked); may_delete,
+    whether a message may be deleted (neither it nor a reply that hangs from it is locked).
     """
 
     author: str
     allowed: bool
     may_change_text: Callable[[Annotation], bool]
+    may_delete: Callable[[Annotation], bool]
     reply: Callable[[Annotation, str], None]
     change_text: Callable[[Annotation, str], None]
     delete: Callable[[Annotation], None]
@@ -237,7 +239,7 @@ class ConversationDialog(Adw.Dialog):
         edit.set_enabled(allowed and self._actions.may_change_text(message))
         edit.connect("activate", lambda _action, _parameter: self.edit_text(message))
         delete = Gio.SimpleAction.new("delete", None)
-        delete.set_enabled(allowed)
+        delete.set_enabled(allowed and self._actions.may_delete(message))
         delete.connect("activate", lambda _action, _parameter: self._actions.delete(message))
         group = Gio.SimpleActionGroup()
         group.add_action(edit)

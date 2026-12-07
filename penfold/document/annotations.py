@@ -59,7 +59,8 @@ NOT_LISTED = frozenset({"/Link", "/Widget", "/Popup"})
 # An annotation that answers another (/IRT) only groups with it when its relation (/RT) is this one; else it replies.
 GROUP_RELATION = "Group"
 # Annotation flags (/F, 12.5.3) that say what may be done with it, kept when Penfold writes it again: "ReadOnly", no
-# interaction; "Locked", not deleted, moved or changed but in its text; "LockedContents", its text not changed.
+# interaction; "Locked", not deleted, moved or changed but in its text (Penfold does not change its text either, as
+# other programs do not); "LockedContents", its text not changed.
 READ_ONLY_FLAG = 64
 LOCKED_FLAG = 128
 LOCKED_CONTENTS_FLAG = 512
@@ -341,6 +342,16 @@ class Annotation:
     def moved_as_is(self) -> bool:
         """Whether it is one of a PDF that was moved keeping the drawing its program made."""
         return not self.managed and self.moved_by != (0.0, 0.0)
+
+    @property
+    def locked(self) -> bool:
+        """Whether it is locked (Locked): not deleted, moved, coloured, formatted or turned, nor its text changed."""
+        return bool(self.flags & LOCKED_FLAG)
+
+    @property
+    def text_locked(self) -> bool:
+        """Whether its text may not be changed: it is locked, or only its text is (LockedContents)."""
+        return bool(self.flags & (LOCKED_FLAG | LOCKED_CONTENTS_FLAG))
 
     @property
     def group(self) -> AnnotationGroup:

@@ -7,7 +7,15 @@ import pikepdf
 import pytest
 from gi.repository import Adw, Gdk, GLib, Gtk
 
-from penfold.document.annotations import Annotation, Background, Kind, LineEnds, LineStyle
+from penfold.document.annotations import (
+    LOCKED_CONTENTS_FLAG,
+    LOCKED_FLAG,
+    Annotation,
+    Background,
+    Kind,
+    LineEnds,
+    LineStyle,
+)
 from penfold.rendering.text_box import text_height
 from penfold.ui.palette import color_to_hex
 from tests.gtk_helpers import process_pending_events, wait_until
@@ -16,6 +24,7 @@ from tests.test_document_window import open_and_wait, window
 from tests.test_shape_drawing import widget_point
 
 if TYPE_CHECKING:
+    from penfold.document.history import Command
     from penfold.ui.format_popover import FormatPopover
     from penfold.ui.window import PenfoldWindow
 
@@ -834,14 +843,19 @@ def _descendants(widget: Gtk.Widget) -> list[Gtk.Widget]:
 @pytest.fixture
 def panel_window(annotated_window: "PenfoldWindow") -> "PenfoldWindow":
     """The annotated window with the Annotations view of the panel shown (comments and text boxes listed)."""
+    return show_notes_in_panel(annotated_window)
+
+
+def show_notes_in_panel(window: "PenfoldWindow") -> "PenfoldWindow":
+    """Show the Annotations view of the panel with comments and text boxes alone listed."""
     from penfold.ui.sidebar import sidebar as sidebar_views
 
-    annotated_window.split_view.set_show_sidebar(True)
-    annotated_window.sidebar.show_view(sidebar_views.ANNOTATIONS)
+    window.split_view.set_show_sidebar(True)
+    window.sidebar.show_view(sidebar_views.ANNOTATIONS)
     for group in ("text-markups", "shapes", "others"):  # All five are shown by default.
-        annotated_window.annotations_view.activate_action(f"annotations-filter.{group}", None)
+        window.annotations_view.activate_action(f"annotations-filter.{group}", None)
     process_pending_events()
-    return annotated_window
+    return window
 
 
 def select_all_listed(window: "PenfoldWindow") -> list[Annotation]:
@@ -1133,3 +1147,81 @@ def test_deleting_a_conversation_s_comment_deletes_its_replies(conversation_wind
     assert toast.get_title() == "Annotation deleted, with 2 replies"  # The one chosen, and what went with it.
     toast.emit("button-clicked")
     assert sorted(item.text for item in window.document.annotations) == ["Answer", "First", "Reply"]
+
+
+def lock_in_pdf(path: Path, flags: dict[int, int]) -> Path:
+    """Give some annotations of the first page flags (/F), by their place in it."""
+    with pikepdf.open(path, allow_overwriting_input=True) as pdf:
+        annotations = pdf.pages[0].obj.Annots
+        for index, value in flags.items():
+            annotations[index].F = value
+        pdf.save(path)
+    return path
+
+
+def enabled(window: "PenfoldWindow", *names: str) -> list[bool]:
+    actions = [window.lookup_action(name) for name in names]
+    return [action is not None and action.get_enabled() for action in actions]
+
+
+CHANGES = ("annotation-menu-color", "format-annotation", "reshape-annotation", "delete-annotation")
+
+
+def test_a_locked_annotation_has_its_menu_greyed_out(window: "PenfoldWindow", tmp_path: Path) -> None:
+    path = lock_in_pdf(make_annotated_pdf(tmp_path / "locked.pdf"), {0: 4 | LOCKED_FLAG})
+    assert open_and_wait(window, path)
+    assert window.document is not None
+    right_click(window, 200, 710)
+    highlight = annotation(window, Kind.HIGHLIGHT)
+    assert window.annotation_editing.annotation is highlight
+    assert enabled(window, *CHANGES, "edit-annotation-text") == [False] * 5
+    window.activate_action("win.annotation-menu-color", GLib.Variant.new_string(GREEN))
+    window.activate_action("win.delete-annotation")
+    process_pending_events()
+    assert annotation(window, Kind.HIGHLIGHT) is highlight  # Greyed out: nothing happened.
+    window.annotation_editing.change_color(GREEN)  # Nor from elsewhere.
+    assert annotation(window, Kind.HIGHLIGHT) is highlight
+    right_click(window, 420, 640)  # The text box beside it is not locked.
+    assert enabled(window, *CHANGES, "edit-annotation-text") == [True] * 5
+
+
+def test_a_text_box_with_its_text_locked_is_only_kept_from_its_text(window: "PenfoldWindow", tmp_path: Path) -> None:
+    assert open_and_wait(window, lock_in_pdf(make_annotated_pdf(tmp_path / "text.pdf"), {4: LOCKED_CONTENTS_FLAG}))
+    right_click(window, 420, 640)
+    assert window.annotation_editing.annotation is annotation(window, Kind.TEXT_BOX)
+    assert enabled(window, *CHANGES, "edit-annotation-text") == [True, True, True, True, False]
+
+
+def test_a_locked_reply_keeps_its_conversation_in_place(window: "PenfoldWindow", tmp_path: Path) -> None:
+    path = lock_in_pdf(make_conversation_pdf(tmp_path / "conversation.pdf"), {2: LOCKED_FLAG})
+    assert open_and_wait(window, path)
+    right_click(window, 102, 718)
+    assert window.annotation_editing.annotation is not None
+    assert window.annotation_editing.annotation.text == "First"
+    assert enabled(window, "annotation-menu-color", "reshape-annotation", "delete-annotation") == [False] * 3
+    assert enabled(window, "open-conversation") == [True]
+
+
+def test_delete_in_the_panel_keeps_those_locked(
+    window: "PenfoldWindow", tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    assert open_and_wait(window, lock_in_pdf(make_annotated_pdf(tmp_path / "locked.pdf"), {3: LOCKED_FLAG}))
+    assert window.document is not None
+    notices: list[str] = []
+    show_toast = window.annotation_editing._show_toast
+
+    def noted(title: str, command: "Command | None", overlay: Adw.ToastOverlay | None) -> None:
+        notices.append(title)
+        show_toast(title, command, overlay)
+
+    monkeypatch.setattr(window.annotation_editing, "_show_toast", noted)
+    show_notes_in_panel(window)
+    assert [item.kind for item in select_all_listed(window)] == [Kind.COMMENT, Kind.TEXT_BOX]
+    assert window._on_delete_key(window, None)
+    assert [item.kind for item in window.annotations_view.shown_annotations()] == [Kind.COMMENT]
+    assert [item.kind for item in select_all_listed(window)] == [Kind.COMMENT]
+    assert window._on_delete_key(window, None)
+    assert [item.kind for item in window.annotations_view.shown_annotations()] == [Kind.COMMENT]
+    assert notices == ["Annotation deleted; 1 locked one was not", "Locked annotation: not deleted"]
+    window.activate_action("win.undo")  # The text box, deleted alone.
+    assert len(window.annotations_view.shown_annotations()) == 2

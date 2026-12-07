@@ -4,6 +4,10 @@ A conversation goes as a whole: deleting a message takes away the replies that h
 the comments of its conversation as far, and giving it a colour gives them that colour, so that other viewers, which
 show each message, show them together. On the pages, the icon of the first comment alone shows for its conversation.
 A reply made in Penfold takes the colour of its conversation and goes a step down the staircase of its icons.
+
+A lock (annotations.py, locked) holds the conversation too: a message is not deleted while it or any reply that hangs
+from it is locked, and a comment is not moved or coloured while any comment of its conversation is, as they change with
+it. Anyone may still answer a locked message, though: a reply does not change it.
 """
 
 from dataclasses import replace
@@ -91,6 +95,26 @@ def may_change_text(message: Annotation, reader: str) -> bool:
     """
     author = message.author.strip()
     return not author or author == reader.strip()
+
+
+def may_delete(annotations: list[Annotation], message: Annotation) -> bool:
+    """Whether an annotation may be deleted: neither it nor any reply that would go with it is locked.
+
+    Anyone may take a lock away, but it warns that someone thought it mattered.
+    """
+    return not any(item.locked for item in with_replies(annotations, [message]))
+
+
+def may_change(annotations: list[Annotation], annotation: Annotation) -> bool:
+    """Whether an annotation may be moved or changed but in its text (its colour, its format…): it is not locked.
+
+    Nor, for a comment, any other comment of its conversation, which is moved and coloured with it.
+    """
+    if annotation.kind is not Kind.COMMENT:
+        return not annotation.locked
+    return not annotation.locked and not any(
+        item.locked for item in conversation(annotations, annotation) if item.kind is Kind.COMMENT
+    )
 
 
 def _written(message: Annotation) -> tuple[bool, float]:

@@ -481,6 +481,13 @@ class PenfoldWindow(Adw.ApplicationWindow):
         deleted = ngettext("{count} page extracted and deleted", "{count} pages extracted and deleted", count)
         self._show_undo_toast(deleted.format(count=count), command)
 
+    def _show_toast(self, title: str, command: Command | None, overlay: Adw.ToastOverlay | None = None) -> None:
+        """Show a notice, with Undo if it is about an edit, in the window or in an overlay of a dialogue over it."""
+        if command is not None:
+            self._show_undo_toast(title, command, overlay)
+        else:
+            (overlay or self.toast_overlay).add_toast(Adw.Toast(title=title))
+
     def _show_undo_toast(self, title: str, command: Command, overlay: Adw.ToastOverlay | None = None) -> None:
         """Show a notice with Undo for an edit, in the window or in an overlay of a dialogue over it."""
         toast = Adw.Toast(title=title, button_label=_("_Undo"))
@@ -760,7 +767,7 @@ class PenfoldWindow(Adw.ApplicationWindow):
             self,
             self.document_view,
             lambda: self.document,
-            self._show_undo_toast,
+            self._show_toast,
             lambda: self._settings.get_string(AUTHOR_NAME_KEY),
         )
         self.annotations_view = AnnotationsView()

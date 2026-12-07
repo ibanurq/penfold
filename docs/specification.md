@@ -567,6 +567,12 @@ Preferences as `/T` (`Penfold` if it is empty). Text in `/Contents` is UTF-16.
   deletes the replies that hang from it (and, on saving, the marks and states of all of them), as one edit with its
   toast; moving a comment, or giving it another color, moves the other comments of its conversation as far or gives
   them that color, as one edit.
+  **Locks** (in progress, 1.4) of every annotation are respected, and what they keep from being done is grayed out.
+  A locked annotation (the Locked flag) is not given another color, moved, formatted, turned, given another stamp or
+  deleted, nor its text changed (as in other programs, more than the standard asks); one whose text alone is locked
+  (LockedContents) only keeps its text. In a conversation, a message is not deleted while it or any reply that hangs
+  from it is locked, and a comment is not moved or given another color while any comment of its conversation is
+  locked (they change with it). Anyone may still reply, also to a locked message: a reply does not change it.
   When the pointer rests on the icon of a comment (half a second, as a tooltip), its whole conversation opens in a
   popover pointing at it, only to read: a card for each message, with its author (bold), its date and time on the
   right (dimmed: when it was written, else when it was changed; in the reader's time, the date format of their region
@@ -593,17 +599,19 @@ Preferences as `/T` (`Penfold` if it is empty). Text in `/Contents` is UTF-16.
   own, **Delete**. Edit Text is grayed out but in the reader’s own messages (the same author as the name of the
   preferences, without the spaces round it, or “Penfold” without one) and those without an author: the one rule of
   who changes a text, so that no one is made to say what they did not say (it does not truly protect: it keeps from
-  doing it without meaning to). It writes over the message’s card, with its author and its text: Cancel and Apply
+  doing it without meaning to); also for a locked message (see Locks). It writes over the message’s card, with its author and its text: Cancel and Apply
   (Ctrl+Enter applies, Esc cancels); one card is written at a time. Delete deletes the message and the replies that
   hang from it (the first message: the whole conversation, and the dialog closes), with the toast of Delete (see
-  Editing annotations) in the dialog while it stays open.
+  Editing annotations) in the dialog while it stays open; it is grayed out while a lock holds it (see Locks).
 
 ### Editing annotations
 
 A **right click on an annotation** (on the page or on its row in the Annotations view; a long press on touch screens)
 opens a menu, also while an annotation tool is active (it stays active). The annotation is outlined while the menu is
 open; when several are under the pointer, a line wins over the empty inside of a shape, and otherwise the topmost wins.
-A right click elsewhere does nothing. When the PDF does not allow annotating, everything in the menu is grayed out.
+A right click elsewhere does nothing. When the PDF does not allow annotating, everything in the menu is grayed out; for a
+locked annotation, everything but Open Conversation… (see Replies, Locks), and for one whose text alone is locked,
+Edit Text….
 
 ```
 ( ● ) ( ● ) ( ● ) ( ● ) ( ● ) ( ● )     the six colors; one click changes and closes
@@ -669,7 +677,9 @@ Delete
   seen; its width and height swap. If it no longer fits in the page, it is shrunk to fit, keeping its proportion, and
   it is moved in from the edges as far as it needs. Its drawing is kept, turned. One undo step.
 - **Delete:** no question; a toast “Annotation deleted” with “Undo” (“Annotation deleted, with 3 replies” when replies
-  went with it).
+  went with it). With the Delete key on several annotations selected in the Annotations view, those locked (see
+  Replies, Locks) stay: “2 annotations deleted; 1 locked one was not”, or “Locked annotation: not deleted” when none
+  could be.
 - **Annotations from other programs** of the sixteen types are edited like Penfold’s, **without asking**, and have
   handles from the start (a freehand drawing without strokes, `/InkList`, a polyline without two vertices,
   `/Vertices`, or a polygon without three, counts as another type; a polygon that repeats its first vertex at its end

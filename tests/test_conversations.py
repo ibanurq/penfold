@@ -6,13 +6,15 @@ from pathlib import Path
 
 import pytest
 
-from penfold.document.annotations import Annotation, Kind, new_annotation
+from penfold.document.annotations import LOCKED_CONTENTS_FLAG, LOCKED_FLAG, Annotation, Kind, new_annotation
 from penfold.document.commands.annotations import AddAnnotations, ChangeAnnotation
 from penfold.document.conversations import (
     changed_alongside,
     conversation,
     folded_replies,
+    may_change,
     may_change_text,
+    may_delete,
     new_reply,
     reply_counts,
     thread,
@@ -173,3 +175,31 @@ def test_only_the_author_may_change_a_text_and_a_message_without_one_is_everyone
     assert may_change_text(message, " Ana ")
     assert not may_change_text(message, "Luis")
     assert may_change_text(replace(message, author="  "), "Luis")
+
+
+def locking(annotations: list[Annotation], text: str, flags: int = LOCKED_FLAG) -> list[Annotation]:
+    """The annotations with the one of a text locked (the flags given)."""
+    return [replace(item, flags=flags) if item.text == text else item for item in annotations]
+
+
+def test_a_lock_in_a_branch_keeps_it_from_being_deleted(messages: list[Annotation]) -> None:
+    held = locking(messages, "Answer")
+    assert [may_delete(held, named(held, text)) for text in ("First", "Reply", "Answer")] == [False, False, False]
+    assert [may_delete(held, named(held, text)) for text in ("Other reply", "Alone")] == [True, True]
+
+
+def test_a_lock_in_a_conversation_keeps_its_comments_from_moving(messages: list[Annotation]) -> None:
+    held = locking(messages, "Answer")
+    assert not any(may_change(held, named(held, text)) for text in ("First", "Reply", "Answer", "Other reply"))
+    assert may_change(held, named(held, "Alone"))
+    assert all(may_change(messages, item) and may_delete(messages, item) for item in messages)  # No lock, no limit.
+
+
+def test_a_lock_of_the_text_alone_only_keeps_the_text(messages: list[Annotation]) -> None:
+    held = locking(messages, "Reply", LOCKED_CONTENTS_FLAG)
+    reply = named(held, "Reply")
+    assert (reply.locked, reply.text_locked) == (False, True)
+    assert may_delete(held, reply)
+    assert may_change(held, reply)
+    first = named(locking(messages, "First"), "First")
+    assert (first.locked, first.text_locked) == (True, True)  # A lock holds its text too.

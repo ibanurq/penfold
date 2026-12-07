@@ -1,6 +1,7 @@
 """The "Conversation" dialogue: a comment's conversation, opened from its menu or with a double click on its icon."""
 
 from collections.abc import Iterator
+from dataclasses import replace
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -8,7 +9,7 @@ import pytest
 from gi.repository import Gdk, Gio, Gtk
 
 from penfold import config
-from penfold.document.annotations import Annotation, Kind
+from penfold.document.annotations import LOCKED_FLAG, Annotation, Kind
 from penfold.document.commands.annotations import AddAnnotations, DeleteAnnotations
 from penfold.ui.dialogs.conversation_dialog import ConversationDialog, WritingCard
 from tests.gtk_helpers import process_pending_events
@@ -272,6 +273,7 @@ def test_deleting_a_reply_keeps_the_dialogue_open_with_its_notice(conversation_w
     assert deleted_notice(1, 0) == "Annotation deleted"
     assert deleted_notice(1, 3) == "Annotation deleted, with 3 replies"
     assert deleted_notice(2, 1) == "2 annotations deleted, with 1 reply"
+    assert deleted_notice(2, 1, 3) == "2 annotations deleted, with 1 reply; 3 locked ones were not"
     document = conversation_window.document
     assert document is not None
     first = first_of(conversation_window)
@@ -296,3 +298,28 @@ def test_deleting_a_reply_keeps_the_dialogue_open_with_its_notice(conversation_w
     assert toast is not None
     assert toast[0].get_title() == "Annotation deleted, with 1 reply"
     assert not [item for item in document.annotations if item.kind is Kind.COMMENT]
+
+
+@pytest.mark.usefixtures("named_iban")
+def test_a_locked_message_is_answered_but_not_changed_nor_deleted(conversation_window: "PenfoldWindow") -> None:
+    document = conversation_window.document
+    assert document is not None
+    first = first_of(conversation_window)
+    locked = replace(message("Mine, locked", first, "Iban"), flags=LOCKED_FLAG)
+    document.execute(AddAnnotations(document, [locked]))
+    conversation_window.annotation_editing.show_conversation(first)
+    process_pending_events()
+    dialog = opened(conversation_window)
+    head, luis, mine = footers(dialog)
+    mine.activate_action("message.edit-text", None)  # Its own, but locked: greyed out.
+    assert dialog.writing_card is None
+    for held in (mine, head):  # The first goes with the locked reply.
+        held.activate_action("message.delete", None)
+        process_pending_events()
+        assert len(texts(dialog)) == 3
+    luis.activate_action("message.delete", None)  # Nothing locked hangs from it.
+    process_pending_events()
+    assert texts(dialog) == ["First", "Mine, locked"]
+    assert all(button.get_sensitive() for button in reply_buttons(dialog))
+    dialog.reply_to(locked)
+    assert dialog.writing_card is not None
