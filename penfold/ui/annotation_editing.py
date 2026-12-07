@@ -25,6 +25,9 @@ moved, formatted, turned, given another stamp or deleted, nor its text changed; 
 any message of its conversation is locked, nor deleted while a reply that hangs from it is. One whose text alone is
 locked (LockedContents) only has Edit Text… greyed out. Delete with some annotations selected in the panel deletes those
 that may be, and its notice says how many locked ones were not.
+
+Lock, above Delete (Unlock for an annotation with a lock), puts both flags of the lock, or takes both away, as one
+edit without a notice, as the dialogue's Lock does for each message; one of a PDF keeps the drawing its program made.
 """
 
 from collections.abc import Callable
@@ -34,7 +37,15 @@ from gettext import ngettext
 
 from gi.repository import Adw, Gio, GLib, Gtk
 
-from penfold.document.annotations import DEFAULT_AUTHOR, TEXT_BOXES, TEXT_MARKUPS, Annotation, Kind, managed_copy
+from penfold.document.annotations import (
+    DEFAULT_AUTHOR,
+    TEXT_BOXES,
+    TEXT_MARKUPS,
+    Annotation,
+    Kind,
+    managed_copy,
+    with_lock,
+)
 from penfold.document.callouts import framing_alone
 from penfold.document.commands.annotations import AddAnnotations, ChangeAnnotation, DeleteAnnotations
 from penfold.document.conversations import (
@@ -123,10 +134,12 @@ class AnnotationEditing:
             "change-stamp", GLib.VariantType.new("s"), GLib.Variant.new_string("")
         )
         self._stamp.connect("activate", lambda _action, name: self.change_stamp(name.get_string()))
+        self._lock = Gio.SimpleAction.new("lock-annotation", None)
+        self._lock.connect("activate", lambda _action, _parameter: self.change_lock())
         self._delete = Gio.SimpleAction.new("delete-annotation", None)
         self._delete.connect("activate", lambda _action, _parameter: self.delete())
         actions = (self._color, self._edit_text, self._format, self._reshape, self._turn_left, self._turn_right)
-        for action in (*actions, self._open_conversation, self._stamp, self._delete):
+        for action in (*actions, self._open_conversation, self._stamp, self._lock, self._delete):
             window.add_action(action)
         document_view.connect("annotation-menu-requested", self._on_menu_requested)
         document_view.connect("conversation-requested", lambda _view, comment: self.show_conversation(comment))
@@ -156,6 +169,7 @@ class AnnotationEditing:
             turn.set_enabled(unlocked)
         self._stamp.set_state(GLib.Variant.new_string(annotation.stamp if annotation.stamp in STAMPS else ""))
         self._stamp.set_enabled(unlocked)
+        self._lock.set_enabled(allowed)
         self._delete.set_enabled(allowed and may_delete(document.annotations, annotation))
         model = _menu_model(
             colored=colored,
@@ -165,6 +179,7 @@ class AnnotationEditing:
             reshape=_reshape_label(annotation),
             turnable=annotation.kind in TURNABLE,
             stamp=annotation.kind is Kind.STAMP,
+            locked=annotation.has_lock,
         )
         separators = (SEPARATOR, *STAMP_SEPARATORS) if annotation.kind is Kind.STAMP else (SEPARATOR,)
         custom = {name: separator() for name in separators}
@@ -252,6 +267,7 @@ class AnnotationEditing:
             may_delete=lambda message: may_delete(document.annotations, message),
             reply=self._reply,
             change_text=self._change_text,
+            change_lock=self._change_lock,
             delete=lambda message: self.delete([message]),
         )
         dialog = ConversationDialog(messages, actions)
@@ -285,6 +301,24 @@ class AnnotationEditing:
             return
         reply = new_reply(document.annotations, message, text, self._author(), page_size)
         document.execute(AddAnnotations(document, [reply]))
+
+    def change_lock(self) -> None:
+        """Put the lock on the annotation of the menu, or take it away if it has one, and close the menu."""
+        annotation = self.annotation
+        if self.menu is not None:
+            self.menu.popdown()
+        if annotation is not None:
+            self._change_lock(annotation)
+
+    def _change_lock(self, annotation: Annotation) -> None:
+        """Put the lock on an annotation without one, or take it away (both flags), as one edit."""
+        document = self._document()
+        if document is None or not document.permissions.annotate:
+            return
+        if any(item is annotation for item in document.annotations):
+            document.execute(
+                ChangeAnnotation(document, annotation, with_lock(annotation, locked=not annotation.has_lock))
+            )
 
     def _change_text(self, message: Annotation, text: str) -> None:
         """Give a message of the conversation another text, as one edit, if its text is not locked."""
@@ -566,8 +600,9 @@ def _menu_model(  # noqa: PLR0913 (what each type has)
     reshape: str | None,
     turnable: bool = False,
     stamp: bool = False,
+    locked: bool = False,
 ) -> Gio.Menu:
-    """The menu of an annotation: its colours, what can be done with its type, and Delete.
+    """The menu of an annotation: its colours, what can be done with its type, Lock (or Unlock) and Delete.
 
     Open Conversation…, Edit Text…, Format…, Change Stamp, the handles' item and the turns, each only if it has it.
 
@@ -589,8 +624,8 @@ def _menu_model(  # noqa: PLR0913 (what each type has)
     if turnable:
         items.append(_("Rotate _Left"), "win.rotate-annotation-left")
         items.append(_("Rotate _Right"), "win.rotate-annotation-right")
-    if conversation or with_text or with_format or stamp or reshape or turnable:
-        items.append_item(custom_item(SEPARATOR))
+    items.append(_("_Unlock") if locked else _("_Lock"), "win.lock-annotation")
+    items.append_item(custom_item(SEPARATOR))
     items.append(_("_Delete"), "win.delete-annotation")
     menu = Gio.Menu()
     menu.append_section(None, items)

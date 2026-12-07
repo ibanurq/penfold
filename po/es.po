@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: penfold\n"
 "Report-Msgid-Bugs-To: https://github.com/ibanurq/penfold/issues\n"
-"POT-Creation-Date: 2026-12-07 07:52+0100\n"
+"POT-Creation-Date: 2026-12-07 08:14+0100\n"
 "PO-Revision-Date: 2026-11-18 16:00+0100\n"
 "Last-Translator: ibanurq\n"
 "Language-Team: Spanish\n"
@@ -211,7 +211,7 @@ msgstr "Añadir páginas"
 #: data/ui/dialogs/extract_pages_dialog.blp:21
 #: data/ui/dialogs/merge_dialog.blp:22 data/ui/dialogs/print_dialog.blp:20
 #: data/ui/dialogs/save_as_dialog.blp:22 penfold/ui/comment_popover.py:37
-#: penfold/ui/dialogs/conversation_dialog.py:88
+#: penfold/ui/dialogs/conversation_dialog.py:90
 #: penfold/ui/dialogs/password_question.py:49
 #: penfold/ui/dialogs/text_question.py:20 penfold/ui/extraction.py:87
 #: penfold/ui/preferences_dialog.py:152 penfold/ui/window.py:1491
@@ -650,14 +650,14 @@ msgstr "Iconos"
 msgid "The image could not be opened"
 msgstr "No se pudo abrir la imagen"
 
-#: penfold/ui/annotation_editing.py:518
+#: penfold/ui/annotation_editing.py:552
 #, python-brace-format
 msgid "Annotation deleted"
 msgid_plural "{count} annotations deleted"
 msgstr[0] "Anotación eliminada"
 msgstr[1] "{count} anotaciones eliminadas"
 
-#: penfold/ui/annotation_editing.py:520
+#: penfold/ui/annotation_editing.py:554
 #, python-brace-format
 msgid "{deleted}, with {count} reply"
 msgid_plural "{deleted}, with {count} replies"
@@ -665,62 +665,72 @@ msgstr[0] "{deleted}, con {count} respuesta"
 msgstr[1] "{deleted}, con {count} respuestas"
 
 #. Translators: what follows the annotations deleted, as in "2 annotations deleted; 1 locked one was not".
-#: penfold/ui/annotation_editing.py:526
+#: penfold/ui/annotation_editing.py:560
 #, python-brace-format
 msgid "{deleted}; {count} locked one was not"
 msgid_plural "{deleted}; {count} locked ones were not"
 msgstr[0] "{deleted}; {count} bloqueada no"
 msgstr[1] "{deleted}; {count} bloqueadas no"
 
-#: penfold/ui/annotation_editing.py:533
+#: penfold/ui/annotation_editing.py:567
 #, python-brace-format
 msgid "Locked annotation: not deleted"
 msgid_plural "{count} locked annotations: not deleted"
 msgstr[0] "Anotación bloqueada: no se ha eliminado"
 msgstr[1] "{count} anotaciones bloqueadas: no se han eliminado"
 
-#: penfold/ui/annotation_editing.py:555
+#: penfold/ui/annotation_editing.py:589
 msgid "_Adjust Ends"
 msgstr "_Ajustar extremos"
 
-#: penfold/ui/annotation_editing.py:556
+#: penfold/ui/annotation_editing.py:590
 msgid "_Move and Reshape"
 msgstr "_Mover y cambiar forma"
 
-#: penfold/ui/annotation_editing.py:556
+#: penfold/ui/annotation_editing.py:590
 msgid "_Move and Resize"
 msgstr "_Mover y cambiar tamaño"
 
-#: penfold/ui/annotation_editing.py:557
+#: penfold/ui/annotation_editing.py:591
 msgid "_Move"
 msgstr "_Mover"
 
-#: penfold/ui/annotation_editing.py:580
+#: penfold/ui/annotation_editing.py:615
 msgid "_Open Conversation…"
 msgstr "_Abrir conversación…"
 
-#: penfold/ui/annotation_editing.py:582
+#: penfold/ui/annotation_editing.py:617
 msgid "_Edit Text…"
 msgstr "E_ditar texto…"
 
-#: penfold/ui/annotation_editing.py:584
+#: penfold/ui/annotation_editing.py:619
 msgid "_Format…"
 msgstr "_Formato…"
 
-#: penfold/ui/annotation_editing.py:586
+#: penfold/ui/annotation_editing.py:621
 msgid "Change _Stamp"
 msgstr "Cambiar _sello"
 
-#: penfold/ui/annotation_editing.py:590 penfold/ui/sidebar/pages_view.py:86
+#: penfold/ui/annotation_editing.py:625 penfold/ui/sidebar/pages_view.py:86
 msgid "Rotate _Left"
 msgstr "Girar a la _izquierda"
 
-#: penfold/ui/annotation_editing.py:591 penfold/ui/sidebar/pages_view.py:87
+#: penfold/ui/annotation_editing.py:626 penfold/ui/sidebar/pages_view.py:87
 msgid "Rotate _Right"
 msgstr "Girar a la _derecha"
 
-#: penfold/ui/annotation_editing.py:594
-#: penfold/ui/dialogs/conversation_dialog.py:287
+#: penfold/ui/annotation_editing.py:627
+#: penfold/ui/dialogs/conversation_dialog.py:290
+msgid "_Unlock"
+msgstr "Des_bloquear"
+
+#: penfold/ui/annotation_editing.py:627
+#: penfold/ui/dialogs/conversation_dialog.py:290
+msgid "_Lock"
+msgstr "_Bloquear"
+
+#: penfold/ui/annotation_editing.py:629
+#: penfold/ui/dialogs/conversation_dialog.py:293
 #: penfold/ui/sidebar/bookmarks_view.py:133 penfold/ui/sidebar/pages_view.py:92
 msgid "_Delete"
 msgstr "_Eliminar"
@@ -900,7 +910,7 @@ msgid "Rename"
 msgstr "Cambiar nombre"
 
 #: penfold/ui/comment_popover.py:39
-#: penfold/ui/dialogs/conversation_dialog.py:172
+#: penfold/ui/dialogs/conversation_dialog.py:174
 msgid "_Apply"
 msgstr "_Aplicar"
 
@@ -924,23 +934,23 @@ msgstr "Elegir PDF"
 msgid "Page {label} ({number} of {count})"
 msgstr "Página {label} ({number} de {count})"
 
-#: penfold/ui/dialogs/conversation_dialog.py:131
+#: penfold/ui/dialogs/conversation_dialog.py:133
 msgid "Conversation"
 msgstr "Conversación"
 
-#: penfold/ui/dialogs/conversation_dialog.py:163
+#: penfold/ui/dialogs/conversation_dialog.py:165
 msgid "_Reply"
 msgstr "_Responder"
 
-#: penfold/ui/dialogs/conversation_dialog.py:235
+#: penfold/ui/dialogs/conversation_dialog.py:237
 msgid "Reply"
 msgstr "Responder"
 
-#: penfold/ui/dialogs/conversation_dialog.py:248
+#: penfold/ui/dialogs/conversation_dialog.py:253
 msgid "More Options"
 msgstr "Más opciones"
 
-#: penfold/ui/dialogs/conversation_dialog.py:284
+#: penfold/ui/dialogs/conversation_dialog.py:289
 msgid "_Edit Text"
 msgstr "E_ditar texto"
 

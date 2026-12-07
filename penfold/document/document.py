@@ -406,27 +406,28 @@ class OpenDocument:
         """Add to a plan what saving changes in the annotations of the pages.
 
         Saving writes the managed annotations (made or changed in Penfold), takes out of their pages those of the PDFs
-        that were deleted or changed, and moves in their pages those only moved; the rest are in their pages already.
+        that were deleted or changed, and changes in their pages those only moved, locked or unlocked; the rest are in
+        their pages already.
         """
         managed = tuple(annotation for annotation in self.annotations if annotation.managed)
-        moved = tuple(annotation for annotation in self.annotations if annotation.moved_as_is)
-        kept = {(annotation.page, annotation.origin) for annotation in moved}
+        as_is = tuple(annotation for annotation in self.annotations if annotation.changed_as_is)
+        kept = {(annotation.page, annotation.origin) for annotation in as_is}
         removed = frozenset(
             (annotation.page, annotation.origin or 0)
             for annotation in self.replaced_annotations
             if (annotation.page, annotation.origin) not in kept
         )
-        return replace(plan, annotations=managed, removed=removed, moved=moved)
+        return replace(plan, annotations=managed, removed=removed, as_is=as_is)
 
     @property
     def replaced_annotations(self) -> list[Annotation]:
-        """The annotations of the source PDFs, as they were read, that were deleted, changed or moved since.
+        """The annotations of the source PDFs, as they were read, that were deleted, changed, moved or (un)locked since.
 
         Poppler leaves them out when it draws the pages; saving takes those deleted or changed out of their pages, and
-        moves those only moved.
+        changes in their pages those only moved, locked or unlocked.
         """
         unchanged = _by_origin(
-            annotation for annotation in self.annotations if not annotation.managed and not annotation.moved_as_is
+            annotation for annotation in self.annotations if not annotation.managed and not annotation.changed_as_is
         )
         return [annotation for key, annotation in self._read_annotations.items() if key not in unchanged]
 

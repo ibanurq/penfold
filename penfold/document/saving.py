@@ -58,7 +58,8 @@ class SavePlan:
         annotations: the annotations made in Penfold, written on their pages if the pages are saved.
         removed: the annotations of the source PDFs taken out of their pages, deleted or changed (then written again
             with the others): the source index of their page and their origin (annotations.py).
-        moved: the annotations of the source PDFs only moved, moved in their pages keeping their drawing.
+        as_is: the annotations of the source PDFs only moved, locked or unlocked, changed in their pages keeping their
+            drawing.
     """
 
     sources: Spans
@@ -71,7 +72,7 @@ class SavePlan:
     left_out: frozenset[AnnotationGroup] = frozenset()
     annotations: tuple[Annotation, ...] = ()
     removed: frozenset[tuple[int, int]] = frozenset()
-    moved: tuple[Annotation, ...] = ()
+    as_is: tuple[Annotation, ...] = ()
 
     @classmethod
     def take(
@@ -104,7 +105,7 @@ def save(plan: SavePlan) -> int:
             originals = list(pdf.pages)
             placed = _arrange_pages(pdf, originals, plan.pages, others)
             deleted = [original for index, original in enumerate(originals) if index not in placed]
-            _move_annotations(plan.moved, plan.pages, placed)
+            _change_as_is(plan.as_is, plan.pages, placed)
             read = _read_objects(placed)
             _remove_annotations(pdf, plan.removed, placed)
             written = _write_annotations(pdf, plan.annotations, plan.pages, placed)
@@ -198,22 +199,27 @@ def _remove_annotations(pdf: pikepdf.Pdf, removed: frozenset[tuple[int, int]], p
         page.obj.Annots = pdf.make_indirect(pikepdf.Array(kept))
 
 
-def _move_annotations(moved: tuple[Annotation, ...], pages: tuple[Page, ...], placed: dict[int, pikepdf.Page]) -> None:
-    """Move in their pages the annotations only moved: their places, not their drawing (/AP), which follows.
+def _change_as_is(changed: tuple[Annotation, ...], pages: tuple[Page, ...], placed: dict[int, pikepdf.Page]) -> None:
+    """Change in their pages the annotations only moved, locked or unlocked, not their drawing (/AP), which follows.
 
     It runs right after the pages are placed, while their /Annots are still in the order they were read in.
     """
     turns = {page.source_index: page.rotation for page in pages}
-    for annotation in moved:
+    for annotation in changed:
         page = placed.get(annotation.page)
         items = [] if page is None else list(_items(page.obj.get("/Annots")))
         if page is None or annotation.origin is None or annotation.origin >= len(items):
             continue
-        frame = PageFrame.of(page)
-        frame = replace(frame, rotation=(frame.rotation - turns[annotation.page]) % FULL_TURN)
-        start_x, start_y = frame.pdf_point(0.0, 0.0)
-        end_x, end_y = frame.pdf_point(*annotation.moved_by)
-        _move_in_pdf(items[annotation.origin], end_x - start_x, end_y - start_y)
+        item = items[annotation.origin]
+        if annotation.moved_by != (0.0, 0.0):
+            frame = PageFrame.of(page)
+            frame = replace(frame, rotation=(frame.rotation - turns[annotation.page]) % FULL_TURN)
+            start_x, start_y = frame.pdf_point(0.0, 0.0)
+            end_x, end_y = frame.pdf_point(*annotation.moved_by)
+            _move_in_pdf(item, end_x - start_x, end_y - start_y)
+        if annotation.flags != annotation.read_flags and isinstance(item, pikepdf.Dictionary):
+            item["/F"] = annotation.flags
+            item["/M"] = pdf_date(None)
 
 
 def _move_in_pdf(annotation: pikepdf.Object, dx: float, dy: float) -> None:

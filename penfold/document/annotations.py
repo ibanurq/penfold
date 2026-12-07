@@ -65,6 +65,8 @@ READ_ONLY_FLAG = 64
 LOCKED_FLAG = 128
 LOCKED_CONTENTS_FLAG = 512
 KEPT_FLAGS = READ_ONLY_FLAG | LOCKED_FLAG | LOCKED_CONTENTS_FLAG
+# Penfold's lock: both flags, put and taken away together (Lock and Unlock).
+LOCK_FLAGS = LOCKED_FLAG | LOCKED_CONTENTS_FLAG
 # The name of a stamp that has none (/Name, ISO 32000-1, table 181).
 DEFAULT_STAMP = "Draft"
 # A polyline has at least two vertices: one straight stretch; a polygon at least three, to hold some of the page.
@@ -281,9 +283,12 @@ class Annotation:
     that has none is only moved, as it is).
 
     One read from a PDF that was only moved is not drawn again: it keeps the drawing its program made, moved by moved_by
-    on its page (as its rectangle is), and saving moves it in its page instead of writing it again. A text box of
-    another program written as with a typewriter (/IT /FreeTextTypewriter) has its text at the edges of its box: Penfold
-    makes its box bigger round it when it changes it (managed_copy), so that its text keeps its place and its lines.
+    on its page (as its rectangle is), and saving moves it in its page instead of writing it again. So does one only
+    locked or unlocked: its flags are not those it was read with (read_flags), and saving changes them in its page.
+
+    A text box of another program written as with a typewriter (/IT /FreeTextTypewriter) has its text at the edges of
+    its box: Penfold makes its box bigger round it when it changes it (managed_copy), so that its text keeps its place
+    and its lines.
 
     A highlighter is a rectangle or a freehand drawing of another program made with a highlighter pen: its colour
     multiplies what is under it, as a highlight's does, so that the text stays as dark as it was. A rectangle's has no
@@ -321,6 +326,7 @@ class Annotation:
     typewriter: bool = False
     highlighter: bool = False
     flags: int = 0
+    read_flags: int = 0
     in_reply_to: str = ""
 
     @property
@@ -342,6 +348,11 @@ class Annotation:
     def moved_as_is(self) -> bool:
         """Whether it is one of a PDF that was moved keeping the drawing its program made."""
         return not self.managed and self.moved_by != (0.0, 0.0)
+
+    @property
+    def changed_as_is(self) -> bool:
+        """Whether it is one of a PDF changed keeping the drawing its program made: moved, locked or unlocked."""
+        return not self.managed and (self.moved_by != (0.0, 0.0) or self.flags != self.read_flags)
 
     @property
     def locked(self) -> bool:
@@ -420,6 +431,15 @@ def new_annotation(  # noqa: PLR0913 (what an annotation is made of)
         created=datetime.now(UTC),
         managed=True,
     )
+
+
+def with_lock(annotation: Annotation, *, locked: bool) -> Annotation:
+    """A copy with Penfold's lock put (both flags: Lock) or taken away (both: Unlock); its other flags as they were.
+
+    One of a PDF keeps the drawing its program made (changed_as_is).
+    """
+    flags = annotation.flags | LOCK_FLAGS if locked else annotation.flags & ~LOCK_FLAGS
+    return replace(annotation, flags=flags)
 
 
 def managed_copy(annotation: Annotation) -> Annotation:
@@ -689,6 +709,7 @@ def _read_annotation(annotation: pikepdf.Dictionary, page: int, origin: int, fra
     if kind in {Kind.RECTANGLE, Kind.CIRCLE, *TEXT_BOXES}:
         # Its drawing, inside its inner margins (a callout's box; a cloudy one's outline, its bumps round it).
         area = _inner_box(annotation, frame) or area
+    flags = _flags(annotation.get("/F"))
     return Annotation(
         page=page,
         kind=kind,
@@ -712,7 +733,8 @@ def _read_annotation(annotation: pikepdf.Dictionary, page: int, origin: int, fra
         callout=callout,
         typewriter=kind is Kind.TEXT_BOX and name(annotation.get("/IT")) == TYPEWRITER_INTENT,
         highlighter=highlighter,
-        flags=_flags(annotation.get("/F")),
+        flags=flags,
+        read_flags=flags,
     )
 
 

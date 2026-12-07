@@ -227,7 +227,7 @@ def test_change_stamp_is_in_its_menu_with_the_eight(stamp_window: "PenfoldWindow
         for index in range(section.get_n_items())
         if (label := section.get_item_attribute_value(index, "label", None)) is not None
     ]
-    assert [label for label, _submenu in found] == ["_Format…", "Change _Stamp", "_Move and Resize", "_Delete"]
+    assert [label for label, _submenu in found] == ["_Format…", "Change _Stamp", "_Move and Resize", "_Lock", "_Delete"]
     submenu = dict(found)["Change _Stamp"]
     assert submenu is not None
     # One section, with separators of the menu's own between the groups: GTK measures several too short beside the

@@ -323,3 +323,37 @@ def test_a_locked_message_is_answered_but_not_changed_nor_deleted(conversation_w
     assert all(button.get_sensitive() for button in reply_buttons(dialog))
     dialog.reply_to(locked)
     assert dialog.writing_card is not None
+
+
+def test_lock_in_the_menu_of_a_message_puts_and_takes_its_lock(conversation_window: "PenfoldWindow") -> None:
+    document = conversation_window.document
+    assert document is not None
+    first = first_of(conversation_window)
+    conversation_window.annotation_editing.show_conversation(first)
+    process_pending_events()
+    dialog = opened(conversation_window)
+    menus = [widget for widget in widgets(dialog) if isinstance(widget, Gtk.MenuButton)]
+    assert [_lock_label(menu) for menu in menus] == ["_Lock", "_Lock"]
+    footers(dialog)[1].activate_action("message.lock", None)
+    process_pending_events()
+    reply = next(item for item in document.annotations if item.in_reply_to)
+    assert reply.locked
+    menus = [widget for widget in widgets(dialog) if isinstance(widget, Gtk.MenuButton)]
+    assert [_lock_label(menu) for menu in menus] == ["_Lock", "_Unlock"]
+    footers(dialog)[0].activate_action("message.delete", None)  # Greyed out now: it would take the locked reply.
+    process_pending_events()
+    assert len(texts(dialog)) == 2
+    assert dialog._undo_or_redo(redo=False)
+    process_pending_events()
+    assert not any(item.locked for item in document.annotations)
+
+
+def _lock_label(menu: Gtk.MenuButton) -> str:
+    """The label of the lock's item in the menu of a message."""
+    model = menu.get_menu_model()
+    assert model is not None
+    section = model.get_item_link(0, "section")
+    assert section is not None
+    label = section.get_item_attribute_value(1, "label", None)
+    assert label is not None
+    return label.get_string()

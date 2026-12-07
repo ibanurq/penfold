@@ -573,6 +573,10 @@ Preferences as `/T` (`Penfold` if it is empty). Text in `/Contents` is UTF-16.
   (LockedContents) only keeps its text. In a conversation, a message is not deleted while it or any reply that hangs
   from it is locked, and a comment is not moved or given another color while any comment of its conversation is
   locked (they change with it). Anyone may still reply, also to a locked message: a reply does not change it.
+  **Lock** in the menu of any annotation, and in that of each message of the Conversation dialog, puts both flags
+  (Locked and LockedContents); on an annotation with a lock it is **Unlock**, which takes both away (ReadOnly is left
+  as it is). Anyone may, as the standard has it. Each is one edit, without a toast, undone with Undo. One of another
+  program keeps the drawing its program made: saving only changes its flags in its place.
   A **red closed lock** (`changes-prevent-symbolic`, as that of a PDF whose permissions deny something) says why: in
   the cards of the popover and of the Conversation dialog, after the author of each message with a lock, and in the
   Annotations view, after “Page N” of an annotation with a lock, or of a conversation with a lock in any message. A
@@ -599,8 +603,8 @@ Preferences as `/T` (`Penfold` if it is empty). Text in `/Contents` is UTF-16.
   message moves the card there with what was written, and a change of the document keeps it. The reply is a comment
   answering that message (`/IRT`), with the color of the conversation’s first comment, its icon a step (5 pt) right
   and down from the one furthest down and right of the conversation, inside the page, so that viewers that show each
-  message as an icon show every one; one edit, undone with Undo. The menu has **Edit Text** and, in a section of its
-  own, **Delete**. Edit Text is grayed out but in the reader’s own messages (the same author as the name of the
+  message as an icon show every one; one edit, undone with Undo. The menu has **Edit Text**, **Lock** (or **Unlock**:
+  see Locks) and, in a section of its own, **Delete**. Edit Text is grayed out but in the reader’s own messages (the same author as the name of the
   preferences, without the spaces round it, or “Penfold” without one) and those without an author: the one rule of
   who changes a text, so that no one is made to say what they did not say (it does not truly protect: it keeps from
   doing it without meaning to); also for a locked message (see Locks). It writes over the message’s card, with its author and its text: Cancel and Apply
@@ -626,6 +630,7 @@ Change Stamp ▸                          stamps: Penfold’s eight, the stamp�
 Move and Resize                         “Move and Reshape” for polylines, polygons, clouds and callouts; “Move” for comments and stamps without a drawing; “Adjust Ends” for text markups
 Rotate Left                             images
 Rotate Right                            images
+Lock                                    “Unlock” for an annotation with a lock (see Replies, Locks)
 Delete
 ```
 

@@ -39,7 +39,8 @@ class MessageActions:
 
     Author is the name a reply is written with; allowed, whether the PDF allows annotating; may_change_text, whether
     the reader may change the text of a message (the rule of who edits, and that its text is not locked); may_delete,
-    whether a message may be deleted (neither it nor a reply that hangs from it is locked).
+    whether a message may be deleted (neither it nor a reply that hangs from it is locked); change_lock puts the lock
+    on a message without one, and takes it away from one with it.
     """
 
     author: str
@@ -48,6 +49,7 @@ class MessageActions:
     may_delete: Callable[[Annotation], bool]
     reply: Callable[[Annotation, str], None]
     change_text: Callable[[Annotation, str], None]
+    change_lock: Callable[[Annotation], None]
     delete: Callable[[Annotation], None]
 
 
@@ -238,14 +240,17 @@ class ConversationDialog(Adw.Dialog):
         edit = Gio.SimpleAction.new("edit-text", None)
         edit.set_enabled(allowed and self._actions.may_change_text(message))
         edit.connect("activate", lambda _action, _parameter: self.edit_text(message))
+        lock = Gio.SimpleAction.new("lock", None)
+        lock.set_enabled(allowed)
+        lock.connect("activate", lambda _action, _parameter: self._actions.change_lock(message))
         delete = Gio.SimpleAction.new("delete", None)
         delete.set_enabled(allowed and self._actions.may_delete(message))
         delete.connect("activate", lambda _action, _parameter: self._actions.delete(message))
         group = Gio.SimpleActionGroup()
-        group.add_action(edit)
-        group.add_action(delete)
+        for action in (edit, lock, delete):
+            group.add_action(action)
         menu = Gtk.MenuButton(
-            icon_name="view-more-symbolic", menu_model=_message_menu(), tooltip_text=_("More Options")
+            icon_name="view-more-symbolic", menu_model=_message_menu(message.has_lock), tooltip_text=_("More Options")
         )
         menu.add_css_class("flat")
         box = Gtk.Box(halign=Gtk.Align.END, spacing=6)
@@ -277,11 +282,12 @@ class ConversationDialog(Adw.Dialog):
         return self.activate_action(f"win.{name}", None)
 
 
-def _message_menu() -> Gio.Menu:
-    """The menu of a message: Edit Text, and Delete in a section of its own."""
+def _message_menu(locked: bool) -> Gio.Menu:
+    """The menu of a message: Edit Text, Lock (Unlock if it has a lock), and Delete in a section of its own."""
     menu = Gio.Menu()
     changing = Gio.Menu()
     changing.append(_("_Edit Text"), "message.edit-text")
+    changing.append(_("_Unlock") if locked else _("_Lock"), "message.lock")
     menu.append_section(None, changing)
     deleting = Gio.Menu()
     deleting.append(_("_Delete"), "message.delete")

@@ -31,7 +31,7 @@ class AnnotationLayer:
     """The annotations Penfold paints over the pages, by the source index of their page."""
 
     def __init__(self) -> None:
-        """Start with none; update gives them, and kept_looks the drawings of those moved as they are."""
+        """Start with none; update gives them, and kept_looks the drawings of those changed as they are."""
         self.painted: dict[int, list[Annotation]] = {}
         # The images Poppler draws with their page (those of the PDF left as they are), by the source index of the page.
         self.drawn_images: dict[int, list[Annotation]] = {}
@@ -41,7 +41,7 @@ class AnnotationLayer:
         """Paint these annotations, but for one left out (being edited); return the source pages that changed."""
         old, self.painted, self.drawn_images = self.painted, {}, {}
         for annotation in annotations:
-            if not annotation.managed and not annotation.moved_as_is:
+            if not annotation.managed and not annotation.changed_as_is:
                 if annotation.kind is Kind.IMAGE:
                     self.drawn_images.setdefault(annotation.page, []).append(annotation)
             elif annotation is not left_out:

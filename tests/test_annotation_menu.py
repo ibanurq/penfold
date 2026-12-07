@@ -276,14 +276,16 @@ def test_the_menu_has_the_items_of_the_type() -> None:
                     found.append(label.get_string())
         texts.append(found)
     assert texts == [
-        ["_Delete"],
-        ["_Edit Text…", "_Delete"],
-        ["_Format…", "_Delete"],
-        ["_Edit Text…", "_Format…", "_Delete"],
-        ["_Format…", "_Adjust Ends", "_Delete"],
-        ["_Edit Text…", "_Move", "_Delete"],
+        ["_Lock", "_Delete"],
+        ["_Edit Text…", "_Lock", "_Delete"],
+        ["_Format…", "_Lock", "_Delete"],
+        ["_Edit Text…", "_Format…", "_Lock", "_Delete"],
+        ["_Format…", "_Adjust Ends", "_Lock", "_Delete"],
+        ["_Edit Text…", "_Move", "_Lock", "_Delete"],
     ]
-    comment = _menu_model(colored=True, conversation=True, with_text=True, with_format=False, reshape="_Move")
+    comment = _menu_model(
+        colored=True, conversation=True, with_text=True, with_format=False, reshape="_Move", locked=True
+    )
     section = comment.get_item_link(0, "section")
     assert section is not None
     items = [section.get_item_attribute_value(item, "label", None) for item in range(section.get_n_items())]
@@ -291,6 +293,7 @@ def test_the_menu_has_the_items_of_the_type() -> None:
         "_Open Conversation…",
         "_Edit Text…",
         "_Move",
+        "_Unlock",
         "_Delete",
     ]
 
@@ -953,6 +956,7 @@ def test_an_image_turns_a_quarter_from_its_menu(image_window: "PenfoldWindow") -
         "_Move and Resize",
         "Rotate _Left",
         "Rotate _Right",
+        "_Lock",
         "_Delete",
     ]
     original = annotation(window, Kind.IMAGE)  # 120 by 80, from 100, 62 on the page as shown.
@@ -1242,3 +1246,76 @@ def test_a_lock_in_a_reply_shows_on_the_row_of_its_conversation(window: "Penfold
     wait_until(lambda: len(view.bound_rows()) == 1)
     (row,) = view.bound_rows()
     assert row.lock.get_visible()  # Also for a lock of the text alone, which only keeps the text.
+
+
+def test_lock_and_unlock_are_one_edit_each(annotated_window: "PenfoldWindow") -> None:
+    window = annotated_window
+    assert window.document is not None
+    right_click(window, 420, 640)
+    box = annotation(window, Kind.TEXT_BOX)
+    window.activate_action("win.lock-annotation")
+    process_pending_events()
+    locked = annotation(window, Kind.TEXT_BOX)
+    assert (locked.locked, locked.text_locked, locked.managed) == (True, True, False)
+    assert locked.changed_as_is  # Its own drawing kept.
+    assert locked.flags & ~(LOCKED_FLAG | LOCKED_CONTENTS_FLAG) == box.flags
+    assert window._edit_toast is None  # No notice.
+    right_click(window, 420, 640)
+    assert enabled(window, *CHANGES, "lock-annotation") == [False, False, False, False, True]
+    window.activate_action("win.lock-annotation")  # Unlock.
+    process_pending_events()
+    assert annotation(window, Kind.TEXT_BOX).flags == box.flags
+    assert not annotation(window, Kind.TEXT_BOX).changed_as_is  # As it was read: Poppler draws it again.
+    window.activate_action("win.undo")
+    assert annotation(window, Kind.TEXT_BOX).locked
+    window.activate_action("win.undo")
+    assert annotation(window, Kind.TEXT_BOX) is box
+
+
+def annots_of(pdf: pikepdf.Pdf) -> list[pikepdf.Dictionary]:
+    """The annotations of the first page of a PDF."""
+    annots = pdf.pages[0].obj.Annots
+    assert isinstance(annots, pikepdf.Array)
+    items = [annots[index] for index in range(len(annots))]
+    return [item for item in items if isinstance(item, pikepdf.Dictionary)]
+
+
+def test_a_lock_of_another_program_is_saved_in_its_place(window: "PenfoldWindow", tmp_path: Path) -> None:
+    from penfold.document.saving import save
+
+    path = lock_in_pdf(make_annotated_pdf(tmp_path / "locked.pdf"), {3: 4 | LOCKED_FLAG})
+    assert open_and_wait(window, path)
+    assert window.document is not None
+    right_click(window, 530, 790)
+    assert window.annotation_editing.annotation is annotation(window, Kind.COMMENT)
+    window.activate_action("win.lock-annotation")  # Unlock the comment.
+    right_click(window, 420, 640)
+    window.activate_action("win.lock-annotation")  # Lock the text box.
+    process_pending_events()
+    target = tmp_path / "saved.pdf"
+    save(window.document.save_plan(target))
+    with pikepdf.open(target) as pdf, pikepdf.open(path) as original:
+        saved, read = annots_of(pdf), annots_of(original)
+        assert len(saved) == len(read)
+        assert (int(saved[3].F), int(saved[4].F)) == (4, LOCKED_FLAG | LOCKED_CONTENTS_FLAG)
+        for index in (3, 4):  # Changed in their place, not written again by Penfold.
+            assert set(saved[index].keys()) - set(read[index].keys()) <= {"/F", "/M"}
+            assert str(saved[index].Contents) == str(read[index].Contents)
+
+
+def test_a_comment_made_in_penfold_is_written_locked(window: "PenfoldWindow", tmp_path: Path) -> None:
+    from penfold.document.annotations import new_annotation
+    from penfold.document.commands.annotations import AddAnnotations
+    from penfold.document.saving import save
+
+    assert open_and_wait(window, make_pdf(tmp_path / "plain.pdf", page_count=1))
+    assert window.document is not None
+    made = new_annotation(Kind.COMMENT, 0, (100, 100, 120, 120), (1.0, 1.0, 0.0), "Ana", text="Mine")
+    window.document.execute(AddAnnotations(window.document, [made]))
+    window.annotation_editing._change_lock(made)
+    assert annotation(window, Kind.COMMENT).locked
+    target = tmp_path / "saved.pdf"
+    save(window.document.save_plan(target))
+    with pikepdf.open(target) as pdf:
+        comment = next(item for item in annots_of(pdf) if item.Subtype == "/Text")
+        assert int(comment.F) & (LOCKED_FLAG | LOCKED_CONTENTS_FLAG) == LOCKED_FLAG | LOCKED_CONTENTS_FLAG
