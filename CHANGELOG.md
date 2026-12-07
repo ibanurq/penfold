@@ -5,6 +5,14 @@ All notable changes to Penfold are listed here. The format follows [Keep a Chang
 Version numbers: the second number goes up when features are added (0.5 → 0.6); the third one (0.6.1, 0.6.2…) only
 for visual polish, translations and bug fixes.
 
+## 1.4-beta.1 — 2026-12-07
+
+### Changed
+- Comments and their replies, called so everywhere, with a new icon and a title that other programs show.
+
+### Fixed
+- PDFs whose data for fast web viewing is broken open.
+
 ## 1.4-alpha.3 — 2026-12-07
 
 ### Added
