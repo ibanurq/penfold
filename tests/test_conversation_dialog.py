@@ -11,8 +11,8 @@ from gi.repository import Gdk, Gio, Gtk
 from penfold import config
 from penfold.document.annotations import LOCKED_FLAG, Annotation, Kind
 from penfold.document.commands.annotations import AddAnnotations, DeleteAnnotations
-from penfold.ui.dialogs.conversation_dialog import ConversationDialog, WritingCard
-from tests.gtk_helpers import process_pending_events
+from penfold.ui.dialogs.conversation_dialog import CONTENT_WIDTH, ConversationDialog, WritingCard
+from tests.gtk_helpers import process_pending_events, wait_until_stable
 from tests.sample_pdfs import make_pdf
 from tests.test_annotation_menu import annotation, make_annotated_pdf
 from tests.test_conversation_popover import cards, labels, message, widgets
@@ -157,6 +157,31 @@ def test_reply_opens_a_card_under_the_replies_of_its_message_and_replies(convers
     document.undo()
     process_pending_events()
     assert texts(dialog) == ["First", LONG_TEXT]
+
+
+def test_its_height_follows_the_card_of_a_reply_and_its_width_stays(window: "PenfoldWindow", tmp_path: Path) -> None:
+    assert open_and_wait(window, make_pdf(tmp_path / "plain.pdf", page_count=1))
+    assert window.document is not None
+    alone = message("Alone")
+    window.document.execute(AddAnnotations(window.document, [alone]))
+    process_pending_events()
+    window.annotation_editing.show_conversation(alone)
+    dialog = opened(window)
+    sheet = dialog.toast_overlay
+
+    def size() -> tuple[int, int]:
+        return sheet.get_width(), sheet.get_height()
+
+    wait_until_stable(size)
+    width, height = size()
+    assert width == CONTENT_WIDTH
+    dialog.reply_to(alone)
+    wait_until_stable(size)
+    assert size()[0] == CONTENT_WIDTH
+    assert size()[1] > height  # Taller: the comment answered is still seen over the card of the reply.
+    dialog.cancel()
+    wait_until_stable(size)
+    assert size() == (width, height)
 
 
 def test_ctrl_enter_replies_and_esc_cancels(conversation_window: "PenfoldWindow") -> None:

@@ -599,7 +599,8 @@ Preferences as `/T` (`Penfold` if it is empty). Text in `/Contents` is UTF-16.
   text in it or its replies.
   **Open Comment…** in a comment’s menu (on the page or on its row in the Annotations view), or a double click on its
   icon, opens the **Comment** dialog (also in a PDF that does not allow annotating: it is to read): the cards of the
-  popover, with each text whole, 380 pixels wide, as tall as they need up to what the window allows, then scrolling.
+  popover, with each text whole, 380 pixels wide, as tall as they need up to what the window allows, then scrolling;
+  it grows while a card is written in it and goes back afterwards.
   It follows the changes of the annotations while it is open (an undo, a redo), keeping where it was scrolled, and
   closes if the comment is no longer there. Ctrl+Z and Ctrl+Shift+Z undo and redo while it is open (while writing in a
   box, what was written there). Each card has **Reply** and a menu (⋮, “More Options”) at its right; when the PDF does

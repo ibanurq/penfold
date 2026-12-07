@@ -130,7 +130,9 @@ class ConversationDialog(Adw.Dialog):
 
     def __init__(self, messages: Messages, actions: MessageActions) -> None:
         """Create the dialogue with the messages of a conversation, as they are read."""
-        super().__init__(title=_("Comment"), content_width=CONTENT_WIDTH)
+        # Its size follows the content, not only when it opens: a reply being written makes it taller, up to what the
+        # window allows. The width is then that of the content, so it is set there.
+        super().__init__(title=_("Comment"), follows_content_size=True)
         self._actions = actions
         self._messages: Messages = []
         # The message being answered or changed, and the card where it is written (one at a time).
@@ -139,7 +141,7 @@ class ConversationDialog(Adw.Dialog):
         self.writing_card: WritingCard | None = None
         # Its height follows the cards, up to what the window allows; then they scroll.
         self._scrolled = Gtk.ScrolledWindow(hscrollbar_policy=Gtk.PolicyType.NEVER, propagate_natural_height=True)
-        toolbar_view = Adw.ToolbarView(content=self._scrolled)
+        toolbar_view = Adw.ToolbarView(content=self._scrolled, width_request=CONTENT_WIDTH)
         toolbar_view.add_top_bar(Adw.HeaderBar())
         # Its own notices: those of the window would be under it.
         self.toast_overlay = Adw.ToastOverlay(child=toolbar_view)
