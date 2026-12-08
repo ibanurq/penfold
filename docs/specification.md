@@ -822,8 +822,8 @@ annotating, assembling (changing pages), copying text, modifying.
 
 ### Protection and Initial View
 
-In progress (1.5): the window, the initial view, the opening password and the access permissions are done; the presets
-come next.
+In progress (1.5): the window, the initial view, the opening password, the access permissions and the presets are
+done.
 
 Document menu → Protection and Initial View…: an `AdwDialog` of 860 × 790 (smaller if the window is), as GNOME’s
 Settings: the blocks on the left, each with its icon, under Cancel (no title: beside Cancel it would be cut); the block
@@ -836,7 +836,8 @@ change, Cancel and Esc leave the document as it was.
   **Permissions Password** (Yes or No); without a permissions password, **Permissions**: “Unrestricted”; with one,
   **Allowed** (one per line, “Everything” if nothing is denied) and **Not Allowed** (hidden if nothing is); and
   **Initial View**, with what will be asked, one thing per line (“Panel: bookmarks”, “Initial page: 3”, “Zoom: 125%”,
-  “Layout: two pages, continuous”, “Separate cover”…), “The Reader’s Choice” when nothing is asked.
+  “Layout: two pages, continuous”, “Separate cover”…), “The Reader’s Choice” when nothing is asked. Under it,
+  **Presets** (see below).
 - **Opening Password:** “Without it the document cannot be opened, and if it is forgotten there is no way to recover
   it.”, **Require Password to Open** (a switch) and the password typed twice (**Password**, **Repeat Password**,
   `AdwPasswordEntryRow`, greyed out with the switch off). “The passwords do not match” in red while they differ.
@@ -887,6 +888,38 @@ change, Cancel and Esc leave the document as it was.
 - **Penfold does not follow the initial view** when it opens a PDF: each document opens as the reader left it.
 - **Permissions:** the initial view is a change to the document, so with “Respect Permissions” on and a PDF that does
   not allow modifying it, the Initial View block is greyed out.
+
+#### Presets
+
+A **preset** keeps the passwords, the permissions and the initial view under a name, to give them to other documents:
+the same ones are often given to many PDFs.
+
+- **Where:** a file each, `<name>.json`, in `penfold/presets/` of the user’s data folder (in the Flatpak, the app’s own:
+  `~/.var/app/io.github.ibanurq.Penfold/data/penfold/presets/`). A preset is passed to another computer by copying its
+  file there, and deleted by deleting it: Penfold does not delete presets. The folder is made when the dialog opens.
+- **The file:** JSON, with the number of its format (`"format": 1`), the protection (`opening_password`,
+  `permissions_password`, and `allowed`, a yes or no for each switch) and the initial view (`panel`, `full_screen`,
+  `page`, `zoom`, `percentage`, `layout`, `separate_cover`, `hide_reader_controls`, `show_title`; choices as words, such
+  as `"fit-width"`). **The passwords are kept unencrypted:** whoever has the file can read them. The page is kept as a
+  number (1 for the first; `null`, none asked). What is missing is as by default and what is not known is left out; a
+  file that is not JSON, has a value that is not what it should be, or is of a later format cannot be loaded.
+- **Load Preset:** an `AdwComboRow` with **None** and the presets in alphabetical order (capitals and accents do not
+  count), with a flat button, “Open the presets folder”, that shows the folder in the file manager (through the portal
+  in the Flatpak). Choosing a preset shows it in the blocks, as if chosen there, with the summary; nothing changes until
+  Apply. Its page, if the document has not so many, becomes none asked (the first). The list shows its name until
+  something is changed by hand, when it goes back to None, so the same one can be loaded again; choosing None loads
+  nothing. A preset that cannot be loaded says ““name” could not be loaded” (`AdwToast`). With none saved, the row
+  says “None saved yet” and looks greyed out, but its folder button still works. The list follows the folder while the
+  dialog is open.
+- **Save Current Settings as Preset…** (an `AdwButtonRow`): an alert, “Save Preset”, with a box for the **Name** and
+  Cancel · Save; with passwords, “Passwords are saved unencrypted: anyone with the file can read them.”. Spaces around
+  the name are taken out. A name with a character that Windows does not allow in a file name says in red “The name
+  cannot contain these characters: / \ : * ? " < > |” and greys out Save. A name already saved, capitals apart (on
+  Windows they are the same file), asks “Replace “name”?” (“A preset with this name already exists.”, Cancel ·
+  Replace, in red). It keeps what the blocks show, which the list then shows as loaded. It is greyed out when Apply is,
+  and with an opening password Penfold does not know. If it cannot be written, “Could not save “name””.
+- **A document opened without its permissions password:** loading or saving a preset first asks for it, as Unlock
+  does; without it, nothing is loaded or saved.
 
 ### Properties
 
@@ -1049,7 +1082,8 @@ the credits for the icons, and the libraries and font used with their licenses.
   edits; the three list views of the panel work alike.
 - **Bookmark colors readable on white**, adjusted on screen to the panel’s background without changing the file.
 - **Fixed blank page sizes:** A4, Letter, A5 and A3, portrait only, to keep the dialog simple.
-- **Passwords are never remembered**, and permissions can be ignored only by the user’s choice in Preferences.
+- **Passwords are never remembered**, and permissions can be ignored only by the user’s choice in Preferences. A preset
+  keeps the passwords the user saves in it, unencrypted, as its dialog says: presets are shared by copying their files.
 - **Penfold never lifts a protection on its own:** changing the passwords or the permissions of a PDF needs its
   permissions password.
 - **The initial view is the reader’s:** Penfold writes the one chosen, never follows it when opening, and changes a
