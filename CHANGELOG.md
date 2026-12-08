@@ -5,6 +5,12 @@ All notable changes to Penfold are listed here. The format follows [Keep a Chang
 Version numbers: the second number goes up when features are added (0.5 → 0.6); the third one (0.6.1, 0.6.2…) only
 for visual polish, translations and bug fixes.
 
+## 1.5-alpha.3 — 2026-12-08
+
+### Added
+- Presets in Protection and Initial View: save the passwords, permissions and initial view under a name, and load them
+  into another document.
+
 ## 1.5-alpha.2 — 2026-12-08
 
 ### Added
