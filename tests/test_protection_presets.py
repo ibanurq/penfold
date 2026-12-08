@@ -39,9 +39,13 @@ def question(window: "PenfoldWindow") -> Adw.AlertDialog:
 
 
 def respond(dialog: Adw.AlertDialog, response: str) -> None:
-    """Answer a question as its button does, closing it."""
-    dialog.emit("response", response)
-    dialog.force_close()
+    """Click the button of a response, as the user does: it closes the question before answering."""
+    label = dialog.get_response_label(response)
+    [button] = [
+        widget for widget in descendants(dialog) if isinstance(widget, Gtk.Button) and widget.get_label() == label
+    ]
+    button.emit("clicked")
+    wait_until(lambda: dialog.get_root() is None)
     process_pending_events()
 
 

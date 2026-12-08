@@ -72,7 +72,26 @@ def replace_preset_question(name: str, on_replace: Callable[[], object]) -> Adw.
 
 
 def _answer_when_closed(dialog: Adw.AlertDialog, accept: str, on_accept: Callable[[], object]) -> None:
-    """Call on_accept once the dialogue is closed, if it was answered with accept."""
+    """Call on_accept once the dialogue is closed, if it was answered with accept (its first answer).
+
+    A button closes the dialogue before it answers; closing it otherwise answers after: either may come first.
+    """
     answers: list[str] = []
-    dialog.connect("response", lambda _dialog, response: answers.append(response))
-    dialog.connect("closed", lambda _dialog: on_accept() if answers[:1] == [accept] else None)
+    closed: list[bool] = []
+    accepted: list[bool] = []
+
+    def answer_if_done() -> None:
+        if closed and answers[:1] == [accept] and not accepted:
+            accepted.append(True)
+            on_accept()
+
+    def on_response(_dialog: Adw.AlertDialog, response: str) -> None:
+        answers.append(response)
+        answer_if_done()
+
+    def on_closed(_dialog: Adw.AlertDialog) -> None:
+        closed.append(True)
+        answer_if_done()
+
+    dialog.connect("response", on_response)
+    dialog.connect("closed", on_closed)
