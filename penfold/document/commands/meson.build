@@ -3,7 +3,7 @@ install_data(
   'annotations.py',
   'bookmarks.py',
   'forms.py',
-  'initial_view.py',
   'pages.py',
+  'protection.py',
   install_dir: pkgdatadir / 'penfold' / 'document' / 'commands',
 )

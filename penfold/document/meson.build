@@ -23,6 +23,7 @@ install_data(
   'pages.py',
   'pdf_values.py',
   'properties.py',
+  'protection.py',
   'reshaping.py',
   'saving.py',
   'sources.py',

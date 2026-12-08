@@ -31,6 +31,7 @@ from penfold.document.page_frame import PageFrame
 from penfold.document.page_labels import PageLabel, write_page_labels
 from penfold.document.pages import FULL_TURN, Page
 from penfold.document.pdf_values import numbers
+from penfold.document.protection import Protection
 from penfold.document.sources import Spans, locate
 from penfold.errors import SaveError
 
@@ -64,6 +65,7 @@ class SavePlan:
             drawing.
         read_view: the initial view as it was read from the PDF opened.
         initial_view: the initial view chosen; only what differs from read_view is written.
+        protection: the passwords and permissions to write; None keeps those of the PDF opened.
     """
 
     sources: Spans
@@ -79,6 +81,7 @@ class SavePlan:
     as_is: tuple[Annotation, ...] = ()
     read_view: InitialView = dataclasses.field(default_factory=InitialView)
     initial_view: InitialView = dataclasses.field(default_factory=InitialView)
+    protection: Protection | None = None
 
     @classmethod
     def take(
@@ -127,7 +130,12 @@ def save(plan: SavePlan) -> int:
             _write_outline(pdf, list(plan.bookmarks), placed)
             keep_opening_page(pdf)
             write_initial_view(pdf, plan.read_view, plan.initial_view, placed)
-            _write_safely(pdf, plan.target, len(plan.pages), opened.password)
+            if plan.protection is None:
+                # A PDF with permissions or passwords keeps its encryption, its passwords and its permissions.
+                _write_safely(pdf, plan.target, len(plan.pages), pdf.is_encrypted, opened.password)
+            else:
+                encryption = plan.protection.encryption()
+                _write_safely(pdf, plan.target, len(plan.pages), encryption, plan.protection.opening_password or "")
     except (pikepdf.PdfError, OSError) as error:
         raise SaveError(str(plan.target)) from error
     return failed
@@ -587,15 +595,16 @@ def _visible_count(bookmarks: list[Bookmark]) -> int:
     return sum(1 + (_visible_count(bookmark.children) if bookmark.is_open else 0) for bookmark in bookmarks)
 
 
-def _write_safely(pdf: pikepdf.Pdf, target: Path, page_count: int, password: str) -> None:
-    """Write to a new file next to the target, check it, and put it in the target's place.
+def _write_safely(
+    pdf: pikepdf.Pdf, target: Path, page_count: int, encryption: pikepdf.Encryption | bool, password: str
+) -> None:
+    """Write to a new file next to the target with this encryption, check it, and put it in the target's place.
 
-    The password opens the written file, which keeps the passwords of the opened PDF.
+    The password must open the written file: a PDF that its own password does not open is never put in place.
     """
     temporary = _new_file_next_to(target)
     try:
-        # A PDF with permissions or passwords keeps its encryption, its passwords and its permissions.
-        pdf.save(temporary, encryption=pdf.is_encrypted)
+        pdf.save(temporary, encryption=encryption)
         _check(temporary, page_count, password)
         if target.exists():
             shutil.copymode(target, temporary)

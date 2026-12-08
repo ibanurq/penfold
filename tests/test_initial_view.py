@@ -7,8 +7,8 @@ from pathlib import Path
 import pikepdf
 import pytest
 
-from penfold.document.commands.initial_view import ChangeInitialView
 from penfold.document.commands.pages import DeletePages, MovePages
+from penfold.document.commands.protection import ChangeProtectionAndView
 from penfold.document.document import OpenDocument, PdfToMerge
 from penfold.document.history import Change
 from penfold.document.initial_view import InitialView, Layout, Panel, Zoom, read_initial_view
@@ -118,7 +118,7 @@ def test_changing_it_is_an_edit_that_can_be_undone(tmp_path: Path) -> None:
     changes: list[Change] = []
     document.add_listener(changes.append)
     chosen = InitialView(panel=Panel.BOOKMARKS)
-    document.execute(ChangeInitialView(document, chosen))
+    document.execute(ChangeProtectionAndView(document, view=chosen))
     assert document.initial_view == chosen
     assert document.is_modified
     assert changes == [Change.INITIAL_VIEW]
@@ -139,7 +139,7 @@ def test_everything_chosen_is_written_and_read_back(tmp_path: Path) -> None:
         hide_reader_controls=True,
         show_title=True,
     )
-    document.execute(ChangeInitialView(document, chosen))
+    document.execute(ChangeProtectionAndView(document, view=chosen))
     save_over(document).close()
     assert read_back(document.path) == chosen
 
@@ -154,7 +154,7 @@ def test_everything_chosen_is_written_and_read_back(tmp_path: Path) -> None:
 )
 def test_each_zoom_is_written_as_its_destination(tmp_path: Path, zoom: Zoom, written: list[object]) -> None:
     document = OpenDocument.open(make_pdf(tmp_path / "plain.pdf", PAGE_COUNT))
-    document.execute(ChangeInitialView(document, InitialView(page=2, zoom=zoom)))
+    document.execute(ChangeProtectionAndView(document, view=InitialView(page=2, zoom=zoom)))
     with save_over(document) as pdf:
         destination = pdf.Root.OpenAction
         assert [str(destination[1]), *[destination[index] for index in range(2, len(destination))]] == written
@@ -163,7 +163,7 @@ def test_each_zoom_is_written_as_its_destination(tmp_path: Path, zoom: Zoom, wri
 
 def test_full_screen_writes_its_panel_for_when_it_is_left(tmp_path: Path) -> None:
     document = OpenDocument.open(make_pdf(tmp_path / "plain.pdf"))
-    document.execute(ChangeInitialView(document, InitialView(panel=Panel.THUMBNAILS, full_screen=True)))
+    document.execute(ChangeProtectionAndView(document, view=InitialView(panel=Panel.THUMBNAILS, full_screen=True)))
     with save_over(document) as pdf:
         assert pdf.Root.PageMode == pikepdf.Name.FullScreen
         assert pdf.Root.ViewerPreferences.NonFullScreenPageMode == pikepdf.Name.UseThumbs
@@ -183,7 +183,7 @@ def test_setting_everything_back_leaves_nothing_behind(tmp_path: Path) -> None:
         )
 
     document = OpenDocument.open(make_viewed_pdf(tmp_path / "viewed.pdf", ask))
-    document.execute(ChangeInitialView(document, InitialView()))
+    document.execute(ChangeProtectionAndView(document, view=InitialView()))
     with save_over(document) as pdf:
         for key in ("/PageMode", "/PageLayout", "/OpenAction", "/ViewerPreferences"):
             assert key not in pdf.Root
@@ -196,7 +196,7 @@ def test_what_was_not_changed_is_kept_exactly(tmp_path: Path) -> None:
 
     document = OpenDocument.open(make_viewed_pdf(tmp_path / "odd.pdf", ask))
     chosen = dataclasses.replace(document.initial_view, layout=Layout.CONTINUOUS, show_title=True)
-    document.execute(ChangeInitialView(document, chosen))
+    document.execute(ChangeProtectionAndView(document, view=chosen))
     with save_over(document) as pdf:
         assert pdf.Root.PageLayout == pikepdf.Name.OneColumn
         assert [pdf.Root.OpenAction[1], pdf.Root.OpenAction[2]] == [pikepdf.Name.FitV, 20]
@@ -231,7 +231,7 @@ def test_a_deleted_page_to_open_at_gives_way_to_the_first_page(tmp_path: Path) -
 
 def test_a_chosen_page_that_was_deleted_gives_way_to_the_first_page(tmp_path: Path) -> None:
     document = OpenDocument.open(make_pdf(tmp_path / "plain.pdf", PAGE_COUNT))
-    document.execute(ChangeInitialView(document, InitialView(page=2, zoom=Zoom.WHOLE_PAGE)))
+    document.execute(ChangeProtectionAndView(document, view=InitialView(page=2, zoom=Zoom.WHOLE_PAGE)))
     document.execute(DeletePages(document, [2]))
     with save_over(document) as pdf:
         assert opening_page(pdf) == 0
@@ -239,7 +239,9 @@ def test_a_chosen_page_that_was_deleted_gives_way_to_the_first_page(tmp_path: Pa
 
 def test_extracted_pages_take_the_initial_view(tmp_path: Path) -> None:
     document = OpenDocument.open(make_pdf(tmp_path / "plain.pdf", PAGE_COUNT))
-    document.execute(ChangeInitialView(document, InitialView(panel=Panel.THUMBNAILS, page=3, zoom=Zoom.FIT_WIDTH)))
+    document.execute(
+        ChangeProtectionAndView(document, view=InitialView(panel=Panel.THUMBNAILS, page=3, zoom=Zoom.FIT_WIDTH))
+    )
     plan = document.extract_plan([2, 3], tmp_path / "extracted.pdf")
     save(plan)
     with pikepdf.open(plan.target) as pdf:

@@ -23,6 +23,8 @@ class Change(enum.Flag):
     """What the document allows: whether its user access permissions are respected."""
     INITIAL_VIEW = enum.auto()
     """What the PDF asks a reader to show when it is opened."""
+    PROTECTION = enum.auto()
+    """The passwords and permissions the PDF is saved with."""
 
 
 class Command(Protocol):

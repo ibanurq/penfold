@@ -21,6 +21,7 @@ from penfold.document.page_images import picture_areas
 from penfold.document.page_labels import read_page_labels
 from penfold.document.pages import Page, PaperSize, initial_pages, write_blank_pdf, write_empty_pdf
 from penfold.document.properties import DocumentProperties, PdfInformation, common_size, info_text
+from penfold.document.protection import Protection, read_protection
 from penfold.document.saving import SavePlan
 from penfold.document.sources import SourceFile, Sources, check_assembly, locate
 from penfold.errors import AssemblyNotAllowedError, PenfoldError
@@ -78,6 +79,9 @@ class OpenDocument:
         # What the PDF asks a reader to show when it is opened, as read and as chosen since: saving writes what differs.
         self._read_view = read_initial_view(pdf)
         self.initial_view = self._read_view
+        # Its passwords and permissions, as read (with the passwords Penfold knows) and as chosen since.
+        self._read_protection = read_protection(pdf, source.password)
+        self.protection = self._read_protection
         self._positions = self._index_positions()
         self._history = History(saved=not is_new)
         self._listeners: list[Callable[[Change], None]] = []
@@ -157,6 +161,31 @@ class OpenDocument:
         if respect != self._respects_permissions:
             self._respects_permissions = respect
             self._notify(Change.PERMISSIONS)
+
+    @property
+    def can_change_protection(self) -> bool:
+        """Whether Penfold knows the permissions password, which changing the protection needs (or there is none)."""
+        return self.protection.permissions_password is not None
+
+    def unlock_protection(self, password: str) -> bool:
+        """Learn the permissions password, so the protection can be changed; return whether this one is it.
+
+        It counts as having opened the PDF with it: the PDF's permissions no longer bind (see permissions).
+        """
+        try:
+            with pikepdf.open(self.sources.spans[0].path, password=password) as pdf:
+                matched = pdf.owner_password_matched
+        except pikepdf.PasswordError:
+            return False
+        if not matched:
+            return False
+        unknown = self._read_protection
+        self._read_protection = replace(unknown, permissions_password=password)
+        if self.protection == unknown:
+            self.protection = self._read_protection
+        self.opened_by_owner = True
+        self._notify(Change.PERMISSIONS)
+        return True
 
     @property
     def denies_anything(self) -> bool:
@@ -380,6 +409,7 @@ class OpenDocument:
             flatten=flatten,
             read_view=self._read_view,
             initial_view=self.initial_view,
+            protection=self._protection_to_write(),
         )
 
     def print_plan(self, target: Path, left_out: frozenset[AnnotationGroup]) -> SavePlan:
@@ -399,8 +429,8 @@ class OpenDocument:
     def extract_plan(self, positions: list[int], target: Path) -> SavePlan:
         """Take what writing some pages to another file needs, to write it with saving.save.
 
-        The file gets those pages as they are now, in that order, with the bookmarks that lead to them and the initial
-        view of the document (opening at its first page if the page to open at is not among them).
+        The file gets those pages as they are now, in that order, with the bookmarks that lead to them, the protection
+        of the document and its initial view (opening at its first page if the page to open at is not among them).
 
         Raises:
             ValueError: the PDF does not allow assembling it, so neither extracting its pages.
@@ -416,7 +446,12 @@ class OpenDocument:
             form_values=self._filled_in(),
             read_view=self._read_view,
             initial_view=self.initial_view,
+            protection=self._protection_to_write(),
         )
+
+    def _protection_to_write(self) -> Protection | None:
+        """The protection chosen, if it is not the PDF's; None keeps the PDF's as it is."""
+        return None if self.protection == self._read_protection else self.protection
 
     def _with_annotation_edits(self, plan: SavePlan) -> SavePlan:
         """Add to a plan what saving changes in the annotations of the pages.

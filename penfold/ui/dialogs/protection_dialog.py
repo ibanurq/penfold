@@ -12,7 +12,7 @@ from gettext import pgettext
 
 from gi.repository import Adw, Gtk, Pango
 
-from penfold.document.commands.initial_view import ChangeInitialView
+from penfold.document.commands.protection import ChangeProtectionAndView
 from penfold.document.document import OpenDocument
 from penfold.document.initial_view import TWO_PAGE_LAYOUTS, InitialView, Layout, Panel, Zoom
 
@@ -130,7 +130,7 @@ class PenfoldProtectionDialog(Adw.Dialog):
     def apply(self) -> None:
         """Make what was chosen an edit of the document, if it changes anything, and close."""
         if self.view != self._document.initial_view:
-            self._document.execute(ChangeInitialView(self._document, self.view))
+            self._document.execute(ChangeProtectionAndView(self._document, view=self.view))
         self.close()
 
 

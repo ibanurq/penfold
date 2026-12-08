@@ -1,7 +1,8 @@
 """What a PDF allows: the user access permissions of an encrypted PDF opened without a password.
 
 Each tool of Penfold depends on one permission, and is off without it. Saving keeps the encryption and the
-permissions as they are (saving.py), so Penfold never lifts a permission.
+permissions as they are (saving.py), so Penfold never lifts a permission: only a protection chosen with the permissions
+password changes them (protection.py).
 """
 
 from dataclasses import dataclass, fields
