@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: penfold\n"
 "Report-Msgid-Bugs-To: https://github.com/ibanurq/penfold/issues\n"
-"POT-Creation-Date: 2026-12-08 08:54+0100\n"
+"POT-Creation-Date: 2026-12-08 09:08+0100\n"
 "PO-Revision-Date: 2026-11-18 16:00+0100\n"
 "Last-Translator: ibanurq\n"
 "Language-Team: Spanish\n"
@@ -139,13 +139,21 @@ msgstr "Combinar PDF"
 
 #: data/io.github.ibanurq.Penfold.metainfo.xml.in:73
 msgid ""
+"New version: set an opening password and access permissions in Protection "
+"and Initial View."
+msgstr ""
+"Nueva versión: poner contraseña de apertura y permisos de acceso, en "
+"Protección y vista inicial."
+
+#: data/io.github.ibanurq.Penfold.metainfo.xml.in:78
+msgid ""
 "New version: choose what a PDF shows when it is opened, in Protection and "
 "Initial View."
 msgstr ""
 "Nueva versión: elegir qué muestra un PDF al abrirlo, en Protección y vista "
 "inicial."
 
-#: data/io.github.ibanurq.Penfold.metainfo.xml.in:78
+#: data/io.github.ibanurq.Penfold.metainfo.xml.in:83
 msgid ""
 "New version: comments with replies, read while the pointer rests on them and "
 "answered in a dialog, and locks respected in every annotation, with Lock and "
@@ -155,7 +163,7 @@ msgstr ""
 "encima y se responden en un diálogo, y los candados respetados en todas las "
 "anotaciones, con Bloquear y Desbloquear en sus menús."
 
-#: data/io.github.ibanurq.Penfold.metainfo.xml.in:83
+#: data/io.github.ibanurq.Penfold.metainfo.xml.in:88
 msgid ""
 "New version: a list of the recent documents, a History group in Preferences, "
 "and a document already open comes to the front instead of opening twice."
@@ -164,7 +172,7 @@ msgstr ""
 "en Preferencias, y un documento ya abierto pasa delante en lugar de abrirse "
 "dos veces."
 
-#: data/io.github.ibanurq.Penfold.metainfo.xml.in:88
+#: data/io.github.ibanurq.Penfold.metainfo.xml.in:93
 msgid ""
 "New version: a night mode for reading in the dark, clouds and cloudy lines, "
 "and a choice of the tools shown in the annotation bar."
@@ -172,7 +180,7 @@ msgstr ""
 "Nueva versión: un modo nocturno para leer a oscuras, nubes y líneas de nube, "
 "y elegir qué herramientas salen en la barra de anotaciones."
 
-#: data/io.github.ibanurq.Penfold.metainfo.xml.in:93
+#: data/io.github.ibanurq.Penfold.metainfo.xml.in:98
 msgid ""
 "Fixes and small improvements: long bookmark titles are shown whole, a gray "
 "open lock for ignored permissions, clearer icons for highlights and "
@@ -183,7 +191,7 @@ msgstr ""
 "resaltar y polígonos, y una pregunta más sencilla sobre los cambios sin "
 "guardar."
 
-#: data/io.github.ibanurq.Penfold.metainfo.xml.in:98
+#: data/io.github.ibanurq.Penfold.metainfo.xml.in:103
 msgid ""
 "Second stable version: squiggly underlines, freehand drawings, images, "
 "stamps, polylines, polygons and callouts, and annotations made in other "
@@ -193,7 +201,7 @@ msgstr ""
 "imágenes, sellos, polilíneas, polígonos y globos, y las anotaciones hechas "
 "con otros programas se cambian sin avisos."
 
-#: data/io.github.ibanurq.Penfold.metainfo.xml.in:103
+#: data/io.github.ibanurq.Penfold.metainfo.xml.in:108
 msgid ""
 "First stable version: read, annotate and organize PDFs, merge files, extract "
 "pages and fill in forms."
@@ -1058,17 +1066,18 @@ msgstr "_Abrir"
 
 #: penfold/ui/dialogs/password_question.py:33
 msgid "Enter the document’s permissions password to change its protection."
-msgstr "Escribe la contraseña de permisos del documento para cambiar su protección."
+msgstr ""
+"Escribe la contraseña de permisos del documento para cambiar su protección."
 
 #: penfold/ui/dialogs/password_question.py:34
 #: penfold/ui/dialogs/protection_dialog.py:230
-#: penfold/ui/dialogs/protection_pages.py:90
+#: penfold/ui/dialogs/protection_pages.py:92
 msgid "Permissions Password"
 msgstr "Contraseña de permisos"
 
 #: penfold/ui/dialogs/password_question.py:51
 #: penfold/ui/dialogs/properties_dialog.py:82
-#: penfold/ui/dialogs/protection_pages.py:185
+#: penfold/ui/dialogs/protection_pages.py:189
 msgid "Password"
 msgstr "Contraseña"
 
@@ -1216,7 +1225,7 @@ msgid "When Applied"
 msgstr "Al aplicar"
 
 #: penfold/ui/dialogs/protection_dialog.py:233
-#: penfold/ui/dialogs/protection_pages.py:109
+#: penfold/ui/dialogs/protection_pages.py:111
 msgid "Allowed"
 msgstr "Se permite"
 
@@ -1418,42 +1427,48 @@ msgstr "Montar páginas"
 msgid ""
 "Without it the document cannot be opened, and if it is forgotten there is no "
 "way to recover it."
-msgstr "Sin ella no se puede abrir el documento, y si se olvida no hay forma de recuperarlo."
+msgstr ""
+"Sin ella no se puede abrir el documento, y si se olvida no hay forma de "
+"recuperarlo."
 
 #: penfold/ui/dialogs/protection_pages.py:44
 msgid "Require Password to Open"
 msgstr "Pedir contraseña para abrir"
 
 #: penfold/ui/dialogs/protection_pages.py:46
-#: penfold/ui/dialogs/protection_pages.py:99
+#: penfold/ui/dialogs/protection_pages.py:101
 msgid "The passwords do not match"
 msgstr "Las contraseñas no coinciden"
 
-#: penfold/ui/dialogs/protection_pages.py:93
+#: penfold/ui/dialogs/protection_pages.py:95
 msgid ""
 "Without a permissions password, whoever opens the document will have every "
 "permission."
-msgstr "Sin contraseña de permisos, quien abra el documento tendrá todos los permisos."
+msgstr ""
+"Sin contraseña de permisos, quien abra el documento tendrá todos los "
+"permisos."
 
-#: penfold/ui/dialogs/protection_pages.py:96
+#: penfold/ui/dialogs/protection_pages.py:98
 msgid ""
 "It is the same as the opening password: whoever opens the document will have "
 "every permission."
-msgstr "Es igual que la contraseña de apertura: quien abra el documento tendrá todos los permisos."
+msgstr ""
+"Es igual que la contraseña de apertura: quien abra el documento tendrá todos "
+"los permisos."
 
-#: penfold/ui/dialogs/protection_pages.py:109
+#: penfold/ui/dialogs/protection_pages.py:111
 msgid "It is up to the program that opens the PDF whether to respect them."
 msgstr "Queda a criterio del programa que abra el PDF respetarlos o no."
 
-#: penfold/ui/dialogs/protection_pages.py:123
+#: penfold/ui/dialogs/protection_pages.py:125
 msgid "Insert, rotate and delete pages, and change bookmarks"
 msgstr "Insertar, girar y eliminar páginas, y cambiar los marcadores"
 
-#: penfold/ui/dialogs/protection_pages.py:174
+#: penfold/ui/dialogs/protection_pages.py:178
 msgid "Included in “Annotate and Fill In Forms”"
 msgstr "Incluido en «Anotar y rellenar formularios»"
 
-#: penfold/ui/dialogs/protection_pages.py:185
+#: penfold/ui/dialogs/protection_pages.py:189
 msgid "Repeat Password"
 msgstr "Repetir la contraseña"
 

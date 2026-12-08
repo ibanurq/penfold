@@ -5,6 +5,14 @@ All notable changes to Penfold are listed here. The format follows [Keep a Chang
 Version numbers: the second number goes up when features are added (0.5 → 0.6); the third one (0.6.1, 0.6.2…) only
 for visual polish, translations and bug fixes.
 
+## 1.5-alpha.2 — 2026-12-08
+
+### Added
+- Opening password and access permissions in Protection and Initial View.
+
+### Changed
+- The summary of the initial view calls the page to open at “Initial page”.
+
 ## 1.5-alpha.1 — 2026-12-08
 
 ### Added
