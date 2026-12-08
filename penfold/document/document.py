@@ -15,6 +15,7 @@ from penfold.document.conversations import folded_replies
 from penfold.document.forms import FieldValue, FormField, read_form_fields
 from penfold.document.geometry import Rectangle, turned_size
 from penfold.document.history import Change, Command, History
+from penfold.document.initial_view import read_initial_view
 from penfold.document.page_frame import PageFrame
 from penfold.document.page_images import picture_areas
 from penfold.document.page_labels import read_page_labels
@@ -74,6 +75,9 @@ class OpenDocument:
         # The values filled in that differ from the PDF's, by field key; a field set back to its value is not here.
         self._form_values: dict[tuple[int, str], FieldValue] = {}
         self._pictures: dict[int, list[Rectangle]] = {}
+        # What the PDF asks a reader to show when it is opened, as read and as chosen since: saving writes what differs.
+        self._read_view = read_initial_view(pdf)
+        self.initial_view = self._read_view
         self._positions = self._index_positions()
         self._history = History(saved=not is_new)
         self._listeners: list[Callable[[Change], None]] = []
@@ -370,7 +374,13 @@ class OpenDocument:
         plan = SavePlan.take(
             self.sources.spans, target or self.path, self.pages, self.bookmarks, self._history.checkpoint()
         )
-        return replace(self._with_annotation_edits(plan), form_values=self._filled_in(), flatten=flatten)
+        return replace(
+            self._with_annotation_edits(plan),
+            form_values=self._filled_in(),
+            flatten=flatten,
+            read_view=self._read_view,
+            initial_view=self.initial_view,
+        )
 
     def print_plan(self, target: Path, left_out: frozenset[AnnotationGroup]) -> SavePlan:
         """Take what writing the PDF to print needs, to write it with saving.save.
@@ -389,7 +399,8 @@ class OpenDocument:
     def extract_plan(self, positions: list[int], target: Path) -> SavePlan:
         """Take what writing some pages to another file needs, to write it with saving.save.
 
-        The file gets those pages as they are now, in that order, with the bookmarks that lead to them.
+        The file gets those pages as they are now, in that order, with the bookmarks that lead to them and the initial
+        view of the document (opening at its first page if the page to open at is not among them).
 
         Raises:
             ValueError: the PDF does not allow assembling it, so neither extracting its pages.
@@ -400,7 +411,12 @@ class OpenDocument:
         pages = [self.pages[position] for position in positions]
         bookmarks = leading_to(self.bookmarks, {page.source_index for page in pages})
         plan = SavePlan.take(self.sources.spans, target, pages, bookmarks, None)
-        return replace(self._with_annotation_edits(plan), form_values=self._filled_in())
+        return replace(
+            self._with_annotation_edits(plan),
+            form_values=self._filled_in(),
+            read_view=self._read_view,
+            initial_view=self.initial_view,
+        )
 
     def _with_annotation_edits(self, plan: SavePlan) -> SavePlan:
         """Add to a plan what saving changes in the annotations of the pages.

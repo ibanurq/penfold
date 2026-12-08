@@ -140,7 +140,7 @@ def test_the_outline_keeps_destinations_actions_and_style(document: OpenDocument
         assert list(chapter.destination)[1:] == [pikepdf.Name.FitH, 150]
         assert (chapter.is_closed, int(chapter.obj.Count)) == (True, -2)
         assert web.action.URI == URI
-        assert pdf.Root.PageMode == pikepdf.Name.UseOutlines
+        assert "/PageMode" not in pdf.Root  # Only chosen in Protection and Initial View.
         assert not pdf.check()
 
 

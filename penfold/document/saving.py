@@ -10,6 +10,7 @@ Saving runs in a worker thread: the main thread takes a SavePlan, a copy of all 
 
 import contextlib
 import copy
+import dataclasses
 import os
 import secrets
 import shutil
@@ -25,6 +26,7 @@ from penfold.document.bookmarks import BOLD_FLAG, ITALIC_FLAG, Bookmark, View
 from penfold.document.form_filling import fill_in, flatten_form
 from penfold.document.forms import FieldValue, FormField
 from penfold.document.history import Command
+from penfold.document.initial_view import InitialView, keep_opening_page, write_initial_view
 from penfold.document.page_frame import PageFrame
 from penfold.document.page_labels import PageLabel, write_page_labels
 from penfold.document.pages import FULL_TURN, Page
@@ -60,6 +62,8 @@ class SavePlan:
             with the others): the source index of their page and their origin (annotations.py).
         as_is: the annotations of the source PDFs only moved, locked or unlocked, changed in their pages keeping their
             drawing.
+        read_view: the initial view as it was read from the PDF opened.
+        initial_view: the initial view chosen; only what differs from read_view is written.
     """
 
     sources: Spans
@@ -73,6 +77,8 @@ class SavePlan:
     annotations: tuple[Annotation, ...] = ()
     removed: frozenset[tuple[int, int]] = frozenset()
     as_is: tuple[Annotation, ...] = ()
+    read_view: InitialView = dataclasses.field(default_factory=InitialView)
+    initial_view: InitialView = dataclasses.field(default_factory=InitialView)
 
     @classmethod
     def take(
@@ -119,6 +125,8 @@ def save(plan: SavePlan) -> int:
             if plan.left_out:
                 _leave_out_annotations(pdf, plan.left_out)
             _write_outline(pdf, list(plan.bookmarks), placed)
+            keep_opening_page(pdf)
+            write_initial_view(pdf, plan.read_view, plan.initial_view, placed)
             _write_safely(pdf, plan.target, len(plan.pages), opened.password)
     except (pikepdf.PdfError, OSError) as error:
         raise SaveError(str(plan.target)) from error
@@ -505,7 +513,10 @@ def _popup_of(annotation: pikepdf.Object, dropped: set[tuple[int, int]]) -> bool
 
 
 def _write_outline(pdf: pikepdf.Pdf, bookmarks: list[Bookmark], placed: dict[int, pikepdf.Page]) -> None:
-    """Write the outline from the bookmarks, opening the PDF on it; remove it if there are none."""
+    """Write the outline from the bookmarks; remove it if there are none.
+
+    The panel the PDF opens with is left as it was: only "Protection and Initial View" changes it.
+    """
     if not bookmarks:
         if "/Outlines" in pdf.Root:
             del pdf.Root.Outlines
@@ -514,7 +525,6 @@ def _write_outline(pdf: pikepdf.Pdf, bookmarks: list[Bookmark], placed: dict[int
     items = _write_items(pdf, bookmarks, root, placed)
     root.First, root.Last, root.Count = items[0], items[-1], _visible_count(bookmarks)
     pdf.Root.Outlines = root
-    pdf.Root.PageMode = pikepdf.Name.UseOutlines
 
 
 def _write_items(

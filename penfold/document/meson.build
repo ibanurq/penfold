@@ -16,6 +16,7 @@ install_data(
   'history.py',
   'image_files.py',
   'images.py',
+  'initial_view.py',
   'page_frame.py',
   'page_images.py',
   'page_labels.py',
