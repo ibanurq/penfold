@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: penfold\n"
 "Report-Msgid-Bugs-To: https://github.com/ibanurq/penfold/issues\n"
-"POT-Creation-Date: 2026-12-08 10:29+0100\n"
+"POT-Creation-Date: 2026-12-08 11:30+0100\n"
 "PO-Revision-Date: 2026-11-18 16:00+0100\n"
 "Last-Translator: ibanurq\n"
 "Language-Team: Spanish\n"
@@ -1081,13 +1081,13 @@ msgstr ""
 
 #: penfold/ui/dialogs/password_question.py:34
 #: penfold/ui/dialogs/protection_dialog.py:433
-#: penfold/ui/dialogs/protection_pages.py:98
+#: penfold/ui/dialogs/protection_pages.py:99
 msgid "Permissions Password"
 msgstr "Contraseña de permisos"
 
 #: penfold/ui/dialogs/password_question.py:51
 #: penfold/ui/dialogs/properties_dialog.py:82
-#: penfold/ui/dialogs/protection_pages.py:206
+#: penfold/ui/dialogs/protection_pages.py:207
 msgid "Password"
 msgstr "Contraseña"
 
@@ -1304,7 +1304,7 @@ msgid "Could not save “{name}”"
 msgstr "No se pudo guardar «{name}»"
 
 #: penfold/ui/dialogs/protection_dialog.py:436
-#: penfold/ui/dialogs/protection_pages.py:117
+#: penfold/ui/dialogs/protection_pages.py:118
 msgid "Allowed"
 msgstr "Se permite"
 
@@ -1505,21 +1505,23 @@ msgstr "Montar páginas"
 #: penfold/ui/dialogs/protection_pages.py:41
 msgid ""
 "Without it the document cannot be opened, and if it is forgotten there is no "
-"way to recover it."
+"way to recover it. The permissions password also opens it, with every "
+"permission."
 msgstr ""
 "Sin ella no se puede abrir el documento, y si se olvida no hay forma de "
-"recuperarlo."
+"recuperarlo. La contraseña de permisos también lo abre, con todos los "
+"permisos."
 
-#: penfold/ui/dialogs/protection_pages.py:44
+#: penfold/ui/dialogs/protection_pages.py:45
 msgid "Require Password to Open"
 msgstr "Pedir contraseña para abrir"
 
-#: penfold/ui/dialogs/protection_pages.py:46
-#: penfold/ui/dialogs/protection_pages.py:107
+#: penfold/ui/dialogs/protection_pages.py:47
+#: penfold/ui/dialogs/protection_pages.py:108
 msgid "The passwords do not match"
 msgstr "Las contraseñas no coinciden"
 
-#: penfold/ui/dialogs/protection_pages.py:101
+#: penfold/ui/dialogs/protection_pages.py:102
 msgid ""
 "Without a permissions password, whoever opens the document will have every "
 "permission."
@@ -1527,7 +1529,7 @@ msgstr ""
 "Sin contraseña de permisos, quien abra el documento tendrá todos los "
 "permisos."
 
-#: penfold/ui/dialogs/protection_pages.py:104
+#: penfold/ui/dialogs/protection_pages.py:105
 msgid ""
 "It is the same as the opening password: whoever opens the document will have "
 "every permission."
@@ -1535,19 +1537,19 @@ msgstr ""
 "Es igual que la contraseña de apertura: quien abra el documento tendrá todos "
 "los permisos."
 
-#: penfold/ui/dialogs/protection_pages.py:117
+#: penfold/ui/dialogs/protection_pages.py:118
 msgid "It is up to the program that opens the PDF whether to respect them."
 msgstr "Queda a criterio del programa que abra el PDF respetarlos o no."
 
-#: penfold/ui/dialogs/protection_pages.py:131
+#: penfold/ui/dialogs/protection_pages.py:132
 msgid "Insert, rotate and delete pages, and change bookmarks"
 msgstr "Insertar, girar y eliminar páginas, y cambiar los marcadores"
 
-#: penfold/ui/dialogs/protection_pages.py:195
+#: penfold/ui/dialogs/protection_pages.py:196
 msgid "Included in “Annotate and Fill In Forms”"
 msgstr "Incluido en «Anotar y rellenar formularios»"
 
-#: penfold/ui/dialogs/protection_pages.py:206
+#: penfold/ui/dialogs/protection_pages.py:207
 msgid "Repeat Password"
 msgstr "Repetir la contraseña"
 

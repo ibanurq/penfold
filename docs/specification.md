@@ -839,8 +839,9 @@ change, Cancel and Esc leave the document as it was.
   “Layout: two pages, continuous”, “Separate cover”…), “The Reader’s Choice” when nothing is asked. Under it,
   **Presets** (see below).
 - **Opening Password:** “Without it the document cannot be opened, and if it is forgotten there is no way to recover
-  it.”, **Require Password to Open** (a switch) and the password typed twice (**Password**, **Repeat Password**,
-  `AdwPasswordEntryRow`, greyed out with the switch off). “The passwords do not match” in red while they differ.
+  it. The permissions password also opens it, with every permission.” (as the standard says), **Require Password to
+  Open** (a switch) and the password typed twice (**Password**, **Repeat Password**, `AdwPasswordEntryRow`, greyed out
+  with the switch off). “The passwords do not match” in red while they differ.
 - **Access Permissions,** two groups:
   - **Permissions Password:** the password typed twice. Empty: “Without a permissions password, whoever opens the
     document will have every permission.” The same as the opening password: “It is the same as the opening password:

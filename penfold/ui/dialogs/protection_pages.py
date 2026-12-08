@@ -38,7 +38,8 @@ class OpeningPasswordPage(Adw.PreferencesPage):
         self._changed = changed
         group = Adw.PreferencesGroup(
             description=_(
-                "Without it the document cannot be opened, and if it is forgotten there is no way to recover it."
+                "Without it the document cannot be opened, and if it is forgotten there is no way to recover it. "
+                "The permissions password also opens it, with every permission."
             )
         )
         self.require_row = Adw.SwitchRow(title=_("Require Password to Open"), active=protection.has_opening_password)

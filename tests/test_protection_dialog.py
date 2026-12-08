@@ -317,3 +317,12 @@ def test_the_question_to_unlock_asks_for_the_permissions_password() -> None:
     assert question.get_heading() == "Permissions Password"
     assert question.get_body() == "Enter the document’s permissions password to change its protection."
     assert question.get_response_label("open") == "_Unlock"
+
+
+def test_the_opening_password_says_the_permissions_password_opens_too(window: "PenfoldWindow", tmp_path: Path) -> None:
+    dialog = open_dialog(window, make_pdf(tmp_path / "plain.pdf"))
+    [group] = [widget for widget in descendants(dialog.opening_page) if isinstance(widget, Adw.PreferencesGroup)]
+    assert group.get_description() == (
+        "Without it the document cannot be opened, and if it is forgotten there is no way to recover it. "
+        "The permissions password also opens it, with every permission."
+    )
