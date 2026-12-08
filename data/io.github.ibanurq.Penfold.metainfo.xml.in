@@ -68,6 +68,11 @@
   <url type="donation">https://ko-fi.com/ibanurq</url>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="1.5-alpha.1" date="2026-12-08" type="development">
+      <description>
+        <p>New version: choose what a PDF shows when it is opened, in Protection and Initial View.</p>
+      </description>
+    </release>
     <release version="1.4" date="2026-12-08" type="stable">
       <description>
         <p>New version: comments with replies, read while the pointer rests on them and answered in a dialog, and locks respected in every annotation, with Lock and Unlock in their menus.</p>
