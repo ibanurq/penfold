@@ -5,6 +5,49 @@ All notable changes to Penfold are listed here. The format follows [Keep a Chang
 Version numbers: the second number goes up when features are added (0.5 → 0.6); the third one (0.6.1, 0.6.2…) only
 for visual polish, translations and bug fixes.
 
+## 1.4 — 2026-12-08
+
+### Added
+- Comments with replies, as other programs write them (a reply answers a comment or another reply). On the page, the
+  icon of the comment alone; in the Annotations view, one row with how many replies it has under its text.
+- Resting the pointer on a comment shows it whole with its replies, only to read: a card for the comment and for each
+  reply (author, date, text), each reply under what it answers. It replaces the tooltip with the text of the comment.
+  When they do not fit, the last line says that a double click opens the comment.
+- Open Comment… in the menu of a comment (on the page and in the Annotations view), and a double click on its icon,
+  open the Comment dialog: the comment and each reply whole, each reply under what it answers.
+- Reply to the comment or to any reply from the dialog (Ctrl+Enter replies). The dialog grows while the reply is
+  written; the reply takes the color of the comment, and its icon goes a step down a staircase, so that viewers that
+  show each reply as an icon show every one.
+- Change the text of your own comments and replies (and of those without an author), and delete one with its replies,
+  from the menu of each card in the dialog. Undo and Redo, also while the dialog is open.
+- Lock and Unlock in the menu of every annotation (above Delete) and in the menu of each card of the Comment dialog:
+  both flags of the standard (Locked and LockedContents), one edit each, undone with Undo. An annotation of another
+  program keeps the drawing its program made.
+- A red lock after the author of each locked comment or reply (while the pointer rests on it and in the dialog), and
+  after “Page N” in the Annotations view (also for a comment with a locked reply).
+
+### Changed
+- A comment goes with its replies: moving it, coloring it or deleting it takes them all, with one undo.
+- Locks are respected in every annotation, also in those of other programs, and what a lock keeps from being done is
+  grayed out: a locked annotation is not colored, moved, formatted, turned or deleted, nor its text changed; a comment
+  with a locked reply is not moved or colored; and nothing is deleted with a locked reply under it. Anyone may still
+  reply.
+- Delete in the Annotations view keeps the locked annotations, and its notice says how many stayed.
+- The notice of Delete says how many replies went with what was deleted.
+- The text of a comment is no longer changed from its right-click menu, but in the Comment dialog.
+- Comments are written with their pop-up window, where other viewers show their text and replies.
+- Comments and replies are written with the title other programs show over them (“Comment”, in the language of the
+  interface), instead of none.
+- The comment icon has three lines of text inside its bubble, in the annotation bar, the Annotations view and on the
+  page (also in the PDFs saved).
+
+### Fixed
+- Changing a comment of another program no longer breaks it: its replies, its lock and its marks are kept.
+- The marks other programs add to a comment are no longer listed as empty comments.
+- Changing an annotation of another program keeps its title.
+- A PDF prepared for fast web viewing whose linearization data is broken opens, with all its pages in order (Penfold
+  could not open it).
+
 ## 1.4-beta.2 — 2026-12-07
 
 ### Fixed

@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: penfold\n"
 "Report-Msgid-Bugs-To: https://github.com/ibanurq/penfold/issues\n"
-"POT-Creation-Date: 2026-12-07 18:31+0100\n"
+"POT-Creation-Date: 2026-12-08 04:51+0100\n"
 "PO-Revision-Date: 2026-11-18 16:00+0100\n"
 "Last-Translator: ibanurq\n"
 "Language-Team: Spanish\n"
@@ -139,46 +139,15 @@ msgstr "Combinar PDF"
 
 #: data/io.github.ibanurq.Penfold.metainfo.xml.in:73
 msgid ""
-"New version: the Comment dialog grows while a reply is written, so the "
-"comment answered stays in view."
+"New version: comments with replies, read while the pointer rests on them and "
+"answered in a dialog, and locks respected in every annotation, with Lock and "
+"Unlock in their menus."
 msgstr ""
-"Nueva versión: el diálogo «Comentario» crece al escribir una respuesta, para "
-"que se siga viendo el comentario al que se responde."
+"Nueva versión: comentarios con respuestas, que se leen al dejar el ratón "
+"encima y se responden en un diálogo, y los candados respetados en todas las "
+"anotaciones, con Bloquear y Desbloquear en sus menús."
 
 #: data/io.github.ibanurq.Penfold.metainfo.xml.in:78
-msgid ""
-"New version: comments and their replies, with a new icon, and PDFs prepared "
-"for fast web viewing open even when that data is broken."
-msgstr ""
-"Nueva versión: los comentarios y sus respuestas, con un icono nuevo, y los "
-"PDF preparados para verse rápido en la web se abren aunque esos datos estén "
-"rotos."
-
-#: data/io.github.ibanurq.Penfold.metainfo.xml.in:83
-msgid ""
-"New version: annotations are locked and unlocked, and what a lock keeps from "
-"being done is grayed out."
-msgstr ""
-"Nueva versión: las anotaciones se bloquean y desbloquean, y lo que impide un "
-"candado sale en gris."
-
-#: data/io.github.ibanurq.Penfold.metainfo.xml.in:88
-msgid ""
-"New version: the conversation of a comment opens in a dialog, where any "
-"message can be answered, and messages changed or deleted."
-msgstr ""
-"Nueva versión: la conversación de un comentario se abre en un diálogo, donde "
-"se responde a cualquier mensaje y se cambian o eliminan los mensajes."
-
-#: data/io.github.ibanurq.Penfold.metainfo.xml.in:93
-msgid ""
-"New version: the conversations in comments are read whole while the pointer "
-"rests on a comment, and are kept whole when they are changed."
-msgstr ""
-"Nueva versión: las conversaciones de los comentarios se leen enteras al "
-"dejar el ratón sobre un comentario, y se conservan enteras al cambiarlas."
-
-#: data/io.github.ibanurq.Penfold.metainfo.xml.in:98
 msgid ""
 "New version: a list of the recent documents, a History group in Preferences, "
 "and a document already open comes to the front instead of opening twice."
@@ -187,7 +156,7 @@ msgstr ""
 "en Preferencias, y un documento ya abierto pasa delante en lugar de abrirse "
 "dos veces."
 
-#: data/io.github.ibanurq.Penfold.metainfo.xml.in:103
+#: data/io.github.ibanurq.Penfold.metainfo.xml.in:83
 msgid ""
 "New version: a night mode for reading in the dark, clouds and cloudy lines, "
 "and a choice of the tools shown in the annotation bar."
@@ -195,7 +164,7 @@ msgstr ""
 "Nueva versión: un modo nocturno para leer a oscuras, nubes y líneas de nube, "
 "y elegir qué herramientas salen en la barra de anotaciones."
 
-#: data/io.github.ibanurq.Penfold.metainfo.xml.in:108
+#: data/io.github.ibanurq.Penfold.metainfo.xml.in:88
 msgid ""
 "Fixes and small improvements: long bookmark titles are shown whole, a gray "
 "open lock for ignored permissions, clearer icons for highlights and "
@@ -206,7 +175,7 @@ msgstr ""
 "resaltar y polígonos, y una pregunta más sencilla sobre los cambios sin "
 "guardar."
 
-#: data/io.github.ibanurq.Penfold.metainfo.xml.in:113
+#: data/io.github.ibanurq.Penfold.metainfo.xml.in:93
 msgid ""
 "Second stable version: squiggly underlines, freehand drawings, images, "
 "stamps, polylines, polygons and callouts, and annotations made in other "
@@ -216,7 +185,7 @@ msgstr ""
 "imágenes, sellos, polilíneas, polígonos y globos, y las anotaciones hechas "
 "con otros programas se cambian sin avisos."
 
-#: data/io.github.ibanurq.Penfold.metainfo.xml.in:118
+#: data/io.github.ibanurq.Penfold.metainfo.xml.in:98
 msgid ""
 "First stable version: read, annotate and organize PDFs, merge files, extract "
 "pages and fill in forms."

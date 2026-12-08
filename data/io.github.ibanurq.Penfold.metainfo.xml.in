@@ -68,29 +68,9 @@
   <url type="donation">https://ko-fi.com/ibanurq</url>
   <content_rating type="oars-1.1"/>
   <releases>
-    <release version="1.4-beta.2" date="2026-12-07" type="development">
+    <release version="1.4" date="2026-12-08" type="stable">
       <description>
-        <p>New version: the Comment dialog grows while a reply is written, so the comment answered stays in view.</p>
-      </description>
-    </release>
-    <release version="1.4-beta.1" date="2026-12-07" type="development">
-      <description>
-        <p>New version: comments and their replies, with a new icon, and PDFs prepared for fast web viewing open even when that data is broken.</p>
-      </description>
-    </release>
-    <release version="1.4-alpha.3" date="2026-12-07" type="development">
-      <description>
-        <p>New version: annotations are locked and unlocked, and what a lock keeps from being done is grayed out.</p>
-      </description>
-    </release>
-    <release version="1.4-alpha.2" date="2026-12-07" type="development">
-      <description>
-        <p>New version: the conversation of a comment opens in a dialog, where any message can be answered, and messages changed or deleted.</p>
-      </description>
-    </release>
-    <release version="1.4-alpha.1" date="2026-12-06" type="development">
-      <description>
-        <p>New version: the conversations in comments are read whole while the pointer rests on a comment, and are kept whole when they are changed.</p>
+        <p>New version: comments with replies, read while the pointer rests on them and answered in a dialog, and locks respected in every annotation, with Lock and Unlock in their menus.</p>
       </description>
     </release>
     <release version="1.3.0" date="2026-12-04" type="stable">
