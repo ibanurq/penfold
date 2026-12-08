@@ -8,6 +8,7 @@ install_data(
   'print_dialog.py',
   'properties_dialog.py',
   'protection_dialog.py',
+  'protection_pages.py',
   'save_as_dialog.py',
   'text_question.py',
   install_dir: pkgdatadir / 'penfold' / 'ui' / 'dialogs',

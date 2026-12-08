@@ -1,8 +1,11 @@
 """The "Protection and Initial View" dialogue: what the PDF asks of whoever opens it, changed as one edit.
 
 Its blocks are listed on the left, as in GNOME's Settings, and the one chosen is shown on the right: General, a summary
-of what Apply leaves, and Initial View. Nothing changes until Apply, which makes it an edit that can be undone; Cancel
-or Esc leave the document as it was.
+of what Apply leaves, Opening Password, Access Permissions and Initial View. Nothing changes until Apply, which makes it
+an edit that can be undone; Cancel or Esc leave the document as it was.
+
+Changing the protection needs the permissions password: if the document was opened without it, both protection blocks
+are greyed out under a banner whose Unlock asks for it.
 """
 
 import dataclasses
@@ -15,6 +18,9 @@ from gi.repository import Adw, Gtk, Pango
 from penfold.document.commands.protection import ChangeProtectionAndView
 from penfold.document.document import OpenDocument
 from penfold.document.initial_view import TWO_PAGE_LAYOUTS, InitialView, Layout, Panel, Zoom
+from penfold.document.protection import Protection
+from penfold.ui.dialogs.password_question import permissions_password_question
+from penfold.ui.dialogs.protection_pages import OpeningPasswordPage, PermissionsPage, allowed_names
 
 # As in the sketches the user approved; a smaller window makes it smaller.
 CONTENT_WIDTH = 860
@@ -31,16 +37,25 @@ PANELS = (Panel.NONE, Panel.BOOKMARKS, Panel.THUMBNAILS, Panel.LAYERS, Panel.ATT
 ZOOMS = (Zoom.NOT_SET, Zoom.WHOLE_PAGE, Zoom.FIT_WIDTH, Zoom.PERCENTAGE)
 LAYOUTS = (Layout.NOT_SET, Layout.SINGLE_PAGE, Layout.CONTINUOUS, Layout.TWO_PAGES, Layout.TWO_PAGES_CONTINUOUS)
 GENERAL = "general"
+OPENING_PASSWORD = "opening-password"
+PERMISSIONS = "permissions"
 INITIAL_VIEW = "initial-view"
+BLOCK_ICONS = {
+    GENERAL: "view-list-bullet-symbolic",
+    OPENING_PASSWORD: "dialog-password-symbolic",
+    PERMISSIONS: "changes-prevent-symbolic",
+    INITIAL_VIEW: "view-dual-symbolic",
+}
+PROTECTION_BLOCKS = (OPENING_PASSWORD, PERMISSIONS)
 
 
 class PenfoldProtectionDialog(Adw.Dialog):
-    """Shows what the document asks for when it opens, and makes what is chosen an edit of the document on Apply."""
+    """Shows the document's protection and initial view, and makes what is chosen an edit of the document on Apply."""
 
     __gtype_name__ = "PenfoldProtectionDialog"
 
     def __init__(self, document: OpenDocument) -> None:
-        """Create the dialogue for a document, showing what it asks for now."""
+        """Create the dialogue for a document, showing its protection and initial view as they are now."""
         minimum_width, minimum_height = MINIMUM_SIZE
         super().__init__(
             title=_("Protection and Initial View"),
@@ -51,19 +66,32 @@ class PenfoldProtectionDialog(Adw.Dialog):
         )
         self._document = document
         self.view = document.initial_view
-        self.summary_row = _property_row(_("Initial View"))
+        self.summary = _Summary()
+        self.opening_page = OpeningPasswordPage(document.protection, self._on_protection_changed)
+        self.permissions_page = PermissionsPage(document.protection, self._on_protection_changed)
         self.initial_view_page = _InitialViewPage(document, self._on_view_chosen)
         self.blocks = Gtk.Stack()
         self.blocks.add_named(self._general_page(), GENERAL)
+        self.blocks.add_named(self.opening_page, OPENING_PASSWORD)
+        self.blocks.add_named(self.permissions_page, PERMISSIONS)
         self.blocks.add_named(self.initial_view_page, INITIAL_VIEW)
-        # The initial view is a change to the document, as any other: it needs the PDF to allow modifying it.
-        self.initial_view_page.set_sensitive(document.permissions.modify)
-        self._titles = {GENERAL: _("General"), INITIAL_VIEW: _("Initial View")}
+        self._titles = {
+            GENERAL: _("General"),
+            OPENING_PASSWORD: _("Opening Password"),
+            PERMISSIONS: _("Access Permissions"),
+            INITIAL_VIEW: _("Initial View"),
+        }
+        self.banner = Adw.Banner(
+            title=_("Changing the protection requires the permissions password"), button_label=_("_Unlock")
+        )
+        self.banner.connect("button-clicked", lambda _banner: self._ask_permissions_password())
         self.split_view = self._split_view()
         self.set_child(self.split_view)
         breakpoint_ = Adw.Breakpoint.new(Adw.BreakpointCondition.parse(COLLAPSE_CONDITION))
         breakpoint_.add_setter(self.split_view, "collapsed", True)
         self.add_breakpoint(breakpoint_)
+        self._grey_out()
+        self.permissions_page.follow_opening_password(self.opening_page.opening_password)
         self.show_block(GENERAL)
         self._show_summary()
 
@@ -71,7 +99,7 @@ class PenfoldProtectionDialog(Adw.Dialog):
         """The blocks on the left, under Cancel, and the one chosen on the right, under its title and Apply."""
         self.block_list = Gtk.ListBox()
         self.block_list.add_css_class("navigation-sidebar")
-        for name, icon in ((GENERAL, "view-list-bullet-symbolic"), (INITIAL_VIEW, "view-dual-symbolic")):
+        for name, icon in BLOCK_ICONS.items():
             self.block_list.append(_block_row(name, self._titles[name], icon))
         self.block_list.connect("row-selected", self._on_block_chosen)
         cancel = Gtk.Button(label=_("_Cancel"), use_underline=True)
@@ -90,6 +118,7 @@ class PenfoldProtectionDialog(Adw.Dialog):
         content_header.pack_end(self.apply_button)
         content = Adw.ToolbarView(content=self.blocks)
         content.add_top_bar(content_header)
+        content.add_top_bar(self.banner)
         self.content_page = Adw.NavigationPage(title=self._titles[GENERAL], child=content)
         minimum, maximum = SIDEBAR_WIDTH
         return Adw.NavigationSplitView(
@@ -103,12 +132,13 @@ class PenfoldProtectionDialog(Adw.Dialog):
         """General: how the document will be once applied."""
         page = Adw.PreferencesPage()
         group = Adw.PreferencesGroup(title=_("When Applied"))
-        group.add(self.summary_row)
+        for row in self.summary.rows:
+            group.add(row)
         page.add(group)
         return page
 
     def show_block(self, name: str) -> None:
-        """Show one of the blocks, by its name (GENERAL, INITIAL_VIEW)."""
+        """Show one of the blocks, by its name (GENERAL, OPENING_PASSWORD, PERMISSIONS, INITIAL_VIEW)."""
         names = list(self._titles)
         self.block_list.select_row(self.block_list.get_row_at_index(names.index(name)))
 
@@ -119,19 +149,111 @@ class PenfoldProtectionDialog(Adw.Dialog):
         self.blocks.set_visible_child_name(name)
         self.content_page.set_title(self._titles[name])
         self.split_view.set_show_content(True)
+        self._show_banner()
+
+    def _show_banner(self) -> None:
+        """The banner shows on the protection blocks while the permissions password is not known."""
+        shown = self.blocks.get_visible_child_name() in PROTECTION_BLOCKS
+        self.banner.set_revealed(shown and not self._document.can_change_protection)
+
+    def _grey_out(self) -> None:
+        """The protection needs the permissions password; the initial view, the PDF to allow modifying it.
+
+        The initial view is a change to the document, as any other.
+        """
+        for page in (self.opening_page, self.permissions_page):
+            page.set_sensitive(self._document.can_change_protection)
+        self.initial_view_page.set_sensitive(self._document.permissions.modify)
+
+    def _ask_permissions_password(self) -> None:
+        permissions_password_question(self._unlock).present(self)
+
+    def _unlock(self, password: str) -> bool:
+        """Unlock the protection with the password typed, if it is the permissions password; return whether it was."""
+        if not self._document.unlock_protection(password):
+            return False
+        self.permissions_page.show_password(password)
+        self._grey_out()
+        self._show_banner()
+        return True
+
+    @property
+    def protection(self) -> Protection:
+        """The protection chosen: the document's while it cannot be changed (see can_apply for unknown passwords)."""
+        if not self._document.can_change_protection:
+            return self._document.protection
+        return Protection(
+            self.opening_page.opening_password,
+            self.permissions_page.permissions_password,
+            self.permissions_page.allowed,
+        )
+
+    @property
+    def can_apply(self) -> bool:
+        """Whether what is chosen can be applied: the passwords match, and are known if the protection changes.
+
+        An opening password Penfold does not know, or left empty with the switch on, can only stay as it is.
+        """
+        if not self.opening_page.is_valid or not self.permissions_page.is_valid:
+            return False
+        protection = self.protection
+        return protection.is_known or protection == self._document.protection
+
+    def _on_protection_changed(self) -> None:
+        self.permissions_page.follow_opening_password(self.opening_page.opening_password)
+        self._show_summary()
 
     def _on_view_chosen(self, view: InitialView) -> None:
         self.view = view
         self._show_summary()
 
     def _show_summary(self) -> None:
-        self.summary_row.set_subtitle("\n".join(view_summary(self.view, self._document)))
+        self.summary.show(self.protection, view_summary(self.view, self._document))
+        self.apply_button.set_sensitive(self.can_apply)
 
     def apply(self) -> None:
-        """Make what was chosen an edit of the document, if it changes anything, and close."""
-        if self.view != self._document.initial_view:
-            self._document.execute(ChangeProtectionAndView(self._document, view=self.view))
+        """Make what was chosen an edit of the document, if it changes anything, and close; not while it cannot."""
+        if not self.can_apply:
+            return
+        protection = self.protection
+        if protection != self._document.protection or self.view != self._document.initial_view:
+            self._document.execute(ChangeProtectionAndView(self._document, protection=protection, view=self.view))
         self.close()
+
+
+class _Summary:
+    """The rows of General that say how the document will be once applied: a value under each name."""
+
+    def __init__(self) -> None:
+        """Make the rows, empty until shown."""
+        self.opening_row = _property_row(_("Opening Password"))
+        self.password_row = _property_row(_("Permissions Password"))
+        self.unrestricted_row = _property_row(_("Permissions"))
+        self.unrestricted_row.set_subtitle(_("Unrestricted"))
+        self.allowed_row = _property_row(_("Allowed"))
+        self.denied_row = _property_row(_("Not Allowed"))
+        self.view_row = _property_row(_("Initial View"))
+        self.rows = (
+            self.opening_row,
+            self.password_row,
+            self.unrestricted_row,
+            self.allowed_row,
+            self.denied_row,
+            self.view_row,
+        )
+
+    def show(self, protection: Protection, view: list[str]) -> None:
+        """Show a protection and the lines of an initial view; a row with nothing to say is hidden."""
+        self.opening_row.set_subtitle(_yes_or_no(protection.has_opening_password))
+        restricted = protection.has_permissions_password
+        self.password_row.set_subtitle(_yes_or_no(restricted))
+        allowed, denied = allowed_names(protection.allowed)
+        self.unrestricted_row.set_visible(not restricted)
+        self.allowed_row.set_visible(restricted and bool(allowed))
+        self.allowed_row.set_subtitle("\n".join(allowed) if denied else _("Everything"))
+        self.denied_row.set_visible(restricted and bool(denied))
+        self.denied_row.set_subtitle("\n".join(denied))
+        self.view_row.set_subtitle("\n".join(view))
 
 
 class _InitialViewPage(Adw.PreferencesPage):
@@ -249,7 +371,7 @@ def view_summary(view: InitialView, document: OpenDocument) -> list[str]:
     lines = [
         panels.get(view.panel),
         _("Full screen") if view.full_screen else None,
-        None if position is None else _("Page: {number}").format(number=position + 1),
+        None if position is None else _("Initial page: {number}").format(number=position + 1),
         _zoom_summary(view),
         layouts.get(view.layout),
         _("Separate cover") if view.separate_cover and view.layout in TWO_PAGE_LAYOUTS else None,
@@ -269,6 +391,10 @@ def _zoom_summary(view: InitialView) -> str | None:
         # Translators: the zoom a PDF opens at, such as "Zoom: 125%"; write the sign as your language does.
         return _("Zoom: {percentage}%").format(percentage=view.percentage)
     return None
+
+
+def _yes_or_no(answer: bool) -> str:
+    return _("Yes") if answer else _("No")
 
 
 def _block_row(name: str, title: str, icon: str) -> Gtk.ListBoxRow:

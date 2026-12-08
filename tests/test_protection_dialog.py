@@ -5,13 +5,15 @@ from typing import TYPE_CHECKING
 
 import pikepdf
 import pytest
-from gi.repository import Gio, Gtk
+from gi.repository import Adw, Gio, Gtk
 
 from penfold.document.document import OpenDocument
 from penfold.document.initial_view import InitialView, Layout, Panel, Zoom
-from tests.gtk_helpers import process_pending_events
-from tests.sample_pdfs import make_pdf, make_pdf_with_permissions
+from penfold.document.protection import Allowed, Protection
+from tests.gtk_helpers import process_pending_events, wait_until
+from tests.sample_pdfs import OWNER_PASSWORD, make_pdf, make_pdf_with_password, make_pdf_with_permissions
 from tests.test_document_window import action_enabled, open_and_wait, window
+from tests.test_password_question import answer, asked
 from tests.test_properties import descendants
 
 if TYPE_CHECKING:
@@ -46,7 +48,7 @@ def open_dialog(window: "PenfoldWindow", path: Path) -> "PenfoldProtectionDialog
 
 
 def summary(dialog: "PenfoldProtectionDialog") -> list[str]:
-    return (dialog.summary_row.get_subtitle() or "").split("\n")
+    return (dialog.summary.view_row.get_subtitle() or "").split("\n")
 
 
 def test_it_is_in_the_document_menu_before_properties(window: "PenfoldWindow") -> None:
@@ -69,7 +71,7 @@ def test_it_shows_the_initial_view_of_the_document(window: "PenfoldWindow", view
 
     dialog = open_dialog(window, viewed_pdf)
     assert dialog.blocks.get_visible_child_name() == GENERAL
-    assert summary(dialog) == ["Panel: thumbnails", "Page: 3", "Zoom: fit width"]
+    assert summary(dialog) == ["Panel: thumbnails", "Initial page: 3", "Zoom: fit width"]
     page = dialog.initial_view_page
     assert page.panel_row.get_selected() == 2  # Thumbnails.
     assert page.page_row.get_value() == 3
@@ -82,7 +84,7 @@ def test_without_an_initial_view_the_reader_chooses(window: "PenfoldWindow", tmp
     dialog = open_dialog(window, make_pdf(tmp_path / "plain.pdf"))
     assert summary(dialog) == ["The Reader’s Choice"]
     dialog.initial_view_page.page_row.set_value(2)
-    assert summary(dialog) == ["Page: 2"]
+    assert summary(dialog) == ["Initial page: 2"]
     dialog.initial_view_page.page_row.set_value(1)  # The first page, as when none is asked.
     assert summary(dialog) == ["The Reader’s Choice"]
 
@@ -107,7 +109,7 @@ def test_the_summary_follows_what_is_chosen(window: "PenfoldWindow", tmp_path: P
     page.title_row.set_active(True)
     assert summary(dialog) == [
         "Full screen",
-        "Page: 4",
+        "Initial page: 4",
         "Zoom: 150%",
         "Layout: two pages, continuous",
         "Separate cover",
@@ -165,3 +167,153 @@ def test_a_pdf_that_does_not_allow_modifying_it_greys_the_initial_view_out(
 ) -> None:
     dialog = open_dialog(window, make_pdf_with_permissions(tmp_path / "locked.pdf", "print_lowres"))
     assert not dialog.initial_view_page.get_sensitive()
+
+
+def type_twice(rows: tuple[Adw.PasswordEntryRow, Adw.PasswordEntryRow], password: str, repeated: str) -> None:
+    first, second = rows
+    first.set_text(password)
+    second.set_text(repeated)
+
+
+def protection_summary(dialog: "PenfoldProtectionDialog") -> dict[str, str]:
+    """The rows of General shown above the initial view, by name."""
+    return {
+        row.get_title(): row.get_subtitle() or ""
+        for row in dialog.summary.rows
+        if row.get_visible() and row is not dialog.summary.view_row
+    }
+
+
+def test_a_pdf_without_protection_shows_none(window: "PenfoldWindow", tmp_path: Path) -> None:
+    dialog = open_dialog(window, make_pdf(tmp_path / "plain.pdf"))
+    assert protection_summary(dialog) == {
+        "Opening Password": "No",
+        "Permissions Password": "No",
+        "Permissions": "Unrestricted",
+    }
+    assert dialog.opening_page.get_sensitive()
+    assert not dialog.opening_page.require_row.get_active()
+    assert not dialog.opening_page.password_row.get_sensitive()
+    page = dialog.permissions_page
+    assert page.without_password.get_visible()
+    assert not page.allowed_group.get_sensitive()  # Without a permissions password they protect nothing.
+    from penfold.ui.dialogs.protection_dialog import PERMISSIONS
+
+    dialog.show_block(PERMISSIONS)
+    assert not dialog.banner.get_revealed()
+
+
+def test_protecting_the_document_is_one_edit(window: "PenfoldWindow", tmp_path: Path) -> None:
+    dialog = open_dialog(window, make_pdf(tmp_path / "plain.pdf"))
+    opening = dialog.opening_page
+    opening.require_row.set_active(True)
+    assert not dialog.apply_button.get_sensitive()  # Asked, but none typed.
+    type_twice((opening.password_row, opening.repeat_row), "abre", "abr")
+    assert opening.mismatch.get_visible()
+    assert not dialog.apply_button.get_sensitive()
+    opening.repeat_row.set_text("abre")
+    assert not opening.mismatch.get_visible()
+    assert dialog.apply_button.get_sensitive()
+    page = dialog.permissions_page
+    type_twice((page.password_row, page.repeat_row), "abre", "abre")
+    assert page.same_as_opening.get_visible()
+    assert dialog.apply_button.get_sensitive()  # A warning: the user decides.
+    type_twice((page.password_row, page.repeat_row), "oficina", "oficina")
+    assert not page.same_as_opening.get_visible()
+    assert not page.without_password.get_visible()
+    assert page.allowed_group.get_sensitive()
+    for name in ("modify", "copy", "annotate", "assemble"):
+        page.switches[name].set_active(False)
+    assert protection_summary(dialog) == {
+        "Opening Password": "Yes",
+        "Permissions Password": "Yes",
+        "Allowed": "Print\nPrint in High Quality\nFill In Forms",
+        "Not Allowed": "Modify Content\nCopy or Extract Text and Images\nAnnotate and Fill In Forms\nAssemble Pages",
+    }
+    dialog.apply()
+    process_pending_events()
+    document = window.document
+    assert document is not None
+    assert document.protection == Protection(
+        "abre", "oficina", Allowed(modify=False, copy=False, annotate=False, assemble=False)
+    )
+    assert document.is_modified
+    window.activate_action("win.undo", None)
+    assert document.protection == Protection()
+
+
+def test_switches_that_do_not_count_are_greyed_out(window: "PenfoldWindow", tmp_path: Path) -> None:
+    dialog = open_dialog(window, make_pdf(tmp_path / "plain.pdf"))
+    page = dialog.permissions_page
+    type_twice((page.password_row, page.repeat_row), "oficina", "oficina")
+    switches = page.switches
+    assert not switches["fill_forms"].get_sensitive()  # Included in annotating.
+    switches["annotate"].set_active(False)
+    assert switches["fill_forms"].get_sensitive()
+    switches["fill_forms"].set_active(False)
+    switches["annotate"].set_active(True)
+    assert switches["fill_forms"].get_active()
+    switches["print"].set_active(False)
+    assert not switches["print_high_quality"].get_sensitive()
+    assert "Print in High Quality" not in protection_summary(dialog)["Allowed"]
+
+
+def test_without_the_permissions_password_the_protection_is_locked(window: "PenfoldWindow", tmp_path: Path) -> None:
+    from penfold.ui.dialogs.protection_dialog import GENERAL, OPENING_PASSWORD, PERMISSIONS
+
+    dialog = open_dialog(window, make_pdf_with_permissions(tmp_path / "locked.pdf", "print_lowres"))
+    assert not dialog.banner.get_revealed()  # Not on General.
+    assert protection_summary(dialog) == {
+        "Opening Password": "No",
+        "Permissions Password": "Yes",
+        "Allowed": "Print",
+        "Not Allowed": "Print in High Quality\nModify Content\nCopy or Extract Text and Images\n"
+        "Annotate and Fill In Forms\nFill In Forms\nAssemble Pages",
+    }
+    for block in (OPENING_PASSWORD, PERMISSIONS):
+        dialog.show_block(block)
+        assert dialog.banner.get_revealed()
+    assert not dialog.opening_page.get_sensitive()
+    assert not dialog.permissions_page.get_sensitive()
+    assert dialog.permissions_page.password_row.get_text() == ""  # Not known.
+    assert not dialog.permissions_page.without_password.get_visible()  # It has one, though.
+    assert dialog.apply_button.get_sensitive()  # The initial view can be applied, if allowed.
+    assert not dialog._unlock("wrong")
+    assert dialog._unlock(OWNER_PASSWORD)
+    assert not dialog.banner.get_revealed()
+    assert dialog.permissions_page.get_sensitive()
+    assert dialog.permissions_page.password_row.get_text() == OWNER_PASSWORD
+    assert dialog.initial_view_page.get_sensitive()  # As if it had been opened with the password.
+    dialog.show_block(GENERAL)
+    assert window.document is not None
+    assert not window.document.is_modified
+
+
+def test_an_opening_password_not_known_must_be_typed_to_change_the_protection(
+    window: "PenfoldWindow", tmp_path: Path
+) -> None:
+    answer(asked(window, make_pdf_with_password(tmp_path / "secret.pdf", "print_lowres")), OWNER_PASSWORD)
+    wait_until(lambda: window.get_visible_dialog() is None)
+    window.activate_action("win.protection", None)
+    process_pending_events()
+    from penfold.ui.dialogs.protection_dialog import PenfoldProtectionDialog
+
+    dialog = window.get_visible_dialog()
+    assert isinstance(dialog, PenfoldProtectionDialog)
+    opening = dialog.opening_page
+    assert opening.require_row.get_active()
+    assert opening.password_row.get_text() == ""
+    assert dialog.apply_button.get_sensitive()  # Kept as it is.
+    dialog.permissions_page.switches["copy"].set_active(True)
+    assert not dialog.apply_button.get_sensitive()
+    type_twice((opening.password_row, opening.repeat_row), "nueva", "nueva")
+    assert dialog.apply_button.get_sensitive()
+
+
+def test_the_question_to_unlock_asks_for_the_permissions_password() -> None:
+    from penfold.ui.dialogs.password_question import permissions_password_question
+
+    question = permissions_password_question(lambda _password: False)
+    assert question.get_heading() == "Permissions Password"
+    assert question.get_body() == "Enter the document’s permissions password to change its protection."
+    assert question.get_response_label("open") == "_Unlock"

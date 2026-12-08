@@ -1,4 +1,4 @@
-"""Asking for the password of a PDF that needs one to be opened: an alert dialogue with a password box.
+"""Asking for a password: an alert dialogue with a password box, to open a PDF or to unlock its protection.
 
 The dialogue stays open while the password is wrong: it says so in red, empties the box and waits for another. Penfold
 never keeps the password beyond the open document.
@@ -21,14 +21,29 @@ def password_question(
     Open is greyed out while the box is empty. try_password gets each password typed and says whether it opened the
     file; the dialogue closes when it did. Cancel or Esc close it and call on_cancel.
     """
-    return _PasswordQuestion(file_name, try_password, on_cancel).dialog
+    body = _("Opening “{name}” requires its password.").format(name=file_name)
+    return _PasswordQuestion(_("Protected Document"), body, _("_Open"), try_password, on_cancel).dialog
+
+
+def permissions_password_question(try_password: Callable[[str], bool]) -> Adw.AlertDialog:
+    """Return a dialogue that asks for the permissions password of the document, to change its protection.
+
+    As password_question, with Unlock: try_password says whether the password typed is the permissions password.
+    """
+    body = _("Enter the document’s permissions password to change its protection.")
+    return _PasswordQuestion(_("Permissions Password"), body, _("_Unlock"), try_password, None).dialog
 
 
 class _PasswordQuestion:
     """The dialogue and what it does with each answer."""
 
     def __init__(
-        self, file_name: str, try_password: Callable[[str], bool], on_cancel: Callable[[], object] | None
+        self,
+        heading: str,
+        body: str,
+        accept: str,
+        try_password: Callable[[str], bool],
+        on_cancel: Callable[[], object] | None,
     ) -> None:
         self._try_password = try_password
         self._on_cancel = on_cancel
@@ -39,15 +54,15 @@ class _PasswordQuestion:
         box.append(self.entry)
         box.append(self.wrong)
         self.dialog = Adw.AlertDialog(
-            heading=_("Protected Document"),
-            body=_("Opening “{name}” requires its password.").format(name=file_name),
+            heading=heading,
+            body=body,
             extra_child=box,
-            # Choosing Open must not close it by itself: a wrong password keeps it open (it is closed by _finish).
+            # Choosing to accept must not close it by itself: a wrong password keeps it open (it is closed by _finish).
             can_close=False,
         )
         dialog = self.dialog
         dialog.add_response(RESPONSE_CANCEL, _("_Cancel"))
-        dialog.add_response(RESPONSE_OPEN, _("_Open"))
+        dialog.add_response(RESPONSE_OPEN, accept)
         dialog.set_response_appearance(RESPONSE_OPEN, Adw.ResponseAppearance.SUGGESTED)
         dialog.set_response_enabled(RESPONSE_OPEN, False)
         dialog.set_default_response(RESPONSE_OPEN)
