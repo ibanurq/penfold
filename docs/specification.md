@@ -23,7 +23,7 @@ Two principles guide what it does:
   appearance stream (`/AP`)** and every entry the standard asks for, so other viewers show them exactly as Penfold
   does. Text written into the PDF is UTF-16, so emoji and any other character are kept.
 
-Penfold never uses the network. It does not create annotation types beyond those listed below, set passwords or permissions on a PDF, or recognize text in scanned pages.
+Penfold never uses the network. It does not create annotation types beyond those listed below, or recognize text in scanned pages.
 
 ## Name, version and license
 
@@ -74,6 +74,7 @@ penfold/
 │   ├── pages.py, page_labels.py, page_frame.py, geometry.py
 │   ├── annotations.py, appearance.py, reshaping.py, callouts.py, clouds.py, freehand.py, images.py, image_files.py, stamps.py
 │   ├── bookmarks.py, forms.py, form_filling.py, access_permissions.py, properties.py, pdf_values.py, initial_view.py
+│   ├── protection.py         The passwords and permissions of a PDF, as read, chosen and written.
 │   ├── history.py, commands/ Undo and redo, and one command class per kind of change.
 │   └── saving.py, extracting.py
 ├── rendering/                Drawing with Poppler and cairo: pages in worker threads, annotations, images, text boxes, stamps, search.
@@ -102,7 +103,7 @@ build-aux/                    The Flatpak manifest and scripts to set up the too
   document. `OpenDocument.page_position` and `rendering/layout.py` translate between them.
 - **Changes.** The interface never changes the document directly: every change is a command run through the history,
   and the document tells the interface what changed (`Change.PAGES`, `ANNOTATIONS`, `BOOKMARKS`, `FORM`, `FILE`,
-  `PERMISSIONS`, `INITIAL_VIEW`).
+  `PERMISSIONS`, `INITIAL_VIEW`, `PROTECTION`).
 - **Registration.** Each new `.py` goes into the `meson.build` of its folder; each `.blp` into `data/meson.build` and
   `data/penfold.gresource.xml`; each file with translatable text into `po/POTFILES.in`. The tests check all three.
 
@@ -770,7 +771,8 @@ Delete
   (blank, or from a PDF without labels) get their number, and runs are grouped so the tree stays compact.
 - **Safe writing:** in a worker thread, to a temporary file next to the target; the result is opened again to check
   it, and only then put in the target’s place. If anything fails, the file that was there is untouched.
-- An encrypted PDF is saved with its encryption, passwords and permissions.
+- An encrypted PDF is saved with its encryption, passwords and permissions, unless another protection was chosen in
+  Protection and Initial View (see there).
 - **Initial view:** only the parts chosen in Protection and Initial View differently from what the PDF had are written
   (see there); bookmarks do not change it. A page to open at that was deleted gives way to the first page.
 
@@ -812,15 +814,16 @@ annotating, assembling (changing pages), copying text, modifying.
   password.”), with a password box that can show the text, and Cancel · Open (grayed out while the box is empty). A
   wrong password says “Incorrect password” in red and empties the box. The password is never remembered: it lives only
   in memory, never in a log. Opened with the owner password, everything is allowed.
-- **Saving and extracting** keep the encryption, the passwords and the permissions.
+- **Saving and extracting** keep the encryption, the passwords and the permissions, unless they were changed in
+  Protection and Initial View, which needs the permissions password.
 - **Merging and adding pages:** the pages of a PDF with a password can be used once it is typed. With permissions
   respected, a PDF that does not allow assembling cannot be merged or added; with them ignored, it can. The result
   carries no password or permissions.
 
 ### Protection and Initial View
 
-In progress (1.5): the window and the initial view are done; the opening password, the access permissions and the
-presets come next.
+In progress (1.5): the window, the initial view, the opening password and the access permissions are done; the presets
+come next.
 
 Document menu → Protection and Initial View…: an `AdwDialog` of 860 × 790 (smaller if the window is), as GNOME’s
 Settings: the blocks on the left, each with its icon, under Cancel (no title: beside Cancel it would be cut); the block
@@ -829,9 +832,39 @@ content are shown one after the other. Nothing changes until **Apply**, which ma
 undone with Undo, and marks the document as changed (•); it is written when the document is saved. Apply without a
 change, Cancel and Esc leave the document as it was.
 
-- **General:** “When Applied”, a property row “Initial View” with what will be asked, one thing per line (“Panel:
-  bookmarks”, “Page: 3”, “Zoom: 125%”, “Layout: two pages, continuous”, “Separate cover”…), following every change
-  before Apply; “The Reader’s Choice” when nothing is asked.
+- **General:** “When Applied”, property rows that follow every change before Apply: **Opening Password** and
+  **Permissions Password** (Yes or No); without a permissions password, **Permissions**: “Unrestricted”; with one,
+  **Allowed** (one per line, “Everything” if nothing is denied) and **Not Allowed** (hidden if nothing is); and
+  **Initial View**, with what will be asked, one thing per line (“Panel: bookmarks”, “Initial page: 3”, “Zoom: 125%”,
+  “Layout: two pages, continuous”, “Separate cover”…), “The Reader’s Choice” when nothing is asked.
+- **Opening Password:** “Without it the document cannot be opened, and if it is forgotten there is no way to recover
+  it.”, **Require Password to Open** (a switch) and the password typed twice (**Password**, **Repeat Password**,
+  `AdwPasswordEntryRow`, greyed out with the switch off). “The passwords do not match” in red while they differ.
+- **Access Permissions,** two groups:
+  - **Permissions Password:** the password typed twice. Empty: “Without a permissions password, whoever opens the
+    document will have every permission.” The same as the opening password: “It is the same as the opening password:
+    whoever opens the document will have every permission.” in the colour of a warning; Apply stays available. “The
+    passwords do not match” in red while they differ.
+  - **Allowed**, with “It is up to the program that opens the PDF whether to respect them.”, greyed out without a
+    permissions password, a switch each: **Print**, **Print in High Quality** (greyed out without Print), **Modify
+    Content**, **Copy or Extract Text and Images**, **Annotate and Fill In Forms**, **Fill In Forms** (on and greyed
+    out with the one before: “Included in “Annotate and Fill In Forms””) and **Assemble Pages** (“Insert, rotate and
+    delete pages, and change bookmarks”). Extracting for accessibility is always allowed: PDF 2.0 does not let it be
+    denied.
+- **Apply is greyed out** while two passwords do not match, while Require Password to Open is on with no password, and
+  while the protection would change with an opening password Penfold does not know (a PDF opened with its permissions
+  password: AES-256 does not let one be found from the other). Kept as it was, it is saved as it was.
+- **Without the permissions password** (a PDF opened without it), both protection blocks are greyed out, with the
+  permissions password boxes empty, under an `AdwBanner` “Changing the protection requires the permissions password”
+  with **Unlock**: an alert “Permissions Password” (“Enter the document’s permissions password to change its
+  protection.”, Cancel · Unlock, “Incorrect password” in red if wrong). The right one unlocks the blocks and counts as
+  having opened the PDF with it: the PDF’s permissions no longer grey out Penfold’s tools. It is not an edit.
+- **The protection written,** on saving, extracting and the flattened copy, only if it was changed: AES-256 (revision 6),
+  with the opening password as the user password and the permissions password as the owner password; without a
+  permissions password, the opening password is written as both (an empty owner password would open the PDF as its
+  owner with no password); with no password at all, the PDF is written without encryption. The written file is opened
+  again with its new opening password before it takes the place of the old one. The PDF to print keeps the protection
+  it was opened with. The new permissions apply to whoever opens the saved file, not to the document already open.
 - **Initial View**, three groups:
   - **On Opening**, with “It is up to the program that opens the PDF whether to follow it.”: **Panel** (None,
     Bookmarks, Thumbnails, Layers, Attachments), **Full Screen** (a switch; the panel is then the one for leaving it),
@@ -1017,6 +1050,8 @@ the credits for the icons, and the libraries and font used with their licenses.
 - **Bookmark colors readable on white**, adjusted on screen to the panel’s background without changing the file.
 - **Fixed blank page sizes:** A4, Letter, A5 and A3, portrait only, to keep the dialog simple.
 - **Passwords are never remembered**, and permissions can be ignored only by the user’s choice in Preferences.
+- **Penfold never lifts a protection on its own:** changing the passwords or the permissions of a PDF needs its
+  permissions password.
 - **The initial view is the reader’s:** Penfold writes the one chosen, never follows it when opening, and changes a
   PDF’s only when it is chosen (saving bookmarks no longer opens a PDF on them).
 - **No network, ever.**
