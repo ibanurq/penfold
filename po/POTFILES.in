@@ -28,6 +28,7 @@ penfold/ui/dialogs/conversation_dialog.py
 penfold/ui/dialogs/extract_pages_dialog.py
 penfold/ui/dialogs/merge_dialog.py
 penfold/ui/dialogs/password_question.py
+penfold/ui/dialogs/preset_questions.py
 penfold/ui/dialogs/properties_dialog.py
 penfold/ui/dialogs/protection_dialog.py
 penfold/ui/dialogs/protection_pages.py

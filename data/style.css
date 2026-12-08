@@ -280,3 +280,9 @@ row.author-row:focus-within:not(:focus) {
 .recent-list > row:hover .recent-remove {
   background-color: alpha(currentColor, 0.07);
 }
+
+/* "Load Preset" with none saved: its title looks greyed out, as a row that cannot be used, while its folder button
+   still works. */
+.presets-none > .header > .title {
+  filter: opacity(var(--disabled-opacity));
+}

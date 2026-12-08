@@ -5,6 +5,7 @@ install_data(
   'extract_pages_dialog.py',
   'merge_dialog.py',
   'password_question.py',
+  'preset_questions.py',
   'print_dialog.py',
   'properties_dialog.py',
   'protection_dialog.py',

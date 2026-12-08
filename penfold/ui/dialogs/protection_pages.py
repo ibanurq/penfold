@@ -52,6 +52,12 @@ class OpeningPasswordPage(Adw.PreferencesPage):
         for row in (self.password_row, self.repeat_row):
             row.connect("changed", lambda _row: self._on_changed())
 
+    def take(self, protection: Protection) -> None:
+        """Show the opening password of another protection (a preset loaded), as a change made here."""
+        self.require_row.set_active(protection.has_opening_password)
+        for row in (self.password_row, self.repeat_row):
+            row.set_text(protection.opening_password or "")
+
     @property
     def opening_password(self) -> str | None:
         """The password chosen: empty for none, None when the switch is on and the box is empty."""
@@ -139,6 +145,17 @@ class PermissionsPage(Adw.PreferencesPage):
     def is_valid(self) -> bool:
         """Whether the password and its repetition match."""
         return self.password_row.get_text() == self.repeat_row.get_text()
+
+    def take(self, protection: Protection) -> None:
+        """Show the permissions of another protection (a preset loaded), as a change made here."""
+        self._unknown = protection.permissions_password is None
+        for row in (self.password_row, self.repeat_row):
+            row.set_text(protection.permissions_password or "")
+        effective = protection.allowed.effective
+        for name, switch in self.switches.items():
+            switch.set_active(getattr(effective, name))
+        self.allowed = protection.allowed
+        self._on_changed()
 
     def show_password(self, password: str) -> None:
         """Show a permissions password learnt after the block was made (unlocking)."""
