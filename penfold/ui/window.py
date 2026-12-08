@@ -40,6 +40,7 @@ from penfold.ui.dialogs.merge_dialog import PdfsToMerge, PenfoldMergeDialog
 from penfold.ui.dialogs.password_question import password_question
 from penfold.ui.dialogs.print_dialog import PenfoldPrintDialog
 from penfold.ui.dialogs.properties_dialog import PenfoldPropertiesDialog
+from penfold.ui.dialogs.protection_dialog import PenfoldProtectionDialog
 from penfold.ui.dialogs.save_as_dialog import PenfoldSaveAsDialog
 from penfold.ui.document_header import UNSAVED_MARK, PenfoldDocumentHeader
 from penfold.ui.document_view import DocumentView, ReadingPosition
@@ -95,7 +96,8 @@ DOCUMENT_ACTIONS = {
     "find-previous": ["<Shift><Control>g"],
     # Ctrl+P: prints, or in a PDF that does not allow it says so; the menu item is win.print.
     "print-shortcut": ["<Control>p"],
-    # The last item of the document menu.
+    # The last items of the document menu.
+    "protection": [],
     "properties": [],
 }
 # Edits of the document; each is on only while there is something for it to do.
@@ -199,6 +201,7 @@ class PenfoldWindow(Adw.ApplicationWindow):
             "find-next": lambda: self._find_step(1),
             "find-previous": lambda: self._find_step(-1),
             "print-shortcut": self._print_shortcut,
+            "protection": self._show_protection,
             "properties": self._show_properties,
         }
         for name, handler in handlers.items():
@@ -580,6 +583,15 @@ class PenfoldWindow(Adw.ApplicationWindow):
             self.toast_overlay.add_toast(Adw.Toast(title=_("This PDF does not allow printing")))
         else:
             self.activate_action("win.print", None)
+
+    def _show_protection(self) -> None:
+        """Show what the document asks of whoever opens it, to change it as one edit.
+
+        As any edit, it first accepts what is being edited on a page.
+        """
+        if self.document is not None:
+            self.document_view.finish_editing()
+            PenfoldProtectionDialog(self.document).present(self)
 
     def _show_properties(self) -> None:
         """Show what is known about the document, to read only."""
