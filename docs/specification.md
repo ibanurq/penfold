@@ -73,7 +73,7 @@ penfold/
 │   ├── sources.py            The source PDFs whose pages make up the document (the opened one and those added).
 │   ├── pages.py, page_labels.py, page_frame.py, geometry.py
 │   ├── annotations.py, appearance.py, reshaping.py, callouts.py, clouds.py, freehand.py, images.py, image_files.py, stamps.py
-│   ├── bookmarks.py, forms.py, form_filling.py, access_permissions.py, properties.py, pdf_values.py
+│   ├── bookmarks.py, forms.py, form_filling.py, access_permissions.py, properties.py, pdf_values.py, initial_view.py
 │   ├── history.py, commands/ Undo and redo, and one command class per kind of change.
 │   └── saving.py, extracting.py
 ├── rendering/                Drawing with Poppler and cairo: pages in worker threads, annotations, images, text boxes, stamps, search.
@@ -102,7 +102,7 @@ build-aux/                    The Flatpak manifest and scripts to set up the too
   document. `OpenDocument.page_position` and `rendering/layout.py` translate between them.
 - **Changes.** The interface never changes the document directly: every change is a command run through the history,
   and the document tells the interface what changed (`Change.PAGES`, `ANNOTATIONS`, `BOOKMARKS`, `FORM`, `FILE`,
-  `PERMISSIONS`).
+  `PERMISSIONS`, `INITIAL_VIEW`).
 - **Registration.** Each new `.py` goes into the `meson.build` of its folder; each `.blp` into `data/meson.build` and
   `data/penfold.gresource.xml`; each file with translatable text into `po/POTFILES.in`. The tests check all three.
 
@@ -169,7 +169,7 @@ be typed; Enter goes to that page; Ctrl+L puts the focus in the box.
 ### Menus
 
 **Document menu ⋮:** Print… (Ctrl+P) · Save (Ctrl+S), Save As… (Shift+Ctrl+S) · Continuous / Two Pages (a radio
-choice) · Properties. Save, Save As… and Print are grayed out when they cannot be used, for example Print for a PDF
+choice) · Protection and Initial View…, Properties. Save, Save As… and Print are grayed out when they cannot be used, for example Print for a PDF
 that does not allow printing.
 
 **Main menu ☰:** Open… (Ctrl+O), Recent (the recent documents; see “History”), Merge PDFs…, New Window · Night
@@ -332,6 +332,7 @@ What the three list views share:
 | Open, Save As, choosing a folder, choosing a PDF to add | The system’s file chooser (`GtkFileDialog`) |
 | Merge PDFs, Extract Pages, Add Pages, Print | `AdwDialog` with Cancel at the top left and the main button at the top right |
 | Preferences, Properties | `AdwPreferencesDialog`, one page, 460 pixels wide |
+| Protection and Initial View | `AdwDialog` with an `AdwNavigationSplitView`: the blocks on the left under Cancel, the one chosen on the right under its title and Apply |
 | Keyboard Shortcuts | The standard shortcuts window |
 | About | `AdwAboutDialog` |
 
@@ -770,6 +771,8 @@ Delete
 - **Safe writing:** in a worker thread, to a temporary file next to the target; the result is opened again to check
   it, and only then put in the target’s place. If anything fails, the file that was there is untouched.
 - An encrypted PDF is saved with its encryption, passwords and permissions.
+- **Initial view:** only the parts chosen in Protection and Initial View differently from what the PDF had are written
+  (see there); bookmarks do not change it. A page to open at that was deleted gives way to the first page.
 
 ### Unsaved changes and undo
 
@@ -813,6 +816,44 @@ annotating, assembling (changing pages), copying text, modifying.
 - **Merging and adding pages:** the pages of a PDF with a password can be used once it is typed. With permissions
   respected, a PDF that does not allow assembling cannot be merged or added; with them ignored, it can. The result
   carries no password or permissions.
+
+### Protection and Initial View
+
+In progress (1.5): the window and the initial view are done; the opening password, the access permissions and the
+presets come next.
+
+Document menu → Protection and Initial View…: an `AdwDialog` of 860 × 790 (smaller if the window is), as GNOME’s
+Settings: the blocks on the left, each with its icon, under Cancel (no title: beside Cancel it would be cut); the block
+chosen on the right, under its title and Apply (`suggested-action`). Narrower than 600 sp, the blocks and their
+content are shown one after the other. Nothing changes until **Apply**, which makes all that was chosen **one edit**,
+undone with Undo, and marks the document as changed (•); it is written when the document is saved. Apply without a
+change, Cancel and Esc leave the document as it was.
+
+- **General:** “When Applied”, a property row “Initial View” with what will be asked, one thing per line (“Panel:
+  bookmarks”, “Page: 3”, “Zoom: 125%”, “Layout: two pages, continuous”, “Separate cover”…), following every change
+  before Apply; “The Reader’s Choice” when nothing is asked.
+- **Initial View**, three groups:
+  - **On Opening**, with “It is up to the program that opens the PDF whether to follow it.”: **Panel** (None,
+    Bookmarks, Thumbnails, Layers, Attachments), **Full Screen** (a switch; the panel is then the one for leaving it),
+    **Page** (1 to the number of pages), **Zoom** (Not Set, Whole Page, Fit Width, Percentage) and **Percentage** (10 to
+    6400, greyed out unless the zoom is Percentage).
+  - **Pages:** **Layout** (Not Set, Single Page, Continuous, Two Pages, Two Pages, Continuous) and **Separate Cover**
+    (“Only with two pages”, greyed out with the others).
+  - **Reader Window:** **Hide Reader Controls** (“Toolbars, menus and window controls”, the three of the norm
+    together) and **Show Document Title Instead of File Name**.
+- **What is read:** the PDF’s `/PageMode` (and `/NonFullScreenPageMode` in full screen), the page and zoom of its
+  `/OpenAction` destination (`/Fit` and `/FitB` as Whole Page, `/FitH` and `/FitBH` as Fit Width, `/XYZ` with a zoom as
+  Percentage; anything else, as a named destination or `/FitV`, as Not Set), its `/PageLayout` and its viewer
+  preferences. What Penfold cannot show is read as not set and, as each part is written only if it was changed, kept as
+  it was. Going back to the page shown first changes nothing.
+- **What is written,** on saving, only for the parts chosen differently: the panel and full screen together, the page
+  and zoom together (`[page /Fit]`, `[page /FitH null]`, `[page /XYZ null null zoom]`; with no page and no zoom, no
+  `/OpenAction`), the layout, the three controls together and the title. Nothing chosen is written as nothing (no
+  `/UseNone`, no empty viewer preferences). The page follows its page when pages are moved; extracted pages take the
+  initial view too.
+- **Penfold does not follow the initial view** when it opens a PDF: each document opens as the reader left it.
+- **Permissions:** the initial view is a change to the document, so with “Respect Permissions” on and a PDF that does
+  not allow modifying it, the Initial View block is greyed out.
 
 ### Properties
 
@@ -976,6 +1017,8 @@ the credits for the icons, and the libraries and font used with their licenses.
 - **Bookmark colors readable on white**, adjusted on screen to the panel’s background without changing the file.
 - **Fixed blank page sizes:** A4, Letter, A5 and A3, portrait only, to keep the dialog simple.
 - **Passwords are never remembered**, and permissions can be ignored only by the user’s choice in Preferences.
+- **The initial view is the reader’s:** Penfold writes the one chosen, never follows it when opening, and changes a
+  PDF’s only when it is chosen (saving bookmarks no longer opens a PDF on them).
 - **No network, ever.**
 - **Original code:** everything is written from scratch for Penfold, using libraries only through their API; the
   third-party works included are listed in `THIRD-PARTY-NOTICES.md`.
