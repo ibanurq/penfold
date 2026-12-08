@@ -12,7 +12,7 @@ from penfold import config
 from penfold.document.annotations import LOCKED_FLAG, Annotation, Kind
 from penfold.document.commands.annotations import AddAnnotations, DeleteAnnotations
 from penfold.ui.dialogs.conversation_dialog import CONTENT_WIDTH, ConversationDialog, WritingCard
-from tests.gtk_helpers import process_pending_events, wait_until_stable
+from tests.gtk_helpers import process_pending_events, wait_until, wait_until_stable
 from tests.sample_pdfs import make_pdf
 from tests.test_annotation_menu import annotation, make_annotated_pdf
 from tests.test_conversation_popover import cards, labels, message, widgets
@@ -272,6 +272,17 @@ def test_only_the_author_changes_a_text_and_anyone_deletes(conversation_window: 
     assert dialog._undo_or_redo(redo=True)
     process_pending_events()
     assert texts(dialog) == ["First", LONG_TEXT, "Mine, changed"]
+
+
+def test_the_cursor_goes_to_the_reply_also_before_the_next_frame(conversation_window: "PenfoldWindow") -> None:
+    """Reply replaces the cards, the focused button among them; the cursor goes to the new card all the same."""
+    first = first_of(conversation_window)
+    conversation_window.annotation_editing.show_conversation(first)
+    dialog = opened(conversation_window)
+    wait_until(lambda: isinstance(dialog.get_focus(), Gtk.Button))  # Its own focus, on the first Reply.
+    dialog.reply_to(first)
+    dialog._focus_writing()  # What reply_to leaves for later, here before GTK's next frame.
+    assert dialog.get_focus() is writing(dialog).text_view
 
 
 def test_ctrl_z_while_writing_undoes_what_was_written(conversation_window: "PenfoldWindow") -> None:

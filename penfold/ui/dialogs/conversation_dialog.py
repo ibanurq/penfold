@@ -211,6 +211,7 @@ class ConversationDialog(Adw.Dialog):
         return GLib.SOURCE_REMOVE
 
     def _show(self) -> None:
+        self._release_focus()
         entries: list[tuple[Annotation | Gtk.Widget, int]] = list(self._messages)
         card = self.writing_card
         if card is not None:
@@ -232,6 +233,17 @@ class ConversationDialog(Adw.Dialog):
         self._scrolled.set_child(content)
         if position:
             GLib.idle_add(_scroll_back, adjustment, position)  # Once the new cards are measured.
+
+    def _release_focus(self) -> None:
+        """Take the focus away from the cards about to be replaced, now rather than at GTK's next frame.
+
+        GTK takes the focus away from a widget taken out of the window only at the next frame; putting the cursor in
+        the card being written before then left the focus on nothing.
+        """
+        shown = self._scrolled.get_child()
+        focus = self.get_focus()
+        if shown is not None and focus is not None and focus.is_ancestor(shown):
+            self.set_focus(None)
 
     def _footer(self, message: Annotation) -> Gtk.Widget:
         """Reply and the message's menu, at the right of its card."""
