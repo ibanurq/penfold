@@ -17,7 +17,14 @@ from gi.repository import Adw, Gtk, Pango
 
 from penfold.document.commands.protection import ChangeProtectionAndView
 from penfold.document.document import OpenDocument
-from penfold.document.initial_view import TWO_PAGE_LAYOUTS, InitialView, Layout, Panel, Zoom
+from penfold.document.initial_view import (
+    PERCENTAGE_RANGE,
+    TWO_PAGE_LAYOUTS,
+    InitialView,
+    Layout,
+    Panel,
+    Zoom,
+)
 from penfold.document.protection import Protection
 from penfold.ui.dialogs.password_question import permissions_password_question
 from penfold.ui.dialogs.protection_pages import OpeningPasswordPage, PermissionsPage, allowed_names
@@ -30,7 +37,6 @@ SIDEBAR_WIDTH = (230, 260)
 MINIMUM_SIZE = (360, 294)
 # Narrower than this, the blocks and their content are shown one after the other.
 COLLAPSE_CONDITION = "max-width: 600sp"
-PERCENTAGE_RANGE = (10, 6400)
 PERCENTAGE_STEP = 5
 # The choices of each list, in the order they are shown.
 PANELS = (Panel.NONE, Panel.BOOKMARKS, Panel.THUMBNAILS, Panel.LAYERS, Panel.ATTACHMENTS)

@@ -57,6 +57,16 @@ def history_file(tmp_path_factory: pytest.TempPathFactory) -> Iterator[Path]:
         yield path
 
 
+@pytest.fixture(autouse=True)
+def presets_folder(tmp_path_factory: pytest.TempPathFactory, monkeypatch: pytest.MonkeyPatch) -> Path:
+    """Keep the presets in an empty folder of each test's, never in the user's data folder."""
+    from penfold.ui import presets
+
+    path = tmp_path_factory.mktemp("presets")
+    monkeypatch.setattr(presets, "presets_folder", lambda: path)
+    return path
+
+
 @pytest.fixture
 def without_home_access(monkeypatch: pytest.MonkeyPatch) -> None:
     """As in the Flatpak without access to the home folder: for what is made afterwards (windows, Preferences)."""

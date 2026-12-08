@@ -18,6 +18,8 @@ from penfold.document.pdf_values import name, number
 
 # The zoom the dialogue shows when none is asked, and the one a page at 100 % is written with (a factor of 1).
 DEFAULT_PERCENTAGE = 100
+# The zooms that can be chosen, as a percentage: most readers allow up to 6400 %.
+PERCENTAGE_RANGE = (10, 6400)
 PERCENT = 100
 # The reader's toolbars, menus and window controls, hidden all together (12.2, Table 147).
 HIDE_KEYS = ("/HideToolbar", "/HideMenubar", "/HideWindowUI")

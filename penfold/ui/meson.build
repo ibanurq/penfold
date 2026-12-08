@@ -28,6 +28,7 @@ install_data(
   'page_entry.py',
   'palette.py',
   'preferences_dialog.py',
+  'presets.py',
   'printing.py',
   'recent_documents.py',
   'recent_list.py',
