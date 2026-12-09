@@ -74,9 +74,10 @@ penfold/
 │   ├── pages.py, page_labels.py, page_frame.py, geometry.py
 │   ├── annotations.py, appearance.py, reshaping.py, callouts.py, clouds.py, freehand.py, images.py, image_files.py, stamps.py
 │   ├── bookmarks.py, forms.py, form_filling.py, access_permissions.py, properties.py, pdf_values.py, initial_view.py
+│   ├── attachments.py        The files attached to the document: reading them, their private copies, writing them.
 │   ├── protection.py         The passwords and permissions of a PDF, as read, chosen and written.
 │   ├── history.py, commands/ Undo and redo, and one command class per kind of change.
-│   └── saving.py, extracting.py
+│   └── saving.py, extracting.py, names.py
 ├── rendering/                Drawing with Poppler and cairo: pages in worker threads, annotations, images, text boxes, stamps, search.
 └── ui/                       The interface: window, headers, document view, side panel, dialogs. GTK 4 + libadwaita.
 data/
@@ -103,7 +104,7 @@ build-aux/                    The Flatpak manifest and scripts to set up the too
   document. `OpenDocument.page_position` and `rendering/layout.py` translate between them.
 - **Changes.** The interface never changes the document directly: every change is a command run through the history,
   and the document tells the interface what changed (`Change.PAGES`, `ANNOTATIONS`, `BOOKMARKS`, `FORM`, `FILE`,
-  `PERMISSIONS`, `INITIAL_VIEW`, `PROTECTION`).
+  `PERMISSIONS`, `INITIAL_VIEW`, `PROTECTION`, `ATTACHMENTS`).
 - **Registration.** Each new `.py` goes into the `meson.build` of its folder; each `.blp` into `data/meson.build` and
   `data/penfold.gresource.xml`; each file with translatable text into `po/POTFILES.in`. The tests check all three.
 
@@ -246,10 +247,10 @@ paper. While it is shown, toasts appear just above it.
 
 ### Side panel
 
-A **view switcher** at the bottom of the panel with three icons: Pages, Bookmarks and Annotations. The magnifier in
-the header opens a fourth view, Find.
+A **view switcher** at the bottom of the panel with four icons: Pages, Bookmarks, Annotations and Attachments. The
+magnifier in the header opens a fifth view, Find.
 
-What the three list views share:
+What the four list views share:
 
 - **Header:** the view’s title in bold on the left and its buttons on the right.
 - **Selection:** click, Ctrl+click (several) and Shift+click (a range). Clicking an empty part of the list or pressing
@@ -313,6 +314,28 @@ What the three list views share:
 - The annotations of the page being read are marked, and the list scrolls to the first one.
 - Click goes to the annotation. Right click opens the same menu as on the page (see “Editing annotations”); it acts
   on one annotation, so there is no counter. Delete removes the selected ones, with “Undo”.
+
+**Attachments**
+
+- Header: “Attachments” · **Add** (several files at once, as one change; each selected afterwards). A file that cannot
+  be read is named in a toast; a name another attachment has becomes “photo (2).png”.
+- The files attached to the document as a whole (`/EmbeddedFiles`), in the order of their names, ignoring case and
+  accents. **Each row:** the icon of the file’s type in a gray circle, its name (cut in the middle when it does not fit,
+  with a tooltip) and, on the right, a **download** button. No size, date or description. Without attachments, “No
+  attachments”.
+- **Double click or Enter opens** a copy of the file with the system’s application, without asking (as Files does with a
+  downloaded file). The copies go to a private temporary folder, removed when Penfold stops. **Programs and scripts are
+  never opened, only downloaded**: they are known by their extension (`.exe`, `.msi`, `.bat`, `.sh`, `.desktop`,
+  `.AppImage`, `.jar`, `.py`…) and by how the file begins (ELF, `MZ`, `#!`).
+- Right-click menu: Open · Download… · Rename… (F2) · Delete. Download… asks where to save it, proposing its name.
+  Open is grayed out for a program, with “Programs and scripts can only be downloaded” under it. Rename refuses a name
+  another attachment has: Save is grayed out with “An attachment with this name already exists” in red under the name,
+  of which only the part before the extension starts selected. Like Annotations, it acts on one attachment, so there
+  is no counter; Delete removes the selected ones, with “Undo”.
+- **A file the PDF only names** (outside it) has Open and Download grayed out, the download button too, with “The file
+  is not inside the PDF”. **A PDF that encrypts only its attachments** (`/EFF`) needs its password to be opened, but
+  the libraries cannot decrypt files encrypted that way: Open and Download are grayed out with “Protected with a
+  password”. A portfolio (`/Collection`) is one more PDF: its files are listed here.
 
 **Find**
 
@@ -736,7 +759,8 @@ Delete
 - **Add Pages** (Pages view): from a PDF or a blank page (portrait **A4**, **Letter**, **A5** or **A3**); at the start,
   at the end or after a given page. With pages selected it proposes “After page X”, the last selected; without, “At the
   End”. For a PDF with page labels the row shows the label and the position of the chosen page, “Page 2 (4 of 12)”.
-  The pages of a PDF arrive with a new expanded bookmark named after the file, holding that file’s bookmarks.
+  The pages of a PDF arrive with a new expanded bookmark named after the file, holding that file’s bookmarks, and its
+  attachments with them.
 - **Extract Pages:** by ranges (`1, 4, 7-10, 15, 22-`), explained under the field with that example; the selected
   pages are written in it. Options: extract as separate pages, and delete the pages afterwards (one undo step). For a
   PDF with page labels, a line warns that the numbers are positions, not labels. A folder is chosen; the files are
@@ -744,8 +768,10 @@ Delete
   overwrite, rename (`extracted (2).pdf`) or cancel.
 - **Merge PDFs:** a list where PDFs are added with a button or dropped from the file manager, reordered by dragging and
   removed. Options: create a bookmark for each file, and keep the files’ bookmarks. At least two files that can be
-  merged are needed. Form fields brought from another PDF with a name already used are renamed (`name` → `name_2`). A
-  merged document is new: it has no file until it is saved.
+  merged are needed. Form fields brought from another PDF with a name already used are renamed (`name` → `name_2`). The
+  result has the attachments of every PDF; a name already used becomes “photo (2).png”. A merged document is new: it
+  has no file until it is saved.
+- **Attachments when extracting:** the files attached to the document stay out of the pages extracted.
 
 ### Forms (AcroForm)
 
@@ -775,6 +801,11 @@ Delete
   Protection and Initial View (see there).
 - **Initial view:** only the parts chosen in Protection and Initial View differently from what the PDF had are written
   (see there); bookmarks do not change it. A page to open at that was deleted gives way to the first page.
+- **Attachments:** untouched, the PDF’s list is kept as it was. Otherwise the name tree is written again, in order:
+  those kept and renamed keep their file specification (with its description and dates; a new name changes `/F` and
+  `/UF`), and each one added is written as the standard asks (`/Subtype` with its MIME type, `/Params` with its size,
+  dates and MD5 checksum, compressed). Those deleted also leave the document’s associated files (`/AF`). A file added
+  is copied privately at once: if it changes or goes before saving, what was added is saved.
 
 ### Unsaved changes and undo
 
@@ -816,6 +847,8 @@ annotating, assembling (changing pages), copying text, modifying.
   in memory, never in a log. Opened with the owner password, everything is allowed.
 - **Saving and extracting** keep the encryption, the passwords and the permissions, unless they were changed in
   Protection and Initial View, which needs the permissions password.
+- **Attachments:** adding, renaming and deleting them need permission to modify the content; opening and downloading
+  them are always allowed (no permission of the standard is about attached files).
 - **Merging and adding pages:** the pages of a PDF with a password can be used once it is typed. With permissions
   respected, a PDF that does not allow assembling cannot be merged or added; with them ignored, it can. The result
   carries no password or permissions.
@@ -1018,8 +1051,8 @@ The Keyboard Shortcuts window (Ctrl+?) lists them in groups:
   the focus on the thumbnails, Ctrl++ and Ctrl+− change their size.
 - **Moving around:** Page Down / Page Up next / previous page, Ctrl+Home / Ctrl+End first / last page, Ctrl+L go to
   page.
-- **Side panel:** Delete deletes the selected pages, bookmarks or annotations; F2 renames the selected bookmark; Menu or
-  Shift+F10 opens the menu of the selection; Esc clears the selection.
+- **Side panel:** Delete deletes the selected pages, bookmarks, annotations or attachments; F2 renames the selected
+  bookmark or attachment; Menu or Shift+F10 opens the menu of the selection; Esc clears the selection.
 
 The keys without Ctrl (H, U, Delete, Esc, Page Down / Page Up) do nothing while typing in a field.
 
@@ -1077,7 +1110,7 @@ the credits for the icons, and the libraries and font used with their licenses.
   (measures, and cloudy borders of open lines) is only moved, so that nothing that can be read is lost.
 - **Undo instead of confirmations:** deleting asks nothing, because it can be undone.
 - **Right-click menus instead of buttons that appear on hover:** the left click selects text or draws, the right click
-  edits; the three list views of the panel work alike.
+  edits; the list views of the panel work alike.
 - **Bookmark colors readable on white**, adjusted on screen to the panel’s background without changing the file.
 - **Fixed blank page sizes:** A4, Letter, A5 and A3, portrait only, to keep the dialog simple.
 - **Passwords are never remembered**, and permissions can be ignored only by the user’s choice in Preferences. A preset
@@ -1086,6 +1119,8 @@ the credits for the icons, and the libraries and font used with their licenses.
   permissions password.
 - **The initial view is the reader’s:** Penfold writes the one chosen, never follows it when opening, and changes a
   PDF’s only when it is chosen (saving bookmarks no longer opens a PDF on them).
+- **Attachments open without asking, programs never:** asking every time is a notice that ends up accepted unread; the
+  risk is in programs and scripts, which are only downloaded.
 - **No network, ever.**
 - **Original code:** everything is written from scratch for Penfold, using libraries only through their API; the
   third-party works included are listed in `THIRD-PARTY-NOTICES.md`.
