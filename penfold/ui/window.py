@@ -31,6 +31,7 @@ from penfold.ui.annotation_toolbar import (
     fits_beside_zoom_buttons,
     hidden_tools,
 )
+from penfold.ui.attachment_editing import AttachmentEditing
 from penfold.ui.bookmark_editing import BookmarkEditing
 
 # The template uses these widgets by name: importing them also registers their types with GTK.
@@ -283,9 +284,9 @@ class PenfoldWindow(Adw.ApplicationWindow):
     def _add_delete_key(self) -> None:
         """Add the keys without Control: Delete, F2, the Menu key (or Shift+F10), and H and U.
 
-        Delete deletes what is selected in the panel; F2 renames a bookmark and the Menu key opens the menu of the pages
-        or bookmarks selected; H and U mark text. They are handled after the focused widget, so that they still delete
-        or type while typing in a field.
+        Delete deletes what is selected in the panel; F2 renames a bookmark or an attachment and the Menu key opens the
+        menu of what is selected in the panel; H and U mark text. They are handled after the focused widget, so that
+        they still delete or type while typing in a field.
         """
         controller = Gtk.ShortcutController(propagation_phase=Gtk.PropagationPhase.BUBBLE)
         for trigger, callback in (
@@ -310,19 +311,33 @@ class PenfoldWindow(Adw.ApplicationWindow):
         """Delete acts on the view of the panel shown, and never while a dialogue is open."""
         if self.get_visible_dialog() is not None:
             return False
-        if self.sidebar.visible_view == sidebar_views.BOOKMARKS and self.bookmark_editing.can_delete():
-            self.bookmark_editing.delete_selected()
-            return True
-        if self.sidebar.visible_view == sidebar_views.ANNOTATIONS:
-            selected = self.annotations_view.selected_annotations()
-            if not selected or self.document is None or not self.document.permissions.annotate:
-                return False
-            self.annotation_editing.delete(selected)
-            return True
+        deleters = {
+            sidebar_views.PAGES: self._delete_pages_with_key,
+            sidebar_views.BOOKMARKS: self._delete_selected_bookmarks,
+            sidebar_views.ANNOTATIONS: self._delete_selected_annotations,
+            sidebar_views.ATTACHMENTS: self.attachment_editing.delete_selected,
+        }
+        delete = deleters.get(self.sidebar.visible_view)
+        return delete is not None and delete()
+
+    def _delete_pages_with_key(self) -> bool:
         action = self.lookup_action("delete-pages")
-        if self.sidebar.visible_view != sidebar_views.PAGES or action is None or not action.get_enabled():
+        if action is None or not action.get_enabled():
             return False
         action.activate(None)
+        return True
+
+    def _delete_selected_bookmarks(self) -> bool:
+        if not self.bookmark_editing.can_delete():
+            return False
+        self.bookmark_editing.delete_selected()
+        return True
+
+    def _delete_selected_annotations(self) -> bool:
+        selected = self.annotations_view.selected_annotations()
+        if not selected or self.document is None or not self.document.permissions.annotate:
+            return False
+        self.annotation_editing.delete(selected)
         return True
 
     def _on_menu_key(self, _widget: Gtk.Widget, _arguments: GLib.Variant | None) -> bool:
@@ -338,18 +353,18 @@ class PenfoldWindow(Adw.ApplicationWindow):
             return self.bookmarks_view.open_menu()
         if self.sidebar.visible_view == sidebar_views.ANNOTATIONS:
             return self.annotations_view.open_menu()
+        if self.sidebar.visible_view == sidebar_views.ATTACHMENTS:
+            return self.attachments_view.open_menu()
         return False
 
     def _on_rename_key(self, _widget: Gtk.Widget, _arguments: GLib.Variant | None) -> bool:
-        """F2 renames the bookmark selected while the Bookmarks view is shown, and never while a dialogue is open."""
+        """F2 renames the bookmark or the attachment selected in the view shown, and never while a dialogue is open."""
+        if self.get_visible_dialog() is not None or not self.split_view.get_show_sidebar():
+            return False
+        if self.sidebar.visible_view == sidebar_views.ATTACHMENTS:
+            return self.attachment_editing.rename_selected()
         action = self.lookup_action("rename-bookmark")
-        if (
-            self.get_visible_dialog() is not None
-            or not self.split_view.get_show_sidebar()
-            or self.sidebar.visible_view != sidebar_views.BOOKMARKS
-            or action is None
-            or not action.get_enabled()
-        ):
+        if self.sidebar.visible_view != sidebar_views.BOOKMARKS or action is None or not action.get_enabled():
             return False
         action.activate(None)
         return True
@@ -789,6 +804,9 @@ class PenfoldWindow(Adw.ApplicationWindow):
         self.sidebar.add_view(sidebar_views.ANNOTATIONS, self.annotations_view)
         self.attachments_view = AttachmentsView()
         self.sidebar.add_view(sidebar_views.ATTACHMENTS, self.attachments_view)
+        self.attachment_editing = AttachmentEditing(
+            self, self.attachments_view, lambda: self.document, self._show_toast
+        )
         self.search_view = SearchView()
         self.search_view.connect("result-chosen", self._on_result_chosen)
         self.search_view.connect("results-added", self._on_results_added)
@@ -1244,6 +1262,7 @@ class PenfoldWindow(Adw.ApplicationWindow):
         assert self.document_view.content is not None
         self.annotations_view.set_document(document, self.document_view.content, renderer)
         self.attachments_view.set_document(document)
+        self.attachment_editing.update_actions()
         self.search_view.set_document(
             lambda: renderer.sources,
             lambda: renderer.layout,
@@ -1297,6 +1316,7 @@ class PenfoldWindow(Adw.ApplicationWindow):
             self._update_save_actions()
             self.bookmark_editing.update_actions()
             self.annotating.update_actions()
+            self.attachment_editing.update_actions()
             self.document_view.permissions_changed()
 
     def _on_respect_permissions_changed(self, settings: Gio.Settings, key: str) -> None:

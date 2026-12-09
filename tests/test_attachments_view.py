@@ -1,22 +1,95 @@
 """The Attachments view of the side panel: its rows, its empty state and what it asks for."""
 
+from collections.abc import Callable
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from gi.repository import Gio
+import pytest
+from gi.repository import Gio, GLib
 
 from penfold.document.attachments import Attachment
 from tests.gtk_helpers import process_pending_events, wait_until
 from tests.sample_pdfs import make_pdf, make_pdf_with_attachments
+from tests.test_page_menu import close
 from tests.test_sidebar import open_and_wait, window
 
 if TYPE_CHECKING:
     from penfold.ui.sidebar.attachments_view import AttachmentRow
     from penfold.ui.window import PenfoldWindow
 
-__all__ = ["window"]
+__all__ = ["opened", "window"]
 
 FILES = {"report.pdf": b"%PDF-1.7", "a sheet.xlsx": b"PK", "Photo.png": b"\x89PNG"}
+
+
+class FakeFileDialog:
+    """A file chooser that answers as the test says: with files, or cancelled."""
+
+    opened: "FakeFileDialog | None" = None
+
+    def __init__(self, title: str, initial_name: str | None = None) -> None:
+        self.title = title
+        self.initial_name = initial_name
+        self.callback: Callable[..., None] | None = None
+        self.arguments: tuple[object, ...] = ()
+        self.answer: list[Gio.File] | None = None
+        FakeFileDialog.opened = self
+
+    def open_multiple(self, _window: object, _cancellable: object, callback: Callable[..., None]) -> None:
+        self.callback = callback
+
+    def save(self, _window: object, _cancellable: object, callback: Callable[..., None], *arguments: object) -> None:
+        self.callback, self.arguments = callback, arguments
+
+    def open_multiple_finish(self, _result: object) -> "FakeFiles":
+        if self.answer is None:
+            raise GLib.Error("Dismissed by user")
+        return FakeFiles(self.answer)
+
+    def save_finish(self, _result: object) -> Gio.File:
+        if not self.answer:
+            raise GLib.Error("Dismissed by user")
+        return self.answer[0]
+
+    def choose(self, *paths: Path | None) -> None:
+        """Answer with these files (None alone: cancelled)."""
+        self.answer = None if paths == (None,) else [Gio.File.new_for_path(str(path)) for path in paths]
+        assert self.callback is not None
+        self.callback(self, None, *self.arguments)
+        process_pending_events()
+
+
+class FakeFiles:
+    """The list of files a file chooser gives."""
+
+    def __init__(self, files: list[Gio.File]) -> None:
+        self._files = files
+
+    def get_n_items(self) -> int:
+        return len(self._files)
+
+    def get_item(self, position: int) -> Gio.File:
+        return self._files[position]
+
+
+class FakeLauncher:
+    """Records the files opened instead of opening them."""
+
+    def __init__(self, opened: list[Path], path: Path) -> None:
+        self.path = path
+        opened.append(path)
+
+    def launch(self, *_arguments: object) -> None:
+        pass
+
+
+@pytest.fixture(autouse=True)
+def opened(monkeypatch: pytest.MonkeyPatch) -> list[Path]:
+    """The files opened; no test opens a file with an application or shows the system's file chooser."""
+    files: list[Path] = []
+    monkeypatch.setattr("penfold.ui.attachment_editing.file_launcher", lambda path: FakeLauncher(files, path))
+    monkeypatch.setattr("penfold.ui.attachment_editing.file_dialog", FakeFileDialog)
+    return files
 
 
 def open_attached(window: "PenfoldWindow", tmp_path: Path) -> None:
@@ -54,7 +127,7 @@ def test_a_pdf_without_files_says_so(window: "PenfoldWindow", tmp_path: Path) ->
 
 
 def test_a_double_click_or_enter_asks_to_open_and_the_button_to_download(
-    window: "PenfoldWindow", tmp_path: Path
+    window: "PenfoldWindow", tmp_path: Path, opened: list[Path]
 ) -> None:
     open_attached(window, tmp_path)
     view = window.attachments_view
@@ -64,6 +137,9 @@ def test_a_double_click_or_enter_asks_to_open_and_the_button_to_download(
     view.list.emit("activate", 1)
     shown_rows(window)[2].download.emit("clicked")
     assert asked == [("open", "Photo.png"), ("download", "report.pdf")]
+    assert [path.name for path in opened] == ["Photo.png"]
+    assert FakeFileDialog.opened is not None
+    assert FakeFileDialog.opened.initial_name == "report.pdf"
 
 
 def test_the_list_follows_the_edits_and_keeps_its_selection(window: "PenfoldWindow", tmp_path: Path) -> None:
@@ -100,3 +176,6 @@ def test_a_right_click_selects_the_row_alone_and_asks_for_its_menu(window: "Penf
     assert len(asked) == 3  # the Menu key asks for the menu of the first selected
     assert view.unselect_all()
     assert not view.open_menu()
+    menu = window.attachment_editing.menu
+    assert menu is not None
+    close(menu)

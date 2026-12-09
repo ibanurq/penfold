@@ -20,6 +20,7 @@ penfold/ui/annotating.py
 penfold/ui/annotation_editing.py
 penfold/ui/annotation_icons.py
 penfold/ui/annotation_toolbar.py
+penfold/ui/attachment_editing.py
 penfold/ui/bookmark_editing.py
 penfold/ui/comment_popover.py
 penfold/ui/conversation_popover.py

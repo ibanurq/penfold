@@ -1,0 +1,336 @@
+"""The files attached to the document, from the window: opening, downloading, adding, renaming and deleting them.
+
+Opening writes a copy of the file to a private folder and opens it with the system's application, without asking:
+programs and scripts are never opened, only downloaded. Adding, renaming and deleting are edits that can be undone;
+while the PDF's permissions are respected, they need "Modify the content", as the standard's "other operations" do.
+Opening and downloading are always allowed: no permission of the standard is about attached files.
+"""
+
+import atexit
+import itertools
+import shutil
+import tempfile
+from collections.abc import Callable
+from gettext import gettext as _
+from gettext import ngettext
+from pathlib import Path
+
+from gi.repository import Gio, GLib, Gtk
+
+from penfold.document.attachments import FILE_START_BYTES, Attachment, AttachmentError, is_program
+from penfold.document.commands.attachments import AddAttachments, DeleteAttachments, RenameAttachment, name_taken
+from penfold.document.document import OpenDocument
+from penfold.document.history import Command
+from penfold.ui.context_menu import SEPARATOR, custom_item, separator, show_context_menu
+from penfold.ui.dialogs.text_question import text_question
+from penfold.ui.sidebar.attachments_view import AttachmentsView
+
+# The custom item of the menu that says why an attachment is not opened.
+WHY_NOT_OPENED = "why-not-opened"
+# What a file's name cannot have on the computer: it names folders.
+FOLDER_SEPARATORS = str.maketrans({"/": "_", "\\": "_", "\0": "_"})
+
+_opened_folder: Path | None = None
+_opened_numbers = itertools.count(1)
+
+
+def file_name(attachment: Attachment) -> str:
+    """The name to give an attachment's file on the computer: its own, without anything that would name a folder."""
+    return attachment.name.translate(FOLDER_SEPARATORS)
+
+
+def file_dialog(title: str, initial_name: str | None = None) -> Gtk.FileDialog:
+    """The system's file chooser, for any file; for saving, initial_name proposes the file's name."""
+    dialog = Gtk.FileDialog(title=title)
+    if initial_name is not None:
+        dialog.set_initial_name(initial_name)
+    return dialog
+
+
+def file_launcher(path: Path) -> Gtk.FileLauncher:
+    """What opens a file with the system's application for its type."""
+    return Gtk.FileLauncher.new(Gio.File.new_for_path(str(path)))
+
+
+def _folder_for_opening() -> Path:
+    """A new folder, only the user's, for the copy of one file opened; they are all removed when Penfold stops.
+
+    Not before: the application that opened a copy may still be reading it when the document is closed.
+    """
+    global _opened_folder  # noqa: PLW0603 (one folder for the whole application, made when first needed)
+    if _opened_folder is None:
+        _opened_folder = Path(tempfile.mkdtemp(prefix="penfold-opened-"))
+        atexit.register(shutil.rmtree, _opened_folder, ignore_errors=True)
+    folder = _opened_folder / str(next(_opened_numbers))
+    folder.mkdir()
+    return folder
+
+
+class AttachmentEditing:
+    """The window's actions on the files attached to its document, and the menu of an attachment."""
+
+    def __init__(
+        self,
+        window: Gtk.ApplicationWindow,
+        view: AttachmentsView,
+        document: Callable[[], OpenDocument | None],
+        show_toast: Callable[[str, Command | None], None],
+    ) -> None:
+        """Add the actions to the window; document gives the document shown, if any."""
+        self._window = window
+        self._view = view
+        self._document = document
+        self._show_toast = show_toast
+        # The attachment of the menu shown, which its actions act on.
+        self.attachment: Attachment | None = None
+        self.menu: Gtk.PopoverMenu | None = None
+        # How the file of each attachment of a document begins, by its key: its content never changes.
+        self._starts: dict[str, bytes] = {}
+        self._starts_of: OpenDocument | None = None
+        self._actions: dict[str, Gio.SimpleAction] = {}
+        for name, handler in {
+            "add-attachments": self.ask_for_files,
+            "open-attachment": lambda: self._on_menu_target(self.open),
+            "download-attachment": lambda: self._on_menu_target(self.download),
+            "rename-attachment": lambda: self._on_menu_target(self.rename),
+            "delete-attachment": lambda: self._on_menu_target(lambda attachment: self.delete([attachment])),
+        }.items():
+            action = Gio.SimpleAction(name=name, enabled=False)
+            action.connect("activate", lambda _action, _parameter, handler=handler: handler())
+            window.add_action(action)
+            self._actions[name] = action
+        view.connect("open-requested", lambda _view, attachment: self.open(attachment))
+        view.connect("download-requested", lambda _view, attachment: self.download(attachment))
+        view.connect("menu-requested", lambda _view, attachment, x, y: self.open_menu(attachment, x, y))
+
+    @property
+    def may_edit(self) -> bool:
+        """Whether attachments may be added, renamed and deleted: the PDF allows modifying its content."""
+        document = self._document()
+        return document is not None and document.permissions.modify
+
+    def update_actions(self) -> None:
+        """Turn "+ Add" on or off, as the document allows (after it is shown, or its permissions changed)."""
+        self._actions["add-attachments"].set_enabled(self.may_edit)
+
+    # Opening and downloading.
+
+    def why_not_opened(self, attachment: Attachment) -> str | None:
+        """Why an attachment is not opened, if it is not: it is a program or a script."""
+        if self._is_program(attachment):
+            return _("Programs and scripts can only be downloaded")
+        return None
+
+    def _is_program(self, attachment: Attachment) -> bool:
+        """Whether it is a program, by its name (which may change) and how its file begins (read once)."""
+        document = self._document()
+        if document is not self._starts_of:
+            self._starts, self._starts_of = {}, document
+        if attachment.key not in self._starts:
+            try:
+                start = document.attachment_data(attachment)[:FILE_START_BYTES] if document is not None else b""
+            except AttachmentError:
+                start = b""  # Opening it will say it cannot be read.
+            self._starts[attachment.key] = start
+        return is_program(attachment.name, self._starts[attachment.key])
+
+    def open(self, attachment: Attachment) -> None:
+        """Open a copy of an attachment's file with the system's application; a program, never."""
+        document = self._document()
+        if document is None:
+            return
+        reason = self.why_not_opened(attachment)
+        if reason is not None:
+            self._show_toast(reason, None)
+            return
+        try:
+            copy = _folder_for_opening() / file_name(attachment)
+            document.write_attachment(attachment, copy)
+        except (AttachmentError, OSError):
+            self._could_not_open(attachment)
+            return
+        file_launcher(copy).launch(self._window, None, self._on_launched, attachment)
+
+    def _on_launched(self, launcher: Gtk.FileLauncher, result: Gio.AsyncResult, attachment: Attachment) -> None:
+        try:
+            launcher.launch_finish(result)
+        except GLib.Error as error:
+            if not error.matches(Gtk.dialog_error_quark(), Gtk.DialogError.DISMISSED):
+                self._could_not_open(attachment)
+
+    def _could_not_open(self, attachment: Attachment) -> None:
+        self._show_toast(_("Could not open “{name}”").format(name=attachment.name), None)
+
+    def download(self, attachment: Attachment) -> None:
+        """Ask where to save an attachment's file, proposing its name, and save it there."""
+        dialog = file_dialog(_("Download Attachment"), file_name(attachment))
+        dialog.save(self._window, None, self._on_download_chosen, attachment)
+
+    def _on_download_chosen(self, dialog: Gtk.FileDialog, result: Gio.AsyncResult, attachment: Attachment) -> None:
+        try:
+            chosen = dialog.save_finish(result)
+        except GLib.Error:
+            return  # Cancelled.
+        path = chosen.get_path() if chosen is not None else None
+        if path is not None:
+            self.download_to(attachment, Path(path))
+
+    def download_to(self, attachment: Attachment, path: Path) -> None:
+        """Save an attachment's file to a file of the computer, chosen by the user."""
+        document = self._document()
+        if document is None:
+            return
+        try:
+            document.write_attachment(attachment, path)
+        except AttachmentError:
+            self._show_toast(_("Could not download “{name}”").format(name=attachment.name), None)
+
+    # Editing.
+
+    def ask_for_files(self) -> None:
+        """Ask for files to attach to the document; several can be chosen, and they are added as one edit."""
+        if self.may_edit:
+            file_dialog(_("Add Attachments")).open_multiple(self._window, None, self._on_files_chosen)
+
+    def _on_files_chosen(self, dialog: Gtk.FileDialog, result: Gio.AsyncResult) -> None:
+        try:
+            files = dialog.open_multiple_finish(result)
+        except GLib.Error:
+            return  # Cancelled.
+        self.add_files(_files_of(files))
+
+    def add_files(self, files: list[Gio.File]) -> None:
+        """Attach files to the document as one edit, and select them; those that cannot be read are left out."""
+        document = self._document()
+        if document is None or not self.may_edit:
+            return
+        taken: list[Attachment] = []
+        failed: list[str] = []
+        for chosen in files:
+            path = chosen.get_path()
+            try:
+                if path is None:
+                    raise AttachmentError(chosen.get_uri())
+                taken.append(document.take_file(Path(path)))
+            except AttachmentError:
+                failed.append(chosen.get_basename() or chosen.get_uri())
+        if taken:
+            command = AddAttachments(document, taken)
+            document.execute(command)
+            self._view.select({attachment.key for attachment in command.attachments})
+        if len(failed) == 1:
+            self._show_toast(_("Could not read “{name}”").format(name=failed[0]), None)
+        elif failed:
+            count = len(failed)
+            text = ngettext("{count} file could not be read", "{count} files could not be read", count)
+            self._show_toast(text.format(count=count), None)
+
+    def rename_selected(self) -> bool:
+        """Rename the attachment selected (F2), if one alone is; return whether it was asked."""
+        selected = self._view.selected_attachments()
+        if len(selected) != 1 or not self.may_edit:
+            return False
+        self.rename(selected[0])
+        return True
+
+    def rename(self, attachment: Attachment) -> None:
+        """Ask for a new name for an attachment, which no other attachment may have, and rename it."""
+        document = self._document()
+        if document is None or not self.may_edit:
+            return
+
+        def refusal(name: str) -> str | None:
+            return _("An attachment with this name already exists") if name_taken(document, attachment, name) else None
+
+        def rename(name: str) -> None:
+            if name != attachment.name and attachment in document.attachments:
+                document.execute(RenameAttachment(document, attachment, name))
+
+        dot = attachment.name.rfind(".")
+        question = text_question(
+            _("Rename"), attachment.name, _("_Save"), rename, refusal=refusal, selected_end=dot if dot > 0 else None
+        )
+        question.present(self._window)
+
+    def delete_selected(self) -> bool:
+        """Delete the attachments selected (Delete); return whether there were any."""
+        selected = self._view.selected_attachments()
+        if not selected or not self.may_edit:
+            return False
+        self.delete(selected)
+        return True
+
+    def delete(self, attachments: list[Attachment]) -> None:
+        """Delete attachments as one edit, with a notice to undo it."""
+        document = self._document()
+        if document is None or not self.may_edit:
+            return
+        command = DeleteAttachments(document, attachments)
+        document.execute(command)
+        count = len(attachments)
+        text = ngettext("Attachment deleted", "{count} attachments deleted", count)
+        self._show_toast(text.format(count=count), command)
+
+    # The menu.
+
+    def open_menu(self, attachment: Attachment, x: float, y: float) -> None:
+        """Show the menu of an attachment at a point of the view: Open, Download…, Rename… and Delete.
+
+        Open is greyed out for a program, with why under it; renaming and deleting, without the permission to.
+        """
+        if self.menu is not None:
+            self.menu.popdown()
+        self.attachment = attachment
+        reason = self.why_not_opened(attachment)
+        self._actions["open-attachment"].set_enabled(reason is None)
+        self._actions["download-attachment"].set_enabled(True)
+        for name in ("rename-attachment", "delete-attachment"):
+            self._actions[name].set_enabled(self.may_edit)
+        custom: dict[str, Gtk.Widget] = {SEPARATOR: separator()}
+        if reason is not None:
+            custom[WHY_NOT_OPENED] = _reason_label(reason)
+        model = _menu_model(with_reason=reason is not None)
+        menu = show_context_menu(model, self._view, (x, y), custom, focus_back=self._view.list)
+        menu.connect("closed", lambda closed: GLib.idle_add(self._forget_menu, closed))
+        self.menu = menu
+
+    def _forget_menu(self, menu: Gtk.PopoverMenu) -> bool:
+        """Once the menu is closed and its action has run, it no longer acts on its attachment."""
+        if self.menu is menu:
+            self.menu = None
+            self.attachment = None
+        return GLib.SOURCE_REMOVE
+
+    def _on_menu_target(self, act: Callable[[Attachment], None]) -> None:
+        if self.attachment is not None:
+            act(self.attachment)
+
+
+def _menu_model(*, with_reason: bool) -> Gio.Menu:
+    """The menu of an attachment, one section with a separator of its own before Delete (ui/context_menu.py)."""
+    items = Gio.Menu()
+    items.append(_("_Open"), "win.open-attachment")
+    if with_reason:
+        items.append_item(custom_item(WHY_NOT_OPENED))
+    items.append(_("_Download…"), "win.download-attachment")
+    items.append(_("_Rename…"), "win.rename-attachment")
+    items.append_item(custom_item(SEPARATOR))
+    items.append(_("_Delete"), "win.delete-attachment")
+    menu = Gio.Menu()
+    menu.append_section(None, items)
+    return menu
+
+
+def _reason_label(reason: str) -> Gtk.Label:
+    """A short line, under a greyed out item, saying why it cannot be used."""
+    label = Gtk.Label(label=reason, xalign=0, wrap=True, max_width_chars=28, css_classes=["caption", "dim-label"])
+    label.add_css_class("context-menu-reason")
+    return label
+
+
+def _files_of(files: Gio.ListModel | None) -> list[Gio.File]:
+    """The files a file chooser gives."""
+    if files is None:
+        return []
+    items = [files.get_item(index) for index in range(files.get_n_items())]
+    return [item for item in items if item is not None]
