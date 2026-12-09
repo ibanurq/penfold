@@ -22,11 +22,19 @@ import pikepdf
 
 from penfold.document.annotations import Annotation, AnnotationGroup, group_of, is_state
 from penfold.document.appearance import pdf_date, write_annotation
+from penfold.document.attachments import (
+    Attachment,
+    embedded_specification,
+    specification,
+    specified_name,
+    tree_items,
+)
 from penfold.document.bookmarks import BOLD_FLAG, ITALIC_FLAG, Bookmark, View
 from penfold.document.form_filling import fill_in, flatten_form
 from penfold.document.forms import FieldValue, FormField
 from penfold.document.history import Command
 from penfold.document.initial_view import InitialView, keep_opening_page, write_initial_view
+from penfold.document.names import free_name
 from penfold.document.page_frame import PageFrame
 from penfold.document.page_labels import PageLabel, write_page_labels
 from penfold.document.pages import FULL_TURN, Page
@@ -66,6 +74,7 @@ class SavePlan:
         read_view: the initial view as it was read from the PDF opened.
         initial_view: the initial view chosen; only what differs from read_view is written.
         protection: the passwords and permissions to write; None keeps those of the PDF opened.
+        attachments: the files attached to the document as a whole, to write; None keeps those of the PDF opened.
     """
 
     sources: Spans
@@ -82,6 +91,7 @@ class SavePlan:
     read_view: InitialView = dataclasses.field(default_factory=InitialView)
     initial_view: InitialView = dataclasses.field(default_factory=InitialView)
     protection: Protection | None = None
+    attachments: tuple[Attachment, ...] | None = None
 
     @classmethod
     def take(
@@ -130,6 +140,7 @@ def save(plan: SavePlan) -> int:
             _write_outline(pdf, list(plan.bookmarks), placed)
             keep_opening_page(pdf)
             write_initial_view(pdf, plan.read_view, plan.initial_view, placed)
+            _write_attachments(pdf, plan.attachments, others)
             if plan.protection is None:
                 # A PDF with permissions or passwords keeps its encryption, its passwords and its permissions.
                 _write_safely(pdf, plan.target, len(plan.pages), pdf.is_encrypted, opened.password)
@@ -317,6 +328,65 @@ def _link_replies(
             answered = item.get("/IRT") if isinstance(item, pikepdf.Dictionary) else None
             if isinstance(answered, pikepdf.Dictionary) and answered.is_indirect and answered.objgen in taking_place:
                 item.IRT = taking_place[answered.objgen]
+
+
+def _write_attachments(pdf: pikepdf.Pdf, attachments: tuple[Attachment, ...] | None, others: _OtherSources) -> None:
+    """Write the files attached to the document as a whole, by name (7.11.4); None leaves the PDF's as they are.
+
+    Those of the PDF opened stay as they are, renamed if they were; those of other PDFs are copied in; those added in
+    Penfold are embedded with what the standard asks (type, size, dates, checksum). A file the PDF opened no longer has
+    is taken out of its associated files too (/AF, PDF 2.0), so that it leaves the PDF.
+    """
+    if attachments is None:
+        return
+    read = dict(tree_items(pdf))
+    written: dict[str, pikepdf.Object] = {}
+    for attachment in attachments:
+        found = _attachment_specification(pdf, attachment, read, others)
+        if found is not None:
+            written[free_name(attachment.name, written)] = found
+    kept = {found.objgen for found in written.values() if found.is_indirect}
+    _forget_associated(pdf, {found.objgen for found in read.values() if found.is_indirect} - kept)
+    names = pdf.Root.get("/Names")
+    if not isinstance(names, pikepdf.Dictionary):
+        names = pdf.Root.Names = pikepdf.Dictionary()
+    if "/EmbeddedFiles" in names:
+        del names.EmbeddedFiles
+    if written:
+        tree = pikepdf.NameTree.new(pdf)
+        for key, found in written.items():
+            tree[key] = found
+        names.EmbeddedFiles = tree.obj
+    elif not names.keys():
+        del pdf.Root.Names
+
+
+def _attachment_specification(
+    pdf: pikepdf.Pdf, attachment: Attachment, read: dict[str, pikepdf.Object], others: _OtherSources
+) -> pikepdf.Object | None:
+    """The file specification of an attachment in the PDF being saved, with its name; None if it cannot be found."""
+    if attachment.file is not None:
+        return embedded_specification(pdf, attachment.name, attachment.file, attachment.mime_type)
+    if attachment.source is None or attachment.tree_key is None:
+        return None
+    if attachment.source == 0:
+        found = read.get(attachment.tree_key)
+    else:
+        foreign = specification(others.pdf(attachment.source), attachment.tree_key)
+        found = None if foreign is None else _copy_in(pdf, foreign)
+    if isinstance(found, pikepdf.Dictionary) and specified_name(found, attachment.tree_key) != attachment.name:
+        found.UF = pikepdf.String(attachment.name)
+        found.F = pikepdf.String(attachment.name)
+    return found
+
+
+def _forget_associated(pdf: pikepdf.Pdf, removed: set[tuple[int, int]]) -> None:
+    """Take file specifications out of the document's associated files (/AF), if it has them."""
+    associated = pdf.Root.get("/AF")
+    if removed and isinstance(associated, pikepdf.Array):
+        pdf.Root.AF = pikepdf.Array(
+            [item for item in _items(associated) if not (item.is_indirect and item.objgen in removed)]
+        )
 
 
 def _write_labels(pdf: pikepdf.Pdf, pages: tuple[Page, ...]) -> None:

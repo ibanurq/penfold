@@ -10,6 +10,16 @@ import pikepdf
 
 from penfold.document.access_permissions import AccessPermissions
 from penfold.document.annotations import Annotation, AnnotationGroup, read_annotations
+from penfold.document.attachments import (
+    AddedFiles,
+    Attachment,
+    AttachmentError,
+    embedded_stream,
+    in_order,
+    read_attachments,
+    specification,
+    with_free_names,
+)
 from penfold.document.bookmarks import Bookmark, for_added_pages, leading_to, read_bookmarks
 from penfold.document.conversations import folded_replies
 from penfold.document.forms import FieldValue, FormField, read_form_fields
@@ -29,10 +39,14 @@ from penfold.errors import AssemblyNotAllowedError, PenfoldError
 
 @dataclass(frozen=True)
 class AddedPdf:
-    """A PDF ready to have its pages added to the document: its pages, with their labels, and its bookmarks."""
+    """A PDF ready to have its pages added to the document: its pages, with their labels, its bookmarks and its files.
+
+    Its files are those attached to it as a whole (attachments.py).
+    """
 
     pages: list[Page]
     bookmarks: list[Bookmark]
+    attachments: tuple[Attachment, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -82,6 +96,10 @@ class OpenDocument:
         # Its passwords and permissions, as read (with the passwords Penfold knows) and as chosen since.
         self._read_protection = read_protection(pdf, source.password)
         self.protection = self._read_protection
+        # The files attached to the document as a whole, as read and as they are now: saving writes them if they differ.
+        self.attachments: list[Attachment] = read_attachments(pdf, 0)
+        self._read_attachments = tuple(self.attachments)
+        self._added_files = AddedFiles()
         self._positions = self._index_positions()
         self._history = History(saved=not is_new)
         self._listeners: list[Callable[[Change], None]] = []
@@ -144,6 +162,7 @@ class OpenDocument:
             self.bookmarks.append(file_bookmark)
         else:
             self.bookmarks.extend(own)
+        self.attachments = in_order([*self.attachments, *with_free_names(added.attachments, self.attachments)])
 
     @property
     def permissions(self) -> AccessPermissions:
@@ -234,8 +253,8 @@ class OpenDocument:
         """Copy and open a PDF whose pages will be added (by the AddPages command).
 
         A PDF with an open password needs it. Its pages come with a new bookmark, unfolded and named after the file,
-        that leads to the first of them and holds the PDF's own bookmarks. Its annotations are listed from now on, while
-        their pages are in the document.
+        that leads to the first of them and holds the PDF's own bookmarks, and with the files attached to it as a whole.
+        Its annotations are listed from now on, while their pages are in the document.
 
         Raises:
             AssemblyNotAllowedError: the PDF's permissions, respected, do not let its pages be added.
@@ -244,7 +263,11 @@ class OpenDocument:
         """
         start, pdf = self._take_source(path, password)
         own_bookmarks = for_added_pages(read_bookmarks(pdf), start)
-        return AddedPdf(_pages_of(pdf, start), [Bookmark(path.stem, page=start, is_open=True, children=own_bookmarks)])
+        return AddedPdf(
+            _pages_of(pdf, start),
+            [Bookmark(path.stem, page=start, is_open=True, children=own_bookmarks)],
+            tuple(read_attachments(pdf, len(self.sources.spans) - 1)),
+        )
 
     def add_blank_page(self, size: PaperSize) -> AddedPdf:
         """Make a blank page of a size, ready to be added (by the AddPages command) like the pages of a PDF."""
@@ -274,6 +297,54 @@ class OpenDocument:
         self._read_annotations |= _by_origin(read)
         self.form_fields = [*self.form_fields, *read_form_fields(source.pdf, start)]
         return start, source.pdf
+
+    def take_file(self, path: Path) -> Attachment:
+        """Copy a file, to attach it to the document (by the AddAttachments command); see attachments.AddedFiles.
+
+        Raises:
+            AttachmentError: the file cannot be read.
+        """
+        return self._added_files.take(path)
+
+    def write_attachment(self, attachment: Attachment, target: Path) -> None:
+        """Write the file of an attachment to a file of the computer, to open it or download it.
+
+        Raises:
+            AttachmentError: the file is not inside the PDF, cannot be read from it, or cannot be written.
+        """
+        try:
+            target.write_bytes(self.attachment_data(attachment))
+        except OSError as error:
+            raise AttachmentError(str(target)) from error
+
+    def attachment_data(self, attachment: Attachment) -> bytes:
+        """The content of the file of an attachment.
+
+        Raises:
+            AttachmentError: the file is not inside the PDF, or cannot be read from it.
+        """
+        if attachment.file is not None:
+            try:
+                return attachment.file.read_bytes()
+            except OSError as error:
+                raise AttachmentError(attachment.name) from error
+        if attachment.source is None or attachment.tree_key is None:
+            raise AttachmentError(attachment.name)
+        found = specification(self.sources.pdf(attachment.source), attachment.tree_key)
+        stream = None if found is None else embedded_stream(found)
+        if stream is None:
+            message = f"{attachment.name} is not inside the PDF"
+            raise AttachmentError(message)
+        try:
+            return stream.read_bytes()
+        except pikepdf.PdfError as error:
+            raise AttachmentError(attachment.name) from error
+
+    @property
+    def _attachments_to_write(self) -> tuple[Attachment, ...] | None:
+        """The attachments, if they are not those of the PDF; None keeps the PDF's as they are."""
+        attachments = tuple(self.attachments)
+        return None if attachments == self._read_attachments else attachments
 
     def properties(self) -> DocumentProperties:
         """What the Properties dialogue shows: the PDF as it was opened, its pages as they are now."""
@@ -410,6 +481,7 @@ class OpenDocument:
             read_view=self._read_view,
             initial_view=self.initial_view,
             protection=self._protection_to_write(),
+            attachments=self._attachments_to_write,
         )
 
     def print_plan(self, target: Path, left_out: frozenset[AnnotationGroup]) -> SavePlan:
@@ -430,7 +502,8 @@ class OpenDocument:
         """Take what writing some pages to another file needs, to write it with saving.save.
 
         The file gets those pages as they are now, in that order, with the bookmarks that lead to them, the protection
-        of the document and its initial view (opening at its first page if the page to open at is not among them).
+        of the document and its initial view (opening at its first page if the page to open at is not among them). It
+        gets none of the files attached to the document as a whole: only part of it is extracted.
 
         Raises:
             ValueError: the PDF does not allow assembling it, so neither extracting its pages.
@@ -447,6 +520,7 @@ class OpenDocument:
             read_view=self._read_view,
             initial_view=self.initial_view,
             protection=self._protection_to_write(),
+            attachments=(),
         )
 
     def _protection_to_write(self) -> Protection | None:
@@ -514,8 +588,9 @@ class OpenDocument:
             listener(changes)
 
     def close(self) -> None:
-        """Release the source PDFs and their private copies."""
+        """Release the source PDFs and their private copies, and those of the files attached in Penfold."""
         self.sources.close()
+        self._added_files.close()
 
 
 def _by_origin(annotations: Iterable[Annotation]) -> dict[tuple[int, int], Annotation]:

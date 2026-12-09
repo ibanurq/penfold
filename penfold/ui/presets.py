@@ -14,7 +14,6 @@ capitals are the same preset, as their files are there.
 import json
 import logging
 import tempfile
-import unicodedata
 from dataclasses import dataclass, field, fields
 from pathlib import Path
 from typing import TypeGuard
@@ -22,6 +21,7 @@ from typing import TypeGuard
 from gi.repository import GLib
 
 from penfold.document.initial_view import PERCENTAGE_RANGE, InitialView, Layout, Panel, Zoom
+from penfold.document.names import plain
 from penfold.document.protection import Allowed, Protection
 
 logger = logging.getLogger(__name__)
@@ -94,7 +94,7 @@ class Presets:
             logger.warning("Could not read the presets in %s", self.folder, exc_info=True)
             return []
         names = [path.name.removesuffix(SUFFIX) for path in paths]
-        return sorted(names, key=lambda name: (_plain(name), name))
+        return sorted(names, key=lambda name: (plain(name), name))
 
     def same_name(self, name: str) -> str | None:
         """The name of the preset that a new one with this name would replace (capitals do not count), if any."""
@@ -150,12 +150,6 @@ class Presets:
 
     def _path(self, name: str) -> Path:
         return self.folder / f"{name}{SUFFIX}"
-
-
-def _plain(name: str) -> str:
-    """A name without capitals or accents, to put names in order the same way on every computer."""
-    letters = unicodedata.normalize("NFKD", name.casefold())
-    return "".join(letter for letter in letters if not unicodedata.combining(letter))
 
 
 def _word(member: Panel | Zoom | Layout) -> str:

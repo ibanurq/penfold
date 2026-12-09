@@ -14,7 +14,8 @@ from pathlib import Path
 from gi.repository import Adw, Gio, GLib, Gtk
 
 from penfold.document.document import OpenDocument
-from penfold.document.extracting import file_names, free_name
+from penfold.document.extracting import file_names
+from penfold.document.names import free_name
 from penfold.document.saving import SavePlan, save
 from penfold.errors import SaveError
 from penfold.ui.dialogs.extract_pages_dialog import PagesToExtract

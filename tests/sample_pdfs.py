@@ -110,3 +110,48 @@ def make_pdf_with_password(path: Path, *permissions: str, page_count: int = 3) -
         encryption = pikepdf.Encryption(owner=OWNER_PASSWORD, user=USER_PASSWORD, allow=allowing(*permissions))
         pdf.save(path, encryption=encryption)
     return path
+
+
+def make_pdf_with_attachments(
+    path: Path,
+    files: dict[str, bytes],
+    *,
+    outside: tuple[str, ...] = (),
+    associated: bool = False,
+    page_count: int = 1,
+) -> Path:
+    """Write a PDF with files attached to it as a whole, each with a description, and return its path.
+
+    Args:
+        path: where to write it.
+        files: the name and content of each file, embedded in the PDF.
+        outside: names of files the PDF only names, without having them inside.
+        associated: list them also as the document's associated files (/AF, PDF 2.0).
+        page_count: number of pages.
+    """
+    pdf = pikepdf.new()
+    for _ in range(page_count):
+        pdf.add_blank_page(page_size=A4)
+    tree = pikepdf.NameTree.new(pdf)
+    specifications = []
+    for name, data in files.items():
+        stream = pikepdf.Stream(pdf, data)
+        stream.Type = pikepdf.Name.EmbeddedFile
+        specification = pdf.make_indirect(
+            pikepdf.Dictionary(
+                Type=pikepdf.Name.Filespec,
+                F=pikepdf.String(name),
+                UF=pikepdf.String(name),
+                Desc=pikepdf.String(f"About {name}"),
+                EF=pikepdf.Dictionary(F=stream),
+            )
+        )
+        tree[name] = specification
+        specifications.append(specification)
+    for name in outside:
+        tree[name] = pdf.make_indirect(pikepdf.Dictionary(Type=pikepdf.Name.Filespec, F=pikepdf.String(name)))
+    pdf.Root.Names = pikepdf.Dictionary(EmbeddedFiles=tree.obj)
+    if associated:
+        pdf.Root.AF = pikepdf.Array(specifications)
+    pdf.save(path)
+    return path

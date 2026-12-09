@@ -25,6 +25,8 @@ class Change(enum.Flag):
     """What the PDF asks a reader to show when it is opened."""
     PROTECTION = enum.auto()
     """The passwords and permissions the PDF is saved with."""
+    ATTACHMENTS = enum.auto()
+    """The files attached to the document as a whole."""
 
 
 class Command(Protocol):

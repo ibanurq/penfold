@@ -15,7 +15,6 @@ from penfold.document.extracting import (
     PageRangeError,
     file_names,
     format_page_ranges,
-    free_name,
     parse_page_ranges,
 )
 from penfold.document.saving import save
@@ -64,11 +63,6 @@ def test_file_names() -> None:
     assert file_names("extracted", 3, separate=False) == ["extracted.pdf"]
     assert file_names("extracted", 3, separate=True) == ["extracted_01.pdf", "extracted_02.pdf", "extracted_03.pdf"]
     assert file_names("x", 120, separate=True)[0] == "x_001.pdf"
-
-
-def test_a_free_name_is_found_like_the_given_one() -> None:
-    assert free_name("extracted.pdf", ["other.pdf"]) == "extracted.pdf"
-    assert free_name("extracted.pdf", ["extracted.pdf", "extracted (2).pdf"]) == "extracted (3).pdf"
 
 
 def test_extracted_pages_keep_what_they_hold_and_their_bookmarks(tmp_path: Path) -> None:

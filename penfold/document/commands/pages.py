@@ -2,6 +2,7 @@
 
 from collections.abc import Iterable
 
+from penfold.document.attachments import in_order, with_free_names
 from penfold.document.bookmarks import Bookmark, with_inserted, without_pages
 from penfold.document.document import AddedPdf, OpenDocument
 from penfold.document.history import Change
@@ -144,9 +145,10 @@ class MovePages:
 
 
 class AddPages:
-    """Add the pages of another PDF at a position, with its bookmarks put in their place."""
+    """Add the pages of another PDF at a position, with its bookmarks put in their place and its attached files.
 
-    changes = Change.PAGES | Change.BOOKMARKS
+    A file whose name an attachment of the document has is renamed: "photo (2).png".
+    """
 
     def __init__(self, document: OpenDocument, added: AddedPdf, position: int) -> None:
         """Prepare adding the pages of a PDF (from document.add_source) before the page now at a position.
@@ -163,6 +165,9 @@ class AddPages:
         self._added = added
         self._position = position
         self._bookmarks: list[Bookmark] = []
+        self._attachments = list(document.attachments)
+        self.attachments = with_free_names(added.attachments, document.attachments)
+        self.changes = Change.PAGES | Change.BOOKMARKS | (Change.ATTACHMENTS if self.attachments else Change(0))
 
     @property
     def positions(self) -> range:
@@ -170,14 +175,17 @@ class AddPages:
         return range(self._position, self._position + len(self._added.pages))
 
     def apply(self) -> None:
-        """Insert the pages and their bookmarks."""
+        """Insert the pages, their bookmarks and their attached files."""
         document = self._document
         document.pages[self._position : self._position] = self._added.pages
         self._bookmarks = document.bookmarks
         positions = {page.source_index: position for position, page in enumerate(document.pages)}
         document.bookmarks = with_inserted(self._bookmarks, self._added.bookmarks, self._position, positions.get)
+        if self.attachments:
+            document.attachments = in_order([*self._attachments, *self.attachments])
 
     def revert(self) -> None:
-        """Take the pages out again, and put the bookmarks back as they were."""
+        """Take the pages out again, and put the bookmarks and the attachments back as they were."""
         del self._document.pages[self.positions.start : self.positions.stop]
         self._document.bookmarks = self._bookmarks
+        self._document.attachments = list(self._attachments)

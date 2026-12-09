@@ -1,6 +1,7 @@
 install_data(
   '__init__.py',
   'annotations.py',
+  'attachments.py',
   'bookmarks.py',
   'forms.py',
   'pages.py',

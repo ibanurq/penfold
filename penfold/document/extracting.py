@@ -104,14 +104,3 @@ def file_names(base: str, file_count: int, *, separate: bool) -> list[str]:
         return [f"{base}.pdf"]
     digits = max(MIN_NAME_DIGITS, len(str(file_count)))
     return [f"{base}_{number:0{digits}d}.pdf" for number in range(1, file_count + 1)]
-
-
-def free_name(name: str, taken: Iterable[str]) -> str:
-    """A name not taken, like the given one: "extracted.pdf", or else "extracted (2).pdf", and so on."""
-    used = set(taken)
-    stem = name.removesuffix(".pdf")
-    candidate, number = name, 2
-    while candidate in used:
-        candidate = f"{stem} ({number}).pdf"
-        number += 1
-    return candidate
