@@ -5,6 +5,15 @@ All notable changes to Penfold are listed here. The format follows [Keep a Chang
 Version numbers: the second number goes up when features are added (0.5 → 0.6); the third one (0.6.1, 0.6.2…) only
 for visual polish, translations and bug fixes.
 
+## 1.6-alpha.1 — 2026-12-09
+
+### Added
+- Attachments, a new view of the side panel: the files attached to a PDF, opened, downloaded, added, renamed and
+  deleted.
+
+### Changed
+- Merging PDFs and adding pages from a PDF bring its attachments too.
+
 ## 1.5 — 2026-12-09
 
 ### Added

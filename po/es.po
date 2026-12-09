@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: penfold\n"
 "Report-Msgid-Bugs-To: https://github.com/ibanurq/penfold/issues\n"
-"POT-Creation-Date: 2026-12-09 19:02+0100\n"
+"POT-Creation-Date: 2026-12-09 19:18+0100\n"
 "PO-Revision-Date: 2026-11-18 16:00+0100\n"
 "Last-Translator: ibanurq\n"
 "Language-Team: Spanish\n"
@@ -143,6 +143,15 @@ msgstr "Combinar PDF"
 
 #: data/io.github.ibanurq.Penfold.metainfo.xml.in:74
 msgid ""
+"New version: the files attached to a PDF, in a new Attachments view of the "
+"side panel, where they are opened, downloaded, added, renamed and deleted."
+msgstr ""
+"Nueva versión: los archivos adjuntos de un PDF, en una vista nueva del panel "
+"lateral, «Adjuntos», donde se abren, descargan, añaden, cambian de nombre y "
+"eliminan."
+
+#: data/io.github.ibanurq.Penfold.metainfo.xml.in:79
+msgid ""
 "New version: Protection and Initial View, to set the passwords, permissions "
 "and initial view of a PDF, and keep them as presets to give them to other "
 "documents."
@@ -151,7 +160,7 @@ msgstr ""
 "permisos y la vista inicial de un PDF, y guardarlos como configuraciones "
 "para dárselos a otros documentos."
 
-#: data/io.github.ibanurq.Penfold.metainfo.xml.in:79
+#: data/io.github.ibanurq.Penfold.metainfo.xml.in:84
 msgid ""
 "New version: comments with replies, read while the pointer rests on them and "
 "answered in a dialog, and locks respected in every annotation, with Lock and "
@@ -161,7 +170,7 @@ msgstr ""
 "encima y se responden en un diálogo, y los candados respetados en todas las "
 "anotaciones, con Bloquear y Desbloquear en sus menús."
 
-#: data/io.github.ibanurq.Penfold.metainfo.xml.in:84
+#: data/io.github.ibanurq.Penfold.metainfo.xml.in:89
 msgid ""
 "New version: a list of the recent documents, a History group in Preferences, "
 "and a document already open comes to the front instead of opening twice."
@@ -170,7 +179,7 @@ msgstr ""
 "en Preferencias, y un documento ya abierto pasa delante en lugar de abrirse "
 "dos veces."
 
-#: data/io.github.ibanurq.Penfold.metainfo.xml.in:89
+#: data/io.github.ibanurq.Penfold.metainfo.xml.in:94
 msgid ""
 "New version: a night mode for reading in the dark, clouds and cloudy lines, "
 "and a choice of the tools shown in the annotation bar."
@@ -178,7 +187,7 @@ msgstr ""
 "Nueva versión: un modo nocturno para leer a oscuras, nubes y líneas de nube, "
 "y elegir qué herramientas salen en la barra de anotaciones."
 
-#: data/io.github.ibanurq.Penfold.metainfo.xml.in:94
+#: data/io.github.ibanurq.Penfold.metainfo.xml.in:99
 msgid ""
 "Fixes and small improvements: long bookmark titles are shown whole, a gray "
 "open lock for ignored permissions, clearer icons for highlights and "
@@ -189,7 +198,7 @@ msgstr ""
 "resaltar y polígonos, y una pregunta más sencilla sobre los cambios sin "
 "guardar."
 
-#: data/io.github.ibanurq.Penfold.metainfo.xml.in:99
+#: data/io.github.ibanurq.Penfold.metainfo.xml.in:104
 msgid ""
 "Second stable version: squiggly underlines, freehand drawings, images, "
 "stamps, polylines, polygons and callouts, and annotations made in other "
@@ -199,7 +208,7 @@ msgstr ""
 "imágenes, sellos, polilíneas, polígonos y globos, y las anotaciones hechas "
 "con otros programas se cambian sin avisos."
 
-#: data/io.github.ibanurq.Penfold.metainfo.xml.in:104
+#: data/io.github.ibanurq.Penfold.metainfo.xml.in:109
 msgid ""
 "First stable version: read, annotate and organize PDFs, merge files, extract "
 "pages and fill in forms."
@@ -457,7 +466,7 @@ msgstr "Menú del documento"
 msgid "_Print…"
 msgstr "_Imprimir…"
 
-#: data/ui/document_header.blp:82 penfold/ui/attachment_editing.py:274
+#: data/ui/document_header.blp:82 penfold/ui/attachment_editing.py:273
 #: penfold/ui/bookmark_editing.py:173 penfold/ui/dialogs/preset_questions.py:40
 #: penfold/ui/window.py:1532
 msgid "_Save"
@@ -761,7 +770,7 @@ msgstr "Des_bloquear"
 msgid "_Lock"
 msgstr "_Bloquear"
 
-#: penfold/ui/annotation_editing.py:646 penfold/ui/attachment_editing.py:336
+#: penfold/ui/annotation_editing.py:646 penfold/ui/attachment_editing.py:335
 #: penfold/ui/dialogs/conversation_dialog.py:307
 #: penfold/ui/sidebar/bookmarks_view.py:133 penfold/ui/sidebar/pages_view.py:92
 msgid "_Delete"
@@ -919,67 +928,67 @@ msgstr "Color"
 msgid "Choose Tools"
 msgstr "Elegir herramientas"
 
-#: penfold/ui/attachment_editing.py:147
+#: penfold/ui/attachment_editing.py:146
 msgid "Programs and scripts can only be downloaded"
 msgstr "Los programas y los scripts solo se pueden descargar"
 
-#: penfold/ui/attachment_editing.py:181 penfold/ui/dialogs/merge_dialog.py:138
+#: penfold/ui/attachment_editing.py:180 penfold/ui/dialogs/merge_dialog.py:138
 #: penfold/ui/window.py:448 penfold/ui/window.py:1006 penfold/ui/window.py:1195
 #: penfold/ui/window.py:1244
 #, python-brace-format
 msgid "Could not open “{name}”"
 msgstr "No se pudo abrir «{name}»"
 
-#: penfold/ui/attachment_editing.py:189
+#: penfold/ui/attachment_editing.py:188
 msgid "Download Attachment"
 msgstr "Descargar adjunto"
 
-#: penfold/ui/attachment_editing.py:209
+#: penfold/ui/attachment_editing.py:208
 #, python-brace-format
 msgid "Could not download “{name}”"
 msgstr "No se pudo descargar «{name}»"
 
-#: penfold/ui/attachment_editing.py:216
+#: penfold/ui/attachment_editing.py:215
 msgid "Add Attachments"
 msgstr "Añadir adjuntos"
 
-#: penfold/ui/attachment_editing.py:245
+#: penfold/ui/attachment_editing.py:244
 #, python-brace-format
 msgid "Could not read “{name}”"
 msgstr "No se pudo leer «{name}»"
 
-#: penfold/ui/attachment_editing.py:248
+#: penfold/ui/attachment_editing.py:247
 #, python-brace-format
 msgid "{count} file could not be read"
 msgid_plural "{count} files could not be read"
 msgstr[0] "No se pudo leer {count} archivo"
 msgstr[1] "No se pudieron leer {count} archivos"
 
-#: penfold/ui/attachment_editing.py:266
+#: penfold/ui/attachment_editing.py:265
 msgid "An attachment with this name already exists"
 msgstr "Ya hay un adjunto con ese nombre"
 
-#: penfold/ui/attachment_editing.py:274 penfold/ui/bookmark_editing.py:173
+#: penfold/ui/attachment_editing.py:273 penfold/ui/bookmark_editing.py:173
 msgid "Rename"
 msgstr "Cambiar nombre"
 
-#: penfold/ui/attachment_editing.py:294
+#: penfold/ui/attachment_editing.py:293
 #, python-brace-format
 msgid "Attachment deleted"
 msgid_plural "{count} attachments deleted"
 msgstr[0] "Adjunto eliminado"
 msgstr[1] "{count} adjuntos eliminados"
 
-#: penfold/ui/attachment_editing.py:332
+#: penfold/ui/attachment_editing.py:331
 #: penfold/ui/dialogs/password_question.py:25
 msgid "_Open"
 msgstr "_Abrir"
 
-#: penfold/ui/attachment_editing.py:333
+#: penfold/ui/attachment_editing.py:332
 msgid "_Download…"
 msgstr "_Descargar…"
 
-#: penfold/ui/attachment_editing.py:334
+#: penfold/ui/attachment_editing.py:333
 #: penfold/ui/sidebar/bookmarks_view.py:126
 msgid "_Rename…"
 msgstr "Ca_mbiar nombre…"

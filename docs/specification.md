@@ -331,9 +331,8 @@ What the four list views share:
   another (`readme.txt      .exe`, dots or spaces at the end, a mark that shows it backwards) by its real extension.
   Trying to open one says “Programs and scripts can only be downloaded”.
 - Right-click menu: Open · Download… · Rename… (F2) · Delete. Download… asks where to save it, proposing its name.
-  Open is grayed out for a program, without saying why. Rename selects only the part of the name before the extension,
-  as Files does, and refuses a name another attachment has: Save is grayed out with “An attachment with this name
-  already exists” in red under the name. Like Annotations, it acts on one attachment, so there
+  Open is grayed out for a program, without saying why. Rename refuses a name another attachment has: Save is grayed
+  out with “An attachment with this name already exists” in red under the name. Like Annotations, it acts on one attachment, so there
   is no counter; Delete removes the selected ones, with “Undo”.
 - **A file the PDF only names** (outside it) has Open and Download grayed out, and its download button too; trying to
   open it says “The file is not inside the PDF”. **A PDF that encrypts only its attachments** (`/EFF`) needs its

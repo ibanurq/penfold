@@ -69,6 +69,11 @@
   <url type="donation">https://ko-fi.com/ibanurq</url>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="1.6-alpha.1" date="2026-12-09" type="development">
+      <description>
+        <p>New version: the files attached to a PDF, in a new Attachments view of the side panel, where they are opened, downloaded, added, renamed and deleted.</p>
+      </description>
+    </release>
     <release version="1.5" date="2026-12-09" type="stable">
       <description>
         <p>New version: Protection and Initial View, to set the passwords, permissions and initial view of a PDF, and keep them as presets to give them to other documents.</p>
