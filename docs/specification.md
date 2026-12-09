@@ -12,7 +12,7 @@ How the app is developed with an AI assistant is described in [working-with-ai.m
 Penfold is a PDF reader for GNOME that also annotates documents, fills in forms and organizes their pages. It is a
 native GTK 4 and libadwaita app, written in Python, distributed as a Flatpak. It can read PDFs and find text in them,
 annotate them and edit those annotations, reorganize their pages, edit their bookmarks, merge several PDFs, extract
-pages, fill in forms and print.
+pages, fill in forms, set their passwords, permissions and initial view, and print.
 
 Two principles guide what it does:
 
@@ -821,9 +821,6 @@ annotating, assembling (changing pages), copying text, modifying.
   carries no password or permissions.
 
 ### Protection and Initial View
-
-In progress (1.5): the window, the initial view, the opening password, the access permissions and the presets are
-done.
 
 Document menu → Protection and Initial View…: an `AdwDialog` of 860 × 790 (smaller if the window is), as GNOME’s
 Settings: the blocks on the left, each with its icon, under Cancel (no title: beside Cancel it would be cut); the block

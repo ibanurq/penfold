@@ -19,6 +19,7 @@ files on my personal computer over quite a few years.
 - **Merge files** into a single file.
 - **Pages**: reorder, rotate, extract and delete.
 - **Bookmarks**: add, edit and delete.
+- Access **permissions**, **opening password** and setting the **initial view**.
 - **Text highlights**: add, edit and delete highlights, underlines (also squiggly) and strikethroughs.
 - **Geometric shapes**: add, edit and delete rectangles, circles, polygons, arrows, polylines, clouds and freehand drawings.
 - **Elements with text**: add, edit and delete text boxes, callouts, and comments (with the option to reply).

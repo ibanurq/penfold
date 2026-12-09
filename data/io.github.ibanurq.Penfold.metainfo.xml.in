@@ -17,6 +17,7 @@
       <li>Merge files into a single file</li>
       <li>Pages: reorder, extract, delete and rotate</li>
       <li>Bookmarks: add, rename, reorder and delete</li>
+      <li>Access permissions, opening password and initial view</li>
       <li>Annotations: add, edit and delete highlights, underlines (also squiggly) and strikethroughs</li>
       <li>Graphic elements: add, edit and delete comments, text boxes, callouts, rectangles, circles, polygons, arrows, polylines, freehand drawings, images and stamps</li>
       <li>Forms: fill them in, and save them to keep editing later or flattened to send them</li>
@@ -68,19 +69,9 @@
   <url type="donation">https://ko-fi.com/ibanurq</url>
   <content_rating type="oars-1.1"/>
   <releases>
-    <release version="1.5-beta.1" date="2026-12-08" type="development">
+    <release version="1.5" date="2026-12-09" type="stable">
       <description>
-        <p>New version: save the protection and initial view as presets, and load them into other documents.</p>
-      </description>
-    </release>
-    <release version="1.5-alpha.2" date="2026-12-08" type="development">
-      <description>
-        <p>New version: set an opening password and access permissions in Protection and Initial View.</p>
-      </description>
-    </release>
-    <release version="1.5-alpha.1" date="2026-12-08" type="development">
-      <description>
-        <p>New version: choose what a PDF shows when it is opened, in Protection and Initial View.</p>
+        <p>New version: Protection and Initial View, to set the passwords, permissions and initial view of a PDF, and keep them as presets to give them to other documents.</p>
       </description>
     </release>
     <release version="1.4" date="2026-12-08" type="stable">

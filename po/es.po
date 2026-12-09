@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: penfold\n"
 "Report-Msgid-Bugs-To: https://github.com/ibanurq/penfold/issues\n"
-"POT-Creation-Date: 2026-12-08 11:37+0100\n"
+"POT-Creation-Date: 2026-12-09 12:29+0100\n"
 "PO-Revision-Date: 2026-11-18 16:00+0100\n"
 "Last-Translator: ibanurq\n"
 "Language-Team: Spanish\n"
@@ -65,6 +65,10 @@ msgid "Bookmarks: add, rename, reorder and delete"
 msgstr "Marcadores: añadir, renombrar, reordenar y eliminar"
 
 #: data/io.github.ibanurq.Penfold.metainfo.xml.in:20
+msgid "Access permissions, opening password and initial view"
+msgstr "Permisos de acceso, contraseña de apertura y vista inicial"
+
+#: data/io.github.ibanurq.Penfold.metainfo.xml.in:21
 msgid ""
 "Annotations: add, edit and delete highlights, underlines (also squiggly) and "
 "strikethroughs"
@@ -72,7 +76,7 @@ msgstr ""
 "Anotaciones: añadir, editar y eliminar resaltados, subrayados (también "
 "ondulados) y tachados"
 
-#: data/io.github.ibanurq.Penfold.metainfo.xml.in:21
+#: data/io.github.ibanurq.Penfold.metainfo.xml.in:22
 msgid ""
 "Graphic elements: add, edit and delete comments, text boxes, callouts, "
 "rectangles, circles, polygons, arrows, polylines, freehand drawings, images "
@@ -82,7 +86,7 @@ msgstr ""
 "globos, cuadros, círculos, polígonos, flechas, polilíneas, dibujos a mano "
 "alzada, imágenes y sellos"
 
-#: data/io.github.ibanurq.Penfold.metainfo.xml.in:22
+#: data/io.github.ibanurq.Penfold.metainfo.xml.in:23
 msgid ""
 "Forms: fill them in, and save them to keep editing later or flattened to "
 "send them"
@@ -90,7 +94,7 @@ msgstr ""
 "Formularios: rellenarlos y guardarlos para seguir editándolos o aplanados "
 "para enviarlos"
 
-#: data/io.github.ibanurq.Penfold.metainfo.xml.in:24
+#: data/io.github.ibanurq.Penfold.metainfo.xml.in:25
 msgid ""
 "Annotations are saved with their own drawing, so they look the same in other "
 "PDF viewers. Penfold works without an internet connection and never runs the "
@@ -100,68 +104,54 @@ msgstr ""
 "otros visores de PDF. Penfold funciona sin conexión a internet y nunca "
 "ejecuta el código (JavaScript) que pueda llevar un PDF."
 
-#: data/io.github.ibanurq.Penfold.metainfo.xml.in:32
+#: data/io.github.ibanurq.Penfold.metainfo.xml.in:33
 msgid "annotate"
 msgstr "anotar"
 
-#: data/io.github.ibanurq.Penfold.metainfo.xml.in:33
+#: data/io.github.ibanurq.Penfold.metainfo.xml.in:34
 msgid "highlight"
 msgstr "resaltar"
 
-#: data/io.github.ibanurq.Penfold.metainfo.xml.in:34
+#: data/io.github.ibanurq.Penfold.metainfo.xml.in:35
 msgid "merge"
 msgstr "combinar"
 
-#: data/io.github.ibanurq.Penfold.metainfo.xml.in:42
+#: data/io.github.ibanurq.Penfold.metainfo.xml.in:43
 msgid "Bookmarks panel"
 msgstr "Panel de marcadores"
 
-#: data/io.github.ibanurq.Penfold.metainfo.xml.in:46
+#: data/io.github.ibanurq.Penfold.metainfo.xml.in:47
 msgid "Thumbnail view"
 msgstr "Vista de miniaturas"
 
-#: data/io.github.ibanurq.Penfold.metainfo.xml.in:50
+#: data/io.github.ibanurq.Penfold.metainfo.xml.in:51
 msgid "Annotations panel"
 msgstr "Panel de anotaciones"
 
-#: data/io.github.ibanurq.Penfold.metainfo.xml.in:54
+#: data/io.github.ibanurq.Penfold.metainfo.xml.in:55
 msgid "Choosing the tools of the annotation bar"
 msgstr "Elegir las herramientas de la barra de anotaciones"
 
-#: data/io.github.ibanurq.Penfold.metainfo.xml.in:58
+#: data/io.github.ibanurq.Penfold.metainfo.xml.in:59
 #: penfold/ui/shortcuts_dialog.py:86
 msgid "Night mode"
 msgstr "Modo nocturno"
 
-#: data/io.github.ibanurq.Penfold.metainfo.xml.in:62
+#: data/io.github.ibanurq.Penfold.metainfo.xml.in:63
 msgid "Merging PDFs"
 msgstr "Combinar PDF"
 
-#: data/io.github.ibanurq.Penfold.metainfo.xml.in:73
+#: data/io.github.ibanurq.Penfold.metainfo.xml.in:74
 msgid ""
-"New version: save the protection and initial view as presets, and load them "
-"into other documents."
+"New version: Protection and Initial View, to set the passwords, permissions "
+"and initial view of a PDF, and keep them as presets to give them to other "
+"documents."
 msgstr ""
-"Nueva versión: guardar la protección y la vista inicial como "
-"configuraciones, y cargarlas en otros documentos."
+"Nueva versión: Protección y vista inicial, para poner las contraseñas, los "
+"permisos y la vista inicial de un PDF, y guardarlos como configuraciones "
+"para dárselos a otros documentos."
 
-#: data/io.github.ibanurq.Penfold.metainfo.xml.in:78
-msgid ""
-"New version: set an opening password and access permissions in Protection "
-"and Initial View."
-msgstr ""
-"Nueva versión: poner contraseña de apertura y permisos de acceso, en "
-"Protección y vista inicial."
-
-#: data/io.github.ibanurq.Penfold.metainfo.xml.in:83
-msgid ""
-"New version: choose what a PDF shows when it is opened, in Protection and "
-"Initial View."
-msgstr ""
-"Nueva versión: elegir qué muestra un PDF al abrirlo, en Protección y vista "
-"inicial."
-
-#: data/io.github.ibanurq.Penfold.metainfo.xml.in:88
+#: data/io.github.ibanurq.Penfold.metainfo.xml.in:79
 msgid ""
 "New version: comments with replies, read while the pointer rests on them and "
 "answered in a dialog, and locks respected in every annotation, with Lock and "
@@ -171,7 +161,7 @@ msgstr ""
 "encima y se responden en un diálogo, y los candados respetados en todas las "
 "anotaciones, con Bloquear y Desbloquear en sus menús."
 
-#: data/io.github.ibanurq.Penfold.metainfo.xml.in:93
+#: data/io.github.ibanurq.Penfold.metainfo.xml.in:84
 msgid ""
 "New version: a list of the recent documents, a History group in Preferences, "
 "and a document already open comes to the front instead of opening twice."
@@ -180,7 +170,7 @@ msgstr ""
 "en Preferencias, y un documento ya abierto pasa delante en lugar de abrirse "
 "dos veces."
 
-#: data/io.github.ibanurq.Penfold.metainfo.xml.in:98
+#: data/io.github.ibanurq.Penfold.metainfo.xml.in:89
 msgid ""
 "New version: a night mode for reading in the dark, clouds and cloudy lines, "
 "and a choice of the tools shown in the annotation bar."
@@ -188,7 +178,7 @@ msgstr ""
 "Nueva versión: un modo nocturno para leer a oscuras, nubes y líneas de nube, "
 "y elegir qué herramientas salen en la barra de anotaciones."
 
-#: data/io.github.ibanurq.Penfold.metainfo.xml.in:103
+#: data/io.github.ibanurq.Penfold.metainfo.xml.in:94
 msgid ""
 "Fixes and small improvements: long bookmark titles are shown whole, a gray "
 "open lock for ignored permissions, clearer icons for highlights and "
@@ -199,7 +189,7 @@ msgstr ""
 "resaltar y polígonos, y una pregunta más sencilla sobre los cambios sin "
 "guardar."
 
-#: data/io.github.ibanurq.Penfold.metainfo.xml.in:108
+#: data/io.github.ibanurq.Penfold.metainfo.xml.in:99
 msgid ""
 "Second stable version: squiggly underlines, freehand drawings, images, "
 "stamps, polylines, polygons and callouts, and annotations made in other "
@@ -209,7 +199,7 @@ msgstr ""
 "imágenes, sellos, polilíneas, polígonos y globos, y las anotaciones hechas "
 "con otros programas se cambian sin avisos."
 
-#: data/io.github.ibanurq.Penfold.metainfo.xml.in:113
+#: data/io.github.ibanurq.Penfold.metainfo.xml.in:104
 msgid ""
 "First stable version: read, annotate and organize PDFs, merge files, extract "
 "pages and fill in forms."
@@ -753,19 +743,19 @@ msgid "Rotate _Right"
 msgstr "Girar a la _derecha"
 
 #: penfold/ui/annotation_editing.py:644
-#: penfold/ui/dialogs/conversation_dialog.py:292
+#: penfold/ui/dialogs/conversation_dialog.py:304
 #: penfold/ui/dialogs/password_question.py:34
 #: penfold/ui/dialogs/protection_dialog.py:107
 msgid "_Unlock"
 msgstr "Des_bloquear"
 
 #: penfold/ui/annotation_editing.py:644
-#: penfold/ui/dialogs/conversation_dialog.py:292
+#: penfold/ui/dialogs/conversation_dialog.py:304
 msgid "_Lock"
 msgstr "_Bloquear"
 
 #: penfold/ui/annotation_editing.py:646
-#: penfold/ui/dialogs/conversation_dialog.py:295
+#: penfold/ui/dialogs/conversation_dialog.py:307
 #: penfold/ui/sidebar/bookmarks_view.py:133 penfold/ui/sidebar/pages_view.py:92
 msgid "_Delete"
 msgstr "_Eliminar"
@@ -975,15 +965,15 @@ msgstr "Página {label} ({number} de {count})"
 msgid "_Reply"
 msgstr "_Responder"
 
-#: penfold/ui/dialogs/conversation_dialog.py:239
+#: penfold/ui/dialogs/conversation_dialog.py:251
 msgid "Reply"
 msgstr "Responder"
 
-#: penfold/ui/dialogs/conversation_dialog.py:255
+#: penfold/ui/dialogs/conversation_dialog.py:267
 msgid "More Options"
 msgstr "Más opciones"
 
-#: penfold/ui/dialogs/conversation_dialog.py:291
+#: penfold/ui/dialogs/conversation_dialog.py:303
 msgid "_Edit Text"
 msgstr "E_ditar texto"
 

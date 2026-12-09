@@ -5,6 +5,33 @@ All notable changes to Penfold are listed here. The format follows [Keep a Chang
 Version numbers: the second number goes up when features are added (0.5 → 0.6); the third one (0.6.1, 0.6.2…) only
 for visual polish, translations and bug fixes.
 
+## 1.5 — 2026-12-09
+
+### Added
+- Protection and Initial View, in the document menu (⋮): a window as GNOME’s Settings, with four blocks (General,
+  Opening Password, Access Permissions and Initial View). Nothing changes until Apply, which is one edit, undone with
+  Undo; the document is written when it is saved.
+- General: a summary of what the PDF will have when applied (the passwords, what is allowed and not, and the initial
+  view), updated with every change.
+- Opening password: typed twice, and written with AES-256 encryption.
+- Access permissions, with their own password, a switch each: print, print in high quality, modify content, copy or
+  extract text and images, annotate and fill in forms, fill in forms, and assemble pages. A notice when the
+  permissions password is empty or the same as the opening password.
+- A PDF opened without its permissions password shows the protection grayed out, with Unlock, which asks for it.
+- Initial view: the panel, full screen, the page and zoom to open at, the page layout (with a separate cover), hiding
+  the reader controls, and showing the document title instead of the file name. Penfold writes it, but opens each
+  document as the reader left it.
+- Presets: save the passwords, permissions and initial view under a name, and load them into another document. A file
+  each, which is passed to another computer by copying it; a button opens their folder in the file manager. Passwords
+  are kept unencrypted, and saving one with passwords says so.
+
+### Changed
+- Saving a PDF with bookmarks no longer makes it open on them: Penfold keeps the initial view the PDF had, unless
+  another one is chosen.
+
+### Fixed
+- The cursor sometimes did not reach the reply box of the Comment dialog.
+
 ## 1.5-beta.1 — 2026-12-08
 
 ### Added
