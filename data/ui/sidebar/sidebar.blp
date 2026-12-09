@@ -3,7 +3,7 @@ using Adw 1;
 
 translation-domain "penfold";
 
-// Side panel: its header, the four views and, at the bottom, the view switcher.
+// Side panel: its header, the five views and, at the bottom, the view switcher.
 template $PenfoldSidebar: Adw.Bin {
   child: Overlay {
     child: Adw.ToolbarView {
@@ -67,6 +67,17 @@ template $PenfoldSidebar: Adw.Bin {
         ToggleButton annotations_button {
           icon-name: "penfold-annotations-symbolic";
           tooltip-text: _("Annotations");
+          group: pages_button;
+          toggled => $_on_switcher_toggled();
+
+          styles [
+            "flat",
+          ]
+        }
+
+        ToggleButton attachments_button {
+          icon-name: "mail-attachment-symbolic";
+          tooltip-text: _("Attachments");
           group: pages_button;
           toggled => $_on_switcher_toggled();
 

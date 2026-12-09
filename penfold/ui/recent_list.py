@@ -7,9 +7,10 @@ from collections.abc import Callable
 from gettext import gettext as _
 from pathlib import Path
 
-from gi.repository import GLib, GObject, Gtk, Pango
+from gi.repository import GLib, GObject, Gtk
 
 from penfold.ui.recent_documents import RecentDocuments
+from penfold.ui.shortened_label import shortened_label
 
 # The drop-down has a width of its own, as GNOME Text Editor's list of recent documents: a name or a folder that does
 # not fit is shortened in the middle, and shown whole on hovering it. Beyond its height, the list scrolls.
@@ -64,8 +65,8 @@ class RecentList(Gtk.ListBox):
             self.append(self._row(document))
 
     def _row(self, document: Path) -> Gtk.ListBoxRow:
-        name = _shortened_label(document.name)
-        folder = _shortened_label(shown_folder(document))
+        name = shortened_label(document.name)
+        folder = shortened_label(shown_folder(document))
         folder.add_css_class("caption")
         folder.add_css_class("dim-label")
         texts = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2, hexpand=True, valign=Gtk.Align.CENTER)
@@ -146,19 +147,3 @@ class RecentPopover(Gtk.Popover):
         # Closed afterwards: GNOME brings a window to the front only if asked from the one with the focus, the list.
         self.emit("document-chosen", path)
         self.popdown()
-
-
-def _shortened_label(text: str) -> Gtk.Label:
-    """A label that takes the width it is given: what does not fit is shortened in the middle, whole on hovering it."""
-    label = Gtk.Label(label=text, xalign=0, ellipsize=Pango.EllipsizeMode.MIDDLE, max_width_chars=1)
-    label.set_has_tooltip(True)
-    label.connect("query-tooltip", _on_shortened_tooltip)
-    return label
-
-
-def _on_shortened_tooltip(label: Gtk.Label, _x: int, _y: int, _keyboard: bool, tooltip: Gtk.Tooltip) -> bool:
-    """The whole text, only if it is shortened."""
-    if not label.get_layout().is_ellipsized():
-        return False
-    tooltip.set_text(label.get_label())
-    return True

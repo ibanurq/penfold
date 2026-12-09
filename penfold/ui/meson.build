@@ -32,6 +32,7 @@ install_data(
   'printing.py',
   'recent_documents.py',
   'recent_list.py',
+  'shortened_label.py',
   'shortcuts_dialog.py',
   'text_box_editor.py',
   'text_selection.py',

@@ -59,6 +59,7 @@ from penfold.ui.recent_documents import recent_documents
 from penfold.ui.recent_list import RecentPopover
 from penfold.ui.sidebar import sidebar as sidebar_views
 from penfold.ui.sidebar.annotations_view import AnnotationsView
+from penfold.ui.sidebar.attachments_view import AttachmentsView
 from penfold.ui.sidebar.bookmarks_view import BookmarksView
 from penfold.ui.sidebar.pages_view import PagesView
 from penfold.ui.sidebar.search_view import SearchView
@@ -786,6 +787,8 @@ class PenfoldWindow(Adw.ApplicationWindow):
         self.annotations_view.connect("annotation-activated", self._on_destination_activated)
         self.annotations_view.connect("menu-requested", self._on_annotation_menu_requested)
         self.sidebar.add_view(sidebar_views.ANNOTATIONS, self.annotations_view)
+        self.attachments_view = AttachmentsView()
+        self.sidebar.add_view(sidebar_views.ATTACHMENTS, self.attachments_view)
         self.search_view = SearchView()
         self.search_view.connect("result-chosen", self._on_result_chosen)
         self.search_view.connect("results-added", self._on_results_added)
@@ -928,13 +931,14 @@ class PenfoldWindow(Adw.ApplicationWindow):
         self.annotation_editing.open_menu(annotation, x, y, view)
 
     def _unselect_panel_view(self) -> bool:
-        """Clear the selection of Pages, Bookmarks or Annotations, if shown; return whether anything was selected."""
+        """Clear the selection of the view of the panel shown, if it has one; return whether anything was selected."""
         if not self.split_view.get_show_sidebar():
             return False
-        views: dict[str, PagesView | BookmarksView | AnnotationsView] = {
+        views: dict[str, PagesView | BookmarksView | AnnotationsView | AttachmentsView] = {
             sidebar_views.PAGES: self.pages_view,
             sidebar_views.BOOKMARKS: self.bookmarks_view,
             sidebar_views.ANNOTATIONS: self.annotations_view,
+            sidebar_views.ATTACHMENTS: self.attachments_view,
         }
         view = views.get(self.sidebar.visible_view)
         return view is not None and view.unselect_all()
@@ -1239,6 +1243,7 @@ class PenfoldWindow(Adw.ApplicationWindow):
         self.bookmarks_view.set_document(document, renderer)
         assert self.document_view.content is not None
         self.annotations_view.set_document(document, self.document_view.content, renderer)
+        self.attachments_view.set_document(document)
         self.search_view.set_document(
             lambda: renderer.sources,
             lambda: renderer.layout,
@@ -1285,6 +1290,8 @@ class PenfoldWindow(Adw.ApplicationWindow):
             self.bookmark_editing.update_actions()
         if Change.FORM in changes:
             self.document_view.form_changed()
+        if Change.ATTACHMENTS in changes:
+            self.attachments_view.attachments_changed()
         if Change.PERMISSIONS in changes:
             self._update_page_actions()
             self._update_save_actions()

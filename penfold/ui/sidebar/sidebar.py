@@ -10,6 +10,7 @@ from penfold.ui.menus import attach_main_menu
 PAGES = "pages"
 BOOKMARKS = "bookmarks"
 ANNOTATIONS = "annotations"
+ATTACHMENTS = "attachments"
 SEARCH = "search"
 # Width limits: wide enough for the Bookmarks header, and up to four columns of thumbnails.
 MIN_WIDTH = 265
@@ -23,7 +24,7 @@ def clamp_width(width: float) -> int:
 
 @Gtk.Template(resource_path=f"{config.RESOURCE_BASE_PATH}/ui/sidebar/sidebar.ui")
 class PenfoldSidebar(Adw.Bin):
-    """Pages, Bookmarks and Annotations, chosen at the bottom, and Find, opened with the magnifier.
+    """Pages, Bookmarks, Annotations and Attachments, chosen at the bottom, and Find, opened with the magnifier.
 
     Dragging its right edge changes its width: "resize-started", "resized" (with the new width) and "resize-finished"
     let the window follow.
@@ -43,6 +44,7 @@ class PenfoldSidebar(Adw.Bin):
     pages_button: Gtk.ToggleButton = Gtk.Template.Child()
     bookmarks_button: Gtk.ToggleButton = Gtk.Template.Child()
     annotations_button: Gtk.ToggleButton = Gtk.Template.Child()
+    attachments_button: Gtk.ToggleButton = Gtk.Template.Child()
     resize_handle: Gtk.Box = Gtk.Template.Child()
 
     def __init__(self) -> None:
@@ -60,7 +62,7 @@ class PenfoldSidebar(Adw.Bin):
         self.resize_handle.add_controller(drag)
 
     def add_view(self, name: str, view: Gtk.Widget) -> None:
-        """Add one of the four views."""
+        """Add one of the five views."""
         self.views.add_named(view, name)
 
     @property
@@ -77,7 +79,7 @@ class PenfoldSidebar(Adw.Bin):
         self._updating = True
         self.views.set_visible_child_name(name)
         self.search_button.set_active(name == SEARCH)
-        buttons = {PAGES: self.pages_button, BOOKMARKS: self.bookmarks_button, ANNOTATIONS: self.annotations_button}
+        buttons = self._switcher_buttons()
         if name in buttons:
             buttons[name].set_active(True)
         else:
@@ -104,8 +106,17 @@ class PenfoldSidebar(Adw.Bin):
     def _on_switcher_toggled(self, button: Gtk.ToggleButton) -> None:
         if self._updating or not button.get_active():
             return
-        names = {self.pages_button: PAGES, self.bookmarks_button: BOOKMARKS, self.annotations_button: ANNOTATIONS}
+        names = {switcher: name for name, switcher in self._switcher_buttons().items()}
         self.show_view(names[button])
+
+    def _switcher_buttons(self) -> dict[str, Gtk.ToggleButton]:
+        """The buttons at the bottom, by the name of their view."""
+        return {
+            PAGES: self.pages_button,
+            BOOKMARKS: self.bookmarks_button,
+            ANNOTATIONS: self.annotations_button,
+            ATTACHMENTS: self.attachments_button,
+        }
 
     def _pointer_x(self, gesture: Gtk.GestureDrag) -> float | None:
         """Where the pointer is, from the left edge of the panel (which does not move while its width changes)."""

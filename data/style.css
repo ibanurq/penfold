@@ -18,6 +18,17 @@
   padding-left: 9px;
 }
 
+/* The attachments: the icon of the file's type in a grey circle, as in GNOME's document viewer. */
+.attachment-row {
+  padding: 3px 0 3px 3px;
+}
+
+.attachment-icon {
+  padding: 8px;
+  border-radius: 9999px;
+  background-color: alpha(currentColor, 0.1);
+}
+
 /* Room above and below every bookmark row, the same whatever its number of lines. The rows of the list lose their
    minimum height (36px), which made the gap of a row of one line depend on the height of the letters. */
 .bookmark-row {
