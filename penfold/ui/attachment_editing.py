@@ -21,12 +21,11 @@ from penfold.document.attachments import FILE_START_BYTES, Attachment, Attachmen
 from penfold.document.commands.attachments import AddAttachments, DeleteAttachments, RenameAttachment, name_taken
 from penfold.document.document import OpenDocument
 from penfold.document.history import Command
+from penfold.home_access import FLATPAK_INFO
 from penfold.ui.context_menu import SEPARATOR, custom_item, separator, show_context_menu
 from penfold.ui.dialogs.text_question import text_question
 from penfold.ui.sidebar.attachments_view import AttachmentsView, why_not_downloaded
 
-# The custom item of the menu that says why an attachment is not opened.
-WHY_NOT_OPENED = "why-not-opened"
 # What a file's name cannot have on the computer: it names folders.
 FOLDER_SEPARATORS = str.maketrans({"/": "_", "\\": "_", "\0": "_"})
 
@@ -47,9 +46,34 @@ def file_dialog(title: str, initial_name: str | None = None) -> Gtk.FileDialog:
     return dialog
 
 
-def file_launcher(path: Path) -> Gtk.FileLauncher:
-    """What opens a file with the system's application for its type."""
-    return Gtk.FileLauncher.new(Gio.File.new_for_path(str(path)))
+def open_with_system(path: Path, window: Gtk.Window, on_failed: Callable[[], None]) -> None:
+    """Open a file with the system's application for its type, without asking which; on_failed, if it cannot.
+
+    In the Flatpak, through the portal (Gtk.FileLauncher), the only way out of it. Anywhere else, directly: GTK would
+    use the portal too, which cannot tell which application asks when Penfold runs from the source, so it cannot
+    remember the application chosen and asks every time.
+    """
+    file = Gio.File.new_for_path(str(path))
+    if FLATPAK_INFO.exists():
+
+        def on_launched(launcher: Gtk.FileLauncher, result: Gio.AsyncResult) -> None:
+            try:
+                launcher.launch_finish(result)
+            except GLib.Error as error:
+                if not error.matches(Gtk.dialog_error_quark(), Gtk.DialogError.DISMISSED):
+                    on_failed()
+
+        Gtk.FileLauncher.new(file).launch(window, None, on_launched)
+        return
+
+    def on_opened(_source: object, result: Gio.AsyncResult) -> None:
+        try:
+            Gio.AppInfo.launch_default_for_uri_finish(result)
+        except GLib.Error:
+            on_failed()
+
+    context = window.get_display().get_app_launch_context()
+    Gio.AppInfo.launch_default_for_uri_async(file.get_uri(), context, None, on_opened)
 
 
 def _folder_for_opening() -> Path:
@@ -150,14 +174,7 @@ class AttachmentEditing:
         except (AttachmentError, OSError):
             self._could_not_open(attachment)
             return
-        file_launcher(copy).launch(self._window, None, self._on_launched, attachment)
-
-    def _on_launched(self, launcher: Gtk.FileLauncher, result: Gio.AsyncResult, attachment: Attachment) -> None:
-        try:
-            launcher.launch_finish(result)
-        except GLib.Error as error:
-            if not error.matches(Gtk.dialog_error_quark(), Gtk.DialogError.DISMISSED):
-                self._could_not_open(attachment)
+        open_with_system(copy, self._window, lambda: self._could_not_open(attachment))
 
     def _could_not_open(self, attachment: Attachment) -> None:
         self._show_toast(_("Could not open “{name}”").format(name=attachment.name), None)
@@ -281,23 +298,18 @@ class AttachmentEditing:
     def open_menu(self, attachment: Attachment, x: float, y: float) -> None:
         """Show the menu of an attachment at a point of the view: Open, Download…, Rename… and Delete.
 
-        Open is greyed out for a program, with why under it; Open and Download, for a file not in the PDF, with why
-        under both; renaming and deleting, without the permission to.
+        Open is greyed out for a program; Open and Download, for a file that cannot be read; renaming and deleting,
+        without the permission to. The menu does not say why (the user, 2026-12-09).
         """
         if self.menu is not None:
             self.menu.popdown()
         self.attachment = attachment
-        reason = self.why_not_opened(attachment)
-        outside = why_not_downloaded(attachment) is not None
-        self._actions["open-attachment"].set_enabled(reason is None)
-        self._actions["download-attachment"].set_enabled(not outside)
+        self._actions["open-attachment"].set_enabled(self.why_not_opened(attachment) is None)
+        self._actions["download-attachment"].set_enabled(why_not_downloaded(attachment) is None)
         for name in ("rename-attachment", "delete-attachment"):
             self._actions[name].set_enabled(self.may_edit)
         custom: dict[str, Gtk.Widget] = {SEPARATOR: separator()}
-        if reason is not None:
-            custom[WHY_NOT_OPENED] = _reason_label(reason)
-        model = _menu_model(reason_after=None if reason is None else "download" if outside else "open")
-        menu = show_context_menu(model, self._view, (x, y), custom, focus_back=self._view.list)
+        menu = show_context_menu(_menu_model(), self._view, (x, y), custom, focus_back=self._view.list)
         menu.connect("closed", lambda closed: GLib.idle_add(self._forget_menu, closed))
         self.menu = menu
 
@@ -313,31 +325,17 @@ class AttachmentEditing:
             act(self.attachment)
 
 
-def _menu_model(*, reason_after: str | None) -> Gio.Menu:
-    """The menu of an attachment, one section with a separator of its own before Delete (ui/context_menu.py).
-
-    reason_after is the item ("open" or "download") under which the line saying why goes, if any.
-    """
+def _menu_model() -> Gio.Menu:
+    """The menu of an attachment, one section with a separator of its own before Delete (ui/context_menu.py)."""
     items = Gio.Menu()
     items.append(_("_Open"), "win.open-attachment")
-    if reason_after == "open":
-        items.append_item(custom_item(WHY_NOT_OPENED))
     items.append(_("_Download…"), "win.download-attachment")
-    if reason_after == "download":
-        items.append_item(custom_item(WHY_NOT_OPENED))
     items.append(_("_Rename…"), "win.rename-attachment")
     items.append_item(custom_item(SEPARATOR))
     items.append(_("_Delete"), "win.delete-attachment")
     menu = Gio.Menu()
     menu.append_section(None, items)
     return menu
-
-
-def _reason_label(reason: str) -> Gtk.Label:
-    """A short line, under a greyed out item, saying why it cannot be used."""
-    label = Gtk.Label(label=reason, xalign=0, wrap=True, max_width_chars=28, css_classes=["caption", "dim-label"])
-    label.add_css_class("context-menu-reason")
-    return label
 
 
 def _files_of(files: Gio.ListModel | None) -> list[Gio.File]:

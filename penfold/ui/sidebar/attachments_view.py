@@ -83,10 +83,8 @@ class AttachmentRow(Gtk.Box):
         self.attachment = attachment
         self.icon.set_from_gicon(type_icon(attachment))
         self.name.set_label(attachment.name)
-        # A file that cannot be downloaded has the button greyed out, saying why.
-        reason = why_not_downloaded(attachment)
-        self.download.set_sensitive(reason is None)
-        self.download.set_tooltip_text(_("Download…") if reason is None else reason)
+        # A file that cannot be downloaded has the button greyed out (without saying why: the user, 2026-12-09).
+        self.download.set_sensitive(why_not_downloaded(attachment) is None)
 
 
 class AttachmentsView(Gtk.Box):

@@ -8,6 +8,7 @@ import pytest
 from gi.repository import Adw, Gio, Gtk
 
 from penfold.document.attachments import Attachment
+from penfold.ui.attachment_editing import open_with_system as real_open_with_system
 from tests.gtk_helpers import process_pending_events, wait_until
 from tests.sample_pdfs import allowing, make_pdf_with_attachments
 from tests.test_attachments_view import FakeFileDialog, opened, shown_rows
@@ -173,6 +174,13 @@ def test_f2_renames_the_attachment_selected(attached: "PenfoldWindow") -> None:
     assert dialog.get_heading() == "Rename"
     assert entry.get_text() == "notes.txt"
     assert entry.get_selection_bounds() == (0, 5)  # the name without its extension
+    entry.grab_focus()  # which selects all, as when the window gets active after the dialogue is shown
+    process_pending_events()
+    assert entry.get_selection_bounds() == (0, 5)
+    entry._touch()  # type: ignore[attr-defined]  # once clicked or typed in, the box does as any other
+    entry.grab_focus()
+    process_pending_events()
+    assert entry.get_selection_bounds() == (0, 9)
     entry.set_text("report.pdf")
     assert not dialog.get_response_enabled("confirm")
     assert reason.get_visible()
@@ -235,27 +243,28 @@ def test_the_menu_acts_on_its_attachment(attached: "PenfoldWindow", opened: list
     wait_until(lambda: editing.menu is None and editing.attachment is None)
 
 
-def test_the_menu_of_a_program_greys_out_open_and_says_why(attached: "PenfoldWindow") -> None:
+def test_the_menu_of_a_program_greys_out_open(attached: "PenfoldWindow") -> None:
     editing = attached.attachment_editing
     editing.open_menu(by_name(attached, "setup.exe"), 10, 10)
     process_pending_events()
     assert not enabled(attached, "open-attachment")
     assert enabled(attached, "download-attachment")
     assert editing.menu is not None
-    assert reasons(editing.menu) == ["Programs and scripts can only be downloaded"]
+    assert reasons(editing.menu) == []  # greyed out without saying why
     close(editing.menu)
 
 
 def reasons(menu: Gtk.PopoverMenu) -> list[str]:
-    """The lines of a menu saying why an item is greyed out."""
+    """The texts of a menu that are not the labels of its items (a line saying why one is greyed out)."""
+    items = {"Open", "Download…", "Rename…", "Delete"}
     found = []
     stack: list[Gtk.Widget | None] = [menu.get_first_child()]
     while stack:
         current = stack.pop()
         if current is None:
             continue
-        if isinstance(current, Gtk.Label) and current.has_css_class("context-menu-reason"):
-            found.append(current.get_label())
+        if isinstance(current, Gtk.Label) and current.get_text() and current.get_text() not in items:
+            found.append(current.get_text())
         stack.extend([current.get_first_child(), current.get_next_sibling()])
     return found
 
@@ -278,10 +287,10 @@ def test_a_file_encrypted_apart_is_neither_opened_nor_downloaded(
 def neither_opened_nor_downloaded(
     window: "PenfoldWindow", name: str, reason: str, opened: list[Path], monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """The row's button, opening, downloading and the menu say why the attachment can be neither."""
+    """The row's button and the menu are greyed out, without saying why; trying to open or download says why."""
     [row] = [row for row in shown_rows(window) if row.attachment is not None and row.attachment.name == name]
     assert not row.download.get_sensitive()
-    assert row.download.get_tooltip_text() == reason
+    assert row.download.get_tooltip_text() == "Download…"
     toasts = toasts_of(monkeypatch, window)
     FakeFileDialog.opened = None
     window.attachments_view.emit("open-requested", by_name(window, name))
@@ -296,7 +305,7 @@ def neither_opened_nor_downloaded(
     assert not enabled(window, "download-attachment")
     assert enabled(window, "rename-attachment")
     assert editing.menu is not None
-    assert reasons(editing.menu) == [reason]
+    assert reasons(editing.menu) == []
     close(editing.menu)
 
 
@@ -333,3 +342,42 @@ def test_without_permission_to_modify_attachments_are_only_opened_and_downloaded
     process_pending_events()
     assert enabled(window, "add-attachments")
     window._settings.reset("respect-permissions")
+
+
+# Opening with the system's application.
+
+
+def test_outside_the_flatpak_a_file_is_opened_directly(
+    window: "PenfoldWindow", tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from penfold.ui import attachment_editing
+
+    asked: list[str] = []
+    monkeypatch.setattr(attachment_editing, "FLATPAK_INFO", tmp_path / "missing")
+    monkeypatch.setattr(
+        Gio.AppInfo, "launch_default_for_uri_async", lambda uri, _context, _cancellable, _callback: asked.append(uri)
+    )
+    real_open_with_system(tmp_path / "photo.png", window, lambda: None)
+    assert asked == [(tmp_path / "photo.png").as_uri()]
+
+
+def test_inside_the_flatpak_a_file_is_opened_through_the_portal(
+    window: "PenfoldWindow", tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from penfold.ui import attachment_editing
+
+    flatpak_info = tmp_path / ".flatpak-info"
+    flatpak_info.write_text("[Application]\n")
+    launched: list[str] = []
+
+    class Launcher:
+        def __init__(self, file: Gio.File) -> None:
+            self.file = file
+
+        def launch(self, *_arguments: object) -> None:
+            launched.append(str(self.file.get_path()))
+
+    monkeypatch.setattr(attachment_editing, "FLATPAK_INFO", flatpak_info)
+    monkeypatch.setattr(Gtk.FileLauncher, "new", Launcher)
+    real_open_with_system(tmp_path / "photo.png", window, lambda: None)
+    assert launched == [str(tmp_path / "photo.png")]

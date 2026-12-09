@@ -297,8 +297,3 @@ row.author-row:focus-within:not(:focus) {
 .presets-none > .header > .title {
   filter: opacity(var(--disabled-opacity));
 }
-
-/* Under an item of a context menu that cannot be used, why: in line with the items' text. */
-.context-menu-reason {
-  margin: 0 12px 6px 12px;
-}

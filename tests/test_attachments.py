@@ -166,6 +166,10 @@ def test_attachments_go_in_the_order_of_their_names() -> None:
         ("windows.dat", b"MZ\x90\x00", True),
         ("photo.png", b"\x89PNG", False),
         (".sh", b"", False),  # a hidden file with no extension
+        ("leeme.txt                    .exe", b"", True),  # spaces to hide the extension
+        ("leeme.txt", b"MZ\x90\x00", True),  # a program named as text
+        ("virus.exe .", b"", True),  # Windows drops dots and spaces at the end
+        ("photo\u202egnp.exe", b"", True),  # shown backwards from the mark: "photoexe.png"
     ],
 )
 def test_programs_and_scripts_are_known_by_extension_or_start(name: str, start: bytes, program: bool) -> None:

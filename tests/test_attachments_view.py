@@ -72,22 +72,13 @@ class FakeFiles:
         return self._files[position]
 
 
-class FakeLauncher:
-    """Records the files opened instead of opening them."""
-
-    def __init__(self, opened: list[Path], path: Path) -> None:
-        self.path = path
-        opened.append(path)
-
-    def launch(self, *_arguments: object) -> None:
-        pass
-
-
 @pytest.fixture(autouse=True)
 def opened(monkeypatch: pytest.MonkeyPatch) -> list[Path]:
     """The files opened; no test opens a file with an application or shows the system's file chooser."""
     files: list[Path] = []
-    monkeypatch.setattr("penfold.ui.attachment_editing.file_launcher", lambda path: FakeLauncher(files, path))
+    monkeypatch.setattr(
+        "penfold.ui.attachment_editing.open_with_system", lambda path, _window, _failed: files.append(path)
+    )
     monkeypatch.setattr("penfold.ui.attachment_editing.file_dialog", FakeFileDialog)
     return files
 

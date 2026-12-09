@@ -13,6 +13,7 @@ import hashlib
 import itertools
 import mimetypes
 import shutil
+import string
 import tempfile
 import weakref
 from collections.abc import Callable, Iterable, Iterator
@@ -197,8 +198,11 @@ def embedded_specification(pdf: pikepdf.Pdf, name: str, path: Path, mime_type: s
 def is_program(name: str, start: bytes) -> bool:
     """Whether a file is a program or a script, which Penfold does not open: by its extension or how it begins.
 
-    The system's own guess is no help: it takes any text for a possible program.
+    The system's own guess is no help: it takes any text for a possible program. Either is enough: a program named as
+    text is known by how it begins; a name made to look like another (spaces before ".exe", a mark that shows it
+    backwards), by its real extension. Dots and spaces at the end do not count, as Windows drops them.
     """
+    name = name.rstrip(string.whitespace + ".")
     dot = name.rfind(".")
     extension = name[dot:].casefold() if dot > 0 else ""
     return extension in PROGRAM_EXTENSIONS or start.startswith(PROGRAM_STARTS)

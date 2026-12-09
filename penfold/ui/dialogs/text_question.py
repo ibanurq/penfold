@@ -3,10 +3,56 @@
 from collections.abc import Callable
 from gettext import gettext as _
 
-from gi.repository import Adw, Gtk
+from gi.repository import Adw, GLib, Gtk
 
 RESPONSE_CANCEL = "cancel"
 RESPONSE_CONFIRM = "confirm"
+
+
+class _StartSelected(Gtk.Entry):
+    """A text box that selects only the start of its text when it gets the focus (a name without its extension).
+
+    A box selects all its text whenever the focus is put on it (also the dialogue, once its window is active), and
+    its text part may do it again when the focus arrives: the start is selected then, and once more right after. Not
+    once the user has clicked or typed in it: a click puts the cursor where it is.
+    """
+
+    __gtype_name__ = "PenfoldStartSelectedEntry"
+
+    def __init__(self, text: str, end: int) -> None:
+        super().__init__(text=text, activates_default=True)
+        self._end = end
+        self._touched = False
+        focus = Gtk.EventControllerFocus()
+        focus.connect("enter", lambda _focus: self._select_start())
+        self.add_controller(focus)
+        click = Gtk.GestureClick(propagation_phase=Gtk.PropagationPhase.CAPTURE)
+        click.connect("pressed", lambda *_arguments: self._touch())
+        self.add_controller(click)
+        keys = Gtk.EventControllerKey(propagation_phase=Gtk.PropagationPhase.CAPTURE)
+        keys.connect("key-pressed", lambda *_arguments: self._touch())
+        self.add_controller(keys)
+
+    def do_grab_focus(self) -> bool:
+        if self._touched:
+            return Gtk.Entry.do_grab_focus(self)
+        grabbed = self.grab_focus_without_selecting()
+        self._select_start()
+        return grabbed
+
+    def _touch(self) -> bool:
+        self._touched = True
+        return False  # the click or key goes on
+
+    def _select_start(self) -> None:
+        if not self._touched:
+            self.select_region(0, self._end)
+            GLib.idle_add(self._select_start_again)
+
+    def _select_start_again(self) -> bool:
+        if not self._touched:
+            self.select_region(0, self._end)
+        return GLib.SOURCE_REMOVE
 
 
 def text_question(  # noqa: PLR0913 (the optional check and selection go by name)
@@ -24,7 +70,7 @@ def text_question(  # noqa: PLR0913 (the optional check and selection go by name
     greyed out while the text is blank, or while refusal gives a reason not to take it, shown in red under the text.
     With selected_end, only the start of the text up to there is selected (a file's name without its extension).
     """
-    entry = Gtk.Entry(text=text, activates_default=True)
+    entry = Gtk.Entry(text=text, activates_default=True) if selected_end is None else _StartSelected(text, selected_end)
     reason = Gtk.Label(wrap=True, justify=Gtk.Justification.CENTER, visible=False, css_classes=["error"])
     # With a check, the reason it gives goes under the text.
     extra: Gtk.Widget = entry
@@ -54,8 +100,6 @@ def text_question(  # noqa: PLR0913 (the optional check and selection go by name
 
     def on_map(_dialog: Adw.AlertDialog) -> None:
         entry.grab_focus()
-        if selected_end is not None:
-            entry.select_region(0, selected_end)
 
     entry.connect("changed", on_changed)
     on_changed(entry)

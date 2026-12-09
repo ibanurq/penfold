@@ -323,19 +323,22 @@ What the four list views share:
   accents. **Each row:** the icon of the file’s type in a gray circle, its name (cut in the middle when it does not fit,
   with a tooltip) and, on the right, a **download** button. No size, date or description. Without attachments, “No
   attachments”.
-- **Double click or Enter opens** a copy of the file with the system’s application, without asking (as Files does with a
-  downloaded file). The copies go to a private temporary folder, removed when Penfold stops. **Programs and scripts are
-  never opened, only downloaded**: they are known by their extension (`.exe`, `.msi`, `.bat`, `.sh`, `.desktop`,
-  `.AppImage`, `.jar`, `.py`…) and by how the file begins (ELF, `MZ`, `#!`).
+- **Double click or Enter opens** a copy of the file with the system’s default application for its type, without
+  asking (as Files does with a downloaded file); in the Flatpak, through the portal. The copies go to a private
+  temporary folder, removed when Penfold stops. **Programs and scripts are never opened, only downloaded**: either
+  their extension (`.exe`, `.msi`, `.bat`, `.sh`, `.desktop`, `.AppImage`, `.jar`, `.py`…) or how the file begins
+  (ELF, `MZ`, `#!`) is enough, so a program named as text is known by its content, and a name made to look like
+  another (`readme.txt      .exe`, dots or spaces at the end, a mark that shows it backwards) by its real extension.
+  Trying to open one says “Programs and scripts can only be downloaded”.
 - Right-click menu: Open · Download… · Rename… (F2) · Delete. Download… asks where to save it, proposing its name.
-  Open is grayed out for a program, with “Programs and scripts can only be downloaded” under it. Rename refuses a name
-  another attachment has: Save is grayed out with “An attachment with this name already exists” in red under the name,
-  of which only the part before the extension starts selected. Like Annotations, it acts on one attachment, so there
+  Open is grayed out for a program, without saying why. Rename selects only the part of the name before the extension,
+  as Files does, and refuses a name another attachment has: Save is grayed out with “An attachment with this name
+  already exists” in red under the name. Like Annotations, it acts on one attachment, so there
   is no counter; Delete removes the selected ones, with “Undo”.
-- **A file the PDF only names** (outside it) has Open and Download grayed out, the download button too, with “The file
-  is not inside the PDF”. **A PDF that encrypts only its attachments** (`/EFF`) needs its password to be opened, but
-  the libraries cannot decrypt files encrypted that way: Open and Download are grayed out with “Protected with a
-  password”. A portfolio (`/Collection`) is one more PDF: its files are listed here.
+- **A file the PDF only names** (outside it) has Open and Download grayed out, and its download button too; trying to
+  open it says “The file is not inside the PDF”. **A PDF that encrypts only its attachments** (`/EFF`) needs its
+  password to be opened, but the libraries cannot decrypt files encrypted that way: Open and Download are grayed out
+  (“Protected with a password” when trying to open one). A portfolio (`/Collection`) is one more PDF: its files are listed here.
 
 **Find**
 
