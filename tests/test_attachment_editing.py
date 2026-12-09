@@ -255,7 +255,7 @@ def test_the_menu_of_a_program_greys_out_open(attached: "PenfoldWindow") -> None
 
 
 def reasons(menu: Gtk.PopoverMenu) -> list[str]:
-    """The texts of a menu that are not the labels of its items (a line saying why one is greyed out)."""
+    """The texts shown in a menu that are not the labels of its items (a line saying why one is greyed out)."""
     items = {"Open", "Download…", "Rename…", "Delete"}
     found = []
     stack: list[Gtk.Widget | None] = [menu.get_first_child()]
@@ -263,8 +263,10 @@ def reasons(menu: Gtk.PopoverMenu) -> list[str]:
         current = stack.pop()
         if current is None:
             continue
-        if isinstance(current, Gtk.Label) and current.get_text() and current.get_text() not in items:
-            found.append(current.get_text())
+        if isinstance(current, Gtk.Label) and current.get_mapped():
+            text = current.get_text()
+            if text and text not in items:
+                found.append(text)
         stack.extend([current.get_first_child(), current.get_next_sibling()])
     return found
 
