@@ -24,10 +24,10 @@ __all__ = ["opened", "window"]
 FILES = {"report.pdf": b"%PDF-1.7", "setup.exe": b"MZ\x90\x00", "notes.txt": b"Some notes"}
 
 
-def open_attached(window: "PenfoldWindow", path: Path) -> None:
+def open_attached(window: "PenfoldWindow", path: Path, count: int = len(FILES)) -> None:
     open_and_wait(window, path)
     window.sidebar.attachments_button.set_active(True)
-    wait_until(lambda: len(shown_rows(window)) == len(FILES))
+    wait_until(lambda: len(shown_rows(window)) == count)
 
 
 @pytest.fixture
@@ -242,17 +242,61 @@ def test_the_menu_of_a_program_greys_out_open_and_says_why(attached: "PenfoldWin
     assert not enabled(attached, "open-attachment")
     assert enabled(attached, "download-attachment")
     assert editing.menu is not None
-    labels = []
-    widget = editing.menu.get_first_child()
-    stack = [widget]
+    assert reasons(editing.menu) == ["Programs and scripts can only be downloaded"]
+    close(editing.menu)
+
+
+def reasons(menu: Gtk.PopoverMenu) -> list[str]:
+    """The lines of a menu saying why an item is greyed out."""
+    found = []
+    stack: list[Gtk.Widget | None] = [menu.get_first_child()]
     while stack:
         current = stack.pop()
         if current is None:
             continue
         if isinstance(current, Gtk.Label) and current.has_css_class("context-menu-reason"):
-            labels.append(current.get_label())
+            found.append(current.get_label())
         stack.extend([current.get_first_child(), current.get_next_sibling()])
-    assert labels == ["Programs and scripts can only be downloaded"]
+    return found
+
+
+def test_a_file_outside_the_pdf_is_neither_opened_nor_downloaded(
+    window: "PenfoldWindow", tmp_path: Path, opened: list[Path], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    open_attached(window, make_pdf_with_attachments(tmp_path / "a.pdf", FILES, outside=("far.doc",)), len(FILES) + 1)
+    neither_opened_nor_downloaded(window, "far.doc", "The file is not inside the PDF", opened, monkeypatch)
+
+
+def test_a_file_encrypted_apart_is_neither_opened_nor_downloaded(
+    window: "PenfoldWindow", tmp_path: Path, opened: list[Path], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr("penfold.document.attachments.files_locked", lambda _pdf: True)
+    open_attached(window, make_pdf_with_attachments(tmp_path / "a.pdf", FILES))
+    neither_opened_nor_downloaded(window, "notes.txt", "Protected with a password", opened, monkeypatch)
+
+
+def neither_opened_nor_downloaded(
+    window: "PenfoldWindow", name: str, reason: str, opened: list[Path], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The row's button, opening, downloading and the menu say why the attachment can be neither."""
+    [row] = [row for row in shown_rows(window) if row.attachment is not None and row.attachment.name == name]
+    assert not row.download.get_sensitive()
+    assert row.download.get_tooltip_text() == reason
+    toasts = toasts_of(monkeypatch, window)
+    FakeFileDialog.opened = None
+    window.attachments_view.emit("open-requested", by_name(window, name))
+    window.attachment_editing.download(by_name(window, name))
+    assert opened == []
+    assert FakeFileDialog.opened is None
+    assert [toast.get_title() for toast in toasts] == [reason, reason]
+    editing = window.attachment_editing
+    editing.open_menu(by_name(window, name), 10, 10)
+    process_pending_events()
+    assert not enabled(window, "open-attachment")
+    assert not enabled(window, "download-attachment")
+    assert enabled(window, "rename-attachment")
+    assert editing.menu is not None
+    assert reasons(editing.menu) == [reason]
     close(editing.menu)
 
 

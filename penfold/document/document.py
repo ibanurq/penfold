@@ -335,6 +335,9 @@ class OpenDocument:
         if stream is None:
             message = f"{attachment.name} is not inside the PDF"
             raise AttachmentError(message)
+        if attachment.locked:
+            message = f"{attachment.name} is encrypted apart from the PDF"
+            raise AttachmentError(message)
         try:
             return stream.read_bytes()
         except pikepdf.PdfError as error:

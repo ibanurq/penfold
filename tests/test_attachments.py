@@ -22,7 +22,8 @@ from penfold.document.commands.pages import AddPages
 from penfold.document.document import OpenDocument, PdfToMerge
 from penfold.document.history import Change
 from penfold.document.saving import save
-from tests.sample_pdfs import make_pdf, make_pdf_with_attachments
+from penfold.errors import PasswordRequiredError
+from tests.sample_pdfs import make_pdf, make_pdf_with_attachments, make_pdf_with_encrypted_attachment
 
 FILES = {"notes.txt": b"Some notes", "Photo.png": b"\x89PNG data", "ábaco.csv": b"a,b"}
 
@@ -61,8 +62,8 @@ def associated_names(path: Path) -> list[str]:
         return sorted(str(item.UF) for item in pdf.Root.AF.as_list())
 
 
-def saved_files(path: Path) -> dict[str, bytes]:
-    with pikepdf.open(path) as pdf:
+def saved_files(path: Path, password: str = "") -> dict[str, bytes]:
+    with pikepdf.open(path, password=password) as pdf:
         return {name: spec.get_file().read_bytes() for name, spec in pdf.attachments.items() if "/EF" in spec.obj}
 
 
@@ -407,3 +408,48 @@ def test_closing_the_document_removes_the_files_added(document: OpenDocument, tm
     assert attachment.file is not None
     document.close()
     assert not attachment.file.exists()
+
+
+# Rare PDFs.
+
+
+def test_a_pdf_that_encrypts_its_files_apart_has_them_locked(tmp_path: Path) -> None:
+    path = make_pdf_with_encrypted_attachment(tmp_path / "secret.pdf", "secret.txt", b"Secret notes", "key")
+    with pytest.raises(PasswordRequiredError):
+        OpenDocument.open(path)  # qpdf asks for the password to open the whole PDF
+    document = OpenDocument.open(path, "key")
+    try:
+        [secret] = document.attachments
+        assert (secret.name, secret.embedded, secret.locked) == ("secret.txt", True, True)
+        with pytest.raises(AttachmentError):
+            document.attachment_data(secret)
+    finally:
+        document.close()
+
+
+def test_the_files_of_an_encrypted_pdf_are_not_locked(tmp_path: Path) -> None:
+    path = make_pdf_with_attachments(tmp_path / "attached.pdf", FILES)
+    with pikepdf.open(path, allow_overwriting_input=True) as pdf:
+        pdf.save(path, encryption=pikepdf.Encryption(owner="owner", user="key"))
+    document = OpenDocument.open(path, "key")
+    try:
+        assert not any(attachment.locked for attachment in document.attachments)
+        assert document.attachment_data(document.attachments[1]) == b"Some notes"
+    finally:
+        document.close()
+
+
+def test_the_files_of_a_portfolio_are_listed_and_kept(attached: Path, tmp_path: Path) -> None:
+    with pikepdf.open(attached, allow_overwriting_input=True) as pdf:
+        pdf.Root.Collection = pikepdf.Dictionary(Type=pikepdf.Name.Collection, View=pikepdf.Name.T)
+        pdf.save(attached)
+    document = OpenDocument.open(attached)
+    try:
+        assert names(document) == ["ábaco.csv", "far away.doc", "notes.txt", "Photo.png"]
+        document.execute(RenameAttachment(document, document.attachments[2], "list.txt"))
+        save(document.save_plan(tmp_path / "saved.pdf"))
+    finally:
+        document.close()
+    with pikepdf.open(tmp_path / "saved.pdf") as pdf:
+        assert pdf.Root.Collection.View == pikepdf.Name.T
+    assert sorted(saved_files(tmp_path / "saved.pdf")) == ["Photo.png", "list.txt", "ábaco.csv"]

@@ -87,6 +87,7 @@ class Attachment:
         file: the private copy of a file added in Penfold.
         mime_type: the file's type: what the PDF says (/Subtype), else what its name suggests.
         embedded: whether the file is inside the PDF; a file specification may only name a file outside it.
+        locked: whether the file is encrypted apart from the rest of the PDF (see files_locked), and cannot be read.
     """
 
     name: str
@@ -96,6 +97,7 @@ class Attachment:
     file: Path | None = None
     mime_type: str = UNKNOWN_TYPE
     embedded: bool = True
+    locked: bool = False
 
 
 def read_attachments(pdf: pikepdf.Pdf, source: int) -> list[Attachment]:
@@ -103,7 +105,19 @@ def read_attachments(pdf: pikepdf.Pdf, source: int) -> list[Attachment]:
 
     A name tree that cannot be read counts as none.
     """
-    return in_order(_read(key, found, source) for key, found in tree_items(pdf))
+    locked = files_locked(pdf)
+    return in_order(_read(key, found, source, locked=locked) for key, found in tree_items(pdf))
+
+
+def files_locked(pdf: pikepdf.Pdf) -> bool:
+    """Whether the PDF encrypts its attached files apart from the rest (its /EFF crypt filter, PDF 1.6).
+
+    Neither qpdf nor Poppler decrypts them that way: what they give of such a file is still encrypted.
+    """
+    if not pdf.is_encrypted:
+        return False
+    encryption = pdf.encryption
+    return bool(encryption.file_method != encryption.stream_method)
 
 
 def in_order(attachments: Iterable[Attachment]) -> list[Attachment]:
@@ -235,7 +249,7 @@ class AddedFiles:
             self._remove_folder()
 
 
-def _read(key: str, found: pikepdf.Object, source: int) -> Attachment:
+def _read(key: str, found: pikepdf.Object, source: int, *, locked: bool) -> Attachment:
     stream = embedded_stream(found)
     name = specified_name(found, key)
     mime_type = pdf_name(stream.get("/Subtype")) if stream is not None else ""
@@ -248,6 +262,7 @@ def _read(key: str, found: pikepdf.Object, source: int) -> Attachment:
         tree_key=key,
         mime_type=mime_type,
         embedded=stream is not None,
+        locked=locked and stream is not None,
     )
 
 

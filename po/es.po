@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: penfold\n"
 "Report-Msgid-Bugs-To: https://github.com/ibanurq/penfold/issues\n"
-"POT-Creation-Date: 2026-12-09 18:05+0100\n"
+"POT-Creation-Date: 2026-12-09 18:22+0100\n"
 "PO-Revision-Date: 2026-11-18 16:00+0100\n"
 "Last-Translator: ibanurq\n"
 "Language-Team: Spanish\n"
@@ -226,7 +226,7 @@ msgid "_Cancel"
 msgstr "_Cancelar"
 
 #: data/ui/dialogs/add_pages_dialog.blp:27 penfold/ui/bookmark_editing.py:126
-#: penfold/ui/sidebar/attachments_view.py:96
+#: penfold/ui/sidebar/attachments_view.py:109
 #: penfold/ui/sidebar/bookmarks_view.py:195
 #: penfold/ui/sidebar/pages_view.py:297
 msgid "_Add"
@@ -457,7 +457,7 @@ msgstr "Menú del documento"
 msgid "_Print…"
 msgstr "_Imprimir…"
 
-#: data/ui/document_header.blp:82 penfold/ui/attachment_editing.py:251
+#: data/ui/document_header.blp:82 penfold/ui/attachment_editing.py:256
 #: penfold/ui/bookmark_editing.py:173 penfold/ui/dialogs/preset_questions.py:40
 #: penfold/ui/window.py:1532
 msgid "_Save"
@@ -608,7 +608,7 @@ msgid "Find"
 msgstr "Buscar"
 
 #: data/ui/sidebar/sidebar.blp:80 penfold/ui/dialogs/protection_dialog.py:480
-#: penfold/ui/sidebar/attachments_view.py:96
+#: penfold/ui/sidebar/attachments_view.py:109
 msgid "Attachments"
 msgstr "Adjuntos"
 
@@ -761,7 +761,7 @@ msgstr "Des_bloquear"
 msgid "_Lock"
 msgstr "_Bloquear"
 
-#: penfold/ui/annotation_editing.py:646 penfold/ui/attachment_editing.py:318
+#: penfold/ui/annotation_editing.py:646 penfold/ui/attachment_editing.py:330
 #: penfold/ui/dialogs/conversation_dialog.py:307
 #: penfold/ui/sidebar/bookmarks_view.py:133 penfold/ui/sidebar/pages_view.py:92
 msgid "_Delete"
@@ -919,67 +919,67 @@ msgstr "Color"
 msgid "Choose Tools"
 msgstr "Elegir herramientas"
 
-#: penfold/ui/attachment_editing.py:121
+#: penfold/ui/attachment_editing.py:122
 msgid "Programs and scripts can only be downloaded"
 msgstr "Los programas y los scripts solo se pueden descargar"
 
-#: penfold/ui/attachment_editing.py:162 penfold/ui/dialogs/merge_dialog.py:138
+#: penfold/ui/attachment_editing.py:163 penfold/ui/dialogs/merge_dialog.py:138
 #: penfold/ui/window.py:448 penfold/ui/window.py:1006 penfold/ui/window.py:1195
 #: penfold/ui/window.py:1244
 #, python-brace-format
 msgid "Could not open “{name}”"
 msgstr "No se pudo abrir «{name}»"
 
-#: penfold/ui/attachment_editing.py:166
+#: penfold/ui/attachment_editing.py:171
 msgid "Download Attachment"
 msgstr "Descargar adjunto"
 
-#: penfold/ui/attachment_editing.py:186
+#: penfold/ui/attachment_editing.py:191
 #, python-brace-format
 msgid "Could not download “{name}”"
 msgstr "No se pudo descargar «{name}»"
 
-#: penfold/ui/attachment_editing.py:193
+#: penfold/ui/attachment_editing.py:198
 msgid "Add Attachments"
 msgstr "Añadir adjuntos"
 
-#: penfold/ui/attachment_editing.py:222
+#: penfold/ui/attachment_editing.py:227
 #, python-brace-format
 msgid "Could not read “{name}”"
 msgstr "No se pudo leer «{name}»"
 
-#: penfold/ui/attachment_editing.py:225
+#: penfold/ui/attachment_editing.py:230
 #, python-brace-format
 msgid "{count} file could not be read"
 msgid_plural "{count} files could not be read"
 msgstr[0] "No se pudo leer {count} archivo"
 msgstr[1] "No se pudieron leer {count} archivos"
 
-#: penfold/ui/attachment_editing.py:243
+#: penfold/ui/attachment_editing.py:248
 msgid "An attachment with this name already exists"
 msgstr "Ya hay un adjunto con ese nombre"
 
-#: penfold/ui/attachment_editing.py:251 penfold/ui/bookmark_editing.py:173
+#: penfold/ui/attachment_editing.py:256 penfold/ui/bookmark_editing.py:173
 msgid "Rename"
 msgstr "Cambiar nombre"
 
-#: penfold/ui/attachment_editing.py:271
+#: penfold/ui/attachment_editing.py:276
 #, python-brace-format
 msgid "Attachment deleted"
 msgid_plural "{count} attachments deleted"
 msgstr[0] "Adjunto eliminado"
 msgstr[1] "{count} adjuntos eliminados"
 
-#: penfold/ui/attachment_editing.py:312
+#: penfold/ui/attachment_editing.py:322
 #: penfold/ui/dialogs/password_question.py:25
 msgid "_Open"
 msgstr "_Abrir"
 
-#: penfold/ui/attachment_editing.py:315
+#: penfold/ui/attachment_editing.py:325
 msgid "_Download…"
 msgstr "_Descargar…"
 
-#: penfold/ui/attachment_editing.py:316
+#: penfold/ui/attachment_editing.py:328
 #: penfold/ui/sidebar/bookmarks_view.py:126
 msgid "_Rename…"
 msgstr "Ca_mbiar nombre…"
@@ -2008,12 +2008,21 @@ msgstr "(Externa)"
 msgid "{group} ({count})"
 msgstr "{group} ({count})"
 
-#: penfold/ui/sidebar/attachments_view.py:64
-#: penfold/ui/sidebar/attachments_view.py:67
+#: penfold/ui/sidebar/attachments_view.py:53
+msgid "The file is not inside the PDF"
+msgstr "El archivo no está dentro del PDF"
+
+#: penfold/ui/sidebar/attachments_view.py:55
+msgid "Protected with a password"
+msgstr "Protegido con contraseña"
+
+#: penfold/ui/sidebar/attachments_view.py:73
+#: penfold/ui/sidebar/attachments_view.py:76
+#: penfold/ui/sidebar/attachments_view.py:89
 msgid "Download…"
 msgstr "Descargar…"
 
-#: penfold/ui/sidebar/attachments_view.py:113
+#: penfold/ui/sidebar/attachments_view.py:126
 msgid "No attachments"
 msgstr "Sin adjuntos"
 

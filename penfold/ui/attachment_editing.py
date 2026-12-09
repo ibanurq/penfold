@@ -23,7 +23,7 @@ from penfold.document.document import OpenDocument
 from penfold.document.history import Command
 from penfold.ui.context_menu import SEPARATOR, custom_item, separator, show_context_menu
 from penfold.ui.dialogs.text_question import text_question
-from penfold.ui.sidebar.attachments_view import AttachmentsView
+from penfold.ui.sidebar.attachments_view import AttachmentsView, why_not_downloaded
 
 # The custom item of the menu that says why an attachment is not opened.
 WHY_NOT_OPENED = "why-not-opened"
@@ -116,10 +116,11 @@ class AttachmentEditing:
     # Opening and downloading.
 
     def why_not_opened(self, attachment: Attachment) -> str | None:
-        """Why an attachment is not opened, if it is not: it is a program or a script."""
-        if self._is_program(attachment):
-            return _("Programs and scripts can only be downloaded")
-        return None
+        """Why an attachment is not opened, if it is not: its file is not in the PDF, or it is a program or a script."""
+        reason = why_not_downloaded(attachment)
+        if reason is None and self._is_program(attachment):
+            reason = _("Programs and scripts can only be downloaded")
+        return reason
 
     def _is_program(self, attachment: Attachment) -> bool:
         """Whether it is a program, by its name (which may change) and how its file begins (read once)."""
@@ -163,6 +164,10 @@ class AttachmentEditing:
 
     def download(self, attachment: Attachment) -> None:
         """Ask where to save an attachment's file, proposing its name, and save it there."""
+        reason = why_not_downloaded(attachment)
+        if reason is not None:
+            self._show_toast(reason, None)
+            return
         dialog = file_dialog(_("Download Attachment"), file_name(attachment))
         dialog.save(self._window, None, self._on_download_chosen, attachment)
 
@@ -276,20 +281,22 @@ class AttachmentEditing:
     def open_menu(self, attachment: Attachment, x: float, y: float) -> None:
         """Show the menu of an attachment at a point of the view: Open, Download…, Rename… and Delete.
 
-        Open is greyed out for a program, with why under it; renaming and deleting, without the permission to.
+        Open is greyed out for a program, with why under it; Open and Download, for a file not in the PDF, with why
+        under both; renaming and deleting, without the permission to.
         """
         if self.menu is not None:
             self.menu.popdown()
         self.attachment = attachment
         reason = self.why_not_opened(attachment)
+        outside = why_not_downloaded(attachment) is not None
         self._actions["open-attachment"].set_enabled(reason is None)
-        self._actions["download-attachment"].set_enabled(True)
+        self._actions["download-attachment"].set_enabled(not outside)
         for name in ("rename-attachment", "delete-attachment"):
             self._actions[name].set_enabled(self.may_edit)
         custom: dict[str, Gtk.Widget] = {SEPARATOR: separator()}
         if reason is not None:
             custom[WHY_NOT_OPENED] = _reason_label(reason)
-        model = _menu_model(with_reason=reason is not None)
+        model = _menu_model(reason_after=None if reason is None else "download" if outside else "open")
         menu = show_context_menu(model, self._view, (x, y), custom, focus_back=self._view.list)
         menu.connect("closed", lambda closed: GLib.idle_add(self._forget_menu, closed))
         self.menu = menu
@@ -306,13 +313,18 @@ class AttachmentEditing:
             act(self.attachment)
 
 
-def _menu_model(*, with_reason: bool) -> Gio.Menu:
-    """The menu of an attachment, one section with a separator of its own before Delete (ui/context_menu.py)."""
+def _menu_model(*, reason_after: str | None) -> Gio.Menu:
+    """The menu of an attachment, one section with a separator of its own before Delete (ui/context_menu.py).
+
+    reason_after is the item ("open" or "download") under which the line saying why goes, if any.
+    """
     items = Gio.Menu()
     items.append(_("_Open"), "win.open-attachment")
-    if with_reason:
+    if reason_after == "open":
         items.append_item(custom_item(WHY_NOT_OPENED))
     items.append(_("_Download…"), "win.download-attachment")
+    if reason_after == "download":
+        items.append_item(custom_item(WHY_NOT_OPENED))
     items.append(_("_Rename…"), "win.rename-attachment")
     items.append_item(custom_item(SEPARATOR))
     items.append(_("_Delete"), "win.delete-attachment")

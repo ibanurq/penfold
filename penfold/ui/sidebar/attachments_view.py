@@ -47,6 +47,15 @@ class AttachmentItem(GObject.Object):
         self.attachment = attachment
 
 
+def why_not_downloaded(attachment: Attachment) -> str | None:
+    """Why an attachment is not downloaded (nor opened), if it is not: its file is not in the PDF, or is locked."""
+    if not attachment.embedded:
+        return _("The file is not inside the PDF")
+    if attachment.locked:
+        return _("Protected with a password")
+    return None
+
+
 class AttachmentRow(Gtk.Box):
     """A row: the icon of the file's type in a grey circle, its name and, on the right, a button to download it."""
 
@@ -74,6 +83,10 @@ class AttachmentRow(Gtk.Box):
         self.attachment = attachment
         self.icon.set_from_gicon(type_icon(attachment))
         self.name.set_label(attachment.name)
+        # A file that cannot be downloaded has the button greyed out, saying why.
+        reason = why_not_downloaded(attachment)
+        self.download.set_sensitive(reason is None)
+        self.download.set_tooltip_text(_("Download…") if reason is None else reason)
 
 
 class AttachmentsView(Gtk.Box):

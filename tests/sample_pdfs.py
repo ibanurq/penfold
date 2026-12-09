@@ -1,5 +1,6 @@
 """Small PDFs built on the fly for the tests, so the repository needs no binary test files for these cases."""
 
+import hashlib
 import re
 from pathlib import Path
 
@@ -154,4 +155,88 @@ def make_pdf_with_attachments(
     if associated:
         pdf.Root.AF = pikepdf.Array(specifications)
     pdf.save(path)
+    return path
+
+
+# A PDF that encrypts only its attached files (the EFF crypt filter of the standard security handler, revision 4).
+# Neither qpdf nor pikepdf writes one, so it is written here byte by byte: RC4 with a 128-bit key, as the standard says.
+
+_PASSWORD_PADDING = bytes.fromhex("28BF4E5E4E758A4164004E56FFFA01082E2E00B6D0683E802F0CA9FE6453697A")
+
+
+def _rc4(key: bytes, data: bytes) -> bytes:
+    box = list(range(256))
+    j = 0
+    for i in range(256):
+        j = (j + box[i] + key[i % len(key)]) % 256
+        box[i], box[j] = box[j], box[i]
+    i = j = 0
+    out = bytearray()
+    for byte in data:
+        i = (i + 1) % 256
+        j = (j + box[i]) % 256
+        box[i], box[j] = box[j], box[i]
+        out.append(byte ^ box[(box[i] + box[j]) % 256])
+    return bytes(out)
+
+
+def _rc4_rounds(key: bytes, data: bytes) -> bytes:
+    """RC4 with the key, then 19 more times with the key changed by each round's number (algorithms 3 and 5)."""
+    for round_number in range(20):
+        data = _rc4(bytes(byte ^ round_number for byte in key), data)
+    return data
+
+
+def _padded(password: bytes) -> bytes:
+    return (password + _PASSWORD_PADDING)[:32]
+
+
+def _md5_50(data: bytes) -> bytes:
+    digest = hashlib.md5(data).digest()
+    for _ in range(50):
+        digest = hashlib.md5(digest[:16]).digest()
+    return digest[:16]
+
+
+def make_pdf_with_encrypted_attachment(path: Path, name: str, data: bytes, password: str) -> Path:
+    """Write a one-page PDF whose only encrypted part is the file attached to it, and return its path."""
+    user, owner = password.encode(), b"owner"
+    first_id = hashlib.md5(path.name.encode()).digest()
+    permissions = -4  # everything allowed
+    owner_entry = _rc4_rounds(_md5_50(_padded(owner)), _padded(user))
+    key = _md5_50(_padded(user) + owner_entry + permissions.to_bytes(4, "little", signed=True) + first_id)
+    user_entry = _rc4_rounds(key, hashlib.md5(_PASSWORD_PADDING + first_id).digest()) + bytes(16)
+    stream_number = 6
+    object_key = hashlib.md5(key + stream_number.to_bytes(3, "little") + bytes(2)).digest()
+    encrypted = _rc4(object_key, data)
+    literal = name.encode("latin-1")
+    objects = [
+        b"<< /Type /Catalog /Pages 2 0 R /Names << /EmbeddedFiles 4 0 R >> >>",
+        b"<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+        b"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] >>",
+        b"<< /Names [(" + literal + b") 5 0 R] >>",
+        b"<< /Type /Filespec /F (" + literal + b") /UF (" + literal + b") /EF << /F 6 0 R >> >>",
+        b"<< /Type /EmbeddedFile /Length %d >>\nstream\n" % len(encrypted) + encrypted + b"\nendstream",
+        b"<< /Filter /Standard /V 4 /R 4 /Length 128 /P %d /O <%s> /U <%s>"
+        b" /CF << /StdCF << /CFM /V2 /AuthEvent /EFOpen /Length 16 >> >>"
+        b" /StmF /Identity /StrF /Identity /EFF /StdCF >>"
+        % (permissions, owner_entry.hex().encode(), user_entry.hex().encode()),
+    ]
+    out = bytearray(b"%PDF-1.6\n%\xe2\xe3\xcf\xd3\n")
+    offsets = []
+    for number, body in enumerate(objects, 1):
+        offsets.append(len(out))
+        out += b"%d 0 obj\n" % number + body + b"\nendobj\n"
+    table = len(out)
+    out += b"xref\n0 %d\n0000000000 65535 f \n" % (len(objects) + 1)
+    for offset in offsets:
+        out += b"%010d 00000 n \n" % offset
+    identifier = first_id.hex().encode()
+    out += b"trailer\n<< /Size %d /Root 1 0 R /Encrypt 7 0 R /ID [<%s> <%s>] >>\n" % (
+        len(objects) + 1,
+        identifier,
+        identifier,
+    )
+    out += b"startxref\n%d\n%%%%EOF\n" % table
+    path.write_bytes(bytes(out))
     return path
