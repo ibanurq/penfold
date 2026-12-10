@@ -564,7 +564,7 @@ Preferences as `/T` (`Penfold` if it is empty). Text in `/Contents` is UTF-16.
   inside it as the standard asks (`/FS` with `/F`, `/UF` and `/EF`; the file as an attachment added is, see “Saving”);
   one of another program keeps its file specification (with its description), its text (`/Contents`, only read) and
   the drawing its program made when it is only moved, locked or renamed (a new name changes `/F` and `/UF`); a color
-  gives it Penfold’s. Deleted, its file goes with it. It is only moved, as a comment, without handles. A double click on
+  gives it Penfold’s, a 20 pt square round the centre of its own (so does it to a comment of another size). Deleted, its file goes with it. It is only moved, as a comment, without handles. A double click on
   its icon opens its file, as in the side panel. It goes with its page when pages are extracted, merged or added.
 - **Text box:** written **directly in the box, on the page**, which grows downwards as the text needs; Ctrl+Enter or a
   click outside accept, Esc cancels; empty, nothing is made. The text is laid out with Pango and saved as a drawing with

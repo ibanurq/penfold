@@ -250,6 +250,8 @@ TEXT_MARKUPS = frozenset({Kind.HIGHLIGHT, Kind.UNDERLINE, Kind.SQUIGGLY, Kind.ST
 KEPT_DRAWINGS = frozenset({Kind.IMAGE, Kind.STAMP})
 # The types shown as an icon of a fixed size, upright however the page is turned, that are only moved.
 ICONS = frozenset({Kind.COMMENT, Kind.FILE_ATTACHMENT})
+# The side of Penfold's icons, in points: a square.
+ICON_SIZE = 20.0
 # Text boxes, with or without a callout line: their box is drawn, written and edited alike (rendering/text_box.py).
 TEXT_BOXES = frozenset({Kind.TEXT_BOX, Kind.CALLOUT})
 # The types whose line may be cloudy, a row of bumps round their outline (clouds.py): a polygon's makes it a cloud; a
@@ -464,7 +466,8 @@ def managed_copy(annotation: Annotation) -> Annotation:
     It keeps its name, author and creation date (with a name and a date if it had none), and is changed now. One
     moved as it was is drawn again where it is now. A typewriter's box grows by a text box's inner space and border on
     every side (TYPEWRITER_MARGIN), so that its text stays where it was, in the same lines (its box has neither border
-    nor background).
+    nor background). An icon of another size (a comment, a file attachment) becomes Penfold's square (ICON_SIZE),
+    around the same centre: so it is drawn, picked and written in one place.
 
     Raises:
         ValueError: Penfold cannot draw it (drawable): of a type it does not make, or a stamp without its drawing.
@@ -477,9 +480,13 @@ def managed_copy(annotation: Annotation) -> Annotation:
     now = datetime.now(UTC)
     left, top, right, bottom = annotation.rectangle
     grown = TYPEWRITER_MARGIN if annotation.typewriter else 0.0
+    rectangle = (left - grown, top - grown, right + grown, bottom + grown)
+    if annotation.kind in ICONS:
+        centre_x, centre_y, half = (left + right) / 2, (top + bottom) / 2, ICON_SIZE / 2
+        rectangle = (centre_x - half, centre_y - half, centre_x + half, centre_y + half)
     return replace(
         annotation,
-        rectangle=(left - grown, top - grown, right + grown, bottom + grown),
+        rectangle=rectangle,
         typewriter=False,
         managed=True,
         name=annotation.name or _new_name(),

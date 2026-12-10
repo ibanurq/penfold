@@ -293,3 +293,35 @@ def test_a_locked_file_of_a_page_is_not_deleted(
     wait_until(lambda: len(toasts) == 2)
     assert toasts[1].get_title() == "Attachment deleted; 1 locked one was not"
     assert [item.name for item in view.shown_attachments()] == ["whole.csv", "figures.xlsx"]
+
+
+def test_a_narrow_icon_of_another_program_coloured_is_penfolds_square_where_it_was(
+    window: "PenfoldWindow",
+    tmp_path: Path,
+    opened: list[Path],  # noqa: ARG001
+) -> None:
+    path = make_pdf_with_page_attachment(tmp_path / "attached.pdf")
+    with pikepdf.open(path, allow_overwriting_input=True) as pdf:
+        pdf.pages[0].Annots[0].Rect = pikepdf.Array([323, 669, 330, 686])  # 7 by 17 pt, as some programs make it
+        pdf.save(path)
+    open_and_wait(window, path)
+    narrow = (326.5, 842 - 677.5)  # its centre, from the top left corner
+    view = window.document_view
+    view._ask_for_menu(*widget_point(window, 0, *narrow))
+    process_pending_events()
+    window.activate_action("win.annotation-menu-color", GLib.Variant.new_string(GREEN))
+    process_pending_events()
+    coloured = the_icon(window)
+    assert coloured.rectangle == pytest.approx((316.5, 154.5, 336.5, 174.5))  # 20 pt, round the same centre
+    for x, y in ((318, 156), narrow, (335, 173)):  # anywhere on the square drawn
+        assert view.annotation_at(*widget_point(window, 0, x, y)) is coloured
+    view._ask_for_menu(*widget_point(window, 0, 335, 173))
+    process_pending_events()
+    assert window.annotation_editing.annotation is coloured
+    close_menu(window)
+    saved = tmp_path / "saved.pdf"
+    assert window.document is not None
+    save(window.document.save_plan(saved))
+    with pikepdf.open(saved) as pdf:
+        rect = pdf.pages[0].Annots[0].Rect
+        assert [float(rect[index]) for index in range(4)] == pytest.approx([316.5, 667.5, 336.5, 687.5])

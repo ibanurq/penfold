@@ -27,6 +27,7 @@ from penfold.document.annotations import (
     FEWEST_VERTICES,
     FILL_STRENGTH,
     HIGHLIGHTER_INTENTS,
+    ICON_SIZE,
     ICONS,
     KEPT_DRAWINGS,
     KEPT_FLAGS,
@@ -76,8 +77,8 @@ GAP = 3.0
 # points. Each of its strokes goes up or down as much as it goes along.
 SQUIGGLE_SHARE = 1 / 6
 SQUIGGLE_MINIMUM = 1.5
-# A comment is a square of this side, in points.
-COMMENT_SIZE = 20.0
+# A comment (any icon) is a square of this side, in points.
+COMMENT_SIZE = ICON_SIZE
 # The pop-up window of a comment, where other viewers show its text: its width and height, and its gap from the comment.
 POPUP_SIZE = (180.0, 120.0)
 POPUP_GAP = 10.0
