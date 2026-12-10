@@ -102,6 +102,16 @@ class ReadingPosition:
 
 
 @dataclass(frozen=True)
+class Presented:
+    """How the view was before presenting the slides, to come back to it."""
+
+    continuous: bool
+    fit: Fit
+    zoom: float
+    fields_active: bool
+
+
+@dataclass(frozen=True)
 class PageBox:
     """Where a page is drawn in the view, in logical pixels from the top left corner of the content."""
 
@@ -193,6 +203,9 @@ class DocumentView(Gtk.Widget, Gtk.Scrollable):
     vscroll_policy = GObject.Property(type=Gtk.ScrollablePolicy, default=Gtk.ScrollablePolicy.MINIMUM)
     # How the pages look now in night mode, found at each drawing (none until the first).
     _looks: DarkLooks = NO_LOOKS
+    # While the slides are presented, how the view was before; and the wheel turned that has not changed slide yet.
+    _presented: Presented | None = None
+    _wheel = 0.0
 
     def __init__(self) -> None:
         """Create an empty view; set_document shows a PDF."""
@@ -449,6 +462,16 @@ class DocumentView(Gtk.Widget, Gtk.Scrollable):
     # Spreads.
 
     @property
+    def _side_margin(self) -> int:
+        """Room at the sides of the pages; the slides fill the screen."""
+        return 0 if self.presenting else SIDE_MARGIN
+
+    @property
+    def _alone_margin(self) -> int:
+        """Room above and below a page or pair shown alone; the slides fill the screen."""
+        return 0 if self.presenting else PAIR_TOP_MARGIN
+
+    @property
     def _cover_apart(self) -> bool:
         """Whether the first page is shown alone: only with two pages."""
         return self.two_pages and self.first_alone
@@ -487,8 +510,8 @@ class DocumentView(Gtk.Widget, Gtk.Scrollable):
         spread = self._spread(self._spread_index(self.current_page))
         total_width = sum(self._slot_widths(spread))
         tallest = max(self.renderer.page_sizes[page][1] for page in spread if page is not None)
-        width = self.get_width() - 2 * SIDE_MARGIN - PAIR_GAP * (len(spread) - 1)
-        height = self.get_height() - 2 * (TOP_MARGIN if self.continuous else PAIR_TOP_MARGIN)
+        width = self.get_width() - 2 * self._side_margin - PAIR_GAP * (len(spread) - 1)
+        height = self.get_height() - 2 * (TOP_MARGIN if self.continuous else self._alone_margin)
         fit_width = width / total_width
         zoom = fit_width if fit is Fit.WIDTH else min(fit_width, height / tallest)
         return clamp_zoom(zoom)
@@ -503,10 +526,77 @@ class DocumentView(Gtk.Widget, Gtk.Scrollable):
         if self.renderer is None:
             return
         self.fit = self._default_fit
-        self.zoom = self._fitting_zoom(self.fit)
+        self._show_again_at(self.current_page)
+
+    def _show_again_at(self, page: int) -> None:
+        """Lay the pages out again, after the layout changed, on a page.
+
+        The page is kept before: laying them out may scroll, which would choose another current page.
+        """
+        self.current_page = page
+        if self.fit is not Fit.MANUAL:
+            self.zoom = self._fitting_zoom(self.fit)
         self._relayout(keep_position=False)
-        self.go_to(self.current_page)
+        self.go_to(page)
         self.emit("zoom-changed")
+
+    @property
+    def presenting(self) -> bool:
+        """Whether the pages are shown as slides."""
+        return self._presented is not None
+
+    def set_presenting(self, presenting: bool) -> None:
+        """Show the pages as slides, or as they were before, on the last page shown.
+
+        The slides are one page or pair at a time, as the layout says, whole, without edges, on black (style.css), and
+        nothing on them can be selected, filled in or edited: a click goes to the next one, or follows a link.
+        """
+        if presenting == self.presenting:
+            return
+        page = self.current_page
+        self.conversation_hover.close()
+        if presenting:
+            self._presented = Presented(self.continuous, self.fit, self.zoom, self._form_layer.active)
+            self.continuous, self.fit, self._wheel = False, Fit.PAGE, 0.0
+            self._set_selection(None)
+            self._form_layer.set_active(False)
+            self.add_css_class("presenting")
+        else:
+            before, self._presented = self._presented, None
+            assert before is not None
+            self.continuous, self.fit, self.zoom = before.continuous, before.fit, before.zoom
+            self._form_layer.set_active(before.fields_active)
+            self.remove_css_class("presenting")
+            self.set_cursor_from_name(None)
+        if self.renderer is not None:
+            self._show_again_at(page)
+
+    def show_slide_pointer(self, shown: bool) -> None:
+        """On the slides, show the pointer (a hand over a link) or hide it."""
+        if not shown:
+            self.set_cursor_from_name("none")
+        elif self._pointer is not None and self.link_at(*self._pointer) is not None:
+            self.set_cursor_from_name("pointer")
+        else:
+            self.set_cursor_from_name("default")
+
+    def _click_slide(self, gesture: Gtk.GestureDrag, offset_x: float, offset_y: float) -> None:
+        """A click on the slides follows a link, or else goes to the next slide."""
+        if math.hypot(offset_x, offset_y) >= DRAG_THRESHOLD:
+            return
+        _found, x, y = gesture.get_start_point()
+        link = self.link_at(x, y)
+        if link is not None:
+            self.follow_link(link)
+        else:
+            self.next_page()
+
+    def _turn_slide(self, dy: float) -> None:
+        """The wheel changes slide, a whole step of it at a time (a touchpad sends many small ones)."""
+        self._wheel += dy
+        if abs(self._wheel) >= 1:
+            (self.next_page if self._wheel > 0 else self.previous_page)()
+            self._wheel = 0.0
 
     def go_to(self, page: int, y_points: float | None = None) -> None:
         """Show a page, with the height y_points (from its top) on the top third of the viewer.
@@ -601,10 +691,10 @@ class DocumentView(Gtk.Widget, Gtk.Scrollable):
         slots = [[width * self.zoom for width in self._slot_widths(spread)] for spread in spreads]
         rows = [sum(widths) + PAIR_GAP * (len(widths) - 1) for widths in slots]
         heights = [max(sizes[page][1] * self.zoom for page in spread if page is not None) for spread in spreads]
-        self._content_width = max(self.get_width(), max(rows) + 2 * SIDE_MARGIN)
+        self._content_width = max(self.get_width(), max(rows) + 2 * self._side_margin)
         if alone:
-            self._content_height = max(self.get_height(), heights[0] + 2 * PAIR_TOP_MARGIN)
-            y = max(PAIR_TOP_MARGIN, (self._content_height - heights[0]) / 2)
+            self._content_height = max(self.get_height(), heights[0] + 2 * self._alone_margin)
+            y = max(self._alone_margin, (self._content_height - heights[0]) / 2)
         else:
             y = float(TOP_MARGIN)
         boxes = []
@@ -792,12 +882,16 @@ class DocumentView(Gtk.Widget, Gtk.Scrollable):
         """Ctrl + wheel zooms around the pointer; one page or pair at a time, the wheel changes it at its edges."""
         if dy == 0 or self._vadjustment is None:
             return False
+        if self.presenting:
+            self._turn_slide(dy)
+            return True
         if controller.get_current_event_state() & Gdk.ModifierType.CONTROL_MASK:
             self.zoom_around(clamp_zoom(self.zoom * WHEEL_ZOOM_FACTOR ** (-dy)), self._pointer)
             return True
-        if self.continuous:
-            return False
-        adjustment = self._vadjustment
+        return not self.continuous and self._change_at_edge(self._vadjustment, dy)
+
+    def _change_at_edge(self, adjustment: Gtk.Adjustment, dy: float) -> bool:
+        """The wheel at the bottom or the top of a page or pair shown alone: the next or the previous one."""
         at_top = adjustment.get_value() <= adjustment.get_lower() + 0.5
         at_bottom = adjustment.get_value() >= adjustment.get_upper() - adjustment.get_page_size() - 0.5
         if dy > 0 and at_bottom:
@@ -850,8 +944,9 @@ class DocumentView(Gtk.Widget, Gtk.Scrollable):
             draw_tiles = functools.partial(self._draw_tiles, origin=(x, y), box=box, ready=ready, missing=missing)
             self._draw_page(snapshot, x, y, box, draw_tiles)
             self._draw_over_page(snapshot, x, y, box, draw_tiles)
-            self._draw_matches(snapshot, x, y, box)
-            self._draw_selection(snapshot, x, y, box)
+            if not self.presenting:
+                self._draw_matches(snapshot, x, y, box)
+                self._draw_selection(snapshot, x, y, box)
         for page in self._nearby_pages(visible):
             for key in self._all_tiles(page, scale):
                 wanted.setdefault(key, PRELOAD_PAGES + abs(page - self.current_page))
@@ -885,7 +980,8 @@ class DocumentView(Gtk.Widget, Gtk.Scrollable):
         Only the page and its annotations take the looks: the selection, the matches, the handles and the frames keep
         their colours.
         """
-        append_page_edge(snapshot, x, y, box.width, box.height)
+        if not self.presenting:
+            append_page_edge(snapshot, x, y, box.width, box.height)
 
         def draw(snapshot: Gtk.Snapshot) -> None:
             append_paper(snapshot, x, y, box.width, box.height)
@@ -1307,6 +1403,8 @@ class DocumentView(Gtk.Widget, Gtk.Scrollable):
     def _ask_for_menu(self, x: float, y: float) -> None:
         """Ask for the menu of the annotation under a point, if there is one; elsewhere, nothing happens."""
         self.conversation_hover.close()
+        if self.presenting:
+            return
         if self.text_editor is not None:
             self.text_editor.finish(apply=True)
         if self.handle_editor is not None:
@@ -1399,6 +1497,11 @@ class DocumentView(Gtk.Widget, Gtk.Scrollable):
             self.text_editor.finish(apply=True)
             return
         self.grab_focus()
+        if not self.presenting:  # The slides answer a click when it is released (_click_slide).
+            self._press_on_page(n_press, x, y)
+
+    def _press_on_page(self, n_press: int, x: float, y: float) -> None:
+        """A press for the tool chosen, or for what is being edited; with Select Text, on the text."""
         self._placing_press = self.image_placer is not None or self.vertex_drawer is not None
         if self.handle_editor is not None:
             self.handle_editor.press(x, y)
@@ -1442,6 +1545,8 @@ class DocumentView(Gtk.Widget, Gtk.Scrollable):
             self._set_selection(TextSelection(self._press, self._press, self._press_style))
 
     def _on_drag_update(self, gesture: Gtk.GestureDrag, offset_x: float, offset_y: float) -> None:
+        if self.presenting:
+            return
         if self.handle_editor is not None:
             _found, start_x, start_y = gesture.get_start_point()
             self.handle_editor.drag(start_x + offset_x, start_y + offset_y)
@@ -1482,6 +1587,9 @@ class DocumentView(Gtk.Widget, Gtk.Scrollable):
 
     def _on_drag_end(self, gesture: Gtk.GestureDrag, offset_x: float, offset_y: float) -> None:
         """The end of a selection or a shape; a click without moving follows a link, or clears the selection."""
+        if self.presenting:
+            self._click_slide(gesture, offset_x, offset_y)
+            return
         if self._end_editing_drag(gesture, offset_x, offset_y):
             return
         if self._shape_start is not None:
@@ -1540,6 +1648,8 @@ class DocumentView(Gtk.Widget, Gtk.Scrollable):
 
     def _on_motion(self, _controller: Gtk.EventControllerMotion, x: float, y: float) -> None:
         self._pointer = (x, y)
+        if self.presenting:
+            return  # The slides show or hide the pointer themselves (slideshow.py).
         self._show_cursor(x, y)
         # While the button is held (a drag), no conversation opens.
         self.conversation_hover.point_at(None if self._drag.is_active() else self.comment_at(x, y))

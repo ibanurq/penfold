@@ -65,6 +65,7 @@ from penfold.ui.sidebar.bookmarks_view import BookmarksView
 from penfold.ui.sidebar.pages_view import PagesView
 from penfold.ui.sidebar.search_view import SearchView
 from penfold.ui.sidebar.sidebar import PenfoldSidebar, clamp_width
+from penfold.ui.slideshow import Slideshow
 from penfold.ui.welcome_page import PenfoldWelcomePage  # noqa: F401
 from penfold.ui.zoom_controls import PenfoldZoomControls
 
@@ -98,6 +99,7 @@ DOCUMENT_ACTIONS = {
     "find-previous": ["<Shift><Control>g"],
     # Ctrl+P: prints, or in a PDF that does not allow it says so; the menu item is win.print.
     "print-shortcut": ["<Control>p"],
+    "slideshow": ["F5"],
     # The last items of the document menu.
     "protection": [],
     "properties": [],
@@ -146,6 +148,7 @@ class PenfoldWindow(Adw.ApplicationWindow):
     toast_overlay: Adw.ToastOverlay = Gtk.Template.Child()
     document_view: DocumentView = Gtk.Template.Child()
     zoom_controls: PenfoldZoomControls = Gtk.Template.Child()
+    document_toolbar_view: Adw.ToolbarView = Gtk.Template.Child()
     document_overlay: Gtk.Overlay = Gtk.Template.Child()
 
     def __init__(self, application: Gtk.Application) -> None:
@@ -161,6 +164,9 @@ class PenfoldWindow(Adw.ApplicationWindow):
         self._settings = Gio.Settings(schema_id=config.APP_ID)
         self._history = recent_documents(self._settings)
         self._settings.connect(f"changed::{RESPECT_PERMISSIONS_KEY}", self._on_respect_permissions_changed)
+        self.slideshow = Slideshow(self, self.document_view, self._show_around_pages)
+        # Whether the panel and the annotation bar were shown before the slides hid them.
+        self._shown_around = (True, False)
         attach_main_menu(self.welcome_menu_button)
         self._set_up_recent_documents()
         self._add_actions()
@@ -206,6 +212,7 @@ class PenfoldWindow(Adw.ApplicationWindow):
             "find-next": lambda: self._find_step(1),
             "find-previous": lambda: self._find_step(-1),
             "print-shortcut": self._print_shortcut,
+            "slideshow": self.slideshow.start,
             "protection": self._show_protection,
             "properties": self._show_properties,
         }
@@ -768,6 +775,22 @@ class PenfoldWindow(Adw.ApplicationWindow):
             ("zoom-out", self.document_view.can_zoom_out),
         ):
             self._enable_action(name, enabled)
+
+    def _show_around_pages(self, shown: bool) -> None:
+        """For the slides, hide the header, the panel, the annotation bar and the zoom buttons; then bring them back.
+
+        The panel and the annotation bar come back only if they were shown before.
+        """
+        if not shown:
+            self._shown_around = (self.split_view.get_show_sidebar(), self.annotation_toolbar.get_visible())
+            self.split_view.set_show_sidebar(False)
+            self.annotation_toolbar.set_visible(False)
+        else:
+            sidebar, annotation_bar = self._shown_around
+            self.split_view.set_show_sidebar(sidebar)
+            self.annotation_toolbar.set_visible(annotation_bar)
+        self.document_toolbar_view.set_reveal_top_bars(shown)
+        self.zoom_controls.set_visible(shown)
 
     # Side panel.
 

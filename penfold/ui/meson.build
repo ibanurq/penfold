@@ -35,6 +35,7 @@ install_data(
   'recent_list.py',
   'shortened_label.py',
   'shortcuts_dialog.py',
+  'slideshow.py',
   'text_box_editor.py',
   'text_selection.py',
   'tick_list.py',

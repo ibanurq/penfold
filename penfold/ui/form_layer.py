@@ -95,6 +95,11 @@ class FormLayer:
         if self._typing is not None and self._document.last_edit is not self._typing:
             self._typing = None
 
+    @property
+    def active(self) -> bool:
+        """Whether the fields answer the mouse."""
+        return self._active
+
     def set_active(self, active: bool) -> None:
         """Let the fields answer the mouse, or let it through to the page (to annotate over them)."""
         self._active = active

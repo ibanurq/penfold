@@ -81,6 +81,7 @@ def shortcut_groups(application: Gtk.Application) -> tuple[ShortcutGroup, ...]:
             shortcuts(
                 (_("Show or hide the side panel"), "win.show-sidebar"),
                 (_("Full screen"), "win.full-screen"),
+                (_("Present as slides"), "win.slideshow"),
                 (_("Zoom in"), "win.zoom-in"),
                 (_("Zoom out"), "win.zoom-out"),
                 (_("Fit to page width"), "win.fit-width"),

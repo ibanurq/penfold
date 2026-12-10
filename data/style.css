@@ -45,6 +45,11 @@
   background-color: color-mix(in srgb, var(--window-fg-color) 8%, var(--window-bg-color));
 }
 
+/* The slides: the pages alone on black, also in night mode. */
+.document-view.presenting {
+  background-color: black;
+}
+
 /* Where dragged thumbnails would go: a line in the accent colour in the gap between two thumbnails. */
 .drop-line {
   background-color: var(--accent-bg-color);
