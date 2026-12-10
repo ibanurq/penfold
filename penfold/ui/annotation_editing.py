@@ -28,12 +28,17 @@ that may be, and its notice says how many locked ones were not.
 
 Lock, above Delete (Unlock for an annotation with a lock), puts both flags of the lock, or takes both away, as one
 edit without a notice, as the dialogue's Lock does for each message; one of a PDF keeps the drawing its program made.
+
+A file attached to a page has Open, Download… and Rename… under its colours (ui/attachment_editing.py does them), and
+Move: no Format…, as a comment. Open and Download… are greyed out only when the file cannot be (a program is not
+opened; a file outside the PDF is neither), also while it is locked or the PDF does not allow annotating.
 """
 
 from collections.abc import Callable
 from dataclasses import replace
 from gettext import gettext as _
 from gettext import ngettext
+from typing import TYPE_CHECKING
 
 from gi.repository import Adw, Gio, GLib, Gtk
 
@@ -46,6 +51,7 @@ from penfold.document.annotations import (
     managed_copy,
     with_lock,
 )
+from penfold.document.attachments import Attachment
 from penfold.document.callouts import framing_alone
 from penfold.document.commands.annotations import AddAnnotations, ChangeAnnotation, DeleteAnnotations
 from penfold.document.conversations import (
@@ -70,6 +76,10 @@ from penfold.ui.dialogs.conversation_dialog import ConversationDialog, MessageAc
 from penfold.ui.document_view import AnnotationClick, DocumentView
 from penfold.ui.format_popover import UNCOLORED, FormatPopover, has_format
 from penfold.ui.palette import ANNOTATION_COLORS, color_to_hex, hex_to_color
+from penfold.ui.sidebar.attachments_view import why_not_downloaded
+
+if TYPE_CHECKING:
+    from penfold.ui.attachment_editing import AttachmentEditing
 
 # No colour circle is ringed for a colour that is not one of the palette's.
 NO_COLOR = ""
@@ -84,20 +94,24 @@ STAMP_SEPARATORS = ("stamp-separator-1", "stamp-separator-2")
 class AnnotationEditing:
     """The menu of the annotations of the pages, and the window's actions it uses."""
 
-    def __init__(
+    def __init__(  # noqa: PLR0913 (the window, what it shows and what it is told)
         self,
         window: Gtk.ApplicationWindow,
         document_view: DocumentView,
         document: Callable[[], OpenDocument | None],
         show_toast: Callable[[str, Command | None, Adw.ToastOverlay | None], None],
         author: Callable[[], str],
+        *,
+        files: "AttachmentEditing",
     ) -> None:
         """Add the menu's actions to the window: its colour, Open Comment…, Edit Text…, Format… and Delete.
 
         Show_toast shows a notice, with Undo if it is about an edit, in the window or in the overlay given (that of the
-        conversation open); author gives the name of the preferences, which replies are written with.
+        conversation open); author gives the name of the preferences, which replies are written with; files opens,
+        downloads and renames the file of a file attachment.
         """
         self._window = window
+        self._files = files
         self._author = author
         self._document_view = document_view
         self._document = document
@@ -134,12 +148,19 @@ class AnnotationEditing:
             "change-stamp", GLib.VariantType.new("s"), GLib.Variant.new_string("")
         )
         self._stamp.connect("activate", lambda _action, name: self.change_stamp(name.get_string()))
+        self._open_file = Gio.SimpleAction.new("open-annotation-file", None)
+        self._open_file.connect("activate", lambda _action, _parameter: self._on_file(files.open))
+        self._download_file = Gio.SimpleAction.new("download-annotation-file", None)
+        self._download_file.connect("activate", lambda _action, _parameter: self._on_file(files.download))
+        self._rename_file = Gio.SimpleAction.new("rename-annotation-file", None)
+        self._rename_file.connect("activate", lambda _action, _parameter: self.rename_file())
         self._lock = Gio.SimpleAction.new("lock-annotation", None)
         self._lock.connect("activate", lambda _action, _parameter: self.change_lock())
         self._delete = Gio.SimpleAction.new("delete-annotation", None)
         self._delete.connect("activate", lambda _action, _parameter: self.delete())
         actions = (self._color, self._edit_text, self._format, self._reshape, self._turn_left, self._turn_right)
-        for action in (*actions, self._open_conversation, self._stamp, self._lock, self._delete):
+        file_actions = (self._open_file, self._download_file, self._rename_file)
+        for action in (*actions, *file_actions, self._open_conversation, self._stamp, self._lock, self._delete):
             window.add_action(action)
         document_view.connect("annotation-menu-requested", self._on_menu_requested)
         document_view.connect("conversation-requested", lambda _view, comment: self.show_conversation(comment))
@@ -171,8 +192,13 @@ class AnnotationEditing:
         self._stamp.set_enabled(unlocked)
         self._lock.set_enabled(allowed)
         self._delete.set_enabled(allowed and may_delete(document.annotations, annotation))
+        file = annotation.file if annotation.kind is Kind.FILE_ATTACHMENT else None
+        self._open_file.set_enabled(file is not None and self._files.why_not_opened(file) is None)
+        self._download_file.set_enabled(file is not None and why_not_downloaded(file) is None)
+        self._rename_file.set_enabled(file is not None and self._files.may_change_on_page(annotation))
         model = _menu_model(
             colored=colored,
+            file=file is not None,
             conversation=annotation.kind is Kind.COMMENT,
             with_text=annotation.kind in TEXT_BOXES,
             with_format=has_format(annotation.kind),
@@ -218,6 +244,23 @@ class AnnotationEditing:
             self.menu.popdown()
         if annotation is not None and self._may_change(annotation):
             self._change(annotation, lambda copy: replace(copy, color=hex_to_color(value)))
+
+    def _on_file(self, act: Callable[[Attachment], None]) -> None:
+        """Open or download the file of the file attachment of the menu (the menu closes by itself)."""
+        annotation = self.annotation
+        if annotation is not None and annotation.file is not None:
+            act(annotation.file)
+
+    def rename_file(self) -> None:
+        """Ask for a new name for the file of the file attachment of the menu, once the menu has closed."""
+        annotation = self.annotation
+        if annotation is None or annotation.file is None:
+            return
+
+        def rename() -> None:
+            self._files.rename_on_page(annotation)
+
+        self._when_menu_closed(rename)
 
     def turn(self, *, clockwise: bool) -> None:
         """Turn the image of the menu a quarter around its centre, clockwise (Rotate Right) or not (Rotate Left)."""
@@ -611,6 +654,7 @@ def _reshape_label(annotation: Annotation) -> str | None:
 def _menu_model(  # noqa: PLR0913 (what each type has)
     *,
     colored: bool,
+    file: bool = False,
     with_text: bool,
     conversation: bool = False,
     with_format: bool,
@@ -621,13 +665,18 @@ def _menu_model(  # noqa: PLR0913 (what each type has)
 ) -> Gio.Menu:
     """The menu of an annotation: its colours, what can be done with its type, Lock (or Unlock) and Delete.
 
-    Open Comment…, Edit Text…, Format…, Change Stamp, the handles' item and the turns, each only if it has it.
+    Open, Download… and Rename… (a file attachment), Open Comment…, Edit Text…, Format…, Change Stamp, the handles'
+    item and the turns, each only if it has it.
 
     It is one section, with separators of its own between the groups (as every context menu, ui/context_menu.py).
     """
     items = Gio.Menu()
     if colored:
         items.append_item(custom_item(COLORS))
+    if file:
+        items.append(_("_Open"), "win.open-annotation-file")
+        items.append(_("_Download…"), "win.download-annotation-file")
+        items.append(_("_Rename…"), "win.rename-annotation-file")
     if conversation:
         items.append(_("_Open Comment…"), "win.open-conversation")
     if with_text:

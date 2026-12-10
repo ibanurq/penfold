@@ -4,6 +4,10 @@ Opening writes a copy of the file to a private folder and opens it with the syst
 programs and scripts are never opened, only downloaded. Adding, renaming and deleting are edits that can be undone;
 while the PDF's permissions are respected, they need "Modify the content", as the standard's "other operations" do.
 Opening and downloading are always allowed: no permission of the standard is about attached files.
+
+A file attached to a page (a file attachment annotation) is renamed and deleted as an annotation: it needs "Annotate",
+and not while it is locked; its name may be another's (the standard asks unique names only of the document's own).
+Its menu is that of its annotation (ui/annotation_editing.py), which opens, downloads and renames it here.
 """
 
 import atexit
@@ -11,17 +15,22 @@ import itertools
 import shutil
 import tempfile
 from collections.abc import Callable
+from dataclasses import replace
 from gettext import gettext as _
 from gettext import ngettext
 from pathlib import Path
 
 from gi.repository import Gio, GLib, Gtk
 
+from penfold.document.annotations import Annotation, Kind
 from penfold.document.attachments import FILE_START_BYTES, Attachment, AttachmentError, is_program
+from penfold.document.commands.annotations import ChangeAnnotation, DeleteAnnotations
 from penfold.document.commands.attachments import AddAttachments, DeleteAttachments, RenameAttachment, name_taken
+from penfold.document.conversations import may_change, may_delete, with_replies
 from penfold.document.document import OpenDocument
-from penfold.document.history import Command
+from penfold.document.history import Command, Together
 from penfold.home_access import FLATPAK_INFO
+from penfold.ui.annotation_editing import locked_notice
 from penfold.ui.context_menu import SEPARATOR, custom_item, separator, show_context_menu
 from penfold.ui.dialogs.text_question import text_question
 from penfold.ui.file_dialogs import file_dialog
@@ -241,11 +250,47 @@ class AttachmentEditing:
             self._show_toast(text.format(count=count), None)
 
     def rename_selected(self) -> bool:
-        """Rename the attachment selected (F2), if one alone is; return whether it was asked."""
-        selected = self._of_document(self._view.selected_attachments())
-        if len(selected) != 1 or not self.may_edit:
+        """Rename the attachment selected (F2), if one alone is and it may be; return whether it was asked."""
+        selected = self._view.selected_attachments()
+        on_pages = self._view.selected_annotations()
+        if len(selected) != 1:
+            return False
+        if on_pages:
+            return self.rename_on_page(on_pages[0])
+        if not self.may_edit:
             return False
         self.rename(selected[0])
+        return True
+
+    def may_change_on_page(self, annotation: Annotation) -> bool:
+        """Whether a file attached to a page may be renamed: the PDF allows annotating, and it is not locked."""
+        document = self._document()
+        return (
+            document is not None
+            and document.permissions.annotate
+            and annotation.kind is Kind.FILE_ATTACHMENT
+            and annotation.file is not None
+            and may_change(document.annotations, annotation)
+        )
+
+    def rename_on_page(self, annotation: Annotation) -> bool:
+        """Ask for a new name for a file attached to a page, and rename it (one edit); return whether it was asked.
+
+        Any name will do but none; one of a PDF keeps the drawing its program made.
+        """
+        document, file = self._document(), annotation.file
+        if document is None or file is None or not self.may_change_on_page(annotation):
+            return False
+
+        def rename(name: str) -> None:
+            still_there = any(item is annotation for item in document.annotations)
+            if name != file.name and still_there and self.may_change_on_page(annotation):
+                changed = replace(annotation, file=replace(file, name=name))
+                document.execute(ChangeAnnotation(document, annotation, changed))
+
+        dot = file.name.rfind(".")
+        question = text_question(_("Rename"), file.name, _("_Save"), rename, selected_end=dot if dot > 0 else None)
+        question.present(self._window)
         return True
 
     def rename(self, attachment: Attachment) -> None:
@@ -268,11 +313,30 @@ class AttachmentEditing:
         question.present(self._window)
 
     def delete_selected(self) -> bool:
-        """Delete the attachments selected (Delete); return whether there were any."""
-        selected = self._of_document(self._view.selected_attachments())
-        if not selected or not self.may_edit:
+        """Delete the attachments selected (Delete), as one edit; return whether any may be.
+
+        The document's, with the permission to modify it; those of pages, with the permission to annotate, unless
+        locked: those stay, and the notice says how many.
+        """
+        document = self._document()
+        if document is None:
             return False
-        self.delete(selected)
+        of_document = self._of_document(self._view.selected_attachments()) if self.may_edit else []
+        on_pages = self._view.selected_annotations() if document.permissions.annotate else []
+        kept = [annotation for annotation in on_pages if not may_delete(document.annotations, annotation)]
+        on_pages = [annotation for annotation in on_pages if not any(annotation is locked for locked in kept)]
+        if not of_document and not on_pages:
+            if kept:
+                self._show_toast(locked_notice(len(kept)), None)
+            return bool(kept)
+        commands: list[Command] = []
+        if of_document:
+            commands.append(DeleteAttachments(document, of_document))
+        if on_pages:
+            commands.append(DeleteAnnotations(document, with_replies(document.annotations, on_pages)))
+        command = commands[0] if len(commands) == 1 else Together(commands)
+        document.execute(command)
+        self._show_toast(deleted_notice(len(of_document) + len(on_pages), len(kept)), command)
         return True
 
     def _of_document(self, attachments: list[Attachment]) -> list[Attachment]:
@@ -287,9 +351,7 @@ class AttachmentEditing:
             return
         command = DeleteAttachments(document, attachments)
         document.execute(command)
-        count = len(attachments)
-        text = ngettext("Attachment deleted", "{count} attachments deleted", count)
-        self._show_toast(text.format(count=count), command)
+        self._show_toast(deleted_notice(len(attachments)), command)
 
     # The menu.
 
@@ -321,6 +383,17 @@ class AttachmentEditing:
     def _on_menu_target(self, act: Callable[[Attachment], None]) -> None:
         if self.attachment is not None:
             act(self.attachment)
+
+
+def deleted_notice(count: int, kept: int = 0) -> str:
+    """The notice of a deletion: how many attachments were deleted, and how many locked ones were not."""
+    deleted = ngettext("Attachment deleted", "{count} attachments deleted", count).format(count=count)
+    if not kept:
+        return deleted
+    # Translators: what follows the annotations deleted, as in "2 annotations deleted; 1 locked one was not".
+    return ngettext("{deleted}; {count} locked one was not", "{deleted}; {count} locked ones were not", kept).format(
+        deleted=deleted, count=kept
+    )
 
 
 def _menu_model() -> Gio.Menu:

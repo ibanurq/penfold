@@ -50,6 +50,32 @@ class Command(Protocol):
         ...
 
 
+class Together:
+    """Several commands as one edit: applied in order, and reverted the other way round."""
+
+    def __init__(self, commands: list[Command]) -> None:
+        """Join commands made for the same document, each about a part of it the others do not change."""
+        self.commands = commands
+
+    @property
+    def changes(self) -> Change:
+        """The parts of the document any of them changes."""
+        changes = Change(0)
+        for command in self.commands:
+            changes |= command.changes
+        return changes
+
+    def apply(self) -> None:
+        """Apply each, in order."""
+        for command in self.commands:
+            command.apply()
+
+    def revert(self) -> None:
+        """Revert each, the last first."""
+        for command in reversed(self.commands):
+            command.revert()
+
+
 class History:
     """The commands applied to a document, in order, and those undone that can be redone."""
 

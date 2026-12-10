@@ -183,6 +183,12 @@ class AttachmentsView(Gtk.Box):
         items = [self.store.get_item(selected.get_nth(index)) for index in range(selected.get_size())]
         return [item.attachment for item in items if isinstance(item, AttachmentItem)]
 
+    def selected_annotations(self) -> list[Annotation]:
+        """The annotations of the attachments of pages selected, in the order of the list."""
+        selected = self.selection.get_selection()
+        items = [self.store.get_item(selected.get_nth(index)) for index in range(selected.get_size())]
+        return [item.annotation for item in items if isinstance(item, AttachmentItem) and item.annotation is not None]
+
     def select(self, keys: set[str]) -> None:
         """Select the attachments with these keys, and only them; the first is brought into sight."""
         self.selection.unselect_all()

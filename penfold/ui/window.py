@@ -358,11 +358,17 @@ class PenfoldWindow(Adw.ApplicationWindow):
         return False
 
     def _on_rename_key(self, _widget: Gtk.Widget, _arguments: GLib.Variant | None) -> bool:
-        """F2 renames the bookmark or the attachment selected in the view shown, and never while a dialogue is open."""
+        """F2 renames the bookmark or the attachment selected in the view shown, and never while a dialogue is open.
+
+        In Annotations, the file of a file attachment selected alone.
+        """
         if self.get_visible_dialog() is not None or not self.split_view.get_show_sidebar():
             return False
         if self.sidebar.visible_view == sidebar_views.ATTACHMENTS:
             return self.attachment_editing.rename_selected()
+        if self.sidebar.visible_view == sidebar_views.ANNOTATIONS:
+            selected = self.annotations_view.selected_annotations()
+            return len(selected) == 1 and self.attachment_editing.rename_on_page(selected[0])
         action = self.lookup_action("rename-bookmark")
         if self.sidebar.visible_view != sidebar_views.BOOKMARKS or action is None or not action.get_enabled():
             return False
@@ -791,24 +797,28 @@ class PenfoldWindow(Adw.ApplicationWindow):
             notify=lambda message: self.toast_overlay.add_toast(Adw.Toast(title=message)),
         )
         self._settings.connect(f"changed::{HIDDEN_TOOLS_KEY}", self._on_hidden_tools_changed)
+        self.attachments_view = AttachmentsView()
+        self.attachment_editing = AttachmentEditing(
+            self, self.attachments_view, lambda: self.document, self._show_toast
+        )
         self.annotation_editing = AnnotationEditing(
             self,
             self.document_view,
             lambda: self.document,
             self._show_toast,
             lambda: self._settings.get_string(AUTHOR_NAME_KEY),
+            files=self.attachment_editing,
+        )
+        self.document_view.connect(
+            "file-requested", lambda _view, annotation: self.attachment_editing.open(annotation.file)
         )
         self.annotations_view = AnnotationsView()
         self.annotations_view.connect("annotation-activated", self._on_destination_activated)
         self.annotations_view.connect("menu-requested", self._on_annotation_menu_requested)
         self.sidebar.add_view(sidebar_views.ANNOTATIONS, self.annotations_view)
-        self.attachments_view = AttachmentsView()
         self.attachments_view.connect("annotation-activated", self._go_to_annotation)
         self.attachments_view.connect("annotation-menu-requested", self._on_annotation_menu_requested)
         self.sidebar.add_view(sidebar_views.ATTACHMENTS, self.attachments_view)
-        self.attachment_editing = AttachmentEditing(
-            self, self.attachments_view, lambda: self.document, self._show_toast
-        )
         self.search_view = SearchView()
         self.search_view.connect("result-chosen", self._on_result_chosen)
         self.search_view.connect("results-added", self._on_results_added)

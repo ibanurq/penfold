@@ -194,8 +194,7 @@ def open_with_page_files(window: "PenfoldWindow", tmp_path: Path) -> None:
     whole.write_bytes(b"a,b")
     document.execute(AddAttachments(document, [document.take_file(whole)]))
     window.sidebar.attachments_button.set_active(True)
-    # Laid out: each row in its own place.
-    wait_until(lambda: len({row.compute_bounds(window)[1].get_y() for row in shown_rows(window)}) == 3)
+    wait_until(lambda: laid_out(window, 3))
 
 
 def test_the_files_of_the_pages_follow_those_of_the_document_with_their_page(
@@ -214,14 +213,20 @@ def test_the_files_of_the_pages_follow_those_of_the_document_with_their_page(
     document = window.document
     assert document is not None
     document.execute(DeletePages(document, [0]))
-    process_pending_events()
+    wait_until(lambda: laid_out(window, 2))
     assert [(row.name.get_label(), row.page.get_label()) for row in shown_rows(window)] == [
         ("whole.csv", ""),
         ("notes.txt", "Page 1"),
     ]
     document.undo()
-    process_pending_events()
+    wait_until(lambda: laid_out(window, 3))
     assert [row.name.get_label() for row in shown_rows(window)] == ["whole.csv", "figures.xlsx", "notes.txt"]
+
+
+def laid_out(window: "PenfoldWindow", count: int) -> bool:
+    """Whether the list shows this many rows, each in its own place (laid out after a change)."""
+    rows = shown_rows(window)
+    return len(rows) == count and len({row.compute_bounds(window)[1].get_y() for row in rows}) == count
 
 
 def test_a_click_on_the_file_of_a_page_goes_to_it_and_its_menu_is_the_annotations(

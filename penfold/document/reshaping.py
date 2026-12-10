@@ -4,7 +4,7 @@ Rectangles, circles, freehand drawings, images and stamps have a handle at each 
 proportion; a stamp without its drawing is only moved), arrows one at each end, polylines, polygons and clouds one at
 each vertex (which moves only that vertex: its shape changes); text boxes have one at each side, which change only their
 width (rendering/text_box.py: their height follows the text), and so do callouts, which have one at the tip and the
-knee of their line too (callouts.py). Comments are only moved. Marks on text
+knee of their line too (callouts.py). Comments and file attachments are only moved. Marks on text
 (highlights, underlines, strikethroughs) have one where they start and one where they end, and they cover the text from
 one to the other (the interface asks Poppler for it); they do not move. Everything stays inside the annotation's page.
 An image being put on a page goes where placed says. Images also turn a quarter at a time (turned).
@@ -44,6 +44,7 @@ MOVABLE = frozenset(
         Kind.CALLOUT,
         Kind.IMAGE,
         Kind.STAMP,
+        Kind.FILE_ATTACHMENT,
     }
 )
 RESIZABLE = frozenset(

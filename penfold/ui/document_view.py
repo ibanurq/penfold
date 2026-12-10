@@ -182,6 +182,8 @@ class DocumentView(Gtk.Widget, Gtk.Scrollable):
         "annotation-menu-requested": (GObject.SignalFlags.RUN_FIRST, None, (GObject.TYPE_PYOBJECT,)),
         # A double click on a comment's icon, to open its conversation: the comment.
         "conversation-requested": (GObject.SignalFlags.RUN_FIRST, None, (GObject.TYPE_PYOBJECT,)),
+        # A double click on a file attachment's icon, to open its file: the file attachment.
+        "file-requested": (GObject.SignalFlags.RUN_FIRST, None, (GObject.TYPE_PYOBJECT,)),
     }
 
     hscroll_policy = GObject.Property(type=Gtk.ScrollablePolicy, default=Gtk.ScrollablePolicy.MINIMUM)
@@ -1222,12 +1224,17 @@ class DocumentView(Gtk.Widget, Gtk.Scrollable):
 
     def comment_at(self, x: float, y: float) -> Annotation | None:
         """Return the comment whose icon is under a point of the widget, if any."""
+        found = self.icon_at(x, y)
+        return found if found is not None and found.kind is Kind.COMMENT else None
+
+    def icon_at(self, x: float, y: float) -> Annotation | None:
+        """Return the comment or file attachment (ICONS) whose icon is under a point of the widget, if any."""
         point = self.page_point(x, y)
         if point is None or self.document is None or self.renderer is None:
             return None
         page = self.renderer.layout[point.page]
         for annotation in reversed(self.document.shown_annotations):  # The last made is on top.
-            if annotation.kind is Kind.COMMENT and annotation.page == page.source:
+            if annotation.kind in ICONS and annotation.page == page.source:
                 left, top, right, bottom = self._upright_rectangle(page, annotation)
                 if left <= point.x <= right and top <= point.y <= bottom:
                     return annotation
@@ -1378,11 +1385,17 @@ class DocumentView(Gtk.Widget, Gtk.Scrollable):
         self._press_on_text(n_press, x, y)
 
     def _press_on_text(self, n_press: int, x: float, y: float) -> None:
-        """Start a selection where pressed, of a word or a line with more presses; or open a comment's conversation."""
-        if n_press == DOUBLE_CLICK and (comment := self.comment_at(x, y)) is not None:
+        """Start a selection where pressed, of a word or a line with more presses; or open a comment's conversation.
+
+        A double click on a file attachment's icon opens its file, as in the side panel.
+        """
+        if n_press == DOUBLE_CLICK and (icon := self.icon_at(x, y)) is not None:
             self._press = None
             self._set_selection(None)
-            self.emit("conversation-requested", comment)
+            if icon.kind is Kind.COMMENT:
+                self.emit("conversation-requested", icon)
+            elif icon.file is not None:
+                self.emit("file-requested", icon)
             return
         self._press = self.page_point(x, y)
         self._press_style = SELECTION_STYLES.get(min(n_press, 3), Poppler.SelectionStyle.GLYPH)
