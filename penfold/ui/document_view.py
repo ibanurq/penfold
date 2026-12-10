@@ -102,6 +102,26 @@ class ReadingPosition:
 
 
 @dataclass(frozen=True)
+class Destination:
+    """Where to open a document as it asks to be opened ("Respect Initial View").
+
+    The page, by its position, with the height top (in points from the top of the page as shown) on the top third of
+    the viewer, as go_to does, and the zoom: a fit, or a manual zoom; without a fit, the view's own.
+    """
+
+    page: int
+    top: float | None = None
+    fit: Fit | None = None
+    zoom: float = 1.0
+
+
+# Where a document starts: where it was left, or where it asks to be opened.
+Start = ReadingPosition | Destination
+# The three ticks of the layout: continuous, two pages and the first page alone.
+LayoutTicks = tuple[bool, bool, bool]
+
+
+@dataclass(frozen=True)
 class Presented:
     """How the view was before presenting the slides, to come back to it."""
 
@@ -228,7 +248,7 @@ class DocumentView(Gtk.Widget, Gtk.Scrollable):
         self._content_height = 0.0
         self._allocated_width = 0
         self._start_pending = False
-        self._start_position: ReadingPosition | None = None
+        self._start_position: Start | None = None
         self._fit_deferred = False
         self.content: PageContent | None = None
         self.selection: TextSelection | None = None
@@ -310,8 +330,14 @@ class DocumentView(Gtk.Widget, Gtk.Scrollable):
 
     # Document.
 
-    def set_document(self, document: OpenDocument, renderer: Renderer, position: ReadingPosition | None = None) -> None:
-        """Show a PDF where it was left, if a position is given.
+    def set_document(
+        self,
+        document: OpenDocument,
+        renderer: Renderer,
+        position: Start | None = None,
+        layout: LayoutTicks | None = None,
+    ) -> None:
+        """Show a PDF where it was left or where it asks to be opened, if a position is given; with a layout, laid so.
 
         Otherwise it starts on its first page, fitted to the width (one page or pair at a time: the whole page).
         """
@@ -327,10 +353,12 @@ class DocumentView(Gtk.Widget, Gtk.Scrollable):
         self._form_layer.set_document(document, renderer.layout)
         self.annotations_changed()
         self.selection = None
+        if layout is not None:
+            self.continuous, self.two_pages, self.first_alone = layout
         start = position if position is not None and 0 <= position.page < self.page_count else None
         self._start_position = start
         self.current_page = 0 if start is None else start.page
-        self.fit = self._default_fit if start is None else start.fit
+        self.fit = self._default_fit if start is None or start.fit is None else start.fit
         if start is not None:
             if start.fit is Fit.MANUAL:
                 self.zoom = clamp_zoom(start.zoom)
@@ -351,7 +379,7 @@ class DocumentView(Gtk.Widget, Gtk.Scrollable):
     def _default_fit(self) -> Fit:
         return Fit.WIDTH if self.continuous else Fit.PAGE
 
-    def _release_start(self, start: ReadingPosition) -> bool:
+    def _release_start(self, start: Start) -> bool:
         """From now on, a new width fits the zoom again, even a remembered manual one."""
         if self._start_position is start:
             self._start_position = None
@@ -615,11 +643,15 @@ class DocumentView(Gtk.Widget, Gtk.Scrollable):
         box = self._box(page)
         if box is None:
             return
+        self._vadjustment.set_value(self._scroll_to_point(box, y_points))
+        self._update_current_page(force=page)
+
+    def _scroll_to_point(self, box: PageBox, y_points: float | None) -> float:
+        """Where to scroll to show the height y_points of a page on the top third; never above the start of the page."""
         target = box.y - TOP_MARGIN
         if y_points is not None:
             target = max(target, box.y + y_points * self.zoom - self.get_height() / 3)
-        self._vadjustment.set_value(target)
-        self._update_current_page(force=page)
+        return target
 
     def next_page(self) -> None:
         """Go to the next page (Two pages: the next pair)."""
@@ -799,7 +831,7 @@ class DocumentView(Gtk.Widget, Gtk.Scrollable):
             child = child.get_next_sibling()
 
     def _show_start(self) -> None:
-        """Show the first page, or the place where the document was left."""
+        """Show the first page, the place where the document was left, or the one it asks to be opened at."""
         if self._vadjustment is None:
             return
         start = self._start_position
@@ -807,7 +839,10 @@ class DocumentView(Gtk.Widget, Gtk.Scrollable):
         if start is None or box is None:
             self._vadjustment.set_value(0)
             return
-        self._vadjustment.set_value(box.y + start.depth * box.height - self.get_height() / 3)
+        if isinstance(start, Destination):
+            self._vadjustment.set_value(self._scroll_to_point(box, start.top))
+        else:
+            self._vadjustment.set_value(box.y + start.depth * box.height - self.get_height() / 3)
         self._update_current_page()
         self.emit("current-page-changed")
 

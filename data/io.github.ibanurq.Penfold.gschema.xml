@@ -61,6 +61,10 @@
       <default>true</default>
       <summary>Whether to respect the user access permissions of a PDF</summary>
     </key>
+    <key name="respect-initial-view" type="b">
+      <default>false</default>
+      <summary>Whether to open each PDF as its initial view asks, as far as Penfold can show it</summary>
+    </key>
     <key name="open-in-new-windows" type="b">
       <default>false</default>
       <summary>Whether a PDF chosen in a window with a document opens in a new window instead of replacing it</summary>

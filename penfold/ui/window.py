@@ -14,6 +14,7 @@ from penfold.document.annotations import Annotation
 from penfold.document.commands.pages import AddPages, DeletePages, MovePages, RotatePages
 from penfold.document.document import OpenDocument
 from penfold.document.history import Change, Command
+from penfold.document.initial_view import InitialView
 from penfold.document.pages import PaperSize
 from penfold.document.saving import SavePlan, save
 from penfold.errors import AssemblyNotAllowedError, DocumentOpenError, PasswordRequiredError, PenfoldError, SaveError
@@ -44,7 +45,7 @@ from penfold.ui.dialogs.properties_dialog import PenfoldPropertiesDialog
 from penfold.ui.dialogs.protection_dialog import PenfoldProtectionDialog
 from penfold.ui.dialogs.save_as_dialog import PenfoldSaveAsDialog
 from penfold.ui.document_header import UNSAVED_MARK, PenfoldDocumentHeader
-from penfold.ui.document_view import DocumentView, ReadingPosition
+from penfold.ui.document_view import DocumentView, LayoutTicks, ReadingPosition, Start
 from penfold.ui.extraction import PageExtraction
 from penfold.ui.file_dialogs import pdf_file_dialog
 from penfold.ui.menus import attach_main_menu
@@ -52,12 +53,14 @@ from penfold.ui.preferences_dialog import (
     AUTHOR_NAME_KEY,
     OPEN_IN_NEW_WINDOWS_KEY,
     REMEMBER_POSITION_KEY,
+    RESPECT_INITIAL_VIEW_KEY,
     RESPECT_PERMISSIONS_KEY,
     SHOW_ANNOTATION_BAR_KEY,
 )
 from penfold.ui.printing import DocumentPrinting
 from penfold.ui.recent_documents import recent_documents
 from penfold.ui.recent_list import RecentPopover
+from penfold.ui.respected_view import NO_PANEL, requested_destination, requested_layout, requested_panel
 from penfold.ui.sidebar import sidebar as sidebar_views
 from penfold.ui.sidebar.annotations_view import AnnotationsView
 from penfold.ui.sidebar.attachments_view import AttachmentsView
@@ -167,6 +170,11 @@ class PenfoldWindow(Adw.ApplicationWindow):
         self.slideshow = Slideshow(self, self.document_view, self._show_around_pages)
         # Whether the panel and the annotation bar were shown before the slides hid them.
         self._shown_around = (True, False)
+        # The layout the reader chose last, for the documents that do not impose theirs ("Respect Initial View").
+        continuous, two_pages, first_alone = LAYOUT_ACTIONS.values()
+        self._reader_layout: LayoutTicks = (continuous, two_pages, first_alone)
+        # Whether the window is named after the title of the document shown, as it asked when it was opened.
+        self._named_after_title = False
         attach_main_menu(self.welcome_menu_button)
         self._set_up_recent_documents()
         self._add_actions()
@@ -703,13 +711,27 @@ class PenfoldWindow(Adw.ApplicationWindow):
             return
         self.document_header.show_document(document)
         mark = UNSAVED_MARK if document.is_modified else ""
-        self.set_title(mark + _("{file_name} — Penfold").format(file_name=document.file_name))
+        name = document.title if self._named_after_title and document.title else document.file_name
+        self.set_title(mark + _("{file_name} — Penfold").format(file_name=name))
 
     def _on_layout_changed(self, action: Gio.SimpleAction, value: GLib.Variant) -> None:
+        """A tick changed by the reader: the layout is the reader's from now on, also for the next documents."""
         action.set_state(value)
-        continuous, two_pages, first_alone = (self._layout_tick(name) for name in LAYOUT_ACTIONS)
+        continuous, two_pages, first_alone = self._reader_layout = self._layout_ticks()
         self.document_view.set_layout(continuous, two_pages, first_alone)
         self._update_layout_actions()
+
+    def _layout_ticks(self) -> LayoutTicks:
+        """The three ticks of the layout, as the menu shows them."""
+        continuous, two_pages, first_alone = (self._layout_tick(name) for name in LAYOUT_ACTIONS)
+        return continuous, two_pages, first_alone
+
+    def _show_layout_ticks(self, ticks: LayoutTicks) -> None:
+        """Tick the layout of a document being opened, which the view takes with it (not as the reader's choice)."""
+        for name, ticked in zip(LAYOUT_ACTIONS, ticks, strict=True):
+            action = self.lookup_action(name)
+            assert isinstance(action, Gio.SimpleAction)
+            action.set_state(GLib.Variant.new_boolean(ticked))
 
     def _layout_tick(self, name: str) -> bool:
         action = self.lookup_action(name)
@@ -1307,7 +1329,12 @@ class PenfoldWindow(Adw.ApplicationWindow):
                 self._show_message(_("Could not open “{name}”").format(name=document.file_name))
             document.close()
             return False
+        self.slideshow.stop()
         self._close_document()
+        # Where it was left (once the document shown is closed, which may be the same file), before it is put first in
+        # the history; and the initial view it asks for, if it is followed.
+        position: Start | None = self._remembered_position(document)
+        respected = self._respected_view(document)
         self.document, self.renderer = document, renderer
         renderer.hide_annotations(document.left_out_by_poppler)
         self._remember_document()
@@ -1315,11 +1342,24 @@ class PenfoldWindow(Adw.ApplicationWindow):
         document.respect_permissions(self._settings.get_boolean(RESPECT_PERMISSIONS_KEY))
         document.add_listener(self._on_document_changed)
         self._grow_for_document()
+        self._named_after_title = respected is not None and respected.show_title
         self._show_title()
         self.stack.set_visible_child_name("document")
-        # The panel opens by itself when a PDF is loaded, once the window has grown to make room for it.
-        self._show_sidebar_when_it_fits()
-        self.document_view.set_document(document, renderer, self._remembered_position(document))
+        panel = None if respected is None else requested_panel(respected.panel, document)
+        layout = self._reader_layout
+        if respected is not None:
+            layout = requested_layout(respected.layout, respected.separate_cover, layout)
+            # The first time it is opened, or if positions are not remembered, where it asks.
+            position = position or requested_destination(document.requested_opening, renderer.layout)
+        self._show_layout_ticks(layout)
+        if panel == NO_PANEL:
+            self.split_view.set_show_sidebar(False)
+        elif respected is not None and respected.full_screen:
+            self.split_view.set_show_sidebar(True)  # For when the slides are left; they hide it at once.
+        else:
+            # The panel opens by itself when a PDF is loaded, once the window has grown to make room for it.
+            self._show_sidebar_when_it_fits()
+        self.document_view.set_document(document, renderer, position, layout)
         self.pages_view.set_document(document, renderer, self.document_view.annotation_layer.kept_looks)
         self.bookmarks_view.set_document(document, renderer)
         assert self.document_view.content is not None
@@ -1334,13 +1374,22 @@ class PenfoldWindow(Adw.ApplicationWindow):
         )
         self.sidebar.close_search()
         # A PDF with bookmarks opens with them in sight; any other, with its pages.
-        self.sidebar.show_view(sidebar_views.BOOKMARKS if document.bookmarks else sidebar_views.PAGES)
+        self.sidebar.show_view(panel or (sidebar_views.BOOKMARKS if document.bookmarks else sidebar_views.PAGES))
         self._set_document_actions_enabled(True)
         # "Show Annotation Bar at Start": each document opens with the bar, if it may be annotated.
         if self._settings.get_boolean(SHOW_ANNOTATION_BAR_KEY):
             self.annotating.show_bar()
         self.document_view.grab_focus()
+        # What PDFs call full screen are the slides.
+        if respected is not None and respected.full_screen:
+            self.slideshow.start()
         return True
+
+    def _respected_view(self, document: OpenDocument) -> InitialView | None:
+        """The initial view a document asks for, if it is followed: a file opened, with "Respect Initial View" on."""
+        if document.is_new or not self._settings.get_boolean(RESPECT_INITIAL_VIEW_KEY):
+            return None
+        return document.initial_view
 
     def _on_document_changed(self, changes: Change) -> None:
         """Show what an edit, an undo or a redo changed."""

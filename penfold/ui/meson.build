@@ -33,6 +33,7 @@ install_data(
   'printing.py',
   'recent_documents.py',
   'recent_list.py',
+  'respected_view.py',
   'shortened_label.py',
   'shortcuts_dialog.py',
   'slideshow.py',

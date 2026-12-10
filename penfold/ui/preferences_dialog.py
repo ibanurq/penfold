@@ -1,4 +1,4 @@
-"""The Preferences dialogue: annotations, permissions, how the pages look in night mode and the history.
+"""The Preferences dialogue: annotations, documents, how the pages look in night mode and the history.
 
 Each row is bound to its setting, so a change is kept as soon as it is made; there is nothing to accept or cancel.
 """
@@ -18,6 +18,7 @@ from penfold.ui.recent_documents import REMEMBERED_DOCUMENTS_KEY, recent_documen
 AUTHOR_NAME_KEY = "author-name"
 SHOW_ANNOTATION_BAR_KEY = "show-annotation-bar"
 RESPECT_PERMISSIONS_KEY = "respect-permissions"
+RESPECT_INITIAL_VIEW_KEY = "respect-initial-view"
 OPEN_IN_NEW_WINDOWS_KEY = "open-in-new-windows"
 REMEMBER_POSITION_KEY = "remember-position"
 OPEN_LAST_DOCUMENT_KEY = "open-last-document"
@@ -45,6 +46,7 @@ class PenfoldPreferencesDialog(Adw.PreferencesDialog):
     author_entry: Gtk.Entry = Gtk.Template.Child()
     annotation_bar_row: Adw.SwitchRow = Gtk.Template.Child()
     permissions_row: Adw.SwitchRow = Gtk.Template.Child()
+    initial_view_row: Adw.SwitchRow = Gtk.Template.Child()
     new_windows_row: Adw.SwitchRow = Gtk.Template.Child()
     pages_row: Adw.ComboRow = Gtk.Template.Child()
     images_row: Adw.ComboRow = Gtk.Template.Child()
@@ -70,6 +72,7 @@ class PenfoldPreferencesDialog(Adw.PreferencesDialog):
         self._settings.bind(AUTHOR_NAME_KEY, self.author_entry, "text", Gio.SettingsBindFlags.DEFAULT)
         self._settings.bind(SHOW_ANNOTATION_BAR_KEY, self.annotation_bar_row, "active", Gio.SettingsBindFlags.DEFAULT)
         self._settings.bind(RESPECT_PERMISSIONS_KEY, self.permissions_row, "active", Gio.SettingsBindFlags.DEFAULT)
+        self._settings.bind(RESPECT_INITIAL_VIEW_KEY, self.initial_view_row, "active", Gio.SettingsBindFlags.DEFAULT)
         self._settings.bind(OPEN_IN_NEW_WINDOWS_KEY, self.new_windows_row, "active", Gio.SettingsBindFlags.DEFAULT)
         self._bind_choice(self.pages_row, PAGES_KEY, SHOWN_PAGE_LOOKS)
         self._bind_choice(self.images_row, IMAGES_KEY, ImageLook)

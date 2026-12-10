@@ -24,6 +24,7 @@ def settings() -> Iterator[Gio.Settings]:
         "author-name",
         "show-annotation-bar",
         "respect-permissions",
+        "respect-initial-view",
         "open-in-new-windows",
         "remember-position",
         "remembered-documents",
@@ -392,11 +393,22 @@ def test_clear_history_forgets_every_document_and_greys_out(
     assert not dialog.clear_history_row.get_sensitive()
 
 
-def test_open_documents_in_new_windows_is_off_and_just_under_respect_permissions(
+def test_respect_initial_view_is_off_and_just_under_respect_permissions(
+    dialog: "PenfoldPreferencesDialog", settings: Gio.Settings
+) -> None:
+    assert (settings.get_boolean("respect-initial-view"), dialog.initial_view_row.get_active()) == (False, False)
+    assert dialog.permissions_row.get_next_sibling() is dialog.initial_view_row
+    assert dialog.initial_view_row.get_title() == "Respect Initial View"
+    assert not dialog.initial_view_row.get_subtitle()
+    dialog.initial_view_row.set_active(True)
+    assert settings.get_boolean("respect-initial-view")
+
+
+def test_open_documents_in_new_windows_is_off_and_just_under_respect_initial_view(
     dialog: "PenfoldPreferencesDialog", settings: Gio.Settings
 ) -> None:
     assert (settings.get_boolean("open-in-new-windows"), dialog.new_windows_row.get_active()) == (False, False)
-    assert dialog.permissions_row.get_next_sibling() is dialog.new_windows_row
+    assert dialog.initial_view_row.get_next_sibling() is dialog.new_windows_row
     assert dialog.new_windows_row.get_title() == "Open Them in New Windows"
     dialog.new_windows_row.set_active(True)
     assert settings.get_boolean("open-in-new-windows")

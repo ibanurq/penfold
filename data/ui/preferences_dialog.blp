@@ -61,6 +61,11 @@ template $PenfoldPreferencesDialog: Adw.PreferencesDialog {
         title: _("Respect Permissions");
       }
 
+      // Each PDF opened from now on, as far as Penfold can show it (window.py, respected_view.py).
+      Adw.SwitchRow initial_view_row {
+        title: _("Respect Initial View");
+      }
+
       // Recent, Open… and dropping a PDF, in a window with a document; the welcome page always opens in its own.
       Adw.SwitchRow new_windows_row {
         title: _("Open Them in New Windows");
