@@ -20,9 +20,29 @@ def permission_titles() -> dict[str, str]:
         "print_high_quality": _("Print in High Quality"),
         "modify": _("Modify Content"),
         "copy": _("Copy or Extract Text and Images"),
-        "annotate": _("Annotate and Fill In Forms"),
+        "annotate": _("Annotate"),
         "fill_forms": _("Fill In Forms"),
         "assemble": _("Assemble Pages"),
+    }
+
+
+def permission_explanations() -> dict[str, str]:
+    """What each permission allows, by its field in Allowed, under its switch; printing needs none."""
+    return {
+        "modify": _(
+            "Change the content of the pages (text, images, drawings) and what belongs to the whole document, such as "
+            "its initial view or its attached files (those not on a page)."
+        ),
+        "copy": _(
+            "Select text to copy it and paste it elsewhere, or take the images out of the document. It does not "
+            "affect accessibility: screen readers can always read it."
+        ),
+        "annotate": _(
+            "Add and change annotations (comments, underlines, drawings, stamps, attachments on pages…) and fill in "
+            "forms. If “Modify Content” is also allowed, it also allows creating or changing form fields."
+        ),
+        "fill_forms": _("Fill in the fields of a form that already exists. If “Annotate” is allowed, it is included."),
+        "assemble": _("Insert, rotate and delete pages, as well as create and change bookmarks."),
     }
 
 
@@ -38,8 +58,9 @@ class OpeningPasswordPage(Adw.PreferencesPage):
         self._changed = changed
         group = Adw.PreferencesGroup(
             description=_(
-                "Without it the document cannot be opened, and if it is forgotten there is no way to recover it. "
-                "The permissions password also opens it, with every permission."
+                "Officially called “user password”. Without it the document cannot be opened and, if it is forgotten, "
+                "there is no way to recover it. If the document has a permissions password, whoever opens it with "
+                "this one will not be able to change the permissions."
             )
         )
         self.require_row = Adw.SwitchRow(title=_("Require Password to Open"), active=protection.has_opening_password)
@@ -96,7 +117,13 @@ class PermissionsPage(Adw.PreferencesPage):
         # A password it has but Penfold does not know (until unlocked) is not shown, yet it is there.
         self._unknown = protection.permissions_password is None
         self.allowed = protection.allowed
-        password_group = Adw.PreferencesGroup(title=_("Permissions Password"))
+        password_group = Adw.PreferencesGroup(
+            title=_("Permissions Password"),
+            description=_(
+                "Officially called “owner password”. It gives full control over the document: it is needed to change "
+                "the permissions and, if the document has an opening password, it also opens it."
+            ),
+        )
         self.password_row, self.repeat_row = _password_rows(protection.permissions_password or "")
         self.without_password = _caption(
             _("Without a permissions password, whoever opens the document will have every permission.")
@@ -115,7 +142,11 @@ class PermissionsPage(Adw.PreferencesPage):
         ):
             password_group.add(widget)
         self.allowed_group = Adw.PreferencesGroup(
-            title=_("Allowed"), description=_("It is up to the program that opens the PDF whether to respect them.")
+            title=_("Allowed"),
+            description=_(
+                "It is up to the program that opens the document whether to respect them. They are the permissions "
+                "of the standard, some with a simpler name."
+            ),
         )
         self.switches = self._switches()
         self.add(password_group)
@@ -127,12 +158,12 @@ class PermissionsPage(Adw.PreferencesPage):
             switch.connect("notify::active", self._on_switched, name)
 
     def _switches(self) -> dict[str, Adw.SwitchRow]:
-        """A switch for each permission, in the order of Allowed, showing what each one allows in the end."""
+        """A switch for each permission, in the order of Allowed, saying what it allows and showing it in the end."""
         effective = self.allowed.effective
-        subtitles = {"assemble": _("Insert, rotate and delete pages, and change bookmarks")}
+        explanations = permission_explanations()
         switches = {}
         for name, title in permission_titles().items():
-            switch = Adw.SwitchRow(title=title, subtitle=subtitles.get(name, ""), active=getattr(effective, name))
+            switch = Adw.SwitchRow(title=title, subtitle=explanations.get(name, ""), active=getattr(effective, name))
             self.allowed_group.add(switch)
             switches[name] = switch
         return switches
@@ -190,10 +221,8 @@ class PermissionsPage(Adw.PreferencesPage):
         # Without a permissions password the permissions protect nothing.
         self.allowed_group.set_sensitive(has_password)
         self.switches["print_high_quality"].set_sensitive(self.allowed.print)
-        annotate = self.allowed.annotate
-        fill_forms = self.switches["fill_forms"]
-        fill_forms.set_sensitive(not annotate)
-        fill_forms.set_subtitle(_("Included in “Annotate and Fill In Forms”") if annotate else "")
+        # Annotating includes filling in forms.
+        self.switches["fill_forms"].set_sensitive(not self.allowed.annotate)
 
 
 def allowed_names(allowed: Allowed) -> tuple[list[str], list[str]]:

@@ -231,7 +231,7 @@ def test_protecting_the_document_is_one_edit(window: "PenfoldWindow", tmp_path: 
         "Opening Password": "Yes",
         "Permissions Password": "Yes",
         "Allowed": "Print\nPrint in High Quality\nFill In Forms",
-        "Not Allowed": "Modify Content\nCopy or Extract Text and Images\nAnnotate and Fill In Forms\nAssemble Pages",
+        "Not Allowed": "Modify Content\nCopy or Extract Text and Images\nAnnotate\nAssemble Pages",
     }
     dialog.apply()
     process_pending_events()
@@ -271,7 +271,7 @@ def test_without_the_permissions_password_the_protection_is_locked(window: "Penf
         "Permissions Password": "Yes",
         "Allowed": "Print",
         "Not Allowed": "Print in High Quality\nModify Content\nCopy or Extract Text and Images\n"
-        "Annotate and Fill In Forms\nFill In Forms\nAssemble Pages",
+        "Annotate\nFill In Forms\nAssemble Pages",
     }
     for block in (OPENING_PASSWORD, PERMISSIONS):
         dialog.show_block(block)
@@ -322,10 +322,37 @@ def test_the_question_to_unlock_asks_for_the_permissions_password() -> None:
     assert question.get_response_label("open") == "_Unlock"
 
 
-def test_the_opening_password_says_the_permissions_password_opens_too(window: "PenfoldWindow", tmp_path: Path) -> None:
+def test_the_opening_password_says_what_it_is_called_and_does(window: "PenfoldWindow", tmp_path: Path) -> None:
     dialog = open_dialog(window, make_pdf(tmp_path / "plain.pdf"))
     [group] = [widget for widget in descendants(dialog.opening_page) if isinstance(widget, Adw.PreferencesGroup)]
     assert group.get_description() == (
-        "Without it the document cannot be opened, and if it is forgotten there is no way to recover it. "
-        "The permissions password also opens it, with every permission."
+        "Officially called “user password”. Without it the document cannot be opened and, if it is forgotten, there "
+        "is no way to recover it. If the document has a permissions password, whoever opens it with this one will "
+        "not be able to change the permissions."
     )
+
+
+def test_the_permissions_say_what_they_are_called_and_allow(window: "PenfoldWindow", tmp_path: Path) -> None:
+    dialog = open_dialog(window, make_pdf(tmp_path / "plain.pdf"))
+    page = dialog.permissions_page
+    password_group, allowed_group = (widget for widget in descendants(page) if isinstance(widget, Adw.PreferencesGroup))
+    assert (password_group.get_description() or "").startswith("Officially called “owner password”.")
+    assert (allowed_group.get_description() or "").endswith(
+        "They are the permissions of the standard, some with a simpler name."
+    )
+    subtitles = {name: switch.get_subtitle() for name, switch in page.switches.items()}
+    assert (subtitles["print"], subtitles["print_high_quality"]) == ("", "")
+    assert subtitles["assemble"] == "Insert, rotate and delete pages, as well as create and change bookmarks."
+    assert page.switches["annotate"].get_title() == "Annotate"
+    page.switches["annotate"].set_active(False)
+    assert subtitles["fill_forms"] == page.switches["fill_forms"].get_subtitle()  # The same, allowed or not.
+
+
+def test_the_blocks_are_listed_in_their_order(window: "PenfoldWindow", tmp_path: Path) -> None:
+    dialog = open_dialog(window, make_pdf(tmp_path / "plain.pdf"))
+    titles = []
+    index = 0
+    while (row := dialog.block_list.get_row_at_index(index)) is not None:
+        titles.append(next(widget.get_label() for widget in descendants(row) if isinstance(widget, Gtk.Label)))
+        index += 1
+    assert titles == ["General", "Access Permissions", "Initial View", "Opening Password"]

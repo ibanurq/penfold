@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: penfold\n"
 "Report-Msgid-Bugs-To: https://github.com/ibanurq/penfold/issues\n"
-"POT-Creation-Date: 2026-12-10 12:59+0100\n"
+"POT-Creation-Date: 2026-12-10 13:09+0100\n"
 "PO-Revision-Date: 2026-11-18 16:00+0100\n"
 "Last-Translator: ibanurq\n"
 "Language-Team: Spanish\n"
@@ -248,7 +248,7 @@ msgstr "Añadir páginas"
 #: penfold/ui/dialogs/password_question.py:64
 #: penfold/ui/dialogs/preset_questions.py:39
 #: penfold/ui/dialogs/preset_questions.py:65
-#: penfold/ui/dialogs/protection_dialog.py:131
+#: penfold/ui/dialogs/protection_dialog.py:133
 #: penfold/ui/dialogs/text_question.py:72 penfold/ui/extraction.py:88
 #: penfold/ui/preferences_dialog.py:155 penfold/ui/window.py:1644
 msgid "_Cancel"
@@ -265,7 +265,7 @@ msgstr "_Añadir"
 #: data/ui/dialogs/extract_pages_dialog.blp:43
 #: data/ui/preferences_dialog.blp:81 data/ui/sidebar/sidebar.blp:47
 #: penfold/ui/dialogs/properties_dialog.py:65
-#: penfold/ui/dialogs/protection_dialog.py:496
+#: penfold/ui/dialogs/protection_dialog.py:498
 #: penfold/ui/sidebar/pages_view.py:296
 msgid "Pages"
 msgstr "Páginas"
@@ -308,7 +308,7 @@ msgid "After Page"
 msgstr "Después de la página"
 
 #: data/ui/dialogs/add_pages_dialog.blp:127 data/ui/page_entry.blp:18
-#: penfold/ui/dialogs/protection_dialog.py:485
+#: penfold/ui/dialogs/protection_dialog.py:487
 msgid "Page"
 msgstr "Página"
 
@@ -370,7 +370,7 @@ msgid "_Add PDFs…"
 msgstr "_Añadir PDF…"
 
 #: data/ui/dialogs/merge_dialog.blp:96 data/ui/sidebar/sidebar.blp:58
-#: penfold/ui/dialogs/protection_dialog.py:480
+#: penfold/ui/dialogs/protection_dialog.py:482
 #: penfold/ui/sidebar/bookmarks_view.py:194
 msgid "Bookmarks"
 msgstr "Marcadores"
@@ -461,7 +461,7 @@ msgstr ""
 msgid "Side Panel"
 msgstr "Panel lateral"
 
-#: data/ui/document_header.blp:20
+#: data/ui/document_header.blp:20 penfold/ui/dialogs/protection_pages.py:23
 msgid "Annotate"
 msgstr "Anotar"
 
@@ -652,7 +652,7 @@ msgstr "Eliminar historial"
 msgid "Find"
 msgstr "Buscar"
 
-#: data/ui/sidebar/sidebar.blp:80 penfold/ui/dialogs/protection_dialog.py:480
+#: data/ui/sidebar/sidebar.blp:80 penfold/ui/dialogs/protection_dialog.py:482
 #: penfold/ui/sidebar/attachments_view.py:127
 msgid "Attachments"
 msgstr "Adjuntos"
@@ -673,11 +673,11 @@ msgstr "_Combinar…"
 msgid "Recent Documents"
 msgstr "Documentos recientes"
 
-#: data/ui/zoom_controls.blp:18 penfold/ui/dialogs/protection_dialog.py:489
+#: data/ui/zoom_controls.blp:18 penfold/ui/dialogs/protection_dialog.py:491
 msgid "Fit Width"
 msgstr "Ajustar al ancho"
 
-#: data/ui/zoom_controls.blp:29 penfold/ui/dialogs/protection_dialog.py:489
+#: data/ui/zoom_controls.blp:29 penfold/ui/dialogs/protection_dialog.py:491
 msgid "Whole Page"
 msgstr "Página entera"
 
@@ -816,7 +816,7 @@ msgstr "Girar a la _derecha"
 #: penfold/ui/annotation_editing.py:693
 #: penfold/ui/dialogs/conversation_dialog.py:304
 #: penfold/ui/dialogs/password_question.py:34
-#: penfold/ui/dialogs/protection_dialog.py:107
+#: penfold/ui/dialogs/protection_dialog.py:109
 msgid "_Unlock"
 msgstr "Des_bloquear"
 
@@ -1060,7 +1060,7 @@ msgstr[1] "{count} marcadores eliminados"
 
 #: penfold/ui/comment_popover.py:39
 #: penfold/ui/dialogs/conversation_dialog.py:176
-#: penfold/ui/dialogs/protection_dialog.py:140
+#: penfold/ui/dialogs/protection_dialog.py:142
 msgid "_Apply"
 msgstr "_Aplicar"
 
@@ -1183,14 +1183,14 @@ msgstr ""
 "Escribe la contraseña de permisos del documento para cambiar su protección."
 
 #: penfold/ui/dialogs/password_question.py:34
-#: penfold/ui/dialogs/protection_dialog.py:433
-#: penfold/ui/dialogs/protection_pages.py:99
+#: penfold/ui/dialogs/protection_dialog.py:435
+#: penfold/ui/dialogs/protection_pages.py:121
 msgid "Permissions Password"
 msgstr "Contraseña de permisos"
 
 #: penfold/ui/dialogs/password_question.py:51
 #: penfold/ui/dialogs/properties_dialog.py:82
-#: penfold/ui/dialogs/protection_pages.py:207
+#: penfold/ui/dialogs/protection_pages.py:236
 msgid "Password"
 msgstr "Contraseña"
 
@@ -1296,22 +1296,22 @@ msgid "Security"
 msgstr "Seguridad"
 
 #: penfold/ui/dialogs/properties_dialog.py:82
-#: penfold/ui/dialogs/protection_dialog.py:638
+#: penfold/ui/dialogs/protection_dialog.py:640
 msgid "Yes"
 msgstr "Sí"
 
 #: penfold/ui/dialogs/properties_dialog.py:82
-#: penfold/ui/dialogs/protection_dialog.py:638
+#: penfold/ui/dialogs/protection_dialog.py:640
 msgid "No"
 msgstr "No"
 
 #: penfold/ui/dialogs/properties_dialog.py:83
-#: penfold/ui/dialogs/protection_dialog.py:434
+#: penfold/ui/dialogs/protection_dialog.py:436
 msgid "Permissions"
 msgstr "Permisos"
 
 #: penfold/ui/dialogs/properties_dialog.py:83
-#: penfold/ui/dialogs/protection_dialog.py:435
+#: penfold/ui/dialogs/protection_dialog.py:437
 msgid "Unrestricted"
 msgstr "Sin restricciones"
 
@@ -1335,242 +1335,242 @@ msgstr "{paper}, {size}"
 msgid "%B %-d, %Y, %H:%M"
 msgstr "%-d de %B de %Y, %H:%M"
 
-#: penfold/ui/dialogs/protection_dialog.py:77
-#: penfold/ui/dialogs/protection_dialog.py:151
+#: penfold/ui/dialogs/protection_dialog.py:78
+#: penfold/ui/dialogs/protection_dialog.py:153
 msgid "Protection and Initial View"
 msgstr "Protección y vista inicial"
 
-#: penfold/ui/dialogs/protection_dialog.py:101
+#: penfold/ui/dialogs/protection_dialog.py:103
 #: penfold/ui/shortcuts_dialog.py:54
 msgid "General"
 msgstr "General"
 
-#: penfold/ui/dialogs/protection_dialog.py:102
-#: penfold/ui/dialogs/protection_dialog.py:432
-msgid "Opening Password"
-msgstr "Contraseña de apertura"
-
-#: penfold/ui/dialogs/protection_dialog.py:103
+#: penfold/ui/dialogs/protection_dialog.py:104
 msgid "Access Permissions"
 msgstr "Permisos de acceso"
 
-#: penfold/ui/dialogs/protection_dialog.py:104
-#: penfold/ui/dialogs/protection_dialog.py:438
+#: penfold/ui/dialogs/protection_dialog.py:105
+#: penfold/ui/dialogs/protection_dialog.py:440
 msgid "Initial View"
 msgstr "Vista inicial"
 
-#: penfold/ui/dialogs/protection_dialog.py:107
+#: penfold/ui/dialogs/protection_dialog.py:106
+#: penfold/ui/dialogs/protection_dialog.py:434
+msgid "Opening Password"
+msgstr "Contraseña de apertura"
+
+#: penfold/ui/dialogs/protection_dialog.py:109
 msgid "Changing the protection requires the permissions password"
 msgstr "Para cambiar la protección hace falta la contraseña de permisos"
 
-#: penfold/ui/dialogs/protection_dialog.py:160
+#: penfold/ui/dialogs/protection_dialog.py:162
 msgid "When Applied"
 msgstr "Al aplicar"
 
-#: penfold/ui/dialogs/protection_dialog.py:169
+#: penfold/ui/dialogs/protection_dialog.py:171
 msgid "Presets"
 msgstr "Configuraciones"
 
 #. With none saved, the list is replaced by a row that looks greyed out, but whose folder button still works:
 #. presets copied there are how they reach another computer.
-#: penfold/ui/dialogs/protection_dialog.py:171
-#: penfold/ui/dialogs/protection_dialog.py:176
+#: penfold/ui/dialogs/protection_dialog.py:173
+#: penfold/ui/dialogs/protection_dialog.py:178
 msgid "Load Preset"
 msgstr "Cargar configuración"
 
-#: penfold/ui/dialogs/protection_dialog.py:176
+#: penfold/ui/dialogs/protection_dialog.py:178
 msgid "None saved yet"
 msgstr "Aún no hay ninguna guardada"
 
-#: penfold/ui/dialogs/protection_dialog.py:180
+#: penfold/ui/dialogs/protection_dialog.py:182
 msgid "Save Current Settings as Preset…"
 msgstr "Guardar configuración actual…"
 
-#: penfold/ui/dialogs/protection_dialog.py:190
+#: penfold/ui/dialogs/protection_dialog.py:192
 msgid "Open the presets folder"
 msgstr "Abrir la carpeta de las configuraciones"
 
-#: penfold/ui/dialogs/protection_dialog.py:292
+#: penfold/ui/dialogs/protection_dialog.py:294
 msgctxt "preset"
 msgid "None"
 msgstr "Ninguna"
 
-#: penfold/ui/dialogs/protection_dialog.py:345
+#: penfold/ui/dialogs/protection_dialog.py:347
 #, python-brace-format
 msgid "“{name}” could not be loaded"
 msgstr "No se ha podido cargar «{name}»"
 
-#: penfold/ui/dialogs/protection_dialog.py:412 penfold/ui/extraction.py:124
+#: penfold/ui/dialogs/protection_dialog.py:414 penfold/ui/extraction.py:124
 #: penfold/ui/window.py:690
 #, python-brace-format
 msgid "Could not save “{name}”"
 msgstr "No se pudo guardar «{name}»"
 
-#: penfold/ui/dialogs/protection_dialog.py:436
-#: penfold/ui/dialogs/protection_pages.py:118
+#: penfold/ui/dialogs/protection_dialog.py:438
+#: penfold/ui/dialogs/protection_pages.py:145
 msgid "Allowed"
 msgstr "Se permite"
 
-#: penfold/ui/dialogs/protection_dialog.py:437
+#: penfold/ui/dialogs/protection_dialog.py:439
 msgid "Not Allowed"
 msgstr "No se permite"
 
-#: penfold/ui/dialogs/protection_dialog.py:456
+#: penfold/ui/dialogs/protection_dialog.py:458
 msgid "Everything"
 msgstr "Todo"
 
-#: penfold/ui/dialogs/protection_dialog.py:476
+#: penfold/ui/dialogs/protection_dialog.py:478
 msgid "On Opening"
 msgstr "Al abrir"
 
-#: penfold/ui/dialogs/protection_dialog.py:476
+#: penfold/ui/dialogs/protection_dialog.py:478
 msgid "It is up to the program that opens the PDF whether to follow it."
 msgstr "Queda a criterio del programa que abra el PDF seguirla o no."
 
-#: penfold/ui/dialogs/protection_dialog.py:479
+#: penfold/ui/dialogs/protection_dialog.py:481
 msgid "Panel"
 msgstr "Panel"
 
-#: penfold/ui/dialogs/protection_dialog.py:480
-#: penfold/ui/dialogs/protection_dialog.py:489
-#: penfold/ui/dialogs/protection_dialog.py:499
+#: penfold/ui/dialogs/protection_dialog.py:482
+#: penfold/ui/dialogs/protection_dialog.py:491
+#: penfold/ui/dialogs/protection_dialog.py:501
 msgid "Not Set"
 msgstr "Sin definir"
 
-#: penfold/ui/dialogs/protection_dialog.py:480
+#: penfold/ui/dialogs/protection_dialog.py:482
 msgctxt "panel"
 msgid "None"
 msgstr "Ninguno"
 
-#: penfold/ui/dialogs/protection_dialog.py:480
+#: penfold/ui/dialogs/protection_dialog.py:482
 msgid "Thumbnails"
 msgstr "Miniaturas"
 
-#: penfold/ui/dialogs/protection_dialog.py:483
+#: penfold/ui/dialogs/protection_dialog.py:485
 msgid "Full Screen"
 msgstr "Pantalla completa"
 
-#: penfold/ui/dialogs/protection_dialog.py:489
+#: penfold/ui/dialogs/protection_dialog.py:491
 msgid "Zoom"
 msgstr "Zoom"
 
-#: penfold/ui/dialogs/protection_dialog.py:489
-#: penfold/ui/dialogs/protection_dialog.py:492
+#: penfold/ui/dialogs/protection_dialog.py:491
+#: penfold/ui/dialogs/protection_dialog.py:494
 msgid "Percentage"
 msgstr "Porcentaje"
 
-#: penfold/ui/dialogs/protection_dialog.py:498
+#: penfold/ui/dialogs/protection_dialog.py:500
 msgid "Layout"
 msgstr "Disposición"
 
-#: penfold/ui/dialogs/protection_dialog.py:499
+#: penfold/ui/dialogs/protection_dialog.py:501
 msgid "Single Page"
 msgstr "Una a una"
 
-#: penfold/ui/dialogs/protection_dialog.py:499
+#: penfold/ui/dialogs/protection_dialog.py:501
 msgid "Continuous"
 msgstr "Continuo"
 
-#: penfold/ui/dialogs/protection_dialog.py:499
+#: penfold/ui/dialogs/protection_dialog.py:501
 msgid "Two Pages"
 msgstr "Dos páginas"
 
-#: penfold/ui/dialogs/protection_dialog.py:499
+#: penfold/ui/dialogs/protection_dialog.py:501
 msgid "Two Pages, Continuous"
 msgstr "Dos páginas, continuo"
 
-#: penfold/ui/dialogs/protection_dialog.py:503
+#: penfold/ui/dialogs/protection_dialog.py:505
 msgid "First Page Alone"
 msgstr "Primera página sola"
 
-#: penfold/ui/dialogs/protection_dialog.py:503
+#: penfold/ui/dialogs/protection_dialog.py:505
 msgid "Only with two pages"
 msgstr "Solo con dos páginas"
 
-#: penfold/ui/dialogs/protection_dialog.py:507
+#: penfold/ui/dialogs/protection_dialog.py:509
 msgid "Reader Window"
 msgstr "Ventana del lector"
 
-#: penfold/ui/dialogs/protection_dialog.py:509
+#: penfold/ui/dialogs/protection_dialog.py:511
 msgid "Hide Reader Controls"
 msgstr "Ocultar los controles del lector"
 
-#: penfold/ui/dialogs/protection_dialog.py:510
+#: penfold/ui/dialogs/protection_dialog.py:512
 msgid "Toolbars, menus and window controls"
 msgstr "Barras de herramientas, menús y controles de la ventana"
 
-#: penfold/ui/dialogs/protection_dialog.py:513
+#: penfold/ui/dialogs/protection_dialog.py:515
 msgid "Show Document Title Instead of File Name"
 msgstr "Mostrar el título del documento en lugar del nombre del archivo"
 
-#: penfold/ui/dialogs/protection_dialog.py:600
+#: penfold/ui/dialogs/protection_dialog.py:602
 msgid "Panel: none"
 msgstr "Panel: ninguno"
 
-#: penfold/ui/dialogs/protection_dialog.py:601
+#: penfold/ui/dialogs/protection_dialog.py:603
 msgid "Panel: bookmarks"
 msgstr "Panel: marcadores"
 
-#: penfold/ui/dialogs/protection_dialog.py:602
+#: penfold/ui/dialogs/protection_dialog.py:604
 msgid "Panel: thumbnails"
 msgstr "Panel: miniaturas"
 
-#: penfold/ui/dialogs/protection_dialog.py:603
+#: penfold/ui/dialogs/protection_dialog.py:605
 msgid "Panel: attachments"
 msgstr "Panel: archivos adjuntos"
 
-#: penfold/ui/dialogs/protection_dialog.py:606
+#: penfold/ui/dialogs/protection_dialog.py:608
 msgid "Layout: single page"
 msgstr "Disposición: una a una"
 
-#: penfold/ui/dialogs/protection_dialog.py:607
+#: penfold/ui/dialogs/protection_dialog.py:609
 msgid "Layout: continuous"
 msgstr "Disposición: continuo"
 
-#: penfold/ui/dialogs/protection_dialog.py:608
+#: penfold/ui/dialogs/protection_dialog.py:610
 msgid "Layout: two pages"
 msgstr "Disposición: dos páginas"
 
-#: penfold/ui/dialogs/protection_dialog.py:609
+#: penfold/ui/dialogs/protection_dialog.py:611
 msgid "Layout: two pages, continuous"
 msgstr "Disposición: dos páginas, continuo"
 
-#: penfold/ui/dialogs/protection_dialog.py:614
+#: penfold/ui/dialogs/protection_dialog.py:616
 #: penfold/ui/shortcuts_dialog.py:83
 msgid "Full screen"
 msgstr "Pantalla completa"
 
-#: penfold/ui/dialogs/protection_dialog.py:615
+#: penfold/ui/dialogs/protection_dialog.py:617
 #, python-brace-format
 msgid "Initial page: {number}"
 msgstr "Página inicial: {number}"
 
-#: penfold/ui/dialogs/protection_dialog.py:618
+#: penfold/ui/dialogs/protection_dialog.py:620
 msgid "First page alone"
 msgstr "Primera página sola"
 
-#: penfold/ui/dialogs/protection_dialog.py:619
+#: penfold/ui/dialogs/protection_dialog.py:621
 msgid "Reader controls hidden"
 msgstr "Controles del lector ocultos"
 
-#: penfold/ui/dialogs/protection_dialog.py:620
+#: penfold/ui/dialogs/protection_dialog.py:622
 msgid "Document title instead of file name"
 msgstr "Título del documento en lugar del nombre del archivo"
 
-#: penfold/ui/dialogs/protection_dialog.py:623
+#: penfold/ui/dialogs/protection_dialog.py:625
 msgid "The Reader’s Choice"
 msgstr "La que elija el lector"
 
-#: penfold/ui/dialogs/protection_dialog.py:628
+#: penfold/ui/dialogs/protection_dialog.py:630
 msgid "Zoom: whole page"
 msgstr "Zoom: página entera"
 
-#: penfold/ui/dialogs/protection_dialog.py:630
+#: penfold/ui/dialogs/protection_dialog.py:632
 msgid "Zoom: fit width"
 msgstr "Zoom: ajustar al ancho"
 
 #. Translators: the zoom a PDF opens at, such as "Zoom: 125%"; write the sign as your language does.
-#: penfold/ui/dialogs/protection_dialog.py:633
+#: penfold/ui/dialogs/protection_dialog.py:635
 #, python-brace-format
 msgid "Zoom: {percentage}%"
 msgstr "Zoom: {percentage} %"
@@ -1587,10 +1587,6 @@ msgstr "Modificar el contenido"
 msgid "Copy or Extract Text and Images"
 msgstr "Copiar o extraer texto e imágenes"
 
-#: penfold/ui/dialogs/protection_pages.py:23
-msgid "Annotate and Fill In Forms"
-msgstr "Anotar y rellenar formularios"
-
 #: penfold/ui/dialogs/protection_pages.py:24
 msgid "Fill In Forms"
 msgstr "Rellenar formularios"
@@ -1599,26 +1595,82 @@ msgstr "Rellenar formularios"
 msgid "Assemble Pages"
 msgstr "Montar páginas"
 
+#: penfold/ui/dialogs/protection_pages.py:33
+msgid ""
+"Change the content of the pages (text, images, drawings) and what belongs to "
+"the whole document, such as its initial view or its attached files (those "
+"not on a page)."
+msgstr ""
+"Cambiar el contenido de las páginas (textos, imágenes, dibujos) y lo que es "
+"del documento entero, como su vista inicial o sus archivos adjuntos (los que "
+"no van en una página)."
+
+#: penfold/ui/dialogs/protection_pages.py:37
+msgid ""
+"Select text to copy it and paste it elsewhere, or take the images out of the "
+"document. It does not affect accessibility: screen readers can always read "
+"it."
+msgstr ""
+"Seleccionar texto para copiarlo y pegarlo en otro sitio, o sacar las "
+"imágenes del documento. No afecta a la accesibilidad: los lectores de "
+"pantalla pueden leerlo siempre."
+
 #: penfold/ui/dialogs/protection_pages.py:41
 msgid ""
-"Without it the document cannot be opened, and if it is forgotten there is no "
-"way to recover it. The permissions password also opens it, with every "
-"permission."
+"Add and change annotations (comments, underlines, drawings, stamps, "
+"attachments on pages…) and fill in forms. If “Modify Content” is also "
+"allowed, it also allows creating or changing form fields."
 msgstr ""
-"Sin ella no se puede abrir el documento, y si se olvida no hay forma de "
-"recuperarlo. La contraseña de permisos también lo abre, con todos los "
-"permisos."
+"Añadir y cambiar anotaciones (comentarios, subrayados, dibujos, sellos, "
+"adjuntos en páginas…) y rellenar formularios. Si también se permite "
+"«Modificar el contenido», deja además crear o cambiar campos de formulario."
+
+#: penfold/ui/dialogs/protection_pages.py:44
+msgid ""
+"Fill in the fields of a form that already exists. If “Annotate” is allowed, "
+"it is included."
+msgstr ""
+"Rellenar los campos de un formulario que ya existe. Si se permite «Anotar», "
+"va incluido."
 
 #: penfold/ui/dialogs/protection_pages.py:45
+msgid ""
+"Insert, rotate and delete pages, as well as create and change bookmarks."
+msgstr ""
+"Insertar, girar y eliminar páginas, así como crear y cambiar marcadores."
+
+#: penfold/ui/dialogs/protection_pages.py:61
+msgid ""
+"Officially called “user password”. Without it the document cannot be opened "
+"and, if it is forgotten, there is no way to recover it. If the document has "
+"a permissions password, whoever opens it with this one will not be able to "
+"change the permissions."
+msgstr ""
+"Denominada oficialmente «contraseña de usuario». Sin ella no se puede abrir "
+"el documento y, si se olvida, no hay forma de recuperarlo. Si el documento "
+"tiene contraseña de permisos, quien lo abra con esta no podrá cambiar los "
+"permisos."
+
+#: penfold/ui/dialogs/protection_pages.py:66
 msgid "Require Password to Open"
 msgstr "Pedir contraseña para abrir"
 
-#: penfold/ui/dialogs/protection_pages.py:47
-#: penfold/ui/dialogs/protection_pages.py:108
+#: penfold/ui/dialogs/protection_pages.py:68
+#: penfold/ui/dialogs/protection_pages.py:135
 msgid "The passwords do not match"
 msgstr "Las contraseñas no coinciden"
 
-#: penfold/ui/dialogs/protection_pages.py:102
+#: penfold/ui/dialogs/protection_pages.py:123
+msgid ""
+"Officially called “owner password”. It gives full control over the document: "
+"it is needed to change the permissions and, if the document has an opening "
+"password, it also opens it."
+msgstr ""
+"Denominada oficialmente «contraseña de propietario». Da el control total "
+"sobre el documento: es necesaria para cambiar los permisos y, si el "
+"documento tiene contraseña de apertura, también lo abre."
+
+#: penfold/ui/dialogs/protection_pages.py:129
 msgid ""
 "Without a permissions password, whoever opens the document will have every "
 "permission."
@@ -1626,7 +1678,7 @@ msgstr ""
 "Sin contraseña de permisos, quien abra el documento tendrá todos los "
 "permisos."
 
-#: penfold/ui/dialogs/protection_pages.py:105
+#: penfold/ui/dialogs/protection_pages.py:132
 msgid ""
 "It is the same as the opening password: whoever opens the document will have "
 "every permission."
@@ -1634,19 +1686,15 @@ msgstr ""
 "Es igual que la contraseña de apertura: quien abra el documento tendrá todos "
 "los permisos."
 
-#: penfold/ui/dialogs/protection_pages.py:118
-msgid "It is up to the program that opens the PDF whether to respect them."
-msgstr "Queda a criterio del programa que abra el PDF respetarlos o no."
+#: penfold/ui/dialogs/protection_pages.py:147
+msgid ""
+"It is up to the program that opens the document whether to respect them. "
+"They are the permissions of the standard, some with a simpler name."
+msgstr ""
+"Queda a criterio del programa que abra el documento respetarlos o no. Son "
+"los permisos de la norma, algunos con un nombre más sencillo."
 
-#: penfold/ui/dialogs/protection_pages.py:132
-msgid "Insert, rotate and delete pages, and change bookmarks"
-msgstr "Insertar, girar y eliminar páginas, y cambiar los marcadores"
-
-#: penfold/ui/dialogs/protection_pages.py:196
-msgid "Included in “Annotate and Fill In Forms”"
-msgstr "Incluido en «Anotar y rellenar formularios»"
-
-#: penfold/ui/dialogs/protection_pages.py:207
+#: penfold/ui/dialogs/protection_pages.py:236
 msgid "Repeat Password"
 msgstr "Repetir la contraseña"
 

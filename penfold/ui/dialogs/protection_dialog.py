@@ -1,7 +1,7 @@
 """The "Protection and Initial View" dialogue: what the PDF asks of whoever opens it, changed as one edit.
 
 Its blocks are listed on the left, as in GNOME's Settings, and the one chosen is shown on the right: General, a summary
-of what Apply leaves, Opening Password, Access Permissions and Initial View. Nothing changes until Apply, which makes it
+of what Apply leaves, Access Permissions, Initial View and Opening Password. Nothing changes until Apply, which makes it
 an edit that can be undone; Cancel or Esc leave the document as it was.
 
 Changing the protection needs the permissions password: if the document was opened without it, both protection blocks
@@ -56,11 +56,12 @@ GENERAL = "general"
 OPENING_PASSWORD = "opening-password"
 PERMISSIONS = "permissions"
 INITIAL_VIEW = "initial-view"
+# The blocks, in the order they are listed.
 BLOCK_ICONS = {
     GENERAL: "view-list-bullet-symbolic",
-    OPENING_PASSWORD: "dialog-password-symbolic",
     PERMISSIONS: "changes-prevent-symbolic",
     INITIAL_VIEW: "view-dual-symbolic",
+    OPENING_PASSWORD: "dialog-password-symbolic",
 }
 PROTECTION_BLOCKS = (OPENING_PASSWORD, PERMISSIONS)
 
@@ -94,14 +95,15 @@ class PenfoldProtectionDialog(Adw.Dialog):
         self.initial_view_page = _InitialViewPage(document, self._on_view_chosen)
         self.blocks = Gtk.Stack()
         self.blocks.add_named(self._general_page(), GENERAL)
-        self.blocks.add_named(self.opening_page, OPENING_PASSWORD)
         self.blocks.add_named(self.permissions_page, PERMISSIONS)
         self.blocks.add_named(self.initial_view_page, INITIAL_VIEW)
+        self.blocks.add_named(self.opening_page, OPENING_PASSWORD)
+        # In the order of BLOCK_ICONS, as they are listed.
         self._titles = {
             GENERAL: _("General"),
-            OPENING_PASSWORD: _("Opening Password"),
             PERMISSIONS: _("Access Permissions"),
             INITIAL_VIEW: _("Initial View"),
+            OPENING_PASSWORD: _("Opening Password"),
         }
         self.banner = Adw.Banner(
             title=_("Changing the protection requires the permissions password"), button_label=_("_Unlock")
@@ -195,7 +197,7 @@ class PenfoldProtectionDialog(Adw.Dialog):
         return button
 
     def show_block(self, name: str) -> None:
-        """Show one of the blocks, by its name (GENERAL, OPENING_PASSWORD, PERMISSIONS, INITIAL_VIEW)."""
+        """Show one of the blocks, by its name (GENERAL, PERMISSIONS, INITIAL_VIEW, OPENING_PASSWORD)."""
         names = list(self._titles)
         self.block_list.select_row(self.block_list.get_row_at_index(names.index(name)))
 
