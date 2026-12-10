@@ -1,4 +1,4 @@
-"""Reading plain values of a PDF (numbers, text, dates) that annotations and form fields share."""
+"""Plain values of a PDF (numbers, text, dates) that annotations, attachments and form fields share."""
 
 import re
 from datetime import UTC, datetime, timedelta, timezone
@@ -51,3 +51,8 @@ def date(value: object) -> datetime | None:
 def name(value: object) -> str:
     """Return a PDF name without its slash ("OpenArrow"), or "" if it is not a name."""
     return str(value)[1:] if isinstance(value, pikepdf.Name) else ""
+
+
+def pdf_date(moment: datetime | None) -> pikepdf.String:
+    """A PDF date (7.9.4) to write, in UTC; now if none is given."""
+    return pikepdf.String(f"D:{(moment or datetime.now(UTC)).astimezone(UTC):%Y%m%d%H%M%S}Z")

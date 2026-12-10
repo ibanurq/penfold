@@ -4,20 +4,19 @@ Every entry ISO 32000-1 (12.5) asks for is written, so that any viewer shows the
 change them.
 
 New ones look as docs/specification.md describes ("Annotation types and how they are saved"); the comment is the speech
-bubble of GNOME's icon collection. Their style changes the opacity, the lines, the fill, the arrowheads and the text
-box's letters, background and border. Texts are written in UTF-16, so that no character can break the file. An image is
-written with the drawing it keeps (images.py), stretched to its rectangle, and so is a stamp of another program. A
-callout is a text box with its line and arrowhead drawn round it (callouts.py); a cloud, a polygon with its bumps drawn
-round it instead of its line (clouds.py), and so is a cloudy rectangle or circle, and a text box with a cloudy border.
-A highlighter's colour (a rectangle's or a freehand drawing's of another program) multiplies the text under it, as a
-highlight's does.
+bubble of GNOME's icon collection, and the file attachment a square of its colour with that collection's paperclip.
+Their style changes the opacity, the lines, the fill, the arrowheads and the text box's letters, background and border.
+Texts are written in UTF-16, so that no character can break the file. An image is written with the drawing it keeps
+(images.py), stretched to its rectangle, and so is a stamp of another program. A callout is a text box with its line
+and arrowhead drawn round it (callouts.py); a cloud, a polygon with its bumps drawn round it instead of its line
+(clouds.py), and so is a cloudy rectangle or circle, and a text box with a cloudy border. A highlighter's colour (a
+rectangle's or a freehand drawing's of another program) multiplies the text under it, as a highlight's does.
 """
 
 import io
 import math
-from collections.abc import Iterable, Sequence
+from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass, field
-from datetime import UTC, datetime
 
 import pikepdf
 
@@ -28,6 +27,7 @@ from penfold.document.annotations import (
     FEWEST_VERTICES,
     FILL_STRENGTH,
     HIGHLIGHTER_INTENTS,
+    ICONS,
     KEPT_DRAWINGS,
     KEPT_FLAGS,
     LINE_WIDTH,
@@ -56,7 +56,7 @@ from penfold.document.clouds import (
 from penfold.document.geometry import HALF_TURN, Rectangle
 from penfold.document.images import DRAWING, STAMP_IMAGE
 from penfold.document.page_frame import PageFrame
-from penfold.document.pdf_values import numbers
+from penfold.document.pdf_values import numbers, pdf_date
 
 # The line width of the comment's outline, in points (the others are in each annotation's style), and of the lines of
 # text inside it.
@@ -114,22 +114,64 @@ BUBBLE: tuple[tuple[str, tuple[float, ...]], ...] = (
 )
 # Penfold's three lines of text inside the bubble, the last one shorter, as from (x, y) to (x, y) in the same grid.
 BUBBLE_LINES: tuple[tuple[float, float, float, float], ...] = ((4.5, 5, 11.5, 5), (4.5, 7, 11.5, 7), (4.5, 9, 8.5, 9))
+# A file attachment, in the same grid: a square with round corners, filled with its colour and outlined in black as the
+# comment, with the paperclip of GNOME's icon collection ("attachment", icon-development-kit, CC0) inside: its line,
+# two thirds its size, in black, with round ends and joins.
+ATTACHMENT_SQUARE: tuple[tuple[str, tuple[float, ...]], ...] = (
+    ("m", (3.5, 1)),
+    ("l", (12.5, 1)),
+    ("c", (13.8807, 1, 15, 2.1193, 15, 3.5)),
+    ("l", (15, 12.5)),
+    ("c", (15, 13.8807, 13.8807, 15, 12.5, 15)),
+    ("l", (3.5, 15)),
+    ("c", (2.1193, 15, 1, 13.8807, 1, 12.5)),
+    ("l", (1, 3.5)),
+    ("c", (1, 2.1193, 2.1193, 1, 3.5, 1)),
+)
+PAPERCLIP: tuple[tuple[str, tuple[float, ...]], ...] = (
+    ("m", (3.512, 8.528)),
+    ("l", (3.512, 11.168)),
+    ("c", (3.512, 11.897, 4.103, 12.488, 4.832, 12.488)),
+    ("l", (6.5386, 12.488)),
+    ("c", (7.1363, 12.488, 7.7094, 12.2506, 8.132, 11.828)),
+    ("l", (11.9421, 8.0179)),
+    ("c", (12.6711, 7.2889, 12.6711, 6.107, 11.9421, 5.3779)),
+    ("l", (10.6221, 4.0579)),
+    ("c", (9.893, 3.3289, 8.7111, 3.3289, 7.9821, 4.0579)),
+    ("l", (5.7611, 6.2789)),
+    ("c", (5.248, 6.792, 5.248, 7.624, 5.7611, 8.1371)),
+    ("l", (5.8829, 8.2589)),
+    ("c", (6.396, 8.772, 7.228, 8.772, 7.7411, 8.2589)),
+    ("l", (9.1131, 6.8869)),
+)
+# The width of the paperclip's line, in points: that of the collection's icon (2 in its grid), two thirds as big.
+PAPERCLIP_LINE_WIDTH = 1.65
+# The icon of the standard most like Penfold's, for viewers that do not use its drawing (12.5.6.15).
+ATTACHMENT_ICON = "Paperclip"
 
 Point = tuple[float, float]
 
 
 def write_annotation(
-    pdf: pikepdf.Pdf, annotation: Annotation, page: pikepdf.Page, frame: PageFrame
+    pdf: pikepdf.Pdf,
+    annotation: Annotation,
+    page: pikepdf.Page,
+    frame: PageFrame,
+    file_specification: pikepdf.Object | None = None,
 ) -> pikepdf.Dictionary:
     """Add an annotation made in Penfold to a page of the PDF, placed with the frame of the page as shown; return it.
 
     It keeps the flags that say what may be done with it (KEPT_FLAGS). A comment gets its pop-up window, where other
     viewers show its text: closed, or open if it is a reply, so that they show it unfolded in its conversation. What it
-    answers (/IRT) is written by saving, which knows where that annotation is.
+    answers (/IRT) is written by saving, which knows where that annotation is; so does the file specification of a
+    file attachment (with its file), which saving gives.
 
     Raises:
-        ValueError: it is not one Penfold writes, or a text box has no drawing.
+        ValueError: it is not one Penfold writes, a text box has no drawing, or a file attachment no file.
     """
+    if annotation.kind is Kind.FILE_ATTACHMENT and file_specification is None:
+        message = "a file attachment needs its file"
+        raise ValueError(message)
     if annotation.kind is Kind.TEXT_BOX:
         entries, appearance = _text_box(pdf, annotation, frame)
     elif annotation.kind is Kind.CALLOUT:
@@ -143,6 +185,8 @@ def write_annotation(
         dictionary[key] = value
     dictionary.F = int(dictionary.F) | (annotation.flags & KEPT_FLAGS)
     dictionary.AP = pikepdf.Dictionary(N=appearance)
+    if annotation.kind is Kind.FILE_ATTACHMENT:
+        dictionary.FS = file_specification
     annots = page.obj.get("/Annots")
     if not isinstance(annots, pikepdf.Array):
         page.obj.Annots = annots = pdf.make_indirect(pikepdf.Array())
@@ -187,6 +231,7 @@ def _drawn(pdf: pikepdf.Pdf, annotation: Annotation, frame: PageFrame) -> tuple[
         Kind.POLYLINE: _polyline,
         Kind.FREEHAND: _freehand,
         Kind.COMMENT: _comment,
+        Kind.FILE_ATTACHMENT: _file_attachment,
     }
     writer = _highlighted_area if annotation.highlighter and annotation.kind is Kind.RECTANGLE else None
     writer = writer or writers.get(annotation.kind)
@@ -197,7 +242,7 @@ def _drawn(pdf: pikepdf.Pdf, annotation: Annotation, frame: PageFrame) -> tuple[
     if annotation.highlighter:
         written.entries["/IT"] = pikepdf.Name(f"/{HIGHLIGHTER_INTENTS[annotation.subtype]}")
     opacity = annotation.style.opacity
-    if annotation.kind is not Kind.COMMENT and (opacity < 1 or annotation.multiplied):
+    if annotation.kind not in ICONS and (opacity < 1 or annotation.multiplied):
         written.entries["/CA"] = opacity
         # The opacity goes in the drawing too: Poppler and Ghostscript only paint the drawing's (as Poppler writes).
         state = pikepdf.Dictionary(Type=pikepdf.Name.ExtGState, CA=opacity)
@@ -763,23 +808,10 @@ def _comment(annotation: Annotation, frame: PageFrame) -> _Written:
     It stays upright however the page is turned. Viewers keep comments upright (NoRotate): Poppler and others do
     even without the flag, which is set anyway.
     """
-    left, top, right, bottom = annotation.rectangle
-    centre_x, centre_y = frame.pdf_point((left + right) / 2, (top + bottom) / 2)
-    scale = COMMENT_SIZE / BUBBLE_GRID
-
-    def placed(coordinates: tuple[float, ...]) -> str:
-        """Points of the grid (from its top left corner) on the page (from the bottom), around the comment's centre."""
-        points = [
-            (centre_x + (x - BUBBLE_GRID / 2) * scale, centre_y + (BUBBLE_GRID / 2 - y) * scale)
-            for x, y in zip(coordinates[::2], coordinates[1::2], strict=True)
-        ]
-        return _numbers(coordinate for point in points for coordinate in point)
-
-    operations = [f"{placed(coordinates)} {operator}" for operator, coordinates in BUBBLE]
+    placed, rectangle = _icon_place(annotation, frame)
     lines = [f"{placed(line[:2])} m {placed(line[2:])} l" for line in BUBBLE_LINES]
-    half = COMMENT_SIZE / 2
     entries: dict[str, object] = {
-        "/Rect": pikepdf.Array(_rounded((centre_x - half, centre_y - half, centre_x + half, centre_y + half))),
+        "/Rect": rectangle,
         "/F": PRINT_FLAG | NO_ROTATE_FLAG,
         "/Name": pikepdf.Name.Comment,
         "/Open": False,
@@ -788,7 +820,7 @@ def _comment(annotation: Annotation, frame: PageFrame) -> _Written:
         entries,
         [
             f"{_color(annotation)} rg 0 G {COMMENT_LINE_WIDTH:g} w 1 J 1 j",
-            *operations,
+            *_icon_path(placed, BUBBLE),
             "h B",
             f"{COMMENT_TEXT_LINE_WIDTH:g} w",
             *lines,
@@ -797,14 +829,59 @@ def _comment(annotation: Annotation, frame: PageFrame) -> _Written:
     )
 
 
+def _file_attachment(annotation: Annotation, frame: PageFrame) -> _Written:
+    """The square filled with the colour and outlined in black, with the paperclip inside, as big as a comment.
+
+    It stays upright however the page is turned, as a comment does (NoRotate). Its name is the standard's paperclip.
+    """
+    placed, rectangle = _icon_place(annotation, frame)
+    entries: dict[str, object] = {
+        "/Rect": rectangle,
+        "/F": PRINT_FLAG | NO_ROTATE_FLAG,
+        "/Name": pikepdf.Name(f"/{ATTACHMENT_ICON}"),
+    }
+    return _Written(
+        entries,
+        [
+            f"{_color(annotation)} rg 0 G {COMMENT_LINE_WIDTH:g} w 1 J 1 j",
+            *_icon_path(placed, ATTACHMENT_SQUARE),
+            "h B",
+            f"{PAPERCLIP_LINE_WIDTH:g} w",
+            *_icon_path(placed, PAPERCLIP),
+            "S",
+        ],
+    )
+
+
+def _icon_place(annotation: Annotation, frame: PageFrame) -> tuple[Callable[[Sequence[float]], str], pikepdf.Array]:
+    """Where an icon (a comment, a file attachment) goes: how points of its grid go on the page, and its /Rect.
+
+    The points are from the grid's top left corner; on the page, from the bottom, around the icon's centre.
+    """
+    left, top, right, bottom = annotation.rectangle
+    centre_x, centre_y = frame.pdf_point((left + right) / 2, (top + bottom) / 2)
+    scale = COMMENT_SIZE / BUBBLE_GRID
+
+    def placed(coordinates: Sequence[float]) -> str:
+        points = [
+            (centre_x + (x - BUBBLE_GRID / 2) * scale, centre_y + (BUBBLE_GRID / 2 - y) * scale)
+            for x, y in zip(coordinates[::2], coordinates[1::2], strict=True)
+        ]
+        return _numbers(coordinate for point in points for coordinate in point)
+
+    half = COMMENT_SIZE / 2
+    rectangle = pikepdf.Array(_rounded((centre_x - half, centre_y - half, centre_x + half, centre_y + half)))
+    return placed, rectangle
+
+
+def _icon_path(placed: Callable[[Sequence[float]], str], path: tuple[tuple[str, tuple[float, ...]], ...]) -> list[str]:
+    """A path of an icon's grid (BUBBLE, ATTACHMENT_SQUARE, PAPERCLIP) as drawing operations on the page."""
+    return [f"{placed(coordinates)} {operator}" for operator, coordinates in path]
+
+
 def utf16(text: str) -> pikepdf.String:
     """A text string in UTF-16 with its byte order mark (7.9.2.2), whatever characters it has."""
     return pikepdf.String(b"\xfe\xff" + text.encode("utf-16-be"))
-
-
-def pdf_date(moment: datetime | None) -> pikepdf.String:
-    """A PDF date (7.9.4), in UTC; now if none is given."""
-    return pikepdf.String(f"D:{(moment or datetime.now(UTC)).astimezone(UTC):%Y%m%d%H%M%S}Z")
 
 
 def _border(width: float, *, dashed: bool = False) -> pikepdf.Dictionary:

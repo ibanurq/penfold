@@ -21,7 +21,7 @@ from pathlib import Path
 import pikepdf
 
 from penfold.document.annotations import Annotation, AnnotationGroup, group_of, is_state
-from penfold.document.appearance import pdf_date, write_annotation
+from penfold.document.appearance import write_annotation
 from penfold.document.attachments import (
     Attachment,
     embedded_specification,
@@ -38,7 +38,7 @@ from penfold.document.names import free_name
 from penfold.document.page_frame import PageFrame
 from penfold.document.page_labels import PageLabel, write_page_labels
 from penfold.document.pages import FULL_TURN, Page
-from penfold.document.pdf_values import numbers
+from penfold.document.pdf_values import numbers, pdf_date
 from penfold.document.protection import Protection
 from penfold.document.sources import Spans, locate
 from penfold.errors import SaveError
@@ -127,7 +127,7 @@ def save(plan: SavePlan) -> int:
             _change_as_is(plan.as_is, plan.pages, placed)
             read = _read_objects(placed)
             _remove_annotations(pdf, plan.removed, placed)
-            written = _write_annotations(pdf, plan.annotations, plan.pages, placed)
+            written = _write_annotations(pdf, plan.annotations, plan.pages, placed, read)
             _link_replies(plan.annotations, placed, read, written)
             _remove_orphan_states(pdf, placed, read)
             _write_labels(pdf, plan.pages)
@@ -227,7 +227,9 @@ def _remove_annotations(pdf: pikepdf.Pdf, removed: frozenset[tuple[int, int]], p
 
 
 def _change_as_is(changed: tuple[Annotation, ...], pages: tuple[Page, ...], placed: dict[int, pikepdf.Page]) -> None:
-    """Change in their pages the annotations only moved, locked or unlocked, not their drawing (/AP), which follows.
+    """Change in their pages the annotations only moved, (un)locked or renamed, not their drawing (/AP), which follows.
+
+    A file attachment renamed has the new name in its file specification.
 
     It runs right after the pages are placed, while their /Annots are still in the order they were read in.
     """
@@ -246,6 +248,9 @@ def _change_as_is(changed: tuple[Annotation, ...], pages: tuple[Page, ...], plac
             _move_in_pdf(item, end_x - start_x, end_y - start_y)
         if annotation.flags != annotation.read_flags and isinstance(item, pikepdf.Dictionary):
             item["/F"] = annotation.flags
+            item["/M"] = pdf_date(None)
+        if annotation.file is not None and annotation.file.renamed and isinstance(item, pikepdf.Dictionary):
+            item["/FS"] = _rename_file(item.FS, annotation.file.name)
             item["/M"] = pdf_date(None)
 
 
@@ -277,10 +282,15 @@ def _moved_points(values: list[float], dx: float, dy: float) -> pikepdf.Array:
 
 
 def _write_annotations(
-    pdf: pikepdf.Pdf, annotations: tuple[Annotation, ...], pages: tuple[Page, ...], placed: dict[int, pikepdf.Page]
+    pdf: pikepdf.Pdf,
+    annotations: tuple[Annotation, ...],
+    pages: tuple[Page, ...],
+    placed: dict[int, pikepdf.Page],
+    read: dict[str, pikepdf.Object],
 ) -> dict[str, pikepdf.Dictionary]:
     """Write the annotations made in Penfold on their pages, in the frame of each page before Penfold turned it.
 
+    Read are the annotations of the pages as they were read (_read_objects), whose files those written again keep.
     Return what was written, by the key of each annotation (annotations.py).
     """
     turns = {page.source_index: page.rotation for page in pages}
@@ -290,8 +300,37 @@ def _write_annotations(
         if page is not None:
             frame = PageFrame.of(page)
             frame = replace(frame, rotation=(frame.rotation - turns[annotation.page]) % FULL_TURN)
-            written[annotation.key] = write_annotation(pdf, annotation, page, frame)
+            found = _page_attachment_specification(pdf, annotation, read)
+            written[annotation.key] = write_annotation(pdf, annotation, page, frame, found)
     return written
+
+
+def _page_attachment_specification(
+    pdf: pikepdf.Pdf, annotation: Annotation, read: dict[str, pikepdf.Object]
+) -> pikepdf.Object | None:
+    """The file specification of a file attachment to write, with its name now; None for the other types.
+
+    A file added in Penfold is embedded as the standard asks; else it is the one it had when it was read.
+    """
+    attached = annotation.file
+    if attached is None:
+        return None
+    if attached.file is not None:
+        return embedded_specification(pdf, attached.name, attached.file, attached.mime_type)
+    item = read.get(annotation.key) if annotation.origin is not None else None
+    found = item.get("/FS") if isinstance(item, pikepdf.Dictionary) else None
+    if found is not None and attached.renamed:
+        found = _rename_file(found, attached.name)
+    return found
+
+
+def _rename_file(found: pikepdf.Object, name: str) -> pikepdf.Object:
+    """Give a file specification another name (/UF and /F); one that is only a file's name becomes that name."""
+    if isinstance(found, pikepdf.Dictionary):
+        found.UF = pikepdf.String(name)
+        found.F = pikepdf.String(name)
+        return found
+    return pikepdf.String(name)
 
 
 def _read_objects(placed: dict[int, pikepdf.Page]) -> dict[str, pikepdf.Object]:

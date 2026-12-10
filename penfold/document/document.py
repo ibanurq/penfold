@@ -328,9 +328,7 @@ class OpenDocument:
                 return attachment.file.read_bytes()
             except OSError as error:
                 raise AttachmentError(attachment.name) from error
-        if attachment.source is None or attachment.tree_key is None:
-            raise AttachmentError(attachment.name)
-        found = specification(self.sources.pdf(attachment.source), attachment.tree_key)
+        found = self._specification_of(attachment)
         stream = None if found is None else embedded_stream(found)
         if stream is None:
             message = f"{attachment.name} is not inside the PDF"
@@ -342,6 +340,18 @@ class OpenDocument:
             return stream.read_bytes()
         except pikepdf.PdfError as error:
             raise AttachmentError(attachment.name) from error
+
+    def _specification_of(self, attachment: Attachment) -> pikepdf.Object | None:
+        """The file specification an attachment was read from: in a name tree, or in an annotation (its /FS)."""
+        if attachment.source is not None and attachment.tree_key is not None:
+            return specification(self.sources.pdf(attachment.source), attachment.tree_key)
+        if attachment.annotation is None:
+            return None
+        page, origin = attachment.annotation
+        found, index = locate(self.sources.spans, page)
+        annots = self.sources.pdf(found).pages[index].obj.get("/Annots")
+        item = annots[origin] if isinstance(annots, pikepdf.Array) and origin < len(annots) else None
+        return item.get("/FS") if isinstance(item, pikepdf.Dictionary) else None
 
     @property
     def _attachments_to_write(self) -> tuple[Attachment, ...] | None:

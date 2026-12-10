@@ -19,6 +19,9 @@ following third-party works, each under its own license, which is compatible wit
   `penfold-type-comment-symbolic.svg` (comments, in the annotation bar and the Annotations view). Its outline, with
   the same three lines, is also the speech bubble drawn on the page for a comment annotation, and written into the
   PDFs saved, in `penfold/document/appearance.py` (`BUBBLE` and `BUBBLE_LINES`).
+- Changed for Penfold: `attachment`, by Jakub Steiner, two thirds as big and inside a square with round corners, as
+  the icon drawn on the page for a file attachment annotation, and written into the PDFs saved, in
+  `penfold/document/appearance.py` (`PAPERCLIP` and `ATTACHMENT_SQUARE`).
 
 ## Liberation Sans and Liberation Mono
 

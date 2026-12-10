@@ -122,3 +122,29 @@ def test_nothing_is_left_on_the_way_from_one_annotation_to_the_next() -> None:
     paint_annotations(context, page, [circle, cloud, text_box])  # Nothing after the text box.
     different, _painted = differing_pixels(after, before)
     assert different == 0
+
+
+@pytest.mark.parametrize("rotation", [0, 90, 180, 270])
+def test_a_file_attachment_is_painted_as_saved_upright(tmp_path: Path, rotation: int) -> None:
+    document = OpenDocument.open(make_pdf(tmp_path / "one.pdf", page_count=1))
+    attached = tmp_path / "notes.txt"
+    attached.write_bytes(b"notes")
+    file = document.take_file(attached)
+    annotations = [
+        new_annotation(Kind.FILE_ATTACHMENT, 0, (x, 100, x + 20, 120), color, "Iban", file=file)
+        for x, color in ((100, (0.976, 0.941, 0.42)), (200, RED), (300, (0.6, 0.757, 0.945)))
+    ]
+    document.execute(AddAnnotations(document, annotations))
+    if rotation:
+        document.execute(RotatePages(document, [0], rotation))
+    target = tmp_path / "saved.pdf"
+    save(document.save_plan(target))
+    page = ShownPage(0, A4, rotation)
+    painted, context = white_surface(page.size)
+    paint_annotations(context, page, annotations)
+    saved, context = white_surface(page.size)
+    Poppler.Document.new_from_file(target.as_uri(), None).get_page(0).render_for_printing(context)
+    different, total = differing_pixels(painted, saved)
+    assert total > 3 * 20 * 20 * SCALE * SCALE * 0.8  # Three squares are painted.
+    assert different / total < 0.02
+    document.close()

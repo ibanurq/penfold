@@ -91,9 +91,9 @@ class ChangeAnnotation:
     """Put a changed copy of an annotation in its place: another colour, format, text, place or size.
 
     The copy is managed: Penfold draws it and writes it when the document is saved. One read from a PDF keeps its
-    origin, so that saving takes the original out of its page; or else it was only moved, locked or unlocked, keeping
-    its drawing, and saving changes it in its page. Others may change alongside it in the same edit (the other
-    comments of its conversation: conversations.py).
+    origin, so that saving takes the original out of its page; or else it was only moved, locked, unlocked or renamed
+    (a file attachment's file), keeping its drawing, and saving changes it in its page. Others may change alongside it
+    in the same edit (the other comments of its conversation: conversations.py).
     """
 
     changes = Change.ANNOTATIONS
@@ -148,13 +148,14 @@ def _checked(before: Annotation, changed: Annotation) -> Annotation:
     """A changed copy of an annotation, if it is one.
 
     Raises:
-        ValueError: it is not drawn and written by Penfold, nor only moved, locked or unlocked, or it is on another
-            page, of another kind or from another place of the PDF.
+        ValueError: it is not drawn and written by Penfold, nor only moved, locked, unlocked or renamed, or it is on
+            another page, of another kind or from another place of the PDF.
     """
-    # Unlocked back as it was read, one of a PDF is no longer changed: only its flags tell it from the one before.
-    as_read = replace(changed, flags=before.flags) == before
+    # Unlocked or renamed back as it was read, one of a PDF is no longer changed: only its flags or its file's name
+    # tell it from the one before.
+    as_read = replace(changed, flags=before.flags, file=before.file) == before
     if not changed.managed and not changed.changed_as_is and not as_read:
-        message = "a changed annotation is drawn and written by Penfold, unless it was only moved, locked or unlocked"
+        message = "a changed annotation is drawn and written by Penfold, unless only moved, (un)locked or renamed"
         raise ValueError(message)
     if (changed.page, changed.kind, changed.origin) != (before.page, before.kind, before.origin):
         message = "a changed annotation keeps its page, kind and origin"

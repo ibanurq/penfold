@@ -3,6 +3,7 @@
 import hashlib
 import re
 from pathlib import Path
+from typing import Literal
 
 import pikepdf
 
@@ -154,6 +155,70 @@ def make_pdf_with_attachments(
     pdf.Root.Names = pikepdf.Dictionary(EmbeddedFiles=tree.obj)
     if associated:
         pdf.Root.AF = pikepdf.Array(specifications)
+    pdf.save(path)
+    return path
+
+
+def make_pdf_with_page_attachment(
+    path: Path,
+    name: str = "figures.xlsx",
+    data: bytes = b"cells",
+    *,
+    page_count: int = 1,
+    file: Literal["inside", "outside", "missing"] = "inside",
+) -> Path:
+    """Write a PDF with a file attached to its first page as an icon, as another program does; return its path.
+
+    The file attachment annotation is a green push pin, with its text, author, drawing and a pop-up window; its file
+    specification has a description.
+
+    Args:
+        path: where to write it.
+        name: the file's name.
+        data: the file's content, embedded in the PDF.
+        page_count: number of pages.
+        file: whether the file is inside the PDF, only named by it ("outside"), or the annotation has no file
+            specification at all ("missing").
+    """
+    pdf = pikepdf.new()
+    for _ in range(page_count):
+        pdf.add_blank_page(page_size=A4)
+    specification = pikepdf.Dictionary(
+        Type=pikepdf.Name.Filespec, F=pikepdf.String(name), UF=pikepdf.String(name), Desc=pikepdf.String("Figures")
+    )
+    if file == "inside":
+        stream = pikepdf.Stream(pdf, data)
+        stream.Type = pikepdf.Name.EmbeddedFile
+        stream.Subtype = pikepdf.Name("/application/vnd.ms-excel")
+        specification.EF = pikepdf.Dictionary(F=stream)
+    drawing = pikepdf.Stream(pdf, b"0 1 0 rg 0 0 20 20 re f")
+    drawing.Type, drawing.Subtype = pikepdf.Name.XObject, pikepdf.Name.Form
+    drawing.BBox = pikepdf.Array([0, 0, 20, 20])
+    annotation = pdf.make_indirect(
+        pikepdf.Dictionary(
+            Type=pikepdf.Name.Annot,
+            Subtype=pikepdf.Name.FileAttachment,
+            Rect=pikepdf.Array([100, 700, 120, 720]),
+            Name=pikepdf.Name.PushPin,
+            C=pikepdf.Array([0, 1, 0]),
+            Contents=pikepdf.String("See the figures"),
+            T=pikepdf.String("Ana"),
+            F=4,
+            AP=pikepdf.Dictionary(N=drawing),
+        )
+    )
+    if file != "missing":
+        annotation.FS = pdf.make_indirect(specification)
+    popup = pdf.make_indirect(
+        pikepdf.Dictionary(
+            Type=pikepdf.Name.Annot,
+            Subtype=pikepdf.Name.Popup,
+            Rect=pikepdf.Array([130, 600, 300, 720]),
+            Parent=annotation,
+        )
+    )
+    annotation.Popup = popup
+    pdf.pages[0].obj.Annots = pdf.make_indirect(pikepdf.Array([annotation, popup]))
     pdf.save(path)
     return path
 

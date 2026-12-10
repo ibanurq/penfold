@@ -1,8 +1,9 @@
-"""Files attached to the document as a whole (ISO 32000-2, 7.7.4 and 7.11.4).
+"""Files attached to a PDF (ISO 32000-2, 7.7.4, 7.11.4 and 12.5.6.15).
 
-A PDF keeps them in the EmbeddedFiles name tree of its catalogue: each has a unique key and a file specification, which
-holds the file itself (an embedded file stream) or only names a file outside the PDF. They are on no page; those shown
-as an icon on a page are annotations (annotations.py).
+A PDF keeps those attached to the document as a whole in the EmbeddedFiles name tree of its catalogue: each has a unique
+key and a file specification, which holds the file itself (an embedded file stream) or only names a file outside the
+PDF. Those shown as an icon on a page are file attachment annotations (annotations.py), each with its file
+specification (/FS); their names need not be unique.
 
 The document lists them as Attachment values, read from its source PDFs or added in Penfold. A file added in Penfold is
 copied at once to a private folder, so what is saved is the file as it was when it was added, whatever happens to it
@@ -23,13 +24,14 @@ from pathlib import Path
 
 import pikepdf
 
-from penfold.document.appearance import pdf_date
 from penfold.document.names import free_name, plain
 from penfold.document.pdf_values import name as pdf_name
-from penfold.document.pdf_values import text
+from penfold.document.pdf_values import pdf_date, text
 
 # The type of a file whose type is not known.
 UNKNOWN_TYPE = "application/octet-stream"
+# The name of an attached file whose file specification gives none.
+UNNAMED = "attachment"
 # What Penfold never opens, only downloads: programs, scripts and packages that install programs, by their extension.
 PROGRAM_EXTENSIONS = frozenset(
     {
@@ -77,28 +79,38 @@ class AttachmentError(Exception):
 
 @dataclass(frozen=True)
 class Attachment:
-    """A file attached to the document as a whole.
+    """A file attached to the document as a whole, or to a page, shown as an icon (a file attachment annotation).
 
     Attributes:
         name: the file's name, shown in the list and given to the file downloaded (/UF, else /F, else its key).
         key: what names it while the document is open, whatever its name: "source:key in the tree" if it was read
-            from a PDF, "added:number" if it was added in Penfold.
-        source: the position among the document's sources of the PDF it was read from; None if added in Penfold.
+            from the name tree of a PDF, "page:source index:origin" from an annotation, "added:number" if it was added
+            in Penfold.
+        source: the position among the document's sources of the PDF whose name tree it was read from; None if not.
         tree_key: its key in the name tree of that PDF.
+        annotation: the source index of the page and the origin (annotations.py) of the annotation it was read from.
         file: the private copy of a file added in Penfold.
         mime_type: the file's type: what the PDF says (/Subtype), else what its name suggests.
         embedded: whether the file is inside the PDF; a file specification may only name a file outside it.
         locked: whether the file is encrypted apart from the rest of the PDF (see files_locked), and cannot be read.
+        read_name: its name as read from the PDF; "" for one added in Penfold.
     """
 
     name: str
     key: str
     source: int | None = None
     tree_key: str | None = None
+    annotation: tuple[int, int] | None = None
     file: Path | None = None
     mime_type: str = UNKNOWN_TYPE
     embedded: bool = True
     locked: bool = False
+    read_name: str = ""
+
+    @property
+    def renamed(self) -> bool:
+        """Whether one read from a PDF has another name now."""
+        return bool(self.read_name) and self.name != self.read_name
 
 
 def read_attachments(pdf: pikepdf.Pdf, source: int) -> list[Attachment]:
@@ -107,7 +119,7 @@ def read_attachments(pdf: pikepdf.Pdf, source: int) -> list[Attachment]:
     A name tree that cannot be read counts as none.
     """
     locked = files_locked(pdf)
-    return in_order(_read(key, found, source, locked=locked) for key, found in tree_items(pdf))
+    return in_order(_read_from_tree(key, found, source, locked=locked) for key, found in tree_items(pdf))
 
 
 def files_locked(pdf: pikepdf.Pdf) -> bool:
@@ -253,20 +265,35 @@ class AddedFiles:
             self._remove_folder()
 
 
-def _read(key: str, found: pikepdf.Object, source: int, *, locked: bool) -> Attachment:
+def page_attachment(found: object, page: int, origin: int, *, locked: bool) -> Attachment | None:
+    """The file of a file attachment annotation, from its file specification (/FS); None if it has none.
+
+    The page is its source index, and origin the annotation's place in its /Annots (annotations.py). A file without a
+    name is named after what it is.
+    """
+    if not isinstance(found, pikepdf.Dictionary | pikepdf.String):
+        return None
+    read = _read(f"page:{page}:{origin}", found, specified_name(found, UNNAMED), locked=locked)
+    return replace(read, annotation=(page, origin))
+
+
+def _read_from_tree(key: str, found: pikepdf.Object, source: int, *, locked: bool) -> Attachment:
+    read = _read(f"{source}:{key}", found, specified_name(found, key), locked=locked)
+    return replace(read, source=source, tree_key=key)
+
+
+def _read(key: str, found: pikepdf.Object, name: str, *, locked: bool) -> Attachment:
     stream = embedded_stream(found)
-    name = specified_name(found, key)
     mime_type = pdf_name(stream.get("/Subtype")) if stream is not None else ""
     if not mime_type or "/" not in mime_type:
         mime_type = mimetypes.guess_type(name, strict=False)[0] or UNKNOWN_TYPE
     return Attachment(
         name,
-        f"{source}:{key}",
-        source=source,
-        tree_key=key,
+        key,
         mime_type=mime_type,
         embedded=stream is not None,
         locked=locked and stream is not None,
+        read_name=name,
     )
 
 

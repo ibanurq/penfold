@@ -7,7 +7,8 @@ fields and pop-up windows are not annotations to list. Stamps are listed as imag
 stamps otherwise (images.py); text boxes with a callout line (/IT /FreeTextCallout) as callouts. A cloudy border
 (/BE << /S /C >>) is a line style, of closed shapes and text boxes: a polygon with one is a cloud (clouds.py).
 Rectangles and freehand drawings made with a highlighter pen by other programs (/IT /Highlight, /InkHighlight) stay
-highlighters.
+highlighters. A file attachment (/FileAttachment) holds its file (attachments.py): without a file specification it is
+of another type.
 
 An annotation may answer another of its page (/IRT, 12.5.6.2): its replies, and their replies, are a conversation that
 starts with it. One that only groups with another (/RT /Group) does not answer it. The marks and review states of an
@@ -24,6 +25,7 @@ from itertools import pairwise
 
 import pikepdf
 
+from penfold.document.attachments import Attachment, files_locked, page_attachment
 from penfold.document.clouds import CLOUD_INTENSITY, CLOUD_INTENT, cloud_reach
 from penfold.document.images import image_drawing, stamp_drawing
 from penfold.document.page_frame import PageFrame
@@ -113,6 +115,7 @@ class Kind(enum.Enum):
     FREEHAND = "Ink"
     IMAGE = "StampImage"
     STAMP = "Stamp"
+    FILE_ATTACHMENT = "FileAttachment"
     OTHER = "Other"
 
     @property
@@ -245,6 +248,8 @@ SUBTYPE_KINDS = {
 TEXT_MARKUPS = frozenset({Kind.HIGHLIGHT, Kind.UNDERLINE, Kind.SQUIGGLY, Kind.STRIKE_OUT})
 # The types that keep their drawing (images.py), painted stretched to their rectangle; a stamp only if it has one.
 KEPT_DRAWINGS = frozenset({Kind.IMAGE, Kind.STAMP})
+# The types shown as an icon of a fixed size, upright however the page is turned, that are only moved.
+ICONS = frozenset({Kind.COMMENT, Kind.FILE_ATTACHMENT})
 # Text boxes, with or without a callout line: their box is drawn, written and edited alike (rendering/text_box.py).
 TEXT_BOXES = frozenset({Kind.TEXT_BOX, Kind.CALLOUT})
 # The types whose line may be cloudy, a row of bumps round their outline (clouds.py): a polygon's makes it a cloud; a
@@ -264,7 +269,8 @@ class Annotation:
     it goes through in order (one alone is a dot), or the lines a dimension line of another program draws away from the
     points it measures (its leader lines and the line between them, where it is clicked). An image has no colour. A
     stamp has its name (/Name: "Approved", "Draft"…). A callout is a text box, whose rectangle is its box, and its
-    callout line: its tip (with an arrowhead), its knee and the point where it joins the box (document/callouts.py).
+    callout line: its tip (with an arrowhead), its knee and the point where it joins the box (document/callouts.py). A
+    file attachment has its file.
 
     A managed annotation is drawn and written by Penfold, with a unique name (/NM), its creation date and, once changed,
     the date it was changed (/M; else the creation date). Its foreign look is what of its look as read from a PDF
@@ -284,7 +290,8 @@ class Annotation:
 
     One read from a PDF that was only moved is not drawn again: it keeps the drawing its program made, moved by moved_by
     on its page (as its rectangle is), and saving moves it in its page instead of writing it again. So does one only
-    locked or unlocked: its flags are not those it was read with (read_flags), and saving changes them in its page.
+    locked or unlocked: its flags are not those it was read with (read_flags), and saving changes them in its page; and
+    a file attachment whose file was only renamed.
 
     A text box of another program written as with a typewriter (/IT /FreeTextTypewriter) has its text at the edges of
     its box: Penfold makes its box bigger round it when it changes it (managed_copy), so that its text keeps its place
@@ -329,6 +336,7 @@ class Annotation:
     read_flags: int = 0
     in_reply_to: str = ""
     subject: str = ""
+    file: Attachment | None = None
 
     @property
     def key(self) -> str:
@@ -352,8 +360,9 @@ class Annotation:
 
     @property
     def changed_as_is(self) -> bool:
-        """Whether it is one of a PDF changed keeping the drawing its program made: moved, locked or unlocked."""
-        return not self.managed and (self.moved_by != (0.0, 0.0) or self.flags != self.read_flags)
+        """Whether it is one of a PDF changed keeping the drawing its program made: moved, (un)locked or renamed."""
+        renamed = self.file is not None and self.file.renamed
+        return not self.managed and (self.moved_by != (0.0, 0.0) or self.flags != self.read_flags or renamed)
 
     @property
     def locked(self) -> bool:
@@ -399,6 +408,7 @@ def new_annotation(  # noqa: PLR0913 (what an annotation is made of)
     stamp: str = "",
     callout: tuple[Point, ...] = (),
     subject: str = "",
+    file: Attachment | None = None,
 ) -> Annotation:
     """Make an annotation in Penfold, now, by an author ("Penfold" if none is set), with a unique name.
 
@@ -406,7 +416,7 @@ def new_annotation(  # noqa: PLR0913 (what an annotation is made of)
 
     It looks as new annotations of its type do, unless a style is given. An image has no colour (its drawing is that
     of image_files.py); a stamp has its name (document/stamps.py) and its drawing (rendering/stamp_look.py); a callout
-    its callout line (document/callouts.py).
+    its callout line (document/callouts.py); a file attachment its file, taken with OpenDocument.take_file.
 
     Raises:
         ValueError: the kind is not one Penfold makes (a cloud is made as a polygon with a cloudy line).
@@ -431,6 +441,7 @@ def new_annotation(  # noqa: PLR0913 (what an annotation is made of)
         drawing=drawing,
         stamp=stamp if kind is Kind.STAMP else "",
         callout=callout if kind is Kind.CALLOUT else (),
+        file=file if kind is Kind.FILE_ATTACHMENT else None,
         style=style or default_style(kind),
         name=_new_name(),
         created=datetime.now(UTC),
@@ -624,6 +635,7 @@ def read_annotations(pdf: pikepdf.Pdf, first_page: int = 0) -> list[Annotation]:
     The pages are numbered from first_page: their source indexes (sources.py).
     """
     annotations = []
+    locked = files_locked(pdf)
     for index, page in enumerate(pdf.pages, start=first_page):
         frame = PageFrame.of(page)
         annots = page.obj.get("/Annots")
@@ -639,7 +651,7 @@ def read_annotations(pdf: pikepdf.Pdf, first_page: int = 0) -> list[Annotation]:
             subtype = str(annotation.get("/Subtype"))
             drawn = of_type.get(subtype, 0)
             of_type[subtype] = drawn + 1
-            read = _read_annotation(annotation, index, position, frame)
+            read = _read_annotation(annotation, index, position, frame, files_locked=locked)
             if read is not None:
                 answered = _answered(annotation, positions)
                 in_reply_to = f"{index}:{answered}" if answered is not None else ""
@@ -684,7 +696,10 @@ def _answering_listed(annotations: list[Annotation]) -> list[Annotation]:
     ]
 
 
-def _read_annotation(annotation: pikepdf.Dictionary, page: int, origin: int, frame: PageFrame) -> Annotation | None:
+def _read_annotation(
+    annotation: pikepdf.Dictionary, page: int, origin: int, frame: PageFrame, *, files_locked: bool
+) -> Annotation | None:
+    """An annotation of a page; files_locked, whether its PDF encrypts its attached files apart (attachments.py)."""
     subtype = annotation.get("/Subtype")
     if not isinstance(subtype, pikepdf.Name) or str(subtype) in NOT_LISTED or is_state(annotation):
         return None
@@ -692,6 +707,10 @@ def _read_annotation(annotation: pikepdf.Dictionary, page: int, origin: int, fra
     if area is None:
         return None
     kind = SUBTYPE_KINDS.get(str(subtype), Kind.OTHER)
+    file = None
+    if kind is Kind.FILE_ATTACHMENT:
+        file = page_attachment(annotation.get("/FS"), page, origin, locked=files_locked)
+        kind = kind if file is not None else Kind.OTHER  # Without its file, it is nothing Penfold knows.
     strokes = _strokes(annotation.get("/InkList"), frame) if kind is Kind.FREEHAND else ()
     if kind is Kind.FREEHAND and not strokes:
         kind = Kind.OTHER  # Without its strokes, Penfold cannot draw it.
@@ -741,6 +760,7 @@ def _read_annotation(annotation: pikepdf.Dictionary, page: int, origin: int, fra
         highlighter=highlighter,
         flags=flags,
         read_flags=flags,
+        file=file,
     )
 
 

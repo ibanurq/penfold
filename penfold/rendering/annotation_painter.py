@@ -6,8 +6,9 @@ The measurements are those of their drawing in the PDF (document/appearance.py).
 annotations with the page; these are painted on top of it.
 """
 
+import contextlib
 import math
-from collections.abc import Iterable
+from collections.abc import Iterable, Iterator
 
 import cairo
 
@@ -23,12 +24,15 @@ from penfold.document.annotations import (
     tint,
 )
 from penfold.document.appearance import (
+    ATTACHMENT_SQUARE,
     BUBBLE,
     BUBBLE_GRID,
     BUBBLE_LINES,
     COMMENT_LINE_WIDTH,
     COMMENT_SIZE,
     COMMENT_TEXT_LINE_WIDTH,
+    PAPERCLIP,
+    PAPERCLIP_LINE_WIDTH,
     arrowhead_wings,
     arrowheads,
     background_color,
@@ -65,6 +69,8 @@ def paint_annotations(
         context.new_path()
         if annotation.kind is Kind.COMMENT:
             _paint_comment(context, page, annotation)  # Upright, whatever the turn.
+        elif annotation.kind is Kind.FILE_ATTACHMENT:
+            _paint_file_attachment(context, page, annotation)  # Upright too.
         elif annotation.kind in TEXT_BOXES:
             context.save()
             context.transform(turn_matrix(page))
@@ -357,20 +363,40 @@ def _paint_comment(context: cairo.Context, page: ShownPage, annotation: Annotati
 
     Upright, it keeps the corner that is its top left on the unturned page, as viewers do with NoRotate (12.5.3).
     """
+    corner = _icon_corner(page, annotation)
+    _paint_icon_outline(context, corner, annotation, BUBBLE)
+    with _icon_grid(context, corner):
+        for start_x, start_y, end_x, end_y in BUBBLE_LINES:
+            context.move_to(start_x, start_y)
+            context.line_to(end_x, end_y)
+    context.set_line_width(COMMENT_TEXT_LINE_WIDTH)
+    context.stroke()
+
+
+def _paint_file_attachment(context: cairo.Context, page: ShownPage, annotation: Annotation) -> None:
+    """The square, filled with its colour and outlined in black, with the paperclip inside; upright, as a comment."""
+    corner = _icon_corner(page, annotation)
+    _paint_icon_outline(context, corner, annotation, ATTACHMENT_SQUARE)
+    with _icon_grid(context, corner):
+        _icon_path(context, PAPERCLIP)
+    context.set_line_width(PAPERCLIP_LINE_WIDTH)
+    context.stroke()
+
+
+def _icon_corner(page: ShownPage, annotation: Annotation) -> Point:
+    """Where an icon's top left corner is on the page shown: that of its rectangle on the unturned page."""
     left, top, _right, _bottom = annotation.rectangle
     corner_x, corner_y, _x, _y = page.from_source((left, top, left, top))
-    context.save()
-    context.translate(corner_x, corner_y)
-    context.scale(COMMENT_SIZE / BUBBLE_GRID, COMMENT_SIZE / BUBBLE_GRID)
-    for operator, coordinates in BUBBLE:
-        if operator == "m":
-            context.move_to(*coordinates)
-        elif operator == "l":
-            context.line_to(*coordinates)
-        else:
-            context.curve_to(*coordinates)
-    context.close_path()
-    context.restore()  # The path stays; the outline is as wide in points as in the PDF.
+    return corner_x, corner_y
+
+
+def _paint_icon_outline(
+    context: cairo.Context, corner: Point, annotation: Annotation, outline: tuple[tuple[str, tuple[float, ...]], ...]
+) -> None:
+    """An icon's outline, closed, filled with its colour and outlined in black with round ends and joins."""
+    with _icon_grid(context, corner):
+        _icon_path(context, outline)
+        context.close_path()
     context.set_source_rgb(*(annotation.color or BLACK))
     context.fill_preserve()
     context.set_source_rgb(*BLACK)
@@ -378,12 +404,26 @@ def _paint_comment(context: cairo.Context, page: ShownPage, annotation: Annotati
     context.set_line_cap(cairo.LINE_CAP_ROUND)
     context.set_line_join(cairo.LINE_JOIN_ROUND)
     context.stroke()
+
+
+@contextlib.contextmanager
+def _icon_grid(context: cairo.Context, corner: Point) -> Iterator[None]:
+    """Draw paths in an icon's grid, from its corner; they stay, and lines are then as wide in points as in the PDF."""
     context.save()
-    context.translate(corner_x, corner_y)
+    context.translate(*corner)
     context.scale(COMMENT_SIZE / BUBBLE_GRID, COMMENT_SIZE / BUBBLE_GRID)
-    for start_x, start_y, end_x, end_y in BUBBLE_LINES:
-        context.move_to(start_x, start_y)
-        context.line_to(end_x, end_y)
-    context.restore()
-    context.set_line_width(COMMENT_TEXT_LINE_WIDTH)
-    context.stroke()
+    try:
+        yield
+    finally:
+        context.restore()
+
+
+def _icon_path(context: cairo.Context, path: tuple[tuple[str, tuple[float, ...]], ...]) -> None:
+    """A path of an icon's grid (document/appearance.py), with its moves, lines and curves."""
+    for operator, coordinates in path:
+        if operator == "m":
+            context.move_to(*coordinates)
+        elif operator == "l":
+            context.line_to(*coordinates)
+        else:
+            context.curve_to(*coordinates)

@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: penfold\n"
 "Report-Msgid-Bugs-To: https://github.com/ibanurq/penfold/issues\n"
-"POT-Creation-Date: 2026-12-09 19:18+0100\n"
+"POT-Creation-Date: 2026-12-10 03:31+0100\n"
 "PO-Revision-Date: 2026-11-18 16:00+0100\n"
 "Last-Translator: ibanurq\n"
 "Language-Team: Spanish\n"
@@ -776,141 +776,145 @@ msgstr "_Bloquear"
 msgid "_Delete"
 msgstr "_Eliminar"
 
-#: penfold/ui/annotation_icons.py:44 penfold/ui/sidebar/annotations_view.py:388
+#: penfold/ui/annotation_icons.py:45 penfold/ui/sidebar/annotations_view.py:388
 msgid "Locked"
 msgstr "Bloqueada"
 
-#: penfold/ui/annotation_icons.py:51 penfold/ui/shortcuts_dialog.py:48
+#: penfold/ui/annotation_icons.py:52 penfold/ui/shortcuts_dialog.py:48
 msgid "Highlight"
 msgstr "Resaltar"
 
-#: penfold/ui/annotation_icons.py:52 penfold/ui/shortcuts_dialog.py:49
+#: penfold/ui/annotation_icons.py:53 penfold/ui/shortcuts_dialog.py:49
 msgid "Underline"
 msgstr "Subrayar"
 
-#: penfold/ui/annotation_icons.py:53
+#: penfold/ui/annotation_icons.py:54
 msgid "Squiggly Underline"
 msgstr "Subrayado ondulado"
 
-#: penfold/ui/annotation_icons.py:54
+#: penfold/ui/annotation_icons.py:55
 msgid "Strike Through"
 msgstr "Tachar"
 
-#: penfold/ui/annotation_icons.py:55
+#: penfold/ui/annotation_icons.py:56
 #: penfold/ui/dialogs/conversation_dialog.py:133
 msgid "Comment"
 msgstr "Comentario"
 
-#: penfold/ui/annotation_icons.py:56
+#: penfold/ui/annotation_icons.py:57
 msgid "Text Box"
 msgstr "Cuadro de texto"
 
-#: penfold/ui/annotation_icons.py:57
+#: penfold/ui/annotation_icons.py:58
 msgid "Callout"
 msgstr "Globo"
 
-#: penfold/ui/annotation_icons.py:58
+#: penfold/ui/annotation_icons.py:59
 msgid "Rectangle"
 msgstr "Rectángulo"
 
-#: penfold/ui/annotation_icons.py:59
+#: penfold/ui/annotation_icons.py:60
 msgid "Circle"
 msgstr "Círculo"
 
-#: penfold/ui/annotation_icons.py:60
+#: penfold/ui/annotation_icons.py:61
 msgid "Polygon"
 msgstr "Polígono"
 
-#: penfold/ui/annotation_icons.py:61
+#: penfold/ui/annotation_icons.py:62
 msgid "Cloud"
 msgstr "Nube"
 
-#: penfold/ui/annotation_icons.py:62
+#: penfold/ui/annotation_icons.py:63
 msgid "Arrow"
 msgstr "Flecha"
 
-#: penfold/ui/annotation_icons.py:63
+#: penfold/ui/annotation_icons.py:64
 msgid "Polyline"
 msgstr "Polilínea"
 
-#: penfold/ui/annotation_icons.py:64
+#: penfold/ui/annotation_icons.py:65
 msgid "Freehand"
 msgstr "Mano alzada"
 
-#: penfold/ui/annotation_icons.py:65
+#: penfold/ui/annotation_icons.py:66
 msgid "Image"
 msgstr "Imagen"
 
-#: penfold/ui/annotation_icons.py:66
+#: penfold/ui/annotation_icons.py:67
 msgid "Stamp"
 msgstr "Sello"
 
-#: penfold/ui/annotation_icons.py:67
+#: penfold/ui/annotation_icons.py:68
+msgid "File Attachment"
+msgstr "Archivo adjunto"
+
+#: penfold/ui/annotation_icons.py:69
 msgid "Other Annotation"
 msgstr "Otra anotación"
 
 #. Translators: the names of stamps, which say what state a document is in, as the annotation list shows them.
-#: penfold/ui/annotation_icons.py:90
+#: penfold/ui/annotation_icons.py:92
 msgid "Approved"
 msgstr "Aprobado"
 
-#: penfold/ui/annotation_icons.py:91
+#: penfold/ui/annotation_icons.py:93
 msgid "As Is"
 msgstr "Tal cual"
 
-#: penfold/ui/annotation_icons.py:92
+#: penfold/ui/annotation_icons.py:94
 msgid "Confidential"
 msgstr "Confidencial"
 
-#: penfold/ui/annotation_icons.py:93
+#: penfold/ui/annotation_icons.py:95
 msgid "Departmental"
 msgstr "Departamental"
 
-#: penfold/ui/annotation_icons.py:94
+#: penfold/ui/annotation_icons.py:96
 msgid "Draft"
 msgstr "Borrador"
 
-#: penfold/ui/annotation_icons.py:95
+#: penfold/ui/annotation_icons.py:97
 msgid "Experimental"
 msgstr "Experimental"
 
-#: penfold/ui/annotation_icons.py:96
+#: penfold/ui/annotation_icons.py:98
 msgid "Expired"
 msgstr "Caducado"
 
-#: penfold/ui/annotation_icons.py:97
+#: penfold/ui/annotation_icons.py:99
 msgid "Final"
 msgstr "Final"
 
-#: penfold/ui/annotation_icons.py:98
+#: penfold/ui/annotation_icons.py:100
 msgid "For Comment"
 msgstr "Para comentarios"
 
-#: penfold/ui/annotation_icons.py:99
+#: penfold/ui/annotation_icons.py:101
 msgid "For Public Release"
 msgstr "Para difusión pública"
 
-#: penfold/ui/annotation_icons.py:100
+#: penfold/ui/annotation_icons.py:102
 msgid "Not Approved"
 msgstr "No aprobado"
 
-#: penfold/ui/annotation_icons.py:101
+#: penfold/ui/annotation_icons.py:103
 msgid "Not For Public Release"
 msgstr "No apto para difusión pública"
 
-#: penfold/ui/annotation_icons.py:102
+#: penfold/ui/annotation_icons.py:104
 msgid "Paid"
 msgstr "Pagado"
 
-#: penfold/ui/annotation_icons.py:103
+#: penfold/ui/annotation_icons.py:105
 msgid "Received"
 msgstr "Recibido"
 
-#: penfold/ui/annotation_icons.py:104
+#: penfold/ui/annotation_icons.py:106
 msgid "Sold"
 msgstr "Vendido"
 
-#: penfold/ui/annotation_icons.py:105
+#: penfold/ui/annotation_icons.py:107
 msgid "Top Secret"
 msgstr "Alto secreto"
 
