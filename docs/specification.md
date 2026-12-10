@@ -170,9 +170,10 @@ be typed; Enter goes to that page; Ctrl+L puts the focus in the box.
 
 ### Menus
 
-**Document menu ⋮:** Print… (Ctrl+P) · Save (Ctrl+S), Save As… (Shift+Ctrl+S) · Continuous / Two Pages (a radio
-choice) · Protection and Initial View…, Properties. Save, Save As… and Print are grayed out when they cannot be used, for example Print for a PDF
-that does not allow printing.
+**Document menu ⋮:** Print… (Ctrl+P) · Save (Ctrl+S), Save As… (Shift+Ctrl+S) · Continuous, Two Pages, First Page
+Alone (three ticks; see “Document and zoom”) · Full Screen (F11, with a tick), Present as Slides (F5) · Protection and
+Initial View…, Properties. Save, Save As… and Print are grayed out when they cannot be used, for example Print for a
+PDF that does not allow printing.
 
 **Main menu ☰:** Open… (Ctrl+O), Recent (the recent documents; see “History”), Merge PDFs…, New Window · Night
 Mode (Ctrl+I), with a tick while it is on · Preferences (Ctrl+,), Keyboard Shortcuts (Ctrl+?), Donate (opens the Ko-fi
@@ -180,11 +181,31 @@ page), About Penfold.
 
 ### Document and zoom
 
-- Continuous scrolling by default; Two Pages shows pairs (1-2, 3-4…).
+- **Layout:** three ticks of the document menu, each on its own: **Continuous** (the pages one under the other; without
+  it, one page or pair at a time), **Two Pages** (side by side, in pairs: 1-2, 3-4…) and **First Page Alone** (only with
+  Two Pages, grayed out otherwise, keeping its tick: the first page alone on the right and the rest in pairs as on paper,
+  2-3, 4-5…, for documents laid out as a book). Together they give one page at a time, continuous, two pages and two
+  pages continuous. A new window is continuous; each window keeps its own layout, not remembered. In a pair, a page
+  alone keeps its place, left or right, and the current page is the first of the pair. One page or pair at a time, Page
+  Down / Page Up and the wheel at its edges go to the next or previous one, and so do the left and right arrows when it
+  fits the width.
 - **Floating zoom buttons** (round OSD buttons) at the bottom right, in a column: Fit Width and Whole Page (only the one
   that is not active is shown; with a manual zoom, both), Zoom In and Zoom Out.
-- On opening a PDF, and whenever the width of the viewer changes, the zoom fits the width (in Two Pages, the whole
-  page).
+- On opening a PDF, whenever the width of the viewer changes and when the layout changes, the zoom fits the width
+  (one page or pair at a time, the whole page). Changing the layout stays on the page being read.
+- **Full screen** (F11, or Full Screen in the document menu, with a tick that follows the window): the window takes the
+  whole monitor and everything stays in sight (headers, panel, zoom buttons, annotation bar), so the reader can keep
+  annotating. F11, the menu or Esc leave it; Esc only when there is nothing else to cancel before (see “Annotation
+  bar”, the order of Esc).
+- **Present as Slides** (F5, or the document menu): the pages alone on black, whole, filling the screen of the monitor
+  where the window is, without headers, panel or buttons, from the page being read. They follow the layout: with Two
+  Pages, in pairs (and with First Page Alone, as a printed book); without it, one page at a time; Continuous does not
+  count. The right and down arrows, Space, Page Down, a click (except on a link) and the wheel go to the next slide; the
+  left and up arrows, Page Up and Backspace to the previous one; Home and End to the first and the last. Every other
+  key does nothing, so nothing changes the document unseen. Night mode shows the pages with its looks (the background
+  stays black); annotations show but cannot be touched, nor can text be selected or fields filled in; links work, with
+  the hand pointer over them. The pointer hides when it rests for two seconds. Esc or F5 leave, on the last page shown,
+  with the window as it was (in full screen only if it was before). No transitions or automatic advance.
 - Pages wider than the viewer stay where the reader scrolled them to when a menu or a popover opens on them: they are
   not centred again unless the width of the viewer changes.
 - **Going to a destination** (a bookmark, an annotation, a link, a search result) puts its height in the **top third**
@@ -250,7 +271,7 @@ paper. While it is shown, toasts appear just above it.
   Text.
 - **Esc** does only the first of these that applies: close an open menu or palette → cancel the text being written →
   close the Find view → clear the selection of Pages or Bookmarks → go back to the Select Text tool (from Image,
-  Stamp and Attach File, to the tool chosen before).
+  Stamp and Attach File, to the tool chosen before) → leave full screen. During the slides, Esc only leaves them.
 
 ### Side panel
 
@@ -898,7 +919,7 @@ change, Cancel and Esc leave the document as it was.
   **Permissions Password** (Yes or No); without a permissions password, **Permissions**: “Unrestricted”; with one,
   **Allowed** (one per line, “Everything” if nothing is denied) and **Not Allowed** (hidden if nothing is); and
   **Initial View**, with what will be asked, one thing per line (“Panel: bookmarks”, “Initial page: 3”, “Zoom: 125%”,
-  “Layout: two pages, continuous”, “Separate cover”…), “The Reader’s Choice” when nothing is asked. Under it,
+  “Layout: two pages, continuous”, “First page alone”…), “The Reader’s Choice” when nothing is asked. Under it,
   **Presets** (see below).
 - **Opening Password:** “Without it the document cannot be opened, and if it is forgotten there is no way to recover
   it. The permissions password also opens it, with every permission.” (as the standard says), **Require Password to
@@ -934,8 +955,8 @@ change, Cancel and Esc leave the document as it was.
     Bookmarks, Thumbnails, Layers, Attachments), **Full Screen** (a switch; the panel is then the one for leaving it),
     **Page** (1 to the number of pages), **Zoom** (Not Set, Whole Page, Fit Width, Percentage) and **Percentage** (10 to
     6400, greyed out unless the zoom is Percentage).
-  - **Pages:** **Layout** (Not Set, Single Page, Continuous, Two Pages, Two Pages, Continuous) and **Separate Cover**
-    (“Only with two pages”, greyed out with the others).
+  - **Pages:** **Layout** (Not Set, Single Page, Continuous, Two Pages, Two Pages, Continuous) and **First Page
+    Alone** (“Only with two pages”, greyed out with the others; the same name as in the document menu).
   - **Reader Window:** **Hide Reader Controls** (“Toolbars, menus and window controls”, the three of the norm
     together) and **Show Document Title Instead of File Name**.
 - **What is read:** the PDF’s `/PageMode` (and `/NonFullScreenPageMode` in full screen), the page and zoom of its
@@ -1079,7 +1100,7 @@ The Keyboard Shortcuts window (Ctrl+?) lists them in groups:
 - **General:** Ctrl+O open, Ctrl+S save, Shift+Ctrl+S save as, Ctrl+P print, Ctrl+Z undo, Shift+Ctrl+Z redo, Ctrl+,
   preferences, Ctrl+? this window, Ctrl+W close the window, Ctrl+Q quit.
 - **Find:** Ctrl+F find, Ctrl+G / Shift+Ctrl+G next / previous result, Esc close the search.
-- **View:** F9 side panel, Ctrl++ (or Ctrl+=) zoom in, Ctrl+− zoom out, Ctrl+0 fit to width, Ctrl+I night mode; with
+- **View:** F9 side panel, F11 full screen, F5 present as slides, Ctrl++ (or Ctrl+=) zoom in, Ctrl+− zoom out, Ctrl+0 fit to width, Ctrl+I night mode; with
   the focus on the thumbnails, Ctrl++ and Ctrl+− change their size.
 - **Moving around:** Page Down / Page Up next / previous page, Ctrl+Home / Ctrl+End first / last page, Ctrl+L go to
   page.
