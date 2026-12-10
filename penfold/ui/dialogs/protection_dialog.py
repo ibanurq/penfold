@@ -500,7 +500,7 @@ class _InitialViewPage(Adw.PreferencesPage):
             LAYOUTS.index(view.layout),
         )
         self.cover_row = Adw.SwitchRow(
-            title=_("Separate Cover"), subtitle=_("Only with two pages"), active=view.separate_cover
+            title=_("First Page Alone"), subtitle=_("Only with two pages"), active=view.separate_cover
         )
         pages.add(self.layout_row)
         pages.add(self.cover_row)
@@ -615,7 +615,7 @@ def view_summary(view: InitialView, document: OpenDocument) -> list[str]:
         None if position is None else _("Initial page: {number}").format(number=position + 1),
         _zoom_summary(view),
         layouts.get(view.layout),
-        _("Separate cover") if view.separate_cover and view.layout in TWO_PAGE_LAYOUTS else None,
+        _("First page alone") if view.separate_cover and view.layout in TWO_PAGE_LAYOUTS else None,
         _("Reader controls hidden") if view.hide_reader_controls else None,
         _("Document title instead of file name") if view.show_title else None,
     ]

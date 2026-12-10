@@ -1,4 +1,4 @@
-"""The PDF viewer: pages one under the other (Continuous) or in pairs (Two pages), with zoom.
+"""The PDF viewer: pages one at a time or one under the other (Continuous), alone or in pairs (Two pages), with zoom.
 
 It is a scrollable widget: the scrolled window around it moves the view, and the view draws only the pages that can be
 seen, with the tiles the renderer has ready. Measures are in logical pixels unless they say "points" (PDF units) or
@@ -45,6 +45,9 @@ TOP_MARGIN = 15
 PAGE_GAP = 12
 PAIR_GAP = 14
 PAIR_TOP_MARGIN = 24
+# The pages shown side by side: one, or a pair (left, right) in Two pages, where a page alone leaves the other place
+# empty (None).
+Spread = tuple[int | None, ...]
 # Ctrl + wheel: each step of the wheel multiplies or divides the zoom by this.
 WHEEL_ZOOM_FACTOR = 1.1
 # Pages drawn ahead of the visible ones, so they are ready when scrolling.
@@ -203,7 +206,9 @@ class DocumentView(Gtk.Widget, Gtk.Scrollable):
         self._rendered_handler = 0
         self.zoom = 1.0
         self.fit = Fit.WIDTH
-        self.two_pages = False
+        # The layout: Continuous (pages one under the other, or one page or pair at a time), Two pages (side by side),
+        # and with two pages, First page alone (the rest paired as on paper: 2-3, 4-5…).
+        self.continuous, self.two_pages, self.first_alone = True, False, False
         self.current_page = 0
         self._boxes: list[PageBox] = []
         self._content_width = 0.0
@@ -295,7 +300,7 @@ class DocumentView(Gtk.Widget, Gtk.Scrollable):
     def set_document(self, document: OpenDocument, renderer: Renderer, position: ReadingPosition | None = None) -> None:
         """Show a PDF where it was left, if a position is given.
 
-        Otherwise it starts on its first page, fitted to the width (Two pages: the whole page).
+        Otherwise it starts on its first page, fitted to the width (one page or pair at a time: the whole page).
         """
         if self.renderer is not None:
             self.renderer.disconnect(self._rendered_handler)
@@ -331,7 +336,7 @@ class DocumentView(Gtk.Widget, Gtk.Scrollable):
 
     @property
     def _default_fit(self) -> Fit:
-        return Fit.PAGE if self.two_pages else Fit.WIDTH
+        return Fit.WIDTH if self.continuous else Fit.PAGE
 
     def _release_start(self, start: ReadingPosition) -> bool:
         """From now on, a new width fits the zoom again, even a remembered manual one."""
@@ -394,11 +399,11 @@ class DocumentView(Gtk.Widget, Gtk.Scrollable):
         self._set_zoom(clamp_zoom(self.zoom - ZOOM_STEP), Fit.MANUAL)
 
     def fit_width(self) -> None:
-        """Fit the current page (Two pages: the pair) to the width of the viewer."""
+        """Fit the current page (or its pair) to the width of the viewer."""
         self._set_zoom(self._fitting_zoom(Fit.WIDTH), Fit.WIDTH)
 
     def fit_page(self) -> None:
-        """Fit the whole current page (Two pages: the pair) in the viewer."""
+        """Fit the whole current page (or its pair) in the viewer."""
         self._set_zoom(self._fitting_zoom(Fit.PAGE), Fit.PAGE)
 
     @property
@@ -441,38 +446,63 @@ class DocumentView(Gtk.Widget, Gtk.Scrollable):
         self._relayout(keep_position=True)
         self.emit("zoom-changed")
 
-    def _shown_pages(self) -> list[int]:
-        """Pages that the fitting zoom has to make room for: the current page, or its pair."""
+    # Spreads.
+
+    @property
+    def _cover_apart(self) -> bool:
+        """Whether the first page is shown alone: only with two pages."""
+        return self.two_pages and self.first_alone
+
+    def _spread_index(self, page: int) -> int:
+        """The number of the spread a page is shown in."""
+        return (page + self._cover_apart) // 2 if self.two_pages else page
+
+    def _spread(self, index: int) -> Spread:
+        """The pages of a spread: one, or the left and right ones of a pair (None where there is none)."""
         if not self.two_pages:
-            return [self.current_page]
-        first = self.current_page - self.current_page % 2
-        return [page for page in (first, first + 1) if page < self.page_count]
+            return (index,)
+        left = 2 * index - self._cover_apart
+        return tuple(page if 0 <= page < self.page_count else None for page in (left, left + 1))
+
+    @property
+    def _spreads(self) -> list[Spread]:
+        count = self._spread_index(self.page_count - 1) + 1 if self.page_count else 0
+        return [self._spread(index) for index in range(count)]
+
+    def _shown_pages(self) -> list[int]:
+        """Pages that the fitting zoom has to make room for: those of the current page's spread."""
+        return [page for page in self._spread(self._spread_index(self.current_page)) if page is not None]
+
+    def _slot_widths(self, spread: Spread) -> list[float]:
+        """The width, in points, of each place of a spread: an empty one is as wide as the page beside it."""
+        assert self.renderer is not None
+        sizes = self.renderer.page_sizes
+        present = next(sizes[page][0] for page in spread if page is not None)
+        return [present if page is None else sizes[page][0] for page in spread]
 
     def _fitting_zoom(self, fit: Fit) -> float:
         """Zoom that fits the current page or pair to the width, or whole, in the viewer."""
         if self.renderer is None:
             return self.zoom
-        sizes = [self.renderer.page_sizes[page] for page in self._shown_pages()]
-        total_width = sum(width for width, _height in sizes)
-        if self.two_pages and len(sizes) == 1:
-            total_width += sizes[0][0]
-        tallest = max(height for _width, height in sizes)
-        width = self.get_width() - 2 * SIDE_MARGIN - (PAIR_GAP if self.two_pages else 0)
-        height = self.get_height() - 2 * (PAIR_TOP_MARGIN if self.two_pages else TOP_MARGIN)
+        spread = self._spread(self._spread_index(self.current_page))
+        total_width = sum(self._slot_widths(spread))
+        tallest = max(self.renderer.page_sizes[page][1] for page in spread if page is not None)
+        width = self.get_width() - 2 * SIDE_MARGIN - PAIR_GAP * (len(spread) - 1)
+        height = self.get_height() - 2 * (TOP_MARGIN if self.continuous else PAIR_TOP_MARGIN)
         fit_width = width / total_width
         zoom = fit_width if fit is Fit.WIDTH else min(fit_width, height / tallest)
         return clamp_zoom(zoom)
 
     # Moving around.
 
-    def set_two_pages(self, two_pages: bool) -> None:
-        """Switch between Continuous and Two pages; the whole page (or the width) is fitted again."""
-        if two_pages == self.two_pages:
+    def set_layout(self, continuous: bool, two_pages: bool, first_alone: bool) -> None:
+        """Change the layout; the width (one page or pair at a time: the whole page) is fitted again."""
+        if (continuous, two_pages, first_alone) == (self.continuous, self.two_pages, self.first_alone):
             return
-        self.two_pages = two_pages
+        self.continuous, self.two_pages, self.first_alone = continuous, two_pages, first_alone
         if self.renderer is None:
             return
-        self.fit = Fit.PAGE if two_pages else Fit.WIDTH
+        self.fit = self._default_fit
         self.zoom = self._fitting_zoom(self.fit)
         self._relayout(keep_position=False)
         self.go_to(self.current_page)
@@ -485,7 +515,7 @@ class DocumentView(Gtk.Widget, Gtk.Scrollable):
         """
         if self.renderer is None or self._vadjustment is None or not 0 <= page < self.page_count:
             return
-        if self.two_pages and page - page % 2 != self.current_page - self.current_page % 2:
+        if not self.continuous and self._spread_index(page) != self._spread_index(self.current_page):
             self.current_page = page
             self._relayout(keep_position=False)
             if self.fit is not Fit.MANUAL:
@@ -503,27 +533,32 @@ class DocumentView(Gtk.Widget, Gtk.Scrollable):
 
     def next_page(self) -> None:
         """Go to the next page (Two pages: the next pair)."""
-        self.go_to(min(self.page_count - 1, self.current_page + (2 - self.current_page % 2 if self.two_pages else 1)))
+        self._go_to_spread(self._spread_index(self.current_page) + 1)
 
     def previous_page(self) -> None:
         """Go to the previous page (Two pages: the previous pair)."""
-        step = 2 + self.current_page % 2 if self.two_pages else 1
-        self.go_to(max(0, self.current_page - step))
+        self._go_to_spread(self._spread_index(self.current_page) - 1)
+
+    def _go_to_spread(self, index: int) -> None:
+        """Go to the first page of a spread; before the first one or after the last one, to the nearest one."""
+        if self.page_count:
+            last = self._spread_index(self.page_count - 1)
+            self.go_to(next(page for page in self._spread(max(0, min(index, last))) if page is not None))
 
     def page_down(self) -> None:
-        """Page Down: the next page; in Two pages with zoom, first down inside the pair, then the next pair."""
+        """Page Down: the next page; one page or pair at a time with zoom, first down inside it, then the next one."""
         if not self._scroll_inside_pair(1):
             self.next_page()
 
     def page_up(self) -> None:
-        """Page Up: the previous page; in Two pages with zoom, first up inside the pair, then the previous pair."""
+        """Page Up: the previous page; one page or pair at a time with zoom, first up inside it, then the one before."""
         if not self._scroll_inside_pair(-1):
             self.previous_page()
 
     def _scroll_inside_pair(self, direction: int) -> bool:
-        """Scroll a screen inside a zoomed pair; return False at its edge (or if it fits), to change pair instead."""
+        """Scroll a screen inside a zoomed page or pair shown alone; False at its edge (or if it fits), to change it."""
         adjustment = self._vadjustment
-        if not self.two_pages or adjustment is None:
+        if self.continuous or adjustment is None:
             return False
         lowest = adjustment.get_lower()
         highest = adjustment.get_upper() - adjustment.get_page_size()
@@ -547,40 +582,42 @@ class DocumentView(Gtk.Widget, Gtk.Scrollable):
         return next((box for box in self._boxes if box.page == page), None)
 
     def _layout(self) -> None:
-        """Place the pages for the current zoom and width."""
-        if self.renderer is None:
+        """Place the pages for the current zoom and width: all the spreads one under the other, or the current one."""
+        if self.renderer is None or not self.page_count:
             self._boxes, self._content_width, self._content_height = [], 0.0, 0.0
             return
-        sizes = self.renderer.page_sizes
-        viewer_width = self.get_width()
-        if self.two_pages:
-            self._layout_pair(sizes, viewer_width)
-            return
-        widest = max(width for width, _height in sizes) * self.zoom
-        self._content_width = max(viewer_width, widest + 2 * SIDE_MARGIN)
-        boxes = []
-        y = float(TOP_MARGIN)
-        for page, (width, height) in enumerate(sizes):
-            box_width, box_height = width * self.zoom, height * self.zoom
-            boxes.append(PageBox(page, round((self._content_width - box_width) / 2), round(y), box_width, box_height))
-            y += box_height + PAGE_GAP
-        self._boxes = boxes
-        self._content_height = y - PAGE_GAP + TOP_MARGIN
+        if self.continuous:
+            self._layout_spreads(self._spreads, alone=False)
+        else:
+            self._layout_spreads([self._spread(self._spread_index(self.current_page))], alone=True)
 
-    def _layout_pair(self, sizes: list[tuple[float, float]], viewer_width: int) -> None:
-        """Place the current pair side by side, centred; an odd last page keeps the place of the left page."""
-        pages = self._shown_pages()
-        widths = [sizes[page][0] * self.zoom for page in pages]
-        heights = [sizes[page][1] * self.zoom for page in pages]
-        pair_width = widths[0] * 2 + PAIR_GAP if len(pages) == 1 else sum(widths) + PAIR_GAP
-        self._content_width = max(viewer_width, pair_width + 2 * SIDE_MARGIN)
-        self._content_height = max(self.get_height(), max(heights) + 2 * PAIR_TOP_MARGIN)
-        x = round((self._content_width - pair_width) / 2)
-        top = max(PAIR_TOP_MARGIN, (self._content_height - max(heights)) / 2)
-        self._boxes = []
-        for page, width, height in zip(pages, widths, heights, strict=True):
-            self._boxes.append(PageBox(page, x, round(top), width, height))
-            x += round(width + PAIR_GAP)
+    def _layout_spreads(self, spreads: list[Spread], alone: bool) -> None:
+        """Place spreads one under the other, each centred; a spread alone, also centred in the height of the viewer.
+
+        In a pair, a page alone keeps its place, left or right, and both pages are aligned at the top.
+        """
+        assert self.renderer is not None
+        sizes = self.renderer.page_sizes
+        slots = [[width * self.zoom for width in self._slot_widths(spread)] for spread in spreads]
+        rows = [sum(widths) + PAIR_GAP * (len(widths) - 1) for widths in slots]
+        heights = [max(sizes[page][1] * self.zoom for page in spread if page is not None) for spread in spreads]
+        self._content_width = max(self.get_width(), max(rows) + 2 * SIDE_MARGIN)
+        if alone:
+            self._content_height = max(self.get_height(), heights[0] + 2 * PAIR_TOP_MARGIN)
+            y = max(PAIR_TOP_MARGIN, (self._content_height - heights[0]) / 2)
+        else:
+            y = float(TOP_MARGIN)
+        boxes = []
+        for spread, widths, row, height in zip(spreads, slots, rows, heights, strict=True):
+            x = round((self._content_width - row) / 2)
+            for page, width in zip(spread, widths, strict=True):
+                if page is not None:
+                    boxes.append(PageBox(page, x, round(y), width, sizes[page][1] * self.zoom))
+                x += round(width + PAIR_GAP)
+            y += height + PAGE_GAP
+        self._boxes = boxes
+        if not alone:
+            self._content_height = y - PAGE_GAP + TOP_MARGIN
 
     def _relayout(self, keep_position: bool, centre: bool = True) -> None:
         """Lay the pages out again, keeping the point on the top third of the viewer where it was.
@@ -734,30 +771,31 @@ class DocumentView(Gtk.Widget, Gtk.Scrollable):
         return box.page, max(0.0, (line - box.y) / self.zoom)
 
     def _update_current_page(self, force: int | None = None) -> None:
-        """The current page is the one crossing the top third of the viewer."""
-        if self.two_pages or self._vadjustment is None or not self._boxes:
+        """The current page is the one crossing the top third of the viewer (of a pair, the first one)."""
+        if not self.continuous or self._vadjustment is None or not self._boxes:
             page = self.current_page if force is None else force
         elif force is not None:
             page = force
         else:
             line = self._vadjustment.get_value() + self.get_height() / 3
-            page = self._boxes[0].page
+            page, row_top = self._boxes[0].page, self._boxes[0].y
             for box in self._boxes:
                 if box.y > line:
                     break
-                page = box.page
+                if box.y != row_top:
+                    page, row_top = box.page, box.y
         if page != self.current_page:
             self.current_page = page
             self.emit("current-page-changed")
 
     def _on_scroll(self, controller: Gtk.EventControllerScroll, _dx: float, dy: float) -> bool:
-        """Ctrl + wheel zooms around the pointer; in Two pages, the wheel changes pair at its edges."""
+        """Ctrl + wheel zooms around the pointer; one page or pair at a time, the wheel changes it at its edges."""
         if dy == 0 or self._vadjustment is None:
             return False
         if controller.get_current_event_state() & Gdk.ModifierType.CONTROL_MASK:
             self.zoom_around(clamp_zoom(self.zoom * WHEEL_ZOOM_FACTOR ** (-dy)), self._pointer)
             return True
-        if not self.two_pages:
+        if self.continuous:
             return False
         adjustment = self._vadjustment
         at_top = adjustment.get_value() <= adjustment.get_lower() + 0.5
@@ -1580,7 +1618,7 @@ class DocumentView(Gtk.Widget, Gtk.Scrollable):
     def _on_key_pressed(
         self, _controller: Gtk.EventControllerKey, keyval: int, _keycode: int, state: Gdk.ModifierType
     ) -> bool:
-        """Ctrl+C copies; the arrows scroll, and in Two pages left and right change pair.
+        """Ctrl+C copies; the arrows scroll, and one page or pair at a time, left and right change it.
 
         Before, the keys go to an annotation being moved or resized, or to a polyline or polygon being drawn.
         """
@@ -1601,7 +1639,7 @@ class DocumentView(Gtk.Widget, Gtk.Scrollable):
         horizontal = {Gdk.KEY_Left: -1, Gdk.KEY_Right: 1}.get(keyval)
         if horizontal is None:
             return False
-        if self.two_pages and self._content_width <= self.get_width():
+        if not self.continuous and self._content_width <= self.get_width():
             (self.next_page if horizontal > 0 else self.previous_page)()
         else:
             self._hadjustment.set_value(self._hadjustment.get_value() + horizontal * SCROLL_STEP)

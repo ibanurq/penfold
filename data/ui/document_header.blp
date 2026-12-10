@@ -92,14 +92,17 @@ menu document_menu {
   section {
     item {
       label: _("_Continuous");
-      action: "win.layout";
-      target: "continuous";
+      action: "win.continuous";
     }
 
     item {
       label: _("_Two Pages");
-      action: "win.layout";
-      target: "two-pages";
+      action: "win.two-pages";
+    }
+
+    item {
+      label: _("_First Page Alone");
+      action: "win.first-page-alone";
     }
   }
 

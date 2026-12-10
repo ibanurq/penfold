@@ -7,7 +7,6 @@ from typing import TYPE_CHECKING
 
 import pikepdf
 import pytest
-from gi.repository import GLib
 
 from tests.gtk_helpers import process_pending_events, wait_until, wait_until_stable
 from tests.sample_pdfs import make_pdf
@@ -62,7 +61,7 @@ def action_enabled(window: "PenfoldWindow", name: str) -> bool:
 def test_without_a_document_the_document_actions_are_off(window: "PenfoldWindow") -> None:
     assert window.is_empty
     assert window.stack.get_visible_child_name() == "welcome"
-    for name in ("zoom-in", "fit-width", "next-page", "layout", "focus-page-entry"):
+    for name in ("zoom-in", "fit-width", "next-page", "continuous", "first-page-alone", "focus-page-entry"):
         assert not action_enabled(window, name), name
 
 
@@ -140,20 +139,24 @@ def test_page_box_puts_back_the_current_page_after_a_wrong_text(window: "Penfold
     assert window.document_view.current_page == 0
 
 
-def test_two_pages_shows_pairs_fitted_whole(window: "PenfoldWindow", book: Path) -> None:
+def test_two_pages_one_pair_at_a_time_shows_pairs_fitted_whole(window: "PenfoldWindow", book: Path) -> None:
     from penfold.ui.document_view import Fit
 
     open_and_wait(window, book)
     view = window.document_view
-    window.activate_action("win.layout", GLib.Variant.new_string("two-pages"))
+    window.activate_action("win.continuous", None)
+    window.activate_action("win.two-pages", None)
     process_pending_events()
     assert view.two_pages
+    assert not view.continuous
     assert view.fit is Fit.PAGE
     assert [box.page for box in view._boxes] == [0, 1]
     window.activate_action("win.next-page", None)
     assert [box.page for box in view._boxes] == [2, 3]
-    window.activate_action("win.layout", GLib.Variant.new_string("continuous"))
+    window.activate_action("win.continuous", None)
+    window.activate_action("win.two-pages", None)
     assert not window.document_view.two_pages
+    assert window.document_view.continuous
     assert len(view._boxes) == 12
 
 
@@ -302,7 +305,8 @@ def test_a_menu_opened_on_a_zoomed_page_leaves_it_where_it_was(window: "PenfoldW
 def test_page_down_in_a_zoomed_pair_moves_inside_it_first(window: "PenfoldWindow", book: Path) -> None:
     open_and_wait(window, book)
     view = window.document_view
-    window.activate_action("win.layout", GLib.Variant.new_string("two-pages"))
+    window.activate_action("win.continuous", None)
+    window.activate_action("win.two-pages", None)
     for _ in range(3):
         view.zoom_in()
     assert view.vadjustment is not None

@@ -112,7 +112,7 @@ def test_the_summary_follows_what_is_chosen(window: "PenfoldWindow", tmp_path: P
         "Initial page: 4",
         "Zoom: 150%",
         "Layout: two pages, continuous",
-        "Separate cover",
+        "First page alone",
         "Reader controls hidden",
         "Document title instead of file name",
     ]

@@ -71,8 +71,8 @@ from penfold.ui.zoom_controls import PenfoldZoomControls
 logger = logging.getLogger(__name__)
 
 WELCOME_SIZE = (620, 600)
-LAYOUT_CONTINUOUS = "continuous"
-LAYOUT_TWO_PAGES = "two-pages"
+# The layout, three ticks of the document menu, and how each starts in a new window.
+LAYOUT_ACTIONS = {"continuous": True, "two-pages": False, "first-page-alone": False}
 # Room the document keeps beside the panel, besides what its header needs.
 DOCUMENT_ROOM = 160
 # How long the panel waits, at most, for a growing window to make room for it.
@@ -228,12 +228,12 @@ class PenfoldWindow(Adw.ApplicationWindow):
             action.connect("activate", self._on_editing_action, name, edit)
             self.add_action(action)
         self._add_delete_key()
-        layout = Gio.SimpleAction.new_stateful(
-            "layout", GLib.VariantType.new("s"), GLib.Variant.new_string(LAYOUT_CONTINUOUS)
-        )
-        layout.set_enabled(False)
-        layout.connect("change-state", self._on_layout_changed)
-        self.add_action(layout)
+        for name, state in LAYOUT_ACTIONS.items():
+            # Without a parameter, activating it toggles its state.
+            layout = Gio.SimpleAction.new_stateful(name, None, GLib.Variant.new_boolean(state))
+            layout.set_enabled(False)
+            layout.connect("change-state", self._on_layout_changed)
+            self.add_action(layout)
 
     def _on_editing_action(
         self, _action: Gio.SimpleAction, _parameter: None, name: str, edit: Callable[[], object]
@@ -697,11 +697,27 @@ class PenfoldWindow(Adw.ApplicationWindow):
 
     def _on_layout_changed(self, action: Gio.SimpleAction, value: GLib.Variant) -> None:
         action.set_state(value)
-        self.document_view.set_two_pages(value.get_string() == LAYOUT_TWO_PAGES)
+        continuous, two_pages, first_alone = (self._layout_tick(name) for name in LAYOUT_ACTIONS)
+        self.document_view.set_layout(continuous, two_pages, first_alone)
+        self._update_layout_actions()
+
+    def _layout_tick(self, name: str) -> bool:
+        action = self.lookup_action(name)
+        assert action is not None
+        state = action.get_state()
+        return state is not None and state.get_boolean()
+
+    def _update_layout_actions(self) -> None:
+        """The layout ticks need a document; First page alone, also Two pages."""
+        enabled = self.document is not None
+        self._enable_action("continuous", enabled)
+        self._enable_action("two-pages", enabled)
+        self._enable_action("first-page-alone", enabled and self._layout_tick("two-pages"))
 
     def _set_document_actions_enabled(self, enabled: bool) -> None:
-        for name in [*DOCUMENT_ACTIONS, "layout"]:
+        for name in DOCUMENT_ACTIONS:
             self._enable_action(name, enabled)
+        self._update_layout_actions()
         self._update_zoom_actions()
         self._update_edit_actions()
         self._update_page_actions()
