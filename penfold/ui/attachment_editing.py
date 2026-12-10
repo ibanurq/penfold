@@ -39,6 +39,8 @@ from penfold.ui.sidebar.attachments_view import AttachmentsView, why_not_downloa
 # What a file's name cannot have on the computer: it names folders.
 FOLDER_SEPARATORS = str.maketrans({"/": "_", "\\": "_", "\0": "_"})
 
+# The start of the name of the folder of the copies opened.
+OPENED_PREFIX = "penfold-opened-"
 _opened_folder: Path | None = None
 _opened_numbers = itertools.count(1)
 
@@ -85,11 +87,27 @@ def _folder_for_opening() -> Path:
     """
     global _opened_folder  # noqa: PLW0603 (one folder for the whole application, made when first needed)
     if _opened_folder is None:
-        _opened_folder = Path(tempfile.mkdtemp(prefix="penfold-opened-"))
+        _opened_folder = Path(tempfile.mkdtemp(prefix=OPENED_PREFIX, dir=_place_for_copies()))
         atexit.register(shutil.rmtree, _opened_folder, ignore_errors=True)
     folder = _opened_folder / str(next(_opened_numbers))
     folder.mkdir()
     return folder
+
+
+def _place_for_copies() -> Path | None:
+    """Where to make the folder of the copies opened; None, the system's temporary folder.
+
+    In the Flatpak, its cache folder: its temporary folder is its own, out of the system's sight, so the portal cannot
+    open a copy there. The copies left by a Penfold that did not stop properly are removed: only one Penfold runs at a
+    time.
+    """
+    if not FLATPAK_INFO.exists():
+        return None
+    place = Path(GLib.get_user_cache_dir())
+    place.mkdir(parents=True, exist_ok=True)
+    for left in place.glob(f"{OPENED_PREFIX}*"):
+        shutil.rmtree(left, ignore_errors=True)
+    return place
 
 
 class AttachmentEditing:

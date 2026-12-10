@@ -365,7 +365,8 @@ What the four list views share:
   menu is that of its annotation (see “Editing annotations”).
 - **Double click or Enter opens** a copy of the file with the system’s default application for its type, without
   asking (as Files does with a downloaded file); in the Flatpak, through the portal. The copies go to a private
-  temporary folder, removed when Penfold stops. **Programs and scripts are never opened, only downloaded**: either
+  temporary folder, removed when Penfold stops; in the Flatpak, to its cache folder, as its temporary folder is out of
+  the portal’s reach (those left by a Penfold that did not stop properly go when a file is opened again). **Programs and scripts are never opened, only downloaded**: either
   their extension (`.exe`, `.msi`, `.bat`, `.sh`, `.desktop`, `.AppImage`, `.jar`, `.py`…) or how the file begins
   (ELF, `MZ`, `#!`) is enough, so a program named as text is known by its content, and a name made to look like
   another (`readme.txt      .exe`, dots or spaces at the end, a mark that shows it backwards) by its real extension.
