@@ -69,6 +69,11 @@
   <url type="donation">https://ko-fi.com/ibanurq</url>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="1.6-beta.2" date="2026-12-10" type="development">
+      <description>
+        <p>New version: one page at a time, the next page is shown from its top and the previous one from its end; attached files open in the Flatpak; and reworded explanations of the passwords and the initial view.</p>
+      </description>
+    </release>
     <release version="1.6-beta.1" date="2026-12-10" type="development">
       <description>
         <p>New version: with Respect Initial View, a PDF opens at the page, zoom, layout, side panel and full screen it asks for; and clearer explanations of the passwords and permissions.</p>

@@ -5,6 +5,15 @@ All notable changes to Penfold are listed here. The format follows [Keep a Chang
 Version numbers: the second number goes up when features are added (0.5 → 0.6); the third one (0.6.1, 0.6.2…) only
 for visual polish, translations and bug fixes.
 
+## 1.6-beta.2 — 2026-12-10
+
+### Changed
+- Reworded explanations of the passwords and the initial view in Protection.
+
+### Fixed
+- One page at a time, the next page is shown from its top and the previous one from its end.
+- Attached files open in the Flatpak.
+
 ## 1.6-beta.1 — 2026-12-10
 
 ### Added
