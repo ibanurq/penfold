@@ -25,7 +25,7 @@ from penfold.document.conversations import folded_replies
 from penfold.document.forms import FieldValue, FormField, read_form_fields
 from penfold.document.geometry import Rectangle, turned_size
 from penfold.document.history import Change, Command, History
-from penfold.document.initial_view import read_initial_view
+from penfold.document.initial_view import read_initial_view, read_opening
 from penfold.document.page_frame import PageFrame
 from penfold.document.page_images import picture_areas
 from penfold.document.page_labels import read_page_labels
@@ -93,6 +93,8 @@ class OpenDocument:
         # What the PDF asks a reader to show when it is opened, as read and as chosen since: saving writes what differs.
         self._read_view = read_initial_view(pdf)
         self.initial_view = self._read_view
+        # Where it asks to be opened, as Penfold can show it (for "Respect Initial View").
+        self.requested_opening = read_opening(pdf)
         # Its passwords and permissions, as read (with the passwords Penfold knows) and as chosen since.
         self._read_protection = read_protection(pdf, source.password)
         self.protection = self._read_protection

@@ -1,12 +1,12 @@
 """The initial view: how a PDF asks to be shown when it is opened (ISO 32000-2, 12.2 and 12.3.2).
 
-The panel, the page and zoom to open at, how the pages are laid out and what the reader shows of itself. Penfold does
-not follow it when it opens a PDF (the reader decides); it reads it, to show it in "Protection and Initial View", and
-writes what is chosen there.
+The panel, the page and zoom to open at, how the pages are laid out and what the reader shows of itself. Penfold reads
+it to show it in "Protection and Initial View", and writes what is chosen there; read_opening gives where to open the
+PDF, for when Penfold follows it.
 
-What a PDF asks may be more than Penfold can show: a zoom that fits the height, some of the reader's controls hidden
-and not others, a named destination. Each part is written only if it was chosen differently from what the PDF had, so
-what is not changed stays exactly as it was.
+What a PDF asks may be more than Penfold can show: a zoom that fits the height or a rectangle, some of the reader's
+controls hidden and not others. Each part is written only if it was chosen differently from what the PDF had, so what
+is not changed stays exactly as it was.
 """
 
 import enum
@@ -14,6 +14,7 @@ from dataclasses import dataclass
 
 import pikepdf
 
+from penfold.document.destinations import DESTINATION_LENGTH, destination_top, explicit_destination
 from penfold.document.pdf_values import name, number
 
 # The zoom the dialogue shows when none is asked, and the one a page at 100 % is written with (a factor of 1).
@@ -29,8 +30,6 @@ NON_FULL_SCREEN_KEY = "/NonFullScreenPageMode"
 FULL_SCREEN = "FullScreen"
 # Where the zoom is in an /XYZ destination: [page /XYZ left top zoom].
 XYZ_ZOOM = 4
-# The least a destination has: its page and the kind of view.
-DESTINATION_LENGTH = 2
 
 
 class Panel(enum.Enum):
@@ -80,6 +79,8 @@ PAGE_LAYOUTS = {
 # The destinations that show a whole page, or the whole width of a page, at the zoom that fits it.
 WHOLE_PAGE_FITS = frozenset({"Fit", "FitB"})
 WIDTH_FITS = frozenset({"FitH", "FitBH"})
+# Those that fit the height of a page, which Penfold opens showing the whole page, the closest it has.
+HEIGHT_FITS = frozenset({"FitV", "FitBV"})
 
 
 @dataclass(frozen=True)
@@ -127,6 +128,36 @@ class InitialView:
         return None
 
 
+@dataclass(frozen=True)
+class Opening:
+    """Where a PDF asks to be opened, as Penfold shows it ("Respect Initial View").
+
+    Attributes:
+        page: the page, by its source index (sources.py).
+        top: the height to show, in points from the top of the unturned page; None for the start of the page.
+        zoom: the zoom; one that fits the height of the page is shown as the whole page.
+        percentage: the zoom as a percentage, when zoom is PERCENTAGE.
+    """
+
+    page: int
+    top: float | None = None
+    zoom: Zoom = Zoom.NOT_SET
+    percentage: int = DEFAULT_PERCENTAGE
+
+
+def read_opening(pdf: pikepdf.Pdf) -> Opening | None:
+    """Where the PDF asks to be opened: a destination, also by name or in a go-to action; None if it asks nowhere.
+
+    Never an action of any other kind (a script, say): Penfold does not run them.
+    """
+    destination = _requested_destination(pdf)
+    page = None if destination is None else _page_index(pdf, destination[0])
+    if destination is None or page is None:
+        return None
+    zoom, percentage = _zoom(destination, WHOLE_PAGE_FITS | HEIGHT_FITS)
+    return Opening(page=page, top=destination_top(pdf, destination, page), zoom=zoom, percentage=percentage)
+
+
 def read_initial_view(pdf: pikepdf.Pdf) -> InitialView:
     """Read the initial view a PDF asks for; what Penfold cannot show is read as not set."""
     root = pdf.Root
@@ -160,31 +191,51 @@ def _preferences(pdf: pikepdf.Pdf) -> pikepdf.Dictionary:
 
 
 def _read_opening(pdf: pikepdf.Pdf) -> tuple[int | None, Zoom, int]:
-    """The page (its index in the PDF) and the zoom of the destination the PDF opens at."""
-    destination = _opening_destination(pdf)
+    """The page (its index in the PDF) and the zoom the PDF opens at; a zoom Penfold cannot show is read as not set."""
+    destination = _requested_destination(pdf)
     if destination is None:
         return None, Zoom.NOT_SET, DEFAULT_PERCENTAGE
-    target = destination[0]
-    page = next((index for index, page in enumerate(pdf.pages) if _same_object(page.obj, target)), None)
+    return _page_index(pdf, destination[0]), *_zoom(destination, WHOLE_PAGE_FITS)
+
+
+def _zoom(destination: pikepdf.Array, whole_page_fits: frozenset[str]) -> tuple[Zoom, int]:
+    """The zoom of a destination, and its percentage; whole_page_fits are the kinds shown as the whole page."""
     kind = name(destination[1])
-    if kind in WHOLE_PAGE_FITS:
-        return page, Zoom.WHOLE_PAGE, DEFAULT_PERCENTAGE
+    if kind in whole_page_fits:
+        return Zoom.WHOLE_PAGE, DEFAULT_PERCENTAGE
     if kind in WIDTH_FITS:
-        return page, Zoom.FIT_WIDTH, DEFAULT_PERCENTAGE
+        return Zoom.FIT_WIDTH, DEFAULT_PERCENTAGE
     factor = number(destination[XYZ_ZOOM]) if kind == "XYZ" and len(destination) > XYZ_ZOOM else None
     if factor is not None and factor > 0:
-        return page, Zoom.PERCENTAGE, round(factor * PERCENT)
-    return page, Zoom.NOT_SET, DEFAULT_PERCENTAGE
+        return Zoom.PERCENTAGE, round(factor * PERCENT)
+    return Zoom.NOT_SET, DEFAULT_PERCENTAGE
+
+
+def _page_index(pdf: pikepdf.Pdf, target: object) -> int | None:
+    """The index of the page a destination leads to; None if it is not a page of the PDF."""
+    return next((index for index, page in enumerate(pdf.pages) if _same_object(page.obj, target)), None)
+
+
+def _open_action(pdf: pikepdf.Pdf) -> object:
+    """What the PDF does when it is opened, taken out of a go-to action: a destination, if it is one."""
+    action = pdf.Root.get("/OpenAction")
+    if isinstance(action, pikepdf.Dictionary) and name(action.get("/S")) == "GoTo":
+        return action.get("/D")
+    return action
+
+
+def _requested_destination(pdf: pikepdf.Pdf) -> pikepdf.Array | None:
+    """The destination the PDF opens at, alone or in a go-to action, given as such or by its name."""
+    return explicit_destination(pdf, _open_action(pdf))
 
 
 def _opening_destination(pdf: pikepdf.Pdf) -> pikepdf.Array | None:
     """The explicit destination the PDF opens at, alone or in a go-to action: a page and how to show it.
 
-    None for anything else (no destination, a named one, another action).
+    None for anything else (no destination, a named one, another action): a named one belongs to the PDF's names,
+    which other destinations share.
     """
-    action = pdf.Root.get("/OpenAction")
-    if isinstance(action, pikepdf.Dictionary) and name(action.get("/S")) == "GoTo":
-        action = action.get("/D")
+    action = _open_action(pdf)
     return action if isinstance(action, pikepdf.Array) and len(action) >= DESTINATION_LENGTH else None
 
 

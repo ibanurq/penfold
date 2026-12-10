@@ -8,6 +8,7 @@ install_data(
   'callouts.py',
   'clouds.py',
   'conversations.py',
+  'destinations.py',
   'document.py',
   'extracting.py',
   'form_filling.py',

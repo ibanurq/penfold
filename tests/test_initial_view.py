@@ -11,7 +11,7 @@ from penfold.document.commands.pages import DeletePages, MovePages
 from penfold.document.commands.protection import ChangeProtectionAndView
 from penfold.document.document import OpenDocument, PdfToMerge
 from penfold.document.history import Change
-from penfold.document.initial_view import InitialView, Layout, Panel, Zoom, read_initial_view
+from penfold.document.initial_view import InitialView, Layout, Opening, Panel, Zoom, read_initial_view, read_opening
 from penfold.document.saving import save
 from tests.sample_pdfs import make_pdf
 
@@ -134,6 +134,66 @@ def test_the_panel_of_layers_is_read_as_not_set_and_kept(tmp_path: Path) -> None
     document.execute(ChangeProtectionAndView(document, view=chosen))
     with save_over(document) as pdf:
         assert pdf.Root.PageMode == pikepdf.Name.UseOC
+
+
+def name_chapter(pdf: pikepdf.Pdf, destination: list[object]) -> None:
+    """Give a destination the name "chapter", in the names of the PDF."""
+    pdf.Root.Names = pikepdf.Dictionary(Dests=pikepdf.Dictionary(Names=pikepdf.Array(["chapter", destination])))
+
+
+def test_a_named_destination_to_open_at_shows_its_page(tmp_path: Path) -> None:
+    def ask(pdf: pikepdf.Pdf) -> None:
+        name_chapter(pdf, [pdf.pages[2].obj, pikepdf.Name.FitH, 500])
+        pdf.Root.OpenAction = pikepdf.Dictionary(S=pikepdf.Name.GoTo, D=pikepdf.String("chapter"))
+
+    view = read_back(make_viewed_pdf(tmp_path / "named.pdf", ask))
+    assert (view.page, view.zoom) == (2, Zoom.FIT_WIDTH)
+
+
+def read_opening_of(path: Path) -> Opening | None:
+    with pikepdf.open(path) as pdf:
+        return read_opening(pdf)
+
+
+@pytest.mark.parametrize(
+    ("action", "expected"),
+    [
+        (lambda pdf: [pdf.pages[1].obj, pikepdf.Name.Fit], Opening(1, None, Zoom.WHOLE_PAGE)),
+        (lambda pdf: [pdf.pages[1].obj, pikepdf.Name.FitV, 20], Opening(1, None, Zoom.WHOLE_PAGE)),
+        (lambda pdf: [pdf.pages[1].obj, pikepdf.Name.FitBV, None], Opening(1, None, Zoom.WHOLE_PAGE)),
+        (lambda pdf: [pdf.pages[1].obj, pikepdf.Name.FitH, 692], Opening(1, 150, Zoom.FIT_WIDTH)),
+        (lambda pdf: [pdf.pages[2].obj, pikepdf.Name.XYZ, 0, 592, 1.5], Opening(2, 250, Zoom.PERCENTAGE, 150)),
+        (lambda pdf: [pdf.pages[2].obj, pikepdf.Name.XYZ, None, None, None], Opening(2, None, Zoom.NOT_SET)),
+        (lambda pdf: [pdf.pages[3].obj, pikepdf.Name.FitR, 10, 300, 200, 492], Opening(3, 350, Zoom.NOT_SET)),
+        (
+            lambda pdf: pikepdf.Dictionary(S=pikepdf.Name.GoTo, D=pikepdf.Array([pdf.pages[1].obj, pikepdf.Name.Fit])),
+            Opening(1, None, Zoom.WHOLE_PAGE),
+        ),
+        (lambda _pdf: pikepdf.Dictionary(S=pikepdf.Name.JavaScript, JS=pikepdf.String("app.alert(1)")), None),
+        (lambda _pdf: pikepdf.String("missing"), None),
+        (lambda _pdf: [pikepdf.Dictionary(Type=pikepdf.Name.Page), pikepdf.Name.Fit], None),
+    ],
+)
+def test_reads_where_to_open_as_penfold_shows_it(
+    tmp_path: Path, action: Callable[[pikepdf.Pdf], object], expected: Opening | None
+) -> None:
+    def ask(pdf: pikepdf.Pdf) -> None:
+        made = action(pdf)
+        pdf.Root.OpenAction = pikepdf.Array(made) if isinstance(made, list) else made
+
+    assert read_opening_of(make_viewed_pdf(tmp_path / "opening.pdf", ask)) == expected
+
+
+def test_reads_a_named_destination_to_open_at(tmp_path: Path) -> None:
+    def ask(pdf: pikepdf.Pdf) -> None:
+        name_chapter(pdf, [pdf.pages[3].obj, pikepdf.Name.XYZ, None, 692, 2])
+        pdf.Root.OpenAction = pikepdf.Name("/chapter")
+
+    assert read_opening_of(make_viewed_pdf(tmp_path / "named.pdf", ask)) == Opening(3, 150, Zoom.PERCENTAGE, 200)
+
+
+def test_a_pdf_that_asks_nowhere_has_no_opening(tmp_path: Path) -> None:
+    assert read_opening_of(make_pdf(tmp_path / "plain.pdf")) is None
 
 
 def test_controls_partly_hidden_are_read_as_shown(tmp_path: Path) -> None:

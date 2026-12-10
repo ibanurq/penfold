@@ -13,11 +13,11 @@ from dataclasses import dataclass, field, replace
 
 import pikepdf
 
+from penfold.document.destinations import destination_top, explicit_destination
+
 # /F flags of an outline item (ISO 32000-1, table 154).
 ITALIC_FLAG = 1
 BOLD_FLAG = 2
-# Destinations whose arguments give the top of the area to show: [page /XYZ left top zoom], [page /FitH top]…
-TOP_ARGUMENT = {"/XYZ": 1, "/FitH": 0, "/FitBH": 0, "/FitR": 3}
 # A malformed outline could loop forever; no real outline is deeper or longer.
 MAX_DEPTH = 64
 MAX_ITEMS = 100_000
@@ -210,45 +210,15 @@ class _OutlineReader:
         action = item.get("/A")
         if destination is None and isinstance(action, pikepdf.Dictionary) and action.get("/S") == pikepdf.Name.GoTo:
             destination = action.get("/D")
-        destination = self._resolve_name(destination)
-        if isinstance(destination, pikepdf.Dictionary):
-            destination = destination.get("/D")
-        if not isinstance(destination, pikepdf.Array) or len(destination) < 2:  # noqa: PLR2004 (page and type)
+        explicit = explicit_destination(self._pdf, destination)
+        if explicit is None:
             return None, None, None
-        target, kind = destination[0], destination[1]
+        target, kind = explicit[0], explicit[1]
         page = self._pages.get(target.objgen) if isinstance(target, pikepdf.Dictionary) else None
         if page is None:
             return None, None, None
-        view = (str(kind), tuple(_number(destination[index]) for index in range(2, len(destination))))
-        return page, self._top(destination, page), view if isinstance(kind, pikepdf.Name) else None
-
-    def _resolve_name(self, destination: object) -> object:
-        """Look a named destination up in the catalog (/Names /Dests, or the older /Dests dictionary)."""
-        if isinstance(destination, pikepdf.Name):
-            destination = pikepdf.String(str(destination)[1:])
-        if not isinstance(destination, pikepdf.String):
-            return destination
-        name = str(destination)
-        names = self._pdf.Root.get("/Names")
-        if isinstance(names, pikepdf.Dictionary) and isinstance(names.get("/Dests"), pikepdf.Dictionary):
-            tree = pikepdf.NameTree(names.Dests)
-            if name in tree:
-                return tree[name]
-        old_dests = self._pdf.Root.get("/Dests")
-        if isinstance(old_dests, pikepdf.Dictionary):
-            return old_dests.get(f"/{name}")
-        return None
-
-    def _top(self, destination: pikepdf.Array, page: int) -> float | None:
-        kind = destination[1]
-        index = TOP_ARGUMENT.get(str(kind)) if isinstance(kind, pikepdf.Name) else None
-        if index is None or len(destination) <= index + 2:
-            return None
-        value = _number(destination[index + 2])
-        height = _number(self._pdf.pages[page].mediabox[3])
-        if value is None or height is None:
-            return None
-        return max(0.0, height - value)
+        view = (str(kind), tuple(_number(explicit[index]) for index in range(2, len(explicit))))
+        return page, destination_top(self._pdf, explicit, page), view if isinstance(kind, pikepdf.Name) else None
 
 
 def _integer(value: object) -> int:
