@@ -9,7 +9,7 @@ from typing import Self
 import pikepdf
 
 from penfold.document.access_permissions import AccessPermissions
-from penfold.document.annotations import Annotation, AnnotationGroup, read_annotations
+from penfold.document.annotations import Annotation, AnnotationGroup, Kind, read_annotations
 from penfold.document.attachments import (
     AddedFiles,
     Attachment,
@@ -297,6 +297,22 @@ class OpenDocument:
         self._read_annotations |= _by_origin(read)
         self.form_fields = [*self.form_fields, *read_form_fields(source.pdf, start)]
         return start, source.pdf
+
+    @property
+    def page_attachments(self) -> list[Annotation]:
+        """The files attached to the pages the document has, shown as icons: by page, then top to bottom, left to right.
+
+        Each is a file attachment annotation with its file (annotations.py).
+        """
+        found = [
+            (position, annotation)
+            for annotation in self.annotations
+            if annotation.kind is Kind.FILE_ATTACHMENT
+            and annotation.file is not None
+            and (position := self.page_position(annotation.page)) is not None
+        ]
+        found.sort(key=lambda item: (item[0], item[1].rectangle[1], item[1].rectangle[0]))
+        return [annotation for _position, annotation in found]
 
     def take_file(self, path: Path) -> Attachment:
         """Copy a file, to attach it to the document (by the AddAttachments command); see attachments.AddedFiles.

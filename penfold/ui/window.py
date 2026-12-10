@@ -803,6 +803,8 @@ class PenfoldWindow(Adw.ApplicationWindow):
         self.annotations_view.connect("menu-requested", self._on_annotation_menu_requested)
         self.sidebar.add_view(sidebar_views.ANNOTATIONS, self.annotations_view)
         self.attachments_view = AttachmentsView()
+        self.attachments_view.connect("annotation-activated", self._go_to_annotation)
+        self.attachments_view.connect("annotation-menu-requested", self._on_annotation_menu_requested)
         self.sidebar.add_view(sidebar_views.ATTACHMENTS, self.attachments_view)
         self.attachment_editing = AttachmentEditing(
             self, self.attachments_view, lambda: self.document, self._show_toast
@@ -939,14 +941,20 @@ class PenfoldWindow(Adw.ApplicationWindow):
             return True
         return False
 
-    def _on_annotation_menu_requested(self, view: AnnotationsView, annotation: Annotation, x: float, y: float) -> None:
+    def _on_annotation_menu_requested(
+        self, view: AnnotationsView | AttachmentsView, annotation: Annotation, x: float, y: float
+    ) -> None:
         """The menu of an annotation of the panel, at its row; the document goes to it first, as a click does."""
+        self._go_to_annotation(view, annotation)
+        self.annotation_editing.open_menu(annotation, x, y, view)
+
+    def _go_to_annotation(self, view: Gtk.Widget, annotation: Annotation) -> None:
+        """Go to an annotation from the panel, with its height on the top third."""
         if self.renderer is not None:
             place = self.renderer.layout.place(annotation.page, annotation.rectangle[1])
             if place is not None:
                 page, top = place
                 self._on_destination_activated(view, page, -1.0 if top is None else top)
-        self.annotation_editing.open_menu(annotation, x, y, view)
 
     def _unselect_panel_view(self) -> bool:
         """Clear the selection of the view of the panel shown, if it has one; return whether anything was selected."""
@@ -1298,12 +1306,14 @@ class PenfoldWindow(Adw.ApplicationWindow):
             self.search_view.pages_changed()
             self.annotations_view.pages_changed()
             self.bookmarks_view.pages_changed()
+            self.attachments_view.attachments_changed()
         if Change.ANNOTATIONS in changes:
             self.renderer.hide_annotations(self.document.left_out_by_poppler)
             self.annotations_view.annotations_changed()
             self.document_view.annotations_changed()
             self.pages_view.annotations_changed()
             self.annotation_editing.annotations_changed()
+            self.attachments_view.attachments_changed()
         if Change.BOOKMARKS in changes:
             self.bookmarks_view.bookmarks_changed()
             self.bookmark_editing.update_actions()

@@ -503,7 +503,12 @@ class AnnotationsView(Gtk.Box):
 
 
 def _own_text(annotation: Annotation) -> str:
-    """What a row reads of an annotation's own: its text; a stamp without one, which stamp it is."""
+    """What a row reads of an annotation's own: its text; a stamp without one, which stamp it is.
+
+    A file attachment reads its file's name, and its text, if it has one, on the lines below.
+    """
+    if annotation.kind is Kind.FILE_ATTACHMENT and annotation.file is not None:
+        return "\n".join(part for part in (annotation.file.name, annotation.text) if part)
     if not annotation.text and annotation.kind is Kind.STAMP:
         return stamp_name(annotation.stamp)
     return annotation.text

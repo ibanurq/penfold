@@ -9,7 +9,7 @@ from gi.repository import Gio, GLib
 
 from penfold.document.attachments import Attachment
 from tests.gtk_helpers import process_pending_events, wait_until
-from tests.sample_pdfs import make_pdf, make_pdf_with_attachments
+from tests.sample_pdfs import make_pdf, make_pdf_with_attachments, make_pdf_with_page_attachment
 from tests.test_page_menu import close
 from tests.test_sidebar import open_and_wait, window
 
@@ -170,3 +170,115 @@ def test_a_right_click_selects_the_row_alone_and_asks_for_its_menu(window: "Penf
     menu = window.attachment_editing.menu
     assert menu is not None
     close(menu)
+
+
+# Files attached to pages.
+
+
+def open_with_page_files(window: "PenfoldWindow", tmp_path: Path) -> None:
+    """Two pages: a file on the first, one made on the second, and one of the document as a whole."""
+    from penfold.document.annotations import Kind, new_annotation
+    from penfold.document.commands.annotations import AddAnnotations
+    from penfold.document.commands.attachments import AddAttachments
+
+    open_and_wait(window, make_pdf_with_page_attachment(tmp_path / "attached.pdf", page_count=2))
+    document = window.document
+    assert document is not None
+    notes = tmp_path / "notes.txt"
+    notes.write_bytes(b"notes")
+    made = new_annotation(
+        Kind.FILE_ATTACHMENT, 1, (300, 300, 320, 320), (1, 1, 0), "Iban", file=document.take_file(notes)
+    )
+    document.execute(AddAnnotations(document, [made]))
+    whole = tmp_path / "whole.csv"
+    whole.write_bytes(b"a,b")
+    document.execute(AddAttachments(document, [document.take_file(whole)]))
+    window.sidebar.attachments_button.set_active(True)
+    # Laid out: each row in its own place.
+    wait_until(lambda: len({row.compute_bounds(window)[1].get_y() for row in shown_rows(window)}) == 3)
+
+
+def test_the_files_of_the_pages_follow_those_of_the_document_with_their_page(
+    window: "PenfoldWindow", tmp_path: Path
+) -> None:
+    from penfold.document.commands.pages import DeletePages
+
+    open_with_page_files(window, tmp_path)
+    rows = shown_rows(window)
+    assert [(row.name.get_label(), row.page.get_visible(), row.page.get_label()) for row in rows] == [
+        ("whole.csv", False, ""),
+        ("figures.xlsx", True, "Page 1"),
+        ("notes.txt", True, "Page 2"),
+    ]
+    assert rows[1].page.has_css_class("dim-label")
+    document = window.document
+    assert document is not None
+    document.execute(DeletePages(document, [0]))
+    process_pending_events()
+    assert [(row.name.get_label(), row.page.get_label()) for row in shown_rows(window)] == [
+        ("whole.csv", ""),
+        ("notes.txt", "Page 1"),
+    ]
+    document.undo()
+    process_pending_events()
+    assert [row.name.get_label() for row in shown_rows(window)] == ["whole.csv", "figures.xlsx", "notes.txt"]
+
+
+def test_a_click_on_the_file_of_a_page_goes_to_it_and_its_menu_is_the_annotations(
+    window: "PenfoldWindow", tmp_path: Path, opened: list[Path]
+) -> None:
+    from gi.repository import Gtk
+
+    open_with_page_files(window, tmp_path)
+    view = window.attachments_view
+    went: list[str] = []
+    view.connect("annotation-activated", lambda _view, annotation: went.append(annotation.file.name))
+    whole, first, second = shown_rows(window)
+    view._on_row_clicked(Gtk.GestureClick(), 1, 0, 0, whole)
+    view._on_row_clicked(Gtk.GestureClick(), 1, 0, 0, second)
+    assert went == ["notes.txt"]
+    assert window.document_view.current_page == 1
+    view.list.emit("activate", 1)
+    assert [path.name for path in opened] == ["figures.xlsx"]
+    assert opened[0].read_bytes() == b"cells"
+    asked: list[str] = []
+    view.connect("menu-requested", lambda _view, attachment, _x, _y: asked.append(attachment.name))
+    view._ask_for_menu(first, 5, 5)
+    assert asked == []  # not the menu of a file of the document: that of the annotation
+    menu = window.annotation_editing.menu
+    assert menu is not None
+    close(menu)
+
+
+def test_the_annotations_view_reads_the_name_of_the_file_and_its_text(tmp_path: Path) -> None:
+    from penfold.document.document import OpenDocument
+    from penfold.ui.sidebar.annotations_view import _own_text
+
+    document = OpenDocument.open(make_pdf_with_page_attachment(tmp_path / "attached.pdf"))
+    (found,) = document.annotations
+    assert _own_text(found) == "figures.xlsx\nSee the figures"
+    assert found.file is not None
+    from dataclasses import replace
+
+    assert _own_text(replace(found, text="")) == "figures.xlsx"
+    document.close()
+
+
+def test_a_file_attachment_stays_upright_on_a_turned_page(window: "PenfoldWindow", tmp_path: Path) -> None:
+    from penfold.document.commands.pages import RotatePages
+
+    open_and_wait(window, make_pdf_with_page_attachment(tmp_path / "attached.pdf"))
+    document = window.document
+    assert document is not None
+    document.execute(RotatePages(document, [0], 90))
+    process_pending_events()
+    renderer = window.document_view.renderer
+    assert renderer is not None
+    (found,) = document.annotations
+    bounds = window.document_view.annotation_bounds(renderer.layout[0], found)
+    assert bounds is not None
+    left, top, right, bottom = bounds
+    assert (right - left, bottom - top) == (20, 20)
+    # Upright, it keeps where its top left corner is on the unturned page, as a comment does.
+    corner_x, corner_y, _x, _y = renderer.layout[0].from_source(found.rectangle[:2] * 2)
+    assert (left, top) == (corner_x, corner_y)

@@ -249,7 +249,7 @@ class AttachmentEditing:
 
     def rename_selected(self) -> bool:
         """Rename the attachment selected (F2), if one alone is; return whether it was asked."""
-        selected = self._view.selected_attachments()
+        selected = self._of_document(self._view.selected_attachments())
         if len(selected) != 1 or not self.may_edit:
             return False
         self.rename(selected[0])
@@ -276,11 +276,16 @@ class AttachmentEditing:
 
     def delete_selected(self) -> bool:
         """Delete the attachments selected (Delete); return whether there were any."""
-        selected = self._view.selected_attachments()
+        selected = self._of_document(self._view.selected_attachments())
         if not selected or not self.may_edit:
             return False
         self.delete(selected)
         return True
+
+    def _of_document(self, attachments: list[Attachment]) -> list[Attachment]:
+        """Those attached to the document as a whole, not to a page."""
+        document = self._document()
+        return [attachment for attachment in attachments if document is not None and attachment in document.attachments]
 
     def delete(self, attachments: list[Attachment]) -> None:
         """Delete attachments as one edit, with a notice to undo it."""

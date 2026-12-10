@@ -14,7 +14,7 @@ from typing import ClassVar
 
 from gi.repository import Adw, Gdk, GLib, GObject, Graphene, Gsk, Gtk, Poppler
 
-from penfold.document.annotations import Annotation, Hit, Kind, Style, hit, topmost
+from penfold.document.annotations import ICONS, Annotation, Hit, Kind, Style, hit, topmost
 from penfold.document.callouts import callout_bounds
 from penfold.document.conversations import thread
 from penfold.document.document import OpenDocument
@@ -986,7 +986,7 @@ class DocumentView(Gtk.Widget, Gtk.Scrollable):
         """Where an annotation is on a page as shown, in points (None if on another page): a callout's line too."""
         if annotation.page != page.source:
             return None
-        if annotation.kind is Kind.COMMENT:
+        if annotation.kind in ICONS:
             return self._upright_rectangle(page, annotation)
         return page.from_source(callout_bounds(annotation))
 
@@ -1238,7 +1238,7 @@ class DocumentView(Gtk.Widget, Gtk.Scrollable):
         for index, annotation in enumerate(shown):
             if annotation.page != page.source:
                 continue
-            if annotation.kind is Kind.COMMENT:
+            if annotation.kind in ICONS:
                 left, top, right, bottom = self._upright_rectangle(page, annotation)
                 hits[index] = Hit.ON if left <= point.x <= right and top <= point.y <= bottom else Hit.NONE
             else:
@@ -1246,7 +1246,7 @@ class DocumentView(Gtk.Widget, Gtk.Scrollable):
         return topmost(shown, hits)
 
     def _upright_rectangle(self, page: ShownPage, annotation: Annotation) -> Rectangle:
-        """Where a comment is on a page as shown: upright, keeping the corner that is its top left unturned."""
+        """Where an icon (ICONS) is on a page as shown: upright, keeping the corner that is its top left unturned."""
         left, top, right, bottom = annotation.rectangle
         corner_x, corner_y, _x, _y = page.from_source((left, top, left, top))
         return corner_x, corner_y, corner_x + right - left, corner_y + bottom - top
@@ -1264,7 +1264,7 @@ class DocumentView(Gtk.Widget, Gtk.Scrollable):
             self.emit("annotation-menu-requested", AnnotationClick(annotation, x, y))
 
     def upright_square(self, source: int, x: float, y: float, side: float) -> Rectangle | None:
-        """The square, on the unturned page, of an upright mark (a comment) shown centred on a point of it."""
+        """The square, on the unturned page, of an upright icon (ICONS) shown centred on a point of it."""
         if self.renderer is None:
             return None
         position = self.renderer.layout.position(source)
