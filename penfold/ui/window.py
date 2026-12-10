@@ -124,6 +124,7 @@ WINDOW_ACCELERATORS = {
     **{f"win.{name}": keys for name, keys in EDIT_ACTIONS.items()},
     **{f"win.{name}": keys for name, keys in SAVE_ACTIONS.items()},
     "win.show-sidebar": ["F9"],
+    "win.full-screen": ["F11"],
     **{f"win.{name}": keys for name, keys in DOCUMENT_ACTIONS.items()},
 }
 # Keys without Ctrl do nothing while typing in a field.
@@ -189,6 +190,8 @@ class PenfoldWindow(Adw.ApplicationWindow):
         close = Gio.SimpleAction(name="close")
         close.connect("activate", lambda _action, _parameter: self.close())
         self.add_action(close)
+        # Its tick follows the window, also when the desktop takes it out of full screen.
+        self.add_action(Gio.PropertyAction.new("full-screen", self, "fullscreened"))
         handlers = {
             "zoom-in": self.document_view.zoom_in,
             "zoom-out": self.document_view.zoom_out,
@@ -953,7 +956,7 @@ class PenfoldWindow(Adw.ApplicationWindow):
         """Esc, when nothing in the window used the key before (a menu, a dialogue…), does the first that applies.
 
         It closes Find, or else clears the selection of the panel view shown, or else goes back to the tool Select Text
-        (from the image tool, to the tool chosen before).
+        (from the image tool, to the tool chosen before), or else leaves full screen.
         """
         if keyval != Gdk.KEY_Escape:
             return False
@@ -964,6 +967,9 @@ class PenfoldWindow(Adw.ApplicationWindow):
             return True
         if self.annotating.tool is not Tool.SELECT:
             self.annotating.leave_tool()
+            return True
+        if self.is_fullscreen():
+            self.unfullscreen()
             return True
         return False
 

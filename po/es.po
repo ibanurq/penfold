@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: penfold\n"
 "Report-Msgid-Bugs-To: https://github.com/ibanurq/penfold/issues\n"
-"POT-Creation-Date: 2026-12-10 05:17+0100\n"
+"POT-Creation-Date: 2026-12-10 05:27+0100\n"
 "PO-Revision-Date: 2026-11-18 16:00+0100\n"
 "Last-Translator: ibanurq\n"
 "Language-Team: Spanish\n"
@@ -133,7 +133,7 @@ msgid "Choosing the tools of the annotation bar"
 msgstr "Elegir las herramientas de la barra de anotaciones"
 
 #: data/io.github.ibanurq.Penfold.metainfo.xml.in:59
-#: penfold/ui/shortcuts_dialog.py:86
+#: penfold/ui/shortcuts_dialog.py:87
 msgid "Night mode"
 msgstr "Modo nocturno"
 
@@ -240,7 +240,7 @@ msgstr "Añadir páginas"
 #: penfold/ui/dialogs/preset_questions.py:65
 #: penfold/ui/dialogs/protection_dialog.py:131
 #: penfold/ui/dialogs/text_question.py:82 penfold/ui/extraction.py:88
-#: penfold/ui/preferences_dialog.py:152 penfold/ui/window.py:1566
+#: penfold/ui/preferences_dialog.py:152 penfold/ui/window.py:1572
 msgid "_Cancel"
 msgstr "_Cancelar"
 
@@ -431,7 +431,7 @@ msgstr "Otros tipos"
 msgid "Attachments, sounds, etc."
 msgstr "Archivos adjuntos, sonidos, etc."
 
-#: data/ui/dialogs/save_as_dialog.blp:8 penfold/ui/window.py:581
+#: data/ui/dialogs/save_as_dialog.blp:8 penfold/ui/window.py:584
 msgid "Save As"
 msgstr "Guardar como"
 
@@ -478,7 +478,7 @@ msgstr "_Imprimir…"
 
 #: data/ui/document_header.blp:82 penfold/ui/attachment_editing.py:292
 #: penfold/ui/attachment_editing.py:311 penfold/ui/bookmark_editing.py:173
-#: penfold/ui/dialogs/preset_questions.py:40 penfold/ui/window.py:1568
+#: penfold/ui/dialogs/preset_questions.py:40 penfold/ui/window.py:1574
 msgid "_Save"
 msgstr "_Guardar"
 
@@ -499,10 +499,14 @@ msgid "_First Page Alone"
 msgstr "Primera página _sola"
 
 #: data/ui/document_header.blp:111
+msgid "F_ull Screen"
+msgstr "Pan_talla completa"
+
+#: data/ui/document_header.blp:118
 msgid "Protection and _Initial View…"
 msgstr "Protección y vista _inicial…"
 
-#: data/ui/document_header.blp:116
+#: data/ui/document_header.blp:123
 msgid "_Properties"
 msgstr "_Propiedades"
 
@@ -974,8 +978,8 @@ msgid "Programs and scripts can only be downloaded"
 msgstr "Los programas y los scripts solo se pueden descargar"
 
 #: penfold/ui/attachment_editing.py:182 penfold/ui/dialogs/merge_dialog.py:138
-#: penfold/ui/window.py:454 penfold/ui/window.py:1040 penfold/ui/window.py:1229
-#: penfold/ui/window.py:1278
+#: penfold/ui/window.py:457 penfold/ui/window.py:1046 penfold/ui/window.py:1235
+#: penfold/ui/window.py:1284
 #, python-brace-format
 msgid "Could not open “{name}”"
 msgstr "No se pudo abrir «{name}»"
@@ -1109,7 +1113,7 @@ msgid "Drag PDFs here or click “Add PDFs…”"
 msgstr "Arrastra aquí los PDF o pulsa «Añadir PDF…»"
 
 #: penfold/ui/dialogs/merge_dialog.py:141 penfold/ui/extraction.py:126
-#: penfold/ui/window.py:1417
+#: penfold/ui/window.py:1423
 msgid "_OK"
 msgstr "_Aceptar"
 
@@ -1379,7 +1383,7 @@ msgid "“{name}” could not be loaded"
 msgstr "No se ha podido cargar «{name}»"
 
 #: penfold/ui/dialogs/protection_dialog.py:412 penfold/ui/extraction.py:124
-#: penfold/ui/window.py:672
+#: penfold/ui/window.py:675
 #, python-brace-format
 msgid "Could not save “{name}”"
 msgstr "No se pudo guardar «{name}»"
@@ -1517,6 +1521,7 @@ msgid "Layout: two pages, continuous"
 msgstr "Disposición: dos páginas, continuo"
 
 #: penfold/ui/dialogs/protection_dialog.py:614
+#: penfold/ui/shortcuts_dialog.py:83
 msgid "Full screen"
 msgstr "Pantalla completa"
 
@@ -1944,68 +1949,68 @@ msgstr "Ver"
 msgid "Show or hide the side panel"
 msgstr "Mostrar u ocultar el panel lateral"
 
-#: penfold/ui/shortcuts_dialog.py:83
+#: penfold/ui/shortcuts_dialog.py:84
 msgid "Zoom in"
 msgstr "Acercar"
 
-#: penfold/ui/shortcuts_dialog.py:84
+#: penfold/ui/shortcuts_dialog.py:85
 msgid "Zoom out"
 msgstr "Alejar"
 
-#: penfold/ui/shortcuts_dialog.py:85
+#: penfold/ui/shortcuts_dialog.py:86
 msgid "Fit to page width"
 msgstr "Ajustar al ancho de página"
 
 #. The same keys zoom the thumbnails while they have the focus; so does Ctrl and the wheel.
-#: penfold/ui/shortcuts_dialog.py:88
+#: penfold/ui/shortcuts_dialog.py:89
 msgid "Larger thumbnails (with the focus on them)"
 msgstr "Miniaturas más grandes (con el foco en ellas)"
 
-#: penfold/ui/shortcuts_dialog.py:89
+#: penfold/ui/shortcuts_dialog.py:90
 msgid "Smaller thumbnails (with the focus on them)"
 msgstr "Miniaturas más pequeñas (con el foco en ellas)"
 
-#: penfold/ui/shortcuts_dialog.py:93
+#: penfold/ui/shortcuts_dialog.py:94
 msgid "Moving around"
 msgstr "Desplazarse"
 
-#: penfold/ui/shortcuts_dialog.py:95
+#: penfold/ui/shortcuts_dialog.py:96
 msgid "Next page"
 msgstr "Página siguiente"
 
-#: penfold/ui/shortcuts_dialog.py:96
+#: penfold/ui/shortcuts_dialog.py:97
 msgid "Previous page"
 msgstr "Página anterior"
 
-#: penfold/ui/shortcuts_dialog.py:97
+#: penfold/ui/shortcuts_dialog.py:98
 msgid "First page"
 msgstr "Primera página"
 
-#: penfold/ui/shortcuts_dialog.py:98
+#: penfold/ui/shortcuts_dialog.py:99
 msgid "Last page"
 msgstr "Última página"
 
-#: penfold/ui/shortcuts_dialog.py:99
+#: penfold/ui/shortcuts_dialog.py:100
 msgid "Go to page"
 msgstr "Ir a la página"
 
-#: penfold/ui/shortcuts_dialog.py:104
+#: penfold/ui/shortcuts_dialog.py:105
 msgid "Side panel"
 msgstr "Panel lateral"
 
-#: penfold/ui/shortcuts_dialog.py:106
+#: penfold/ui/shortcuts_dialog.py:107
 msgid "Delete the selected pages, bookmarks or annotations"
 msgstr "Eliminar las páginas, marcadores o anotaciones seleccionados"
 
-#: penfold/ui/shortcuts_dialog.py:107
+#: penfold/ui/shortcuts_dialog.py:108
 msgid "Rename the selected bookmark"
 msgstr "Cambiar el nombre del marcador seleccionado"
 
-#: penfold/ui/shortcuts_dialog.py:108
+#: penfold/ui/shortcuts_dialog.py:109
 msgid "Open the menu of the selection"
 msgstr "Abrir el menú de lo seleccionado"
 
-#: penfold/ui/shortcuts_dialog.py:109
+#: penfold/ui/shortcuts_dialog.py:110
 msgid "Clear the selection"
 msgstr "Quitar la selección"
 
@@ -2139,64 +2144,64 @@ msgid_plural "{count} results"
 msgstr[0] "{count} resultado"
 msgstr[1] "{count} resultados"
 
-#: penfold/ui/window.py:421
+#: penfold/ui/window.py:424
 #, python-brace-format
 msgid "Page deleted"
 msgid_plural "{count} pages deleted"
 msgstr[0] "Página eliminada"
 msgstr[1] "{count} páginas eliminadas"
 
-#: penfold/ui/window.py:450
+#: penfold/ui/window.py:453
 #, python-brace-format
 msgid "The user access permissions of “{name}” do not allow adding its pages"
 msgstr ""
 "Los permisos de acceso del usuario de «{name}» no permiten añadir sus páginas"
 
-#: penfold/ui/window.py:461
+#: penfold/ui/window.py:464
 msgid "Blank page added"
 msgstr "Página en blanco añadida"
 
-#: penfold/ui/window.py:463
+#: penfold/ui/window.py:466
 #, python-brace-format
 msgid "{count} page added"
 msgid_plural "{count} pages added"
 msgstr[0] "{count} página añadida"
 msgstr[1] "{count} páginas añadidas"
 
-#: penfold/ui/window.py:496
+#: penfold/ui/window.py:499
 #, python-brace-format
 msgid "{count} page extracted into its own file"
 msgid_plural "{count} pages extracted, one file each"
 msgstr[0] "{count} página extraída en su propio archivo"
 msgstr[1] "{count} páginas extraídas, cada una en su archivo"
 
-#: penfold/ui/window.py:499
+#: penfold/ui/window.py:502
 #, python-brace-format
 msgid "{count} page extracted"
 msgid_plural "{count} pages extracted"
 msgstr[0] "{count} página extraída"
 msgstr[1] "{count} páginas extraídas"
 
-#: penfold/ui/window.py:506
+#: penfold/ui/window.py:509
 #, python-brace-format
 msgid "{count} page extracted and deleted"
 msgid_plural "{count} pages extracted and deleted"
 msgstr[0] "{count} página extraída y eliminada"
 msgstr[1] "{count} páginas extraídas y eliminadas"
 
-#: penfold/ui/window.py:518
+#: penfold/ui/window.py:521
 msgid "_Undo"
 msgstr "_Deshacer"
 
-#: penfold/ui/window.py:580
+#: penfold/ui/window.py:583
 msgid "_flattened.pdf"
 msgstr "_aplanado.pdf"
 
-#: penfold/ui/window.py:605
+#: penfold/ui/window.py:608
 msgid "This PDF does not allow printing"
 msgstr "Este PDF no permite imprimir"
 
-#: penfold/ui/window.py:659
+#: penfold/ui/window.py:662
 #, python-brace-format
 msgid "The value of {count} form field could not be saved"
 msgid_plural "The values of {count} form fields could not be saved"
@@ -2204,48 +2209,48 @@ msgstr[0] "No se pudo guardar el valor de {count} campo del formulario"
 msgstr[1] "No se pudieron guardar los valores de {count} campos del formulario"
 
 #. An exported copy: the document keeps its file and its changes.
-#: penfold/ui/window.py:667
+#: penfold/ui/window.py:670
 #, python-brace-format
 msgid "Flattened copy saved as “{name}”"
 msgstr "Copia aplanada guardada como «{name}»"
 
-#: penfold/ui/window.py:696
+#: penfold/ui/window.py:699
 #, python-brace-format
 msgid "{file_name} — Penfold"
 msgstr "{file_name} — Penfold"
 
-#: penfold/ui/window.py:1070
+#: penfold/ui/window.py:1076
 msgid "This document no longer exists or has been moved"
 msgstr "Este documento ya no existe o se ha movido"
 
-#: penfold/ui/window.py:1131
+#: penfold/ui/window.py:1137
 msgid "This document is already open in another window"
 msgstr "Este documento ya está abierto en otra ventana"
 
-#: penfold/ui/window.py:1131
+#: penfold/ui/window.py:1137
 msgid "_Show"
 msgstr "_Mostrar"
 
-#: penfold/ui/window.py:1246
+#: penfold/ui/window.py:1252
 msgid "merged.pdf"
 msgstr "combinado.pdf"
 
-#: penfold/ui/window.py:1257
+#: penfold/ui/window.py:1263
 msgid "Could not merge the PDFs"
 msgstr "No se pudieron combinar los PDF"
 
-#: penfold/ui/window.py:1264
+#: penfold/ui/window.py:1270
 #, python-brace-format
 msgid "PDFs merged: {count} page"
 msgid_plural "PDFs merged: {count} pages"
 msgstr[0] "PDF combinados: {count} página"
 msgstr[1] "PDF combinados: {count} páginas"
 
-#: penfold/ui/window.py:1561
+#: penfold/ui/window.py:1567
 msgid "Save Changes?"
 msgstr "¿Guardar los cambios?"
 
-#: penfold/ui/window.py:1562
+#: penfold/ui/window.py:1568
 msgid ""
 "The document contains unsaved changes. If you don’t save them, they will be "
 "permanently lost."
@@ -2253,6 +2258,6 @@ msgstr ""
 "El documento contiene cambios sin guardar. Si no los guardas, se perderán "
 "permanentemente."
 
-#: penfold/ui/window.py:1567
+#: penfold/ui/window.py:1573
 msgid "_Discard"
 msgstr "_Descartar"
