@@ -49,7 +49,7 @@ MINIMUM_SIZE = (360, 294)
 COLLAPSE_CONDITION = "max-width: 600sp"
 PERCENTAGE_STEP = 5
 # The choices of each list, in the order they are shown.
-PANELS = (Panel.NONE, Panel.BOOKMARKS, Panel.THUMBNAILS, Panel.LAYERS, Panel.ATTACHMENTS)
+PANELS = (Panel.NOT_SET, Panel.NONE, Panel.BOOKMARKS, Panel.THUMBNAILS, Panel.ATTACHMENTS)
 ZOOMS = (Zoom.NOT_SET, Zoom.WHOLE_PAGE, Zoom.FIT_WIDTH, Zoom.PERCENTAGE)
 LAYOUTS = (Layout.NOT_SET, Layout.SINGLE_PAGE, Layout.CONTINUOUS, Layout.TWO_PAGES, Layout.TWO_PAGES_CONTINUOUS)
 GENERAL = "general"
@@ -477,7 +477,7 @@ class _InitialViewPage(Adw.PreferencesPage):
         )
         self.panel_row = _choice_row(
             _("Panel"),
-            [pgettext("panel", "None"), _("Bookmarks"), _("Thumbnails"), _("Layers"), _("Attachments")],
+            [_("Not Set"), pgettext("panel", "None"), _("Bookmarks"), _("Thumbnails"), _("Attachments")],
             PANELS.index(view.panel),
         )
         self.full_screen_row = Adw.SwitchRow(title=_("Full Screen"), active=view.full_screen)
@@ -597,9 +597,9 @@ def open_folder(folder: Path, parent: Gtk.Window | None) -> None:
 def view_summary(view: InitialView, document: OpenDocument) -> list[str]:
     """What an initial view asks for, one thing per line, as General shows it; the reader's choice if nothing."""
     panels = {
+        Panel.NONE: _("Panel: none"),
         Panel.BOOKMARKS: _("Panel: bookmarks"),
         Panel.THUMBNAILS: _("Panel: thumbnails"),
-        Panel.LAYERS: _("Panel: layers"),
         Panel.ATTACHMENTS: _("Panel: attachments"),
     }
     layouts = {

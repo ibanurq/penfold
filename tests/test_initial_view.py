@@ -106,6 +106,36 @@ def test_reads_the_page_and_zoom_it_opens_at(
     assert (view.page, view.zoom) == expected
 
 
+def test_no_panel_is_told_apart_from_a_panel_not_set(tmp_path: Path) -> None:
+    def ask(pdf: pikepdf.Pdf) -> None:
+        pdf.Root.PageMode = pikepdf.Name.UseNone
+
+    assert read_back(make_viewed_pdf(tmp_path / "none.pdf", ask)).panel is Panel.NONE
+    assert read_back(make_pdf(tmp_path / "plain.pdf")).panel is Panel.NOT_SET
+
+
+def test_no_panel_is_written_and_a_panel_not_set_is_not(tmp_path: Path) -> None:
+    document = OpenDocument.open(make_pdf(tmp_path / "plain.pdf"))
+    document.execute(ChangeProtectionAndView(document, view=InitialView(panel=Panel.NONE)))
+    with save_over(document) as pdf:
+        assert pdf.Root.PageMode == pikepdf.Name.UseNone
+    document.execute(ChangeProtectionAndView(document, view=InitialView(panel=Panel.NOT_SET)))
+    with save_over(document) as pdf:
+        assert "/PageMode" not in pdf.Root
+
+
+def test_the_panel_of_layers_is_read_as_not_set_and_kept(tmp_path: Path) -> None:
+    def ask(pdf: pikepdf.Pdf) -> None:
+        pdf.Root.PageMode = pikepdf.Name.UseOC
+
+    document = OpenDocument.open(make_viewed_pdf(tmp_path / "layers.pdf", ask))
+    assert document.initial_view.panel is Panel.NOT_SET
+    chosen = dataclasses.replace(document.initial_view, layout=Layout.CONTINUOUS)
+    document.execute(ChangeProtectionAndView(document, view=chosen))
+    with save_over(document) as pdf:
+        assert pdf.Root.PageMode == pikepdf.Name.UseOC
+
+
 def test_controls_partly_hidden_are_read_as_shown(tmp_path: Path) -> None:
     def ask(pdf: pikepdf.Pdf) -> None:
         pdf.Root.ViewerPreferences = pikepdf.Dictionary(HideToolbar=True)

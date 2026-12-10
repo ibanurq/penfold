@@ -203,7 +203,7 @@ def _preset(content: object) -> Preset:
             allowed=Allowed(**{item.name: _value(allowed, item.name, True, bool) for item in fields(Allowed)}),
         ),
         view=InitialView(
-            panel=_choice(view, "panel", Panel.NONE),
+            panel=_choice(view, "panel", Panel.NOT_SET),
             full_screen=_value(view, "full_screen", False, bool),
             zoom=_choice(view, "zoom", Zoom.NOT_SET),
             percentage=_percentage(view),

@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: penfold\n"
 "Report-Msgid-Bugs-To: https://github.com/ibanurq/penfold/issues\n"
-"POT-Creation-Date: 2026-12-10 06:04+0100\n"
+"POT-Creation-Date: 2026-12-10 12:40+0100\n"
 "PO-Revision-Date: 2026-11-18 16:00+0100\n"
 "Last-Translator: ibanurq\n"
 "Language-Team: Spanish\n"
@@ -249,7 +249,7 @@ msgstr "Añadir páginas"
 #: penfold/ui/dialogs/preset_questions.py:39
 #: penfold/ui/dialogs/preset_questions.py:65
 #: penfold/ui/dialogs/protection_dialog.py:131
-#: penfold/ui/dialogs/text_question.py:82 penfold/ui/extraction.py:88
+#: penfold/ui/dialogs/text_question.py:72 penfold/ui/extraction.py:88
 #: penfold/ui/preferences_dialog.py:152 penfold/ui/window.py:1595
 msgid "_Cancel"
 msgstr "_Cancelar"
@@ -1428,6 +1428,12 @@ msgid "Panel"
 msgstr "Panel"
 
 #: penfold/ui/dialogs/protection_dialog.py:480
+#: penfold/ui/dialogs/protection_dialog.py:489
+#: penfold/ui/dialogs/protection_dialog.py:499
+msgid "Not Set"
+msgstr "Sin definir"
+
+#: penfold/ui/dialogs/protection_dialog.py:480
 msgctxt "panel"
 msgid "None"
 msgstr "Ninguno"
@@ -1436,10 +1442,6 @@ msgstr "Ninguno"
 msgid "Thumbnails"
 msgstr "Miniaturas"
 
-#: penfold/ui/dialogs/protection_dialog.py:480
-msgid "Layers"
-msgstr "Capas"
-
 #: penfold/ui/dialogs/protection_dialog.py:483
 msgid "Full Screen"
 msgstr "Pantalla completa"
@@ -1447,11 +1449,6 @@ msgstr "Pantalla completa"
 #: penfold/ui/dialogs/protection_dialog.py:489
 msgid "Zoom"
 msgstr "Zoom"
-
-#: penfold/ui/dialogs/protection_dialog.py:489
-#: penfold/ui/dialogs/protection_dialog.py:499
-msgid "Not Set"
-msgstr "Sin definir"
 
 #: penfold/ui/dialogs/protection_dialog.py:489
 #: penfold/ui/dialogs/protection_dialog.py:492
@@ -1503,16 +1500,16 @@ msgid "Show Document Title Instead of File Name"
 msgstr "Mostrar el título del documento en lugar del nombre del archivo"
 
 #: penfold/ui/dialogs/protection_dialog.py:600
+msgid "Panel: none"
+msgstr "Panel: ninguno"
+
+#: penfold/ui/dialogs/protection_dialog.py:601
 msgid "Panel: bookmarks"
 msgstr "Panel: marcadores"
 
-#: penfold/ui/dialogs/protection_dialog.py:601
+#: penfold/ui/dialogs/protection_dialog.py:602
 msgid "Panel: thumbnails"
 msgstr "Panel: miniaturas"
-
-#: penfold/ui/dialogs/protection_dialog.py:602
-msgid "Panel: layers"
-msgstr "Panel: capas"
 
 #: penfold/ui/dialogs/protection_dialog.py:603
 msgid "Panel: attachments"

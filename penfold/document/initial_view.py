@@ -34,12 +34,16 @@ DESTINATION_LENGTH = 2
 
 
 class Panel(enum.Enum):
-    """The panel shown with the pages; its value is the PDF's name for it (/PageMode)."""
+    """The panel shown with the pages; its value is the PDF's name for it (/PageMode).
 
+    Not set, the PDF asks for none: the reader's own is shown. The panel of layers, which Penfold does not have, is read
+    as not set (and kept if not changed).
+    """
+
+    NOT_SET = ""
     NONE = "UseNone"
     BOOKMARKS = "UseOutlines"
     THUMBNAILS = "UseThumbs"
-    LAYERS = "UseOC"
     ATTACHMENTS = "UseAttachments"
 
 
@@ -94,7 +98,7 @@ class InitialView:
         show_title: show the document's title instead of its file name.
     """
 
-    panel: Panel = Panel.NONE
+    panel: Panel = Panel.NOT_SET
     full_screen: bool = False
     page: int | None = None
     zoom: Zoom = Zoom.NOT_SET
@@ -133,7 +137,7 @@ def read_initial_view(pdf: pikepdf.Pdf) -> InitialView:
     layout, cover = PAGE_LAYOUTS.get(name(root.get("/PageLayout")), (Layout.NOT_SET, False))
     page, zoom, percentage = _read_opening(pdf)
     return InitialView(
-        panel=next((panel for panel in Panel if panel.value == panel_name), Panel.NONE),
+        panel=next((panel for panel in Panel if panel.value == panel_name), Panel.NOT_SET),
         full_screen=full_screen,
         page=page,
         zoom=zoom,
@@ -231,8 +235,8 @@ def write_initial_view(
 
 
 def _write_page_mode(pdf: pikepdf.Pdf, view: InitialView) -> None:
-    """Write the panel and full screen; no panel is the PDF's default, written as nothing."""
-    panel = None if view.panel is Panel.NONE else pikepdf.Name("/" + view.panel.value)
+    """Write the panel and full screen; a panel not set is written as nothing."""
+    panel = None if view.panel is Panel.NOT_SET else pikepdf.Name("/" + view.panel.value)
     if view.full_screen:
         pdf.Root.PageMode = pikepdf.Name("/" + FULL_SCREEN)
         # The norm leaves attachments out of this one; a reader that does not know it shows no panel.

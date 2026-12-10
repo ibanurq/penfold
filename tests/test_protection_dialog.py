@@ -73,7 +73,7 @@ def test_it_shows_the_initial_view_of_the_document(window: "PenfoldWindow", view
     assert dialog.blocks.get_visible_child_name() == GENERAL
     assert summary(dialog) == ["Panel: thumbnails", "Initial page: 3", "Zoom: fit width"]
     page = dialog.initial_view_page
-    assert page.panel_row.get_selected() == 2  # Thumbnails.
+    assert page.panel_row.get_selected() == 3  # Thumbnails.
     assert page.page_row.get_value() == 3
     assert page.zoom_row.get_selected() == 2  # Fit Width.
     assert not page.percentage_row.get_sensitive()
@@ -87,6 +87,9 @@ def test_without_an_initial_view_the_reader_chooses(window: "PenfoldWindow", tmp
     assert summary(dialog) == ["Initial page: 2"]
     dialog.initial_view_page.page_row.set_value(1)  # The first page, as when none is asked.
     assert summary(dialog) == ["The Reader’s Choice"]
+    assert dialog.initial_view_page.panel_row.get_selected() == 0  # Not Set.
+    dialog.initial_view_page.panel_row.set_selected(1)
+    assert summary(dialog) == ["Panel: none"]
 
 
 def test_the_summary_follows_what_is_chosen(window: "PenfoldWindow", tmp_path: Path) -> None:
@@ -124,7 +127,7 @@ def test_apply_makes_one_edit_that_can_be_undone(window: "PenfoldWindow", viewed
     assert isinstance(document, OpenDocument)
     before = document.initial_view
     page = dialog.initial_view_page
-    page.panel_row.set_selected(1)  # Bookmarks.
+    page.panel_row.set_selected(2)  # Bookmarks.
     page.layout_row.set_selected(2)  # Continuous.
     dialog.apply()
     process_pending_events()
@@ -140,8 +143,8 @@ def test_apply_makes_one_edit_that_can_be_undone(window: "PenfoldWindow", viewed
 
 def test_apply_without_a_change_changes_nothing(window: "PenfoldWindow", viewed_pdf: Path) -> None:
     dialog = open_dialog(window, viewed_pdf)
-    dialog.initial_view_page.panel_row.set_selected(1)
-    dialog.initial_view_page.panel_row.set_selected(2)  # Back to the thumbnails.
+    dialog.initial_view_page.panel_row.set_selected(2)
+    dialog.initial_view_page.panel_row.set_selected(3)  # Back to the thumbnails.
     dialog.initial_view_page.page_row.set_value(1)
     dialog.initial_view_page.page_row.set_value(3)  # Back to the page asked.
     dialog.apply()
@@ -153,7 +156,7 @@ def test_apply_without_a_change_changes_nothing(window: "PenfoldWindow", viewed_
 
 def test_cancel_leaves_the_document_as_it_was(window: "PenfoldWindow", viewed_pdf: Path) -> None:
     dialog = open_dialog(window, viewed_pdf)
-    dialog.initial_view_page.panel_row.set_selected(1)
+    dialog.initial_view_page.panel_row.set_selected(2)
     dialog.close()
     process_pending_events()
     assert window.get_visible_dialog() is None
