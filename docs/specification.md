@@ -203,12 +203,13 @@ side panel: light gray (dark gray in dark style), with a thin border and a soft 
 paper. While it is shown, toasts appear just above it.
 
 ```
-[Select Text] | [Highlight] [Underline] [Squiggly Underline] [Strike Through] | [Rectangle] [Circle] [Polygon] [Cloud] [Arrow] [Polyline] [Freehand] | [Comment] [Text Box] [Callout] | [Image] [Stamp] | [Color] | [⋯]
+[Select Text] | [Highlight] [Underline] [Squiggly Underline] [Strike Through] | [Rectangle] [Circle] [Polygon] [Cloud] [Arrow] [Polyline] [Freehand] | [Comment] [Text Box] [Callout] | [Image] [Stamp] | [Attach File] | [Color] | [⋯]
 ```
 
-- The separators mark the groups of annotations (see “Annotation groups”).
+- The separators mark the groups of annotations (see “Annotation groups”); Attach File, of the Other Types, has a
+  group of its own, the last.
 - **Tools shown.** Select Text is always in the bar; the other tools only if they are not hidden. By default
-  Squiggly Underline, Strike Through, Cloud, Polyline, Freehand and Stamp are hidden. The last button, **three
+  Squiggly Underline, Strike Through, Cloud, Polyline, Freehand, Stamp and Attach File are hidden. The last button, **three
   dots** (tooltip “Choose Tools”), opens upwards a list with the look of a menu: every tool but Select Text, by
   group with separators between them, text only, with a tick at the left of those shown. A click ticks or unticks a tool and the bar changes at once; the list stays open (Esc or a click outside
   close it). The hidden tools are a setting shared by every window, so a change shows in all of them at once; going
@@ -218,7 +219,7 @@ paper. While it is shown, toasts appear just above it.
   are still shown, edited, listed, filtered and printed: only the button to make them is gone. The side panel can be
   as wide as the bar shown leaves room for.
 - One tool at a time; Select Text is the default; the initial color is yellow. **The tool stays active** after an
-  annotation is made, and the cursor shows which one it is (but for Image and Stamp). Each annotation made can be undone and
+  annotation is made, and the cursor shows which one it is (but for Image, Stamp and Attach File). Each annotation made can be undone and
   redone.
 - **Image** first opens the file chooser, “Insert Image”, with the images that can be inserted; its button stays
   pressed. Back on the document, with the crosshair cursor, a thin frame in the accent color, as big as the image,
@@ -234,6 +235,12 @@ paper. While it is shown, toasts appear just above it.
   the pointer as the image’s does; a **click** puts it there, at once, in its own color (the bar’s does not change
   it), and the tool chosen before comes back. Closing the menu without choosing one, or Esc, puts nothing and brings
   it back too.
+- **Attach File** (its icon, the paperclip; its tooltip says what it does) first opens the file chooser, “Attach
+  File”, with any file; its button stays pressed. The file is copied privately at once, as an attachment added (see
+  “Saving”). Back on the document, its icon, in the color chosen, follows the pointer, centred on it, all inside the
+  page; a **click** attaches the file there, as soon as the button is pressed, and the tool chosen before comes back.
+  Cancelling the file chooser, or Esc, puts nothing and brings it back too; a file that cannot be read says so in a
+  toast (“Could not read “notes.txt””).
 - **Color:** a button with the current color opens upwards a row of six color circles, with a ring around the one
   chosen; choosing a color closes it. Every palette in the app looks like this.
 - **H and U:** with text selected, they highlight or underline it without changing the tool; with nothing selected,
@@ -242,8 +249,8 @@ paper. While it is shown, toasts appear just above it.
   easy; annotations are edited with the right click (see “Editing annotations”). Form fields only respond with Select
   Text.
 - **Esc** does only the first of these that applies: close an open menu or palette → cancel the text being written →
-  close the Find view → clear the selection of Pages or Bookmarks → go back to the Select Text tool (from Image and
-  Stamp, to the tool chosen before).
+  close the Find view → clear the selection of Pages or Bookmarks → go back to the Select Text tool (from Image,
+  Stamp and Attach File, to the tool chosen before).
 
 ### Side panel
 
@@ -310,7 +317,8 @@ What the four list views share:
   images, which have no color, have no bar.
   Text markups without text of their own show the marked text in quotation marks; stamps, which stamp they are (their
   name, `/Name`: translated for those of the standard and Penfold’s, as it is for others; “Draft” without one, as the
-  standard says); shapes without text, “No text”.
+  standard says); shapes without text, “No text”. A file attachment (“File Attachment”, the paperclip) shows the
+  name of its file and, if it has one (other programs’), its own text in the lines below; without text, nothing more.
 - The annotations of the page being read are marked, and the list scrolls to the first one.
 - Click goes to the annotation. Right click opens the same menu as on the page (see “Editing annotations”); it acts
   on one annotation, so there is no counter. Delete removes the selected ones, with “Undo”.
@@ -323,6 +331,9 @@ What the four list views share:
   accents. **Each row:** the icon of the file’s type in a gray circle, its name (cut in the middle when it does not fit,
   with a tooltip) and, on the right, a **download** button. No size, date or description. Without attachments, “No
   attachments”.
+- After them, **the files attached to pages** (file attachments, see “Annotation types”), in the order of their pages
+  and places, with “Page N” in gray under their name. A click on one goes to it, as in Annotations; its right-click
+  menu is that of its annotation (see “Editing annotations”).
 - **Double click or Enter opens** a copy of the file with the system’s default application for its type, without
   asking (as Files does with a downloaded file); in the Flatpak, through the portal. The copies go to a private
   temporary folder, removed when Penfold stops. **Programs and scripts are never opened, only downloaded**: either
@@ -331,9 +342,11 @@ What the four list views share:
   another (`readme.txt      .exe`, dots or spaces at the end, a mark that shows it backwards) by its real extension.
   Trying to open one says “Programs and scripts can only be downloaded”.
 - Right-click menu: Open · Download… · Rename… (F2) · Delete. Download… asks where to save it, proposing its name.
-  Open is grayed out for a program, without saying why. Rename refuses a name another attachment has: Save is grayed
-  out with “An attachment with this name already exists” in red under the name. Like Annotations, it acts on one attachment, so there
-  is no counter; Delete removes the selected ones, with “Undo”.
+  Open is grayed out for a program, without saying why. Rename refuses a name another attachment of the document has:
+  Save is grayed out with “An attachment with this name already exists” in red under the name (the name of a file
+  attached to a page may be any). Like Annotations, it acts on one attachment, so there is no counter; Delete removes
+  the selected ones, those of the document and of pages, as one change with “Undo”; locked ones stay, and the toast
+  says how many (“Attachment deleted; 1 locked one was not”).
 - **A file the PDF only names** (outside it) has Open and Download grayed out, and its download button too; trying to
   open it says “The file is not inside the PDF”. **A PDF that encrypts only its attachments** (`/EFF`) needs its
   password to be opened, but the libraries cannot decrypt files encrypted that way: Open and Download are grayed out
@@ -449,7 +462,7 @@ to every window. Only on the screen: saving, printing and extracting never chang
 
 ### Annotation types and how they are saved
 
-Penfold makes sixteen types. Each is saved with its own `/AP` (a Form XObject in `/AP /N`),
+Penfold makes seventeen types. Each is saved with its own `/AP` (a Form XObject in `/AP /N`),
 the entries the standard asks for (`/NM`, dates, `/F` with the print flag, color, border style…) and the author of
 Preferences as `/T` (`Penfold` if it is empty). Text in `/Contents` is UTF-16.
 
@@ -471,6 +484,7 @@ Preferences as `/T` (`Penfold` if it is empty). Text in `/Contents` is UTF-16.
 | Callout | `/FreeText`, `/IT /FreeTextCallout` | Three clicks (its tip, its knee, where its line joins its box), then writing on the page | A text box, and a 1 pt line in the color from its box to what it points at, with a knee and an open arrowhead |
 | Image | `/Stamp`, `/IT /StampImage` | Choosing its file, then clicking | The image, as big as it is printed (see “Images from files”); if bigger than the page, shrunk to fit an inch inside its edges |
 | Stamp | `/Stamp`, `/IT /Stamp`, `/Name` | Choosing it in the menu, then clicking | A word in a double rounded border, in its color (see “Penfold’s stamps”) |
+| File attachment | `/FileAttachment`, `/FS`, `/Name /Paperclip` | Choosing its file, then clicking | A 20 pt square with round corners, filled with the color, with a black edge and GNOME’s paperclip inside, upright as a comment |
 
 - **Clouds** (1.2). A cloud is a polygon whose line is a row of bumps (a cloudy line, one of its line styles: it can be
   changed in Format…, and back): `/Polygon` with `/BE << /S /C /I 1 >>` and `/IT /PolygonCloud`, its vertices in `/Vertices` and its `/Rect` holding its bumps. The standard does not say how the bumps
@@ -544,6 +558,14 @@ Preferences as `/T` (`Penfold` if it is empty). Text in `/Contents` is UTF-16.
   show its text and replies: closed for a comment, open for a reply, so that they show it unfolded. Comments and
   replies are written with the title other programs show over them (`/Subj`): “Comment”, in the language of the
   interface.
+- **File attachment** (1.6): a file attached to a page, shown as an icon, as big as a comment and upright as one (the
+  NoRotate flag): Penfold’s is a square of its color with GNOME’s paperclip (“attachment”, by Jakub Steiner, CC0), and
+  `/Name /Paperclip`, the closest of the standard’s four icons, for viewers that draw their own. Its file is written
+  inside it as the standard asks (`/FS` with `/F`, `/UF` and `/EF`; the file as an attachment added is, see “Saving”);
+  one of another program keeps its file specification (with its description), its text (`/Contents`, only read) and
+  the drawing its program made when it is only moved, locked or renamed (a new name changes `/F` and `/UF`); a color
+  gives it Penfold’s. Deleted, its file goes with it. It is only moved, as a comment, without handles. A double click on
+  its icon opens its file, as in the side panel. It goes with its page when pages are extracted, merged or added.
 - **Text box:** written **directly in the box, on the page**, which grows downwards as the text needs; Ctrl+Enter or a
   click outside accept, Esc cancels; empty, nothing is made. The text is laid out with Pango and saved as a drawing with
   the glyphs embedded (Liberation Sans, under the SIL Open Font License, allows it); characters it lacks are drawn, and
@@ -658,17 +680,23 @@ Edit Text….
 
 ```
 ( ● ) ( ● ) ( ● ) ( ● ) ( ● ) ( ● )     the six colors; one click changes and closes
+Open                                    file attachments
+Download…                               file attachments
+Rename…                                 file attachments
 Open Comment…                           comments
 Edit Text…                              text boxes and callouts
-Format…                                 every type but comments (grayed out for stamps without a drawing)
+Format…                                 every type but comments and file attachments (grayed out for stamps without a drawing)
 Change Stamp ▸                          stamps: Penfold’s eight, the stamp’s own marked
-Move and Resize                         “Move and Reshape” for polylines, polygons, clouds and callouts; “Move” for comments and stamps without a drawing; “Adjust Ends” for text markups
+Move and Resize                         “Move and Reshape” for polylines, polygons, clouds and callouts; “Move” for comments, file attachments and stamps without a drawing; “Adjust Ends” for text markups
 Rotate Left                             images
 Rotate Right                            images
 Lock                                    “Unlock” for an annotation with a lock (see Replies, Locks)
 Delete
 ```
 
+- **Open, Download… and Rename…** (file attachments): as in the Attachments view, on the file attached (see “Side
+  panel”); Rename… takes any name. With a lock, or in a PDF that does not allow annotating, only Open and Download…
+  (and Unlock, with a lock) are left.
 - **Open Comment…:** the Comment dialog (see Replies).
 - **Edit Text…:** a text box or a callout by writing on the page, as when it was made (a
   callout’s line and a cloudy border stay shown meanwhile, and follow the box as it grows).
@@ -694,7 +722,7 @@ Delete
   which change only its width (the height follows the text, live); the ends of an arrow; for text markups, drop-shaped
   handles at the start and the end, which follow the text letter by letter within the page (grayed out where there is
   no text under them). Dragging inside moves it. Enter or a click outside accept, Esc cancels; one undo step.
-- **Move** (comments; measures and other cloudy borders of other programs; stamps without
+- **Move** (comments and file attachments; measures and other cloudy borders of other programs; stamps without
   their drawing): no handles. The frame, in
   the accent color, goes 6 pixels outside all of its drawing, so that it shows over any drawing, and dragging from
   anywhere inside the frame moves it (with the move pointer), not only from its line. Enter or a click outside
@@ -773,7 +801,8 @@ Delete
   merged are needed. Form fields brought from another PDF with a name already used are renamed (`name` → `name_2`). The
   result has the attachments of every PDF; a name already used becomes “photo (2).png”. A merged document is new: it
   has no file until it is saved.
-- **Attachments when extracting:** the files attached to the document stay out of the pages extracted.
+- **Attachments when extracting:** the files attached to the document stay out of the pages extracted; those attached
+  to pages go with their pages, when extracting, merging and adding pages alike.
 
 ### Forms (AcroForm)
 
@@ -849,8 +878,9 @@ annotating, assembling (changing pages), copying text, modifying.
   in memory, never in a log. Opened with the owner password, everything is allowed.
 - **Saving and extracting** keep the encryption, the passwords and the permissions, unless they were changed in
   Protection and Initial View, which needs the permissions password.
-- **Attachments:** adding, renaming and deleting them need permission to modify the content; opening and downloading
-  them are always allowed (no permission of the standard is about attached files).
+- **Attachments:** adding, renaming and deleting those of the document need permission to modify the content; those
+  attached to pages are annotations, which need permission to annotate. Opening and downloading them are always
+  allowed (no permission of the standard is about attached files).
 - **Merging and adding pages:** the pages of a PDF with a password can be used once it is typed. With permissions
   respected, a PDF that does not allow assembling cannot be merged or added; with them ignored, it can. The result
   carries no password or permissions.
@@ -1054,7 +1084,8 @@ The Keyboard Shortcuts window (Ctrl+?) lists them in groups:
 - **Moving around:** Page Down / Page Up next / previous page, Ctrl+Home / Ctrl+End first / last page, Ctrl+L go to
   page.
 - **Side panel:** Delete deletes the selected pages, bookmarks, annotations or attachments; F2 renames the selected
-  bookmark or attachment; Menu or Shift+F10 opens the menu of the selection; Esc clears the selection.
+  bookmark or attachment (in Annotations, the file of a file attachment); Menu or Shift+F10 opens the menu of the
+  selection; Esc clears the selection.
 
 The keys without Ctrl (H, U, Delete, Esc, Page Down / Page Up) do nothing while typing in a field.
 
