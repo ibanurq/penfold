@@ -73,7 +73,8 @@ penfold/
 │   ├── sources.py            The source PDFs whose pages make up the document (the opened one and those added).
 │   ├── pages.py, page_labels.py, page_frame.py, geometry.py
 │   ├── annotations.py, appearance.py, reshaping.py, callouts.py, clouds.py, freehand.py, images.py, image_files.py, stamps.py
-│   ├── bookmarks.py, forms.py, form_filling.py, access_permissions.py, properties.py, pdf_values.py, initial_view.py
+│   ├── bookmarks.py, destinations.py, forms.py, form_filling.py, access_permissions.py, properties.py, pdf_values.py
+│   ├── initial_view.py       What a PDF asks a reader to show when it is opened: read, written, and where to open it.
 │   ├── attachments.py        The files attached to the document: reading them, their private copies, writing them.
 │   ├── protection.py         The passwords and permissions of a PDF, as read, chosen and written.
 │   ├── history.py, commands/ Undo and redo, and one command class per kind of change.
@@ -128,7 +129,8 @@ and type come from libadwaita, not from Penfold. Principles:
 
 - Two areas, in an `AdwOverlaySplitView`: the **side panel** on the left, with its own header, and the **document** on
   the right, with its header. In narrow windows the panel overlays the document.
-- The side panel is shown or hidden with its button or F9, and opens by itself when a PDF is loaded. Its width is set
+- The side panel is shown or hidden with its button or F9, and opens by itself when a PDF is loaded (unless the PDF
+  asks for none and its initial view is followed: see “Following the initial view”). Its width is set
   by dragging its edge (the edge line grows from 1 to 3 pixels in the accent color on hover and while dragging) and
   remembered. It never grows so wide that the document loses the room its header needs, or the room of the annotation
   bar, with a margin at each side (shown or not, so that showing the bar does not narrow the panel).
@@ -136,7 +138,8 @@ and type come from libadwaita, not from Penfold. Principles:
   showed a document, or is maximized if it was. The size and the maximized state are remembered (GSettings), not the
   position: on GNOME, apps do not choose where their windows go.
 - **Window title** (Alt+Tab, Activities): “file.pdf — Penfold”, with “• ” in front while there are unsaved changes;
-  “Penfold” without a document.
+  “Penfold” without a document. A PDF that asks to show its title, opened with its initial view followed, gives
+  “Title — Penfold” instead (its file name if it has no title).
 
 ### Welcome page
 
@@ -213,7 +216,8 @@ page), About Penfold.
 - Internal links go to their destination; external links open in the browser.
 - Text can be selected with the mouse, across pages, and copied.
 - **Reading position.** With “Remember Position” on (see “Preferences”), each document opens at the page,
-  height and zoom where it was left.
+  height and zoom where it was left. With “Respect Initial View” on, one opened for the first time (or with “Remember
+  Position” off) opens where it asks (see “Following the initial view”).
 
 ### Annotation bar
 
@@ -289,6 +293,8 @@ What the four list views share:
   selection (whatever has the focus, as long as the panel is shown), and with a long press on touch screens. What cannot
   be applied is grayed out; when the PDF does not allow the change, everything is. Delete (also the Delete key) does
   not ask: a toast offers “Undo”.
+- **Empty:** a view with nothing to list says so in its middle: “No bookmarks”, “No annotations” (with the filter
+  hiding them all, “No annotations of the types shown”) and “No attachments”.
 - **Counter** (Pages and Bookmarks): while something is selected, “N selected” floats at the bottom with the look of a
   toast. The lists always leave room for it after the last row, so nothing moves when selecting.
 
@@ -466,6 +472,8 @@ to every window. Only on the screen: saving, printing and extracting never chang
   is shown, without a notice.
 - **Annotation bar at start.** With “Show Annotation Bar at Start” on, each document opens with the bar shown and
   Select Text chosen, unless the PDF does not allow annotating.
+- **Initial view.** With “Respect Initial View” on, each PDF opened shows what it asks, as far as Penfold can (see
+  “Following the initial view”).
 
 ### Rendering
 
@@ -909,7 +917,8 @@ annotating, assembling (changing pages), copying text, modifying.
 ### Protection and Initial View
 
 Document menu → Protection and Initial View…: an `AdwDialog` of 860 × 790 (smaller if the window is), as GNOME’s
-Settings: the blocks on the left, each with its icon, under Cancel (no title: beside Cancel it would be cut); the block
+Settings: the blocks on the left (General, Access Permissions, Initial View and Opening Password), each with its icon,
+under Cancel (no title: beside Cancel it would be cut); the block
 chosen on the right, under its title and Apply (`suggested-action`). Narrower than 600 sp, the blocks and their
 content are shown one after the other. Nothing changes until **Apply**, which makes all that was chosen **one edit**,
 undone with Undo, and marks the document as changed (•); it is written when the document is saved. Apply without a
@@ -918,24 +927,28 @@ change, Cancel and Esc leave the document as it was.
 - **General:** “When Applied”, property rows that follow every change before Apply: **Opening Password** and
   **Permissions Password** (Yes or No); without a permissions password, **Permissions**: “Unrestricted”; with one,
   **Allowed** (one per line, “Everything” if nothing is denied) and **Not Allowed** (hidden if nothing is); and
-  **Initial View**, with what will be asked, one thing per line (“Panel: bookmarks”, “Initial page: 3”, “Zoom: 125%”,
+  **Initial View**, with what will be asked, one thing per line (“Panel: bookmarks”, “Panel: none”, “Initial page: 3”, “Zoom: 125%”,
   “Layout: two pages, continuous”, “First page alone”…), “The Reader’s Choice” when nothing is asked. Under it,
   **Presets** (see below).
-- **Opening Password:** “Without it the document cannot be opened, and if it is forgotten there is no way to recover
-  it. The permissions password also opens it, with every permission.” (as the standard says), **Require Password to
-  Open** (a switch) and the password typed twice (**Password**, **Repeat Password**, `AdwPasswordEntryRow`, greyed out
-  with the switch off). “The passwords do not match” in red while they differ.
 - **Access Permissions,** two groups:
-  - **Permissions Password:** the password typed twice. Empty: “Without a permissions password, whoever opens the
+  - **Permissions Password,** with “Officially called “owner password”. It gives full control over the document: it is
+    needed to change the permissions and, if the document has an opening password, it also opens it.”: the password
+    typed twice. Empty: “Without a permissions password, whoever opens the
     document will have every permission.” The same as the opening password: “It is the same as the opening password:
     whoever opens the document will have every permission.” in the colour of a warning; Apply stays available. “The
     passwords do not match” in red while they differ.
-  - **Allowed**, with “It is up to the program that opens the PDF whether to respect them.”, greyed out without a
-    permissions password, a switch each: **Print**, **Print in High Quality** (greyed out without Print), **Modify
-    Content**, **Copy or Extract Text and Images**, **Annotate and Fill In Forms**, **Fill In Forms** (on and greyed
-    out with the one before: “Included in “Annotate and Fill In Forms””) and **Assemble Pages** (“Insert, rotate and
-    delete pages, and change bookmarks”). Extracting for accessibility is always allowed: PDF 2.0 does not let it be
-    denied.
+  - **Allowed**, with “It is up to the program that opens the document whether to respect them. They are the
+    permissions of the standard, some with a simpler name.”, greyed out without a permissions password, a switch each,
+    with what it allows under it: **Print** and **Print in High Quality** (greyed out without Print), with nothing
+    under them; **Modify Content** (“Change the content of the pages (text, images, drawings) and what belongs to the
+    whole document, such as its initial view or its attached files (those not on a page).”); **Copy or Extract Text
+    and Images** (“Select text to copy it and paste it elsewhere, or take the images out of the document. It does not
+    affect accessibility: screen readers can always read it.”); **Annotate** (“Add and change annotations (comments,
+    underlines, drawings, stamps, attachments on pages…) and fill in forms. If “Modify Content” is also allowed, it
+    also allows creating or changing form fields.”); **Fill In Forms** (“Fill in the fields of a form that already
+    exists. If “Annotate” is allowed, it is included.”, on and greyed out while Annotate is on); and **Assemble Pages**
+    (“Insert, rotate and delete pages, as well as create and change bookmarks.”). Extracting for accessibility is always
+    allowed: PDF 2.0 does not let it be denied.
 - **Apply is greyed out** while two passwords do not match, while Require Password to Open is on with no password, and
   while the protection would change with an opening password Penfold does not know (a PDF opened with its permissions
   password: AES-256 does not let one be found from the other). Kept as it was, it is saved as it was.
@@ -951,27 +964,58 @@ change, Cancel and Esc leave the document as it was.
   again with its new opening password before it takes the place of the old one. The PDF to print keeps the protection
   it was opened with. The new permissions apply to whoever opens the saved file, not to the document already open.
 - **Initial View**, three groups:
-  - **On Opening**, with “It is up to the program that opens the PDF whether to follow it.”: **Panel** (None,
-    Bookmarks, Thumbnails, Layers, Attachments), **Full Screen** (a switch; the panel is then the one for leaving it),
+  - **On Opening**, with “It is up to the program that opens the PDF whether to follow it.”: **Panel** (Not Set, None,
+    Bookmarks, Thumbnails, Attachments; Penfold has no panel of layers), **Full Screen** (a switch; the panel is then the one for leaving it),
     **Page** (1 to the number of pages), **Zoom** (Not Set, Whole Page, Fit Width, Percentage) and **Percentage** (10 to
     6400, greyed out unless the zoom is Percentage).
   - **Pages:** **Layout** (Not Set, Single Page, Continuous, Two Pages, Two Pages, Continuous) and **First Page
     Alone** (“Only with two pages”, greyed out with the others; the same name as in the document menu).
   - **Reader Window:** **Hide Reader Controls** (“Toolbars, menus and window controls”, the three of the norm
     together) and **Show Document Title Instead of File Name**.
-- **What is read:** the PDF’s `/PageMode` (and `/NonFullScreenPageMode` in full screen), the page and zoom of its
-  `/OpenAction` destination (`/Fit` and `/FitB` as Whole Page, `/FitH` and `/FitBH` as Fit Width, `/XYZ` with a zoom as
-  Percentage; anything else, as a named destination or `/FitV`, as Not Set), its `/PageLayout` and its viewer
-  preferences. What Penfold cannot show is read as not set and, as each part is written only if it was changed, kept as
+- **Opening Password,** last: “Officially called “user password”. Without it the document cannot be opened and, if it
+  is forgotten, there is no way to recover it. If the document has a permissions password, whoever opens it with this
+  one will not be able to change the permissions.”, **Require Password to Open** (a switch) and the password typed
+  twice (**Password**, **Repeat Password**, `AdwPasswordEntryRow`, greyed out with the switch off). “The passwords do
+  not match” in red while they differ.
+- **What is read:** the PDF’s `/PageMode` (and `/NonFullScreenPageMode` in full screen; none is Not Set, `/UseNone` is
+  None, and `/UseOC`, layers, is Not Set), the page and zoom of its `/OpenAction` destination, given as such or by its
+  name (`/Fit` and `/FitB` as Whole Page, `/FitH` and `/FitBH` as Fit Width, `/XYZ` with a zoom as Percentage;
+  anything else, as `/FitV` or `/FitR`, as Not Set), its `/PageLayout` and its viewer preferences. What Penfold cannot show is read as not set and, as each part is written only if it was changed, kept as
   it was. Going back to the page shown first changes nothing.
 - **What is written,** on saving, only for the parts chosen differently: the panel and full screen together, the page
   and zoom together (`[page /Fit]`, `[page /FitH null]`, `[page /XYZ null null zoom]`; with no page and no zoom, no
-  `/OpenAction`), the layout, the three controls together and the title. Nothing chosen is written as nothing (no
-  `/UseNone`, no empty viewer preferences). The page follows its page when pages are moved; extracted pages take the
+  `/OpenAction`), the layout, the three controls together and the title. Not Set is written as nothing (None is
+  `/UseNone`; no empty viewer preferences). The page follows its page when pages are moved; extracted pages take the
   initial view too.
-- **Penfold does not follow the initial view** when it opens a PDF: each document opens as the reader left it.
+- **Penfold follows the initial view** only with “Respect Initial View” on (see the next section).
 - **Permissions:** the initial view is a change to the document, so with “Respect Permissions” on and a PDF that does
   not allow modifying it, the Initial View block is greyed out.
+
+#### Following the initial view
+
+With **Respect Initial View** on (Preferences, off by default), each PDF opened from then on shows what its initial
+view asks and Penfold can show; what it does not ask, or Penfold cannot show, is as always, with nothing said. Changing
+the preference leaves the document being read as it is.
+
+- **What counts as opening:** a file, however it is opened (Open…, Recent, dropped, “Open With”, the last document at
+  start, in a new window). Not a merged document (it is no file yet), nor a PDF already open in another window (that
+  window only comes to the front).
+- **Panel:** Bookmarks, Pages (for thumbnails), Attachments, or the panel hidden (None). Bookmarks or attachments asked
+  by a PDF that has none, and layers, give the usual panel.
+- **Page and zoom:** the page asked, with the height of its destination on the top third of the viewer, as with a
+  bookmark (only its height, never a shift to the side), and its zoom: Whole Page, Fit Width, or the percentage, 100 %
+  being the page at its size on a screen of 96 dots per inch (within Penfold’s zoom limits). Fitting the height
+  (`/FitV`, `/FitBV`) shows the whole page, the closest Penfold has; fitting a rectangle (`/FitR`) goes to the height of
+  its top with the usual zoom. **Only the first time:** a document remembered with its position (see “History”) opens
+  where it was left; with “Remember Position” off, or once forgotten, where it asks.
+- **Layout:** the ticks of the document menu show the layout asked (Continuous, Two Pages and First Page Alone), and can
+  be changed. It is for that document only: the next one that asks for none takes the layout the reader chose last,
+  and changing a tick while reading one that asked for its own counts as the reader’s choice.
+- **Full screen** presents the slides (see “Document and zoom”), from the page asked; leaving them, the panel is the one
+  asked for when full screen is left.
+- **Title:** “Show Document Title Instead of File Name” names the window after the document’s title (see “The window”).
+- **Passed over:** an action on opening other than going to a destination (a script, say: never run), hiding the
+  reader’s controls, fitting or centring the window, and reading from right to left.
 
 #### Presets
 
@@ -1022,7 +1066,8 @@ Main menu → Preferences (Ctrl+,): an `AdwPreferencesDialog`, one page, no OK o
 
 - **Annotations:** **Author**: the row is the entry itself, its title always small on top; empty, it shows “Penfold”
   as a hint, the name used when it is empty. **Show Annotation Bar at Start** (off by default).
-- **Documents:** **Respect Permissions** (on). **Open Them in New Windows** (1.3; off): see “Opening”.
+- **Documents:** **Respect Permissions** (on). **Respect Initial View** (1.6; off, with nothing under it): see
+  “Following the initial view”. **Open Them in New Windows** (1.3; off): see “Opening”.
 - **Night Mode** (1.2), with no explanation under it, two drop-down lists (`AdwComboRow`): **Pages**
   (Black or Dark Gray —the default—; not Sepia, for now) and **Images** (Same as Pages —the default—, Unchanged or Dimmed): how
   they look while night mode is on (it is turned on in the main menu); see “Light and dark style”.
@@ -1171,8 +1216,9 @@ the credits for the icons, and the libraries and font used with their licenses.
   keeps the passwords the user saves in it, unencrypted, as its dialog says: presets are shared by copying their files.
 - **Penfold never lifts a protection on its own:** changing the passwords or the permissions of a PDF needs its
   permissions password.
-- **The initial view is the reader’s:** Penfold writes the one chosen, never follows it when opening, and changes a
-  PDF’s only when it is chosen (saving bookmarks no longer opens a PDF on them).
+- **The initial view is the reader’s:** Penfold writes the one chosen, and changes a PDF’s only when it is chosen
+  (saving bookmarks no longer opens a PDF on them). It follows it only if the reader turns on “Respect Initial View”,
+  and then what the PDF does not ask is still the reader’s choice.
 - **Attachments open without asking, programs never:** asking every time is a notice that ends up accepted unread; the
   risk is in programs and scripts, which are only downloaded.
 - **No network, ever.**
