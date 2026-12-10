@@ -177,6 +177,8 @@ def test_f2_renames_the_attachment_selected(attached: "PenfoldWindow") -> None:
     entry.grab_focus()  # which selects all, as when the window gets active after the dialogue is shown
     process_pending_events()
     assert entry.get_selection_bounds() == (0, 5)
+    entry.select_region(0, -1)  # all selected at any other moment, as the dialogue may do once it has appeared
+    assert entry.get_selection_bounds() == (0, 5)
     entry._touch()  # type: ignore[attr-defined]  # once clicked or typed in, the box does as any other
     entry.grab_focus()
     process_pending_events()

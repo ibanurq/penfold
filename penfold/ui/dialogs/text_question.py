@@ -3,18 +3,19 @@
 from collections.abc import Callable
 from gettext import gettext as _
 
-from gi.repository import Adw, GLib, Gtk
+from gi.repository import Adw, Gtk
 
 RESPONSE_CANCEL = "cancel"
 RESPONSE_CONFIRM = "confirm"
 
 
 class _StartSelected(Gtk.Entry):
-    """A text box that selects only the start of its text when it gets the focus (a name without its extension).
+    """A text box that selects only the start of its text, not all of it (a name without its extension).
 
-    A box selects all its text whenever the focus is put on it (also the dialogue, once its window is active), and
-    its text part may do it again when the focus arrives: the start is selected then, and once more right after. Not
-    once the user has clicked or typed in it: a click puts the cursor where it is.
+    A box selects all its text when the focus is put on it, and the dialogue may do it again later, when its window
+    gets active or it has finished appearing: whenever all is selected, the start is selected instead. Not once the
+    user has clicked or typed in it: then it does as any other box (a click puts the cursor where it is, and Ctrl+A
+    selects all).
     """
 
     __gtype_name__ = "PenfoldStartSelectedEntry"
@@ -23,9 +24,9 @@ class _StartSelected(Gtk.Entry):
         super().__init__(text=text, activates_default=True)
         self._end = end
         self._touched = False
-        focus = Gtk.EventControllerFocus()
-        focus.connect("enter", lambda _focus: self._select_start())
-        self.add_controller(focus)
+        # Selecting all may move only one end of the selection: the cursor, or where it is bound.
+        for end_of_selection in ("cursor-position", "selection-bound"):
+            self.connect(f"notify::{end_of_selection}", lambda _entry, _spec: self._select_start())
         click = Gtk.GestureClick(propagation_phase=Gtk.PropagationPhase.CAPTURE)
         click.connect("pressed", lambda *_arguments: self._touch())
         self.add_controller(click)
@@ -33,26 +34,15 @@ class _StartSelected(Gtk.Entry):
         keys.connect("key-pressed", lambda *_arguments: self._touch())
         self.add_controller(keys)
 
-    def do_grab_focus(self) -> bool:
-        if self._touched:
-            return Gtk.Entry.do_grab_focus(self)
-        grabbed = self.grab_focus_without_selecting()
-        self._select_start()
-        return grabbed
-
     def _touch(self) -> bool:
         self._touched = True
         return False  # the click or key goes on
 
     def _select_start(self) -> None:
-        if not self._touched:
-            self.select_region(0, self._end)
-            GLib.idle_add(self._select_start_again)
-
-    def _select_start_again(self) -> bool:
-        if not self._touched:
-            self.select_region(0, self._end)
-        return GLib.SOURCE_REMOVE
+        """Select the start instead of all the text, until the user clicks or types."""
+        if self._touched or self.get_selection_bounds() != (0, len(self.get_text())):
+            return
+        self.select_region(0, self._end)
 
 
 def text_question(  # noqa: PLR0913 (the optional check and selection go by name)
