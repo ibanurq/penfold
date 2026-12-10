@@ -143,6 +143,15 @@ msgstr "Combinar PDF"
 
 #: data/io.github.ibanurq.Penfold.metainfo.xml.in:74
 msgid ""
+"New version: files attached to a page as an icon, put with the new Attach "
+"File tool, and opened, downloaded, renamed, moved and deleted from their menu."
+msgstr ""
+"Nueva versión: archivos adjuntos a una página como un icono, que se ponen con "
+"la herramienta nueva «Adjuntar archivo» y se abren, descargan, cambian de "
+"nombre, mueven y eliminan desde su menú."
+
+#: data/io.github.ibanurq.Penfold.metainfo.xml.in:79
+msgid ""
 "New version: the files attached to a PDF, in a new Attachments view of the "
 "side panel, where they are opened, downloaded, added, renamed and deleted."
 msgstr ""

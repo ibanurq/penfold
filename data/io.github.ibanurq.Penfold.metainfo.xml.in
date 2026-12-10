@@ -69,6 +69,11 @@
   <url type="donation">https://ko-fi.com/ibanurq</url>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="1.6-alpha.2" date="2026-12-10" type="development">
+      <description>
+        <p>New version: files attached to a page as an icon, put with the new Attach File tool, and opened, downloaded, renamed, moved and deleted from their menu.</p>
+      </description>
+    </release>
     <release version="1.6-alpha.1" date="2026-12-09" type="development">
       <description>
         <p>New version: the files attached to a PDF, in a new Attachments view of the side panel, where they are opened, downloaded, added, renamed and deleted.</p>
