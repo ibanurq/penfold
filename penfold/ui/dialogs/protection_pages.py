@@ -59,8 +59,8 @@ class OpeningPasswordPage(Adw.PreferencesPage):
         group = Adw.PreferencesGroup(
             description=_(
                 "Officially called “user password”. Without it the document cannot be opened and, if it is forgotten, "
-                "there is no way to recover it. If the document has a permissions password, whoever opens it with "
-                "this one will not be able to change the permissions."
+                "there is no way to recover it. This password does not allow changing the access permissions if "
+                "there is a permissions password."
             )
         )
         self.require_row = Adw.SwitchRow(title=_("Require Password to Open"), active=protection.has_opening_password)
@@ -121,7 +121,7 @@ class PermissionsPage(Adw.PreferencesPage):
             title=_("Permissions Password"),
             description=_(
                 "Officially called “owner password”. It gives full control over the document: it is needed to change "
-                "the permissions and, if the document has an opening password, it also opens it."
+                "the permissions. If the document has an opening password, the permissions password also opens it."
             ),
         )
         self.password_row, self.repeat_row = _password_rows(protection.permissions_password or "")

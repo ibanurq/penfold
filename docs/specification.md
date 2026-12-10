@@ -932,7 +932,8 @@ change, Cancel and Esc leave the document as it was.
   **Presets** (see below).
 - **Access Permissions,** two groups:
   - **Permissions Password,** with “Officially called “owner password”. It gives full control over the document: it is
-    needed to change the permissions and, if the document has an opening password, it also opens it.”: the password
+    needed to change the permissions. If the document has an opening password, the permissions password also opens
+    it.”: the password
     typed twice. Empty: “Without a permissions password, whoever opens the
     document will have every permission.” The same as the opening password: “It is the same as the opening password:
     whoever opens the document will have every permission.” in the colour of a warning; Apply stays available. “The
@@ -964,7 +965,7 @@ change, Cancel and Esc leave the document as it was.
   again with its new opening password before it takes the place of the old one. The PDF to print keeps the protection
   it was opened with. The new permissions apply to whoever opens the saved file, not to the document already open.
 - **Initial View**, three groups:
-  - **On Opening**, with “It is up to the program that opens the PDF whether to follow it.”: **Panel** (Not Set, None,
+  - **On Opening**, with “It is up to the program that opens the document whether to follow them.”: **Panel** (Not Set, None,
     Bookmarks, Thumbnails, Attachments; Penfold has no panel of layers), **Full Screen** (a switch; the panel is then the one for leaving it),
     **Page** (1 to the number of pages), **Zoom** (Not Set, Whole Page, Fit Width, Percentage) and **Percentage** (10 to
     6400, greyed out unless the zoom is Percentage).
@@ -973,8 +974,8 @@ change, Cancel and Esc leave the document as it was.
   - **Reader Window:** **Hide Reader Controls** (“Toolbars, menus and window controls”, the three of the norm
     together) and **Show Document Title Instead of File Name**.
 - **Opening Password,** last: “Officially called “user password”. Without it the document cannot be opened and, if it
-  is forgotten, there is no way to recover it. If the document has a permissions password, whoever opens it with this
-  one will not be able to change the permissions.”, **Require Password to Open** (a switch) and the password typed
+  is forgotten, there is no way to recover it. This password does not allow changing the access permissions if there
+  is a permissions password.”, **Require Password to Open** (a switch) and the password typed
   twice (**Password**, **Repeat Password**, `AdwPasswordEntryRow`, greyed out with the switch off). “The passwords do
   not match” in red while they differ.
 - **What is read:** the PDF’s `/PageMode` (and `/NonFullScreenPageMode` in full screen; none is Not Set, `/UseNone` is

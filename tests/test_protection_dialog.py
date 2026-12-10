@@ -327,8 +327,8 @@ def test_the_opening_password_says_what_it_is_called_and_does(window: "PenfoldWi
     [group] = [widget for widget in descendants(dialog.opening_page) if isinstance(widget, Adw.PreferencesGroup)]
     assert group.get_description() == (
         "Officially called “user password”. Without it the document cannot be opened and, if it is forgotten, there "
-        "is no way to recover it. If the document has a permissions password, whoever opens it with this one will "
-        "not be able to change the permissions."
+        "is no way to recover it. This password does not allow changing the access permissions if there is a "
+        "permissions password."
     )
 
 

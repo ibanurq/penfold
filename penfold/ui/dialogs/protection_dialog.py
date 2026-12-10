@@ -475,7 +475,8 @@ class _InitialViewPage(Adw.PreferencesPage):
         self._first_page = self.view.page
         view = self.view
         opening = Adw.PreferencesGroup(
-            title=_("On Opening"), description=_("It is up to the program that opens the PDF whether to follow it.")
+            title=_("On Opening"),
+            description=_("It is up to the program that opens the document whether to follow them."),
         )
         self.panel_row = _choice_row(
             _("Panel"),
