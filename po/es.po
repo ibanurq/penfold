@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: penfold\n"
 "Report-Msgid-Bugs-To: https://github.com/ibanurq/penfold/issues\n"
-"POT-Creation-Date: 2026-12-10 13:09+0100\n"
+"POT-Creation-Date: 2026-12-10 13:15+0100\n"
 "PO-Revision-Date: 2026-11-18 16:00+0100\n"
 "Last-Translator: ibanurq\n"
 "Language-Team: Spanish\n"
@@ -831,7 +831,7 @@ msgstr "_Bloquear"
 msgid "_Delete"
 msgstr "_Eliminar"
 
-#: penfold/ui/annotation_icons.py:45 penfold/ui/sidebar/annotations_view.py:388
+#: penfold/ui/annotation_icons.py:45 penfold/ui/sidebar/annotations_view.py:386
 msgid "Locked"
 msgstr "Bloqueada"
 
@@ -2096,19 +2096,19 @@ msgstr "Sin texto"
 msgid "Filter"
 msgstr "Filtro"
 
-#: penfold/ui/sidebar/annotations_view.py:288
+#: penfold/ui/sidebar/annotations_view.py:287
 msgid "No annotations of the types shown"
 msgstr "Ninguna anotación de los tipos elegidos"
 
-#: penfold/ui/sidebar/annotations_view.py:288
-msgid "This PDF has no annotations"
-msgstr "Este PDF no tiene anotaciones"
+#: penfold/ui/sidebar/annotations_view.py:287
+msgid "No annotations"
+msgstr "Sin anotaciones"
 
-#: penfold/ui/sidebar/annotations_view.py:366
+#: penfold/ui/sidebar/annotations_view.py:364
 msgid "(External)"
 msgstr "(Externa)"
 
-#: penfold/ui/sidebar/annotations_view.py:478
+#: penfold/ui/sidebar/annotations_view.py:476
 #, python-brace-format
 msgid "{group} ({count})"
 msgstr "{group} ({count})"
@@ -2167,8 +2167,8 @@ msgid "Expand All"
 msgstr "Desplegar todo"
 
 #: penfold/ui/sidebar/bookmarks_view.py:226
-msgid "This PDF has no bookmarks"
-msgstr "Este PDF no tiene marcadores"
+msgid "No bookmarks"
+msgstr "Sin marcadores"
 
 #: penfold/ui/sidebar/bookmarks_view.py:401
 #, python-brace-format

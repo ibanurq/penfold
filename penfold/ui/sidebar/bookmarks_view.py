@@ -223,7 +223,7 @@ class BookmarksView(Gtk.Box):
         self._list_items: dict[BookmarkRow, Gtk.ListItem] = {}
         # True while Collapse All or Expand All changes the branches one by one; what follows each change waits.
         self._folding_every_branch = False
-        self.empty = empty_label(_("This PDF has no bookmarks"))
+        self.empty = empty_label(_("No bookmarks"))
         self.stack = Gtk.Stack(vexpand=True)
         self.scrolled = Gtk.ScrolledWindow(child=self.list, hscrollbar_policy=Gtk.PolicyType.NEVER)
         unselect_on_empty_click(self.scrolled, self.selection)

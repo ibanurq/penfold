@@ -580,7 +580,7 @@ def test_annotations_and_matches_follow_the_edited_pages(window: "PenfoldWindow"
     assert [annotations.position(annotation) for annotation in annotations.shown_annotations()] == [2]
     document.execute(DeletePages(document, [2]))
     assert annotations.shown_annotations() == []
-    assert annotations.empty.get_label() == "This PDF has no annotations"
+    assert annotations.empty.get_label() == "No annotations"
 
 
 def test_a_click_clears_the_selection_only_away_from_the_rows(window: "PenfoldWindow", tmp_path: Path) -> None:
@@ -724,3 +724,14 @@ def test_a_conversation_is_one_row_that_says_how_many_replies_it_has(window: "Pe
         if row.annotation is not None
     }
     assert replies == {"First": "3 replies", "Alone": None}
+
+
+def test_empty_views_say_so_in_a_few_words(window: "PenfoldWindow", tmp_path: Path) -> None:
+    from penfold.ui.sidebar import sidebar as sidebar_views
+
+    open_and_wait(window, make_pdf(tmp_path / "plain.pdf"))
+    window.sidebar.show_view(sidebar_views.BOOKMARKS)
+    process_pending_events()
+    assert window.bookmarks_view.stack.get_visible_child_name() == "empty"
+    assert window.bookmarks_view.empty.get_label() == "No bookmarks"
+    assert window.annotations_view.empty.get_label() == "No annotations"

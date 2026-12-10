@@ -284,9 +284,7 @@ class AnnotationsView(Gtk.Box):
                 page, self.reading_page = self.reading_page, -1
                 self.show_reading_page(page)
         else:
-            self.empty.set_label(
-                _("No annotations of the types shown") if self._present else _("This PDF has no annotations")
-            )
+            self.empty.set_label(_("No annotations of the types shown") if self._present else _("No annotations"))
             self.stack.set_visible_child_name("empty")
 
     def _count(self) -> None:
