@@ -69,6 +69,11 @@
   <url type="donation">https://ko-fi.com/ibanurq</url>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="1.6-beta.1" date="2026-12-10" type="development">
+      <description>
+        <p>New version: with Respect Initial View, a PDF opens at the page, zoom, layout, side panel and full screen it asks for; and clearer explanations of the passwords and permissions.</p>
+      </description>
+    </release>
     <release version="1.6-alpha.3" date="2026-12-10" type="development">
       <description>
         <p>New version: one page at a time, two pages continuous and the first page alone, chosen with three ticks of the document menu; full screen; and the document presented as slides.</p>

@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: penfold\n"
 "Report-Msgid-Bugs-To: https://github.com/ibanurq/penfold/issues\n"
-"POT-Creation-Date: 2026-12-10 13:15+0100\n"
+"POT-Creation-Date: 2026-12-10 13:34+0100\n"
 "PO-Revision-Date: 2026-11-18 16:00+0100\n"
 "Last-Translator: ibanurq\n"
 "Language-Team: Spanish\n"
@@ -143,6 +143,16 @@ msgstr "Combinar PDF"
 
 #: data/io.github.ibanurq.Penfold.metainfo.xml.in:74
 msgid ""
+"New version: with Respect Initial View, a PDF opens at the page, zoom, "
+"layout, side panel and full screen it asks for; and clearer explanations of "
+"the passwords and permissions."
+msgstr ""
+"Nueva versión: con «Respetar la vista inicial», un PDF se abre en la página, "
+"el zoom, la disposición, el panel lateral y la pantalla completa que pide; y "
+"explicaciones más claras de las contraseñas y los permisos."
+
+#: data/io.github.ibanurq.Penfold.metainfo.xml.in:79
+msgid ""
 "New version: one page at a time, two pages continuous and the first page "
 "alone, chosen with three ticks of the document menu; full screen; and the "
 "document presented as slides."
@@ -151,7 +161,7 @@ msgstr ""
 "sola, que se eligen con tres opciones del menú del documento; pantalla "
 "completa; y presentar el documento como diapositivas."
 
-#: data/io.github.ibanurq.Penfold.metainfo.xml.in:79
+#: data/io.github.ibanurq.Penfold.metainfo.xml.in:84
 msgid ""
 "New version: files attached to a page as an icon, put with the new Attach "
 "File tool, and opened, downloaded, renamed, moved and deleted from their "
@@ -161,7 +171,7 @@ msgstr ""
 "con la herramienta nueva «Adjuntar archivo» y se abren, descargan, cambian "
 "de nombre, mueven y eliminan desde su menú."
 
-#: data/io.github.ibanurq.Penfold.metainfo.xml.in:84
+#: data/io.github.ibanurq.Penfold.metainfo.xml.in:89
 msgid ""
 "New version: the files attached to a PDF, in a new Attachments view of the "
 "side panel, where they are opened, downloaded, added, renamed and deleted."
@@ -170,7 +180,7 @@ msgstr ""
 "lateral, «Adjuntos», donde se abren, descargan, añaden, cambian de nombre y "
 "eliminan."
 
-#: data/io.github.ibanurq.Penfold.metainfo.xml.in:89
+#: data/io.github.ibanurq.Penfold.metainfo.xml.in:94
 msgid ""
 "New version: Protection and Initial View, to set the passwords, permissions "
 "and initial view of a PDF, and keep them as presets to give them to other "
@@ -180,7 +190,7 @@ msgstr ""
 "permisos y la vista inicial de un PDF, y guardarlos como configuraciones "
 "para dárselos a otros documentos."
 
-#: data/io.github.ibanurq.Penfold.metainfo.xml.in:94
+#: data/io.github.ibanurq.Penfold.metainfo.xml.in:99
 msgid ""
 "New version: comments with replies, read while the pointer rests on them and "
 "answered in a dialog, and locks respected in every annotation, with Lock and "
@@ -190,7 +200,7 @@ msgstr ""
 "encima y se responden en un diálogo, y los candados respetados en todas las "
 "anotaciones, con Bloquear y Desbloquear en sus menús."
 
-#: data/io.github.ibanurq.Penfold.metainfo.xml.in:99
+#: data/io.github.ibanurq.Penfold.metainfo.xml.in:104
 msgid ""
 "New version: a list of the recent documents, a History group in Preferences, "
 "and a document already open comes to the front instead of opening twice."
@@ -199,7 +209,7 @@ msgstr ""
 "en Preferencias, y un documento ya abierto pasa delante en lugar de abrirse "
 "dos veces."
 
-#: data/io.github.ibanurq.Penfold.metainfo.xml.in:104
+#: data/io.github.ibanurq.Penfold.metainfo.xml.in:109
 msgid ""
 "New version: a night mode for reading in the dark, clouds and cloudy lines, "
 "and a choice of the tools shown in the annotation bar."
@@ -207,7 +217,7 @@ msgstr ""
 "Nueva versión: un modo nocturno para leer a oscuras, nubes y líneas de nube, "
 "y elegir qué herramientas salen en la barra de anotaciones."
 
-#: data/io.github.ibanurq.Penfold.metainfo.xml.in:109
+#: data/io.github.ibanurq.Penfold.metainfo.xml.in:114
 msgid ""
 "Fixes and small improvements: long bookmark titles are shown whole, a gray "
 "open lock for ignored permissions, clearer icons for highlights and "
@@ -218,7 +228,7 @@ msgstr ""
 "resaltar y polígonos, y una pregunta más sencilla sobre los cambios sin "
 "guardar."
 
-#: data/io.github.ibanurq.Penfold.metainfo.xml.in:114
+#: data/io.github.ibanurq.Penfold.metainfo.xml.in:119
 msgid ""
 "Second stable version: squiggly underlines, freehand drawings, images, "
 "stamps, polylines, polygons and callouts, and annotations made in other "
@@ -228,7 +238,7 @@ msgstr ""
 "imágenes, sellos, polilíneas, polígonos y globos, y las anotaciones hechas "
 "con otros programas se cambian sin avisos."
 
-#: data/io.github.ibanurq.Penfold.metainfo.xml.in:119
+#: data/io.github.ibanurq.Penfold.metainfo.xml.in:124
 msgid ""
 "First stable version: read, annotate and organize PDFs, merge files, extract "
 "pages and fill in forms."

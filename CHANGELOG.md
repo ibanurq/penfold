@@ -5,6 +5,15 @@ All notable changes to Penfold are listed here. The format follows [Keep a Chang
 Version numbers: the second number goes up when features are added (0.5 → 0.6); the third one (0.6.1, 0.6.2…) only
 for visual polish, translations and bug fixes.
 
+## 1.6-beta.1 — 2026-12-10
+
+### Added
+- Respect Initial View, in Preferences: a PDF opens at the page, zoom, layout, side panel and full screen it asks for.
+
+### Changed
+- Clearer explanations of the passwords and permissions in Protection, and No bookmarks and No annotations in the
+  empty panels.
+
 ## 1.6-alpha.3 — 2026-12-10
 
 ### Added
