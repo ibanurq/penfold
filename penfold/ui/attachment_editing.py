@@ -24,6 +24,7 @@ from penfold.document.history import Command
 from penfold.home_access import FLATPAK_INFO
 from penfold.ui.context_menu import SEPARATOR, custom_item, separator, show_context_menu
 from penfold.ui.dialogs.text_question import text_question
+from penfold.ui.file_dialogs import file_dialog
 from penfold.ui.sidebar.attachments_view import AttachmentsView, why_not_downloaded
 
 # What a file's name cannot have on the computer: it names folders.
@@ -36,14 +37,6 @@ _opened_numbers = itertools.count(1)
 def file_name(attachment: Attachment) -> str:
     """The name to give an attachment's file on the computer: its own, without anything that would name a folder."""
     return attachment.name.translate(FOLDER_SEPARATORS)
-
-
-def file_dialog(title: str, initial_name: str | None = None) -> Gtk.FileDialog:
-    """The system's file chooser, for any file; for saving, initial_name proposes the file's name."""
-    dialog = Gtk.FileDialog(title=title)
-    if initial_name is not None:
-        dialog.set_initial_name(initial_name)
-    return dialog
 
 
 def open_with_system(path: Path, window: Gtk.Window, on_failed: Callable[[], None]) -> None:

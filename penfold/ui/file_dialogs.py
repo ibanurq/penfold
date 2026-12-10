@@ -1,4 +1,4 @@
-"""The system's file chooser, set up for PDFs or for images."""
+"""The system's file chooser, set up for PDFs, for images or for any file."""
 
 from gettext import gettext as _
 
@@ -18,6 +18,14 @@ def pdf_file_dialog(title: str, initial_file: Gio.File | None = None) -> Gtk.Fil
     dialog = Gtk.FileDialog(title=title, filters=filters, default_filter=pdf_filter)
     if initial_file is not None:
         dialog.set_initial_file(initial_file)
+    return dialog
+
+
+def file_dialog(title: str, initial_name: str | None = None) -> Gtk.FileDialog:
+    """The system's file chooser, for any file; for saving, initial_name proposes the file's name."""
+    dialog = Gtk.FileDialog(title=title)
+    if initial_name is not None:
+        dialog.set_initial_name(initial_name)
     return dialog
 
 

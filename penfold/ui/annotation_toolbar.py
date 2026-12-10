@@ -60,6 +60,7 @@ class Tool(enum.Enum):
     CALLOUT = "callout"
     IMAGE = "image"
     STAMP = "stamp"
+    FILE_ATTACHMENT = "file-attachment"
 
     @property
     def kind(self) -> Kind | None:
@@ -84,14 +85,16 @@ TOOL_KINDS = {
     Tool.CALLOUT: Kind.CALLOUT,
     Tool.IMAGE: Kind.IMAGE,
     Tool.STAMP: Kind.STAMP,
+    Tool.FILE_ATTACHMENT: Kind.FILE_ATTACHMENT,
 }
-# The tools by group, in the order of the print dialogue.
+# The tools by group, in the order of the print dialogue; the last, of the other types (a file is not text).
 TOOL_GROUPS = (
     (Tool.SELECT,),
     (Tool.HIGHLIGHT, Tool.UNDERLINE, Tool.SQUIGGLY, Tool.STRIKE_OUT),
     (Tool.RECTANGLE, Tool.CIRCLE, Tool.POLYGON, Tool.CLOUD, Tool.ARROW, Tool.POLYLINE, Tool.FREEHAND),
     (Tool.COMMENT, Tool.TEXT_BOX, Tool.CALLOUT),
     (Tool.IMAGE, Tool.STAMP),
+    (Tool.FILE_ATTACHMENT,),
 )
 
 
@@ -107,9 +110,18 @@ def tool_icon(tool: Tool) -> str:
 
 
 def tool_names() -> dict[Tool, str]:
-    """The name of each tool, for its tooltip (translated when called)."""
+    """The name of each tool, for its tooltip (translated when called): that of its type, or what it does.
+
+    The file attachment's says what it does, as its file chooser does: "Attach File".
+    """
     kinds = kind_names()
-    return {tool: kinds[tool.kind] if tool.kind else _("Select Text") for tool in Tool}
+    names = {tool: kinds[tool.kind] if tool.kind else _("Select Text") for tool in Tool}
+    return {**names, Tool.FILE_ATTACHMENT: attach_file_name()}
+
+
+def attach_file_name() -> str:
+    """The name of the file attachment tool, and the title of its file chooser (translated when called)."""
+    return _("Attach File")
 
 
 class AnnotationToolbar(Gtk.Box):

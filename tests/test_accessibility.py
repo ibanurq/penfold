@@ -69,8 +69,11 @@ def test_every_annotation_type_has_a_name_and_the_tools_share_it(application: "P
     assert set(kinds) == set(Kind)
     tools = tool_names()
     assert set(tools) == set(Tool)
-    assert all(tools[tool] == kinds[tool.kind] for tool in Tool if tool.kind is not None)
+    assert all(
+        tools[tool] == kinds[tool.kind] for tool in Tool if tool.kind is not None and tool is not Tool.FILE_ATTACHMENT
+    )
     assert tools[Tool.SELECT] == "Select Text"
+    assert tools[Tool.FILE_ATTACHMENT] == "Attach File"  # What it does, as its file chooser says.
 
 
 def test_bookmark_rows_say_their_title_and_page(

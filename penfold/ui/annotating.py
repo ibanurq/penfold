@@ -16,7 +16,8 @@ written on the page as a text box's, its line shown and following the box as it 
 image's file; then a frame of its size follows the pointer, and a click puts it on the page (ui/image_placing.py). Once
 it is put, or if the file is not chosen or cannot be read, or with Esc, the tool chosen before comes back. The stamp
 tool does the same with the stamp chosen in its menu (ui/annotation_toolbar.py), in its own colour, with its word in the
-interface's language; closing the menu without choosing one brings the tool before back.
+interface's language; closing the menu without choosing one brings the tool before back. So does the file attachment
+tool with any file: its icon, in the colour chosen, follows the pointer, inside the page.
 """
 
 from collections.abc import Callable, Collection
@@ -36,6 +37,7 @@ from penfold.document.annotations import (
     new_annotation,
 )
 from penfold.document.appearance import COMMENT_SIZE
+from penfold.document.attachments import Attachment, AttachmentError
 from penfold.document.callouts import framing_alone, placed_box, rejoined
 from penfold.document.commands.annotations import AddAnnotations
 from penfold.document.document import OpenDocument
@@ -49,10 +51,10 @@ from penfold.rendering.layout import ShownPage
 from penfold.rendering.stamp_look import stamp_drawing, stamp_size
 from penfold.rendering.text_box import CALLOUT_WIDTH, DEFAULT_WIDTH, NARROWEST, text_box_pdf, text_height
 from penfold.ui.annotation_icons import comment_subject, stamp_name
-from penfold.ui.annotation_toolbar import AnnotationToolbar, Tool
+from penfold.ui.annotation_toolbar import AnnotationToolbar, Tool, attach_file_name
 from penfold.ui.comment_popover import CommentPopover
 from penfold.ui.document_view import DocumentView, PageClick
-from penfold.ui.file_dialogs import image_file_dialog
+from penfold.ui.file_dialogs import file_dialog, image_file_dialog
 from penfold.ui.palette import ANNOTATION_COLORS, Color, hex_to_color
 
 Point = tuple[float, float]
@@ -72,10 +74,11 @@ DRAWING_TOOLS = frozenset(
         Tool.CALLOUT,
         Tool.IMAGE,
         Tool.STAMP,
+        Tool.FILE_ATTACHMENT,
     }
 )
 # The tools that put one thing on a page, and then give way to the tool chosen before.
-PLACING_TOOLS = frozenset({Tool.IMAGE, Tool.STAMP})
+PLACING_TOOLS = frozenset({Tool.IMAGE, Tool.STAMP, Tool.FILE_ATTACHMENT})
 MARKING_TOOLS = frozenset({Tool.HIGHLIGHT, Tool.UNDERLINE, Tool.SQUIGGLY, Tool.STRIKE_OUT})
 SHAPE_TOOLS = frozenset({Tool.RECTANGLE, Tool.CIRCLE, Tool.ARROW})
 # The tools that draw click by click, a vertex at each.
@@ -110,12 +113,13 @@ class Annotating:
         self._document_view = document_view
         self._document = document
         self._chosen_tool = Tool.SELECT
-        # The tool that comes back once an image or a stamp is put; the image being put: its file, its size as seen
-        # (points) and its drawings, by the turns of the page they are made for (the PDF's and Penfold's); and the
-        # name of the stamp being put.
+        # The tool that comes back once an image, a stamp or a file is put; the image being put: its file, its size as
+        # seen (points) and its drawings, by the turns of the page they are made for (the PDF's and Penfold's); the
+        # name of the stamp being put; and the file being attached.
         self._before_placing = Tool.SELECT
         self._image: tuple[Path, tuple[float, float], dict[tuple[int, int], bytes]] | None = None
         self._stamp: str | None = None
+        self._file: Attachment | None = None
         self._chosen_color = ANNOTATION_COLORS[0]
         self._bar_shown = False
         self.comment_popover: CommentPopover | None = None
@@ -231,6 +235,7 @@ class Annotating:
         self._chosen_tool = Tool(value.get_string())
         self._image = None
         self._stamp = None
+        self._file = None
         self._document_view.stop_placing_image()
         self._document_view.marking = self.tool in MARKING_TOOLS
         makers = {
@@ -253,6 +258,8 @@ class Annotating:
             image_file_dialog().open(self._window, None, self._on_image_file_chosen)
         elif self.tool is Tool.STAMP:
             self._toolbar.show_stamp_menu(self._on_stamp_menu_closed)
+        elif self.tool is Tool.FILE_ATTACHMENT:
+            file_dialog(attach_file_name()).open(self._window, None, self._on_attached_file_chosen)
 
     def _on_image_file_chosen(self, dialog: Gtk.FileDialog, result: Gio.AsyncResult) -> None:
         try:
@@ -324,6 +331,48 @@ class Annotating:
         rectangle = page.to_source_rectangle(shown)
         made = new_annotation(Kind.STAMP, page.source, rectangle, color, self._author(), drawing=drawing, stamp=name)
         document.execute(AddAnnotations(document, [made]))
+        self.choose(self._before_placing)
+
+    def _on_attached_file_chosen(self, dialog: Gtk.FileDialog, result: Gio.AsyncResult) -> None:
+        try:
+            chosen = dialog.open_finish(result)
+        except GLib.Error:  # Cancelled.
+            chosen = None
+        path = None if chosen is None else chosen.get_path()
+        if self.tool is not Tool.FILE_ATTACHMENT:
+            return  # Another tool was chosen meanwhile.
+        if path is None:
+            self.choose(self._before_placing)
+            return
+        self.place_file(Path(path))
+
+    def place_file(self, path: Path) -> None:
+        """Show where a file goes, its icon following the pointer, until a click attaches it to a page there.
+
+        The file is copied at once (OpenDocument.take_file): what is attached is the file as it is now.
+        """
+        document = self._document()
+        if document is None or not self.allowed or self.tool is not Tool.FILE_ATTACHMENT:
+            return
+        try:
+            self._file = document.take_file(path)
+        except AttachmentError:
+            self._notify(_("Could not read “{name}”").format(name=path.name))
+            self.choose(self._before_placing)
+            return
+        self._document_view.place_image((COMMENT_SIZE, COMMENT_SIZE), self._put_file, self._file_icon)
+
+    def _file_icon(self, page: ShownPage, shown: Rectangle) -> Annotation:
+        """The icon of the file being attached, upright in a square of a page as shown."""
+        left, top = page.to_source(shown[0], shown[1])
+        rectangle = (left, top, left + COMMENT_SIZE, top + COMMENT_SIZE)
+        return new_annotation(Kind.FILE_ATTACHMENT, page.source, rectangle, self.color, self._author(), file=self._file)
+
+    def _put_file(self, page: ShownPage, shown: Rectangle) -> None:
+        """Attach the file being placed to a page, its icon in a square of the page as shown; then the tool before."""
+        document, file = self._document(), self._file
+        if document is not None and file is not None and self.allowed:
+            document.execute(AddAnnotations(document, [self._file_icon(page, shown)]))
         self.choose(self._before_placing)
 
     def _make_shape(self, page: ShownPage, trail: list[Point]) -> Annotation | None:

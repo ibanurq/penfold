@@ -42,8 +42,9 @@
         <choice value="callout"/>
         <choice value="image"/>
         <choice value="stamp"/>
+        <choice value="file-attachment"/>
       </choices>
-      <default>['squiggly', 'strike-out', 'cloud', 'polyline', 'freehand', 'stamp']</default>
+      <default>['squiggly', 'strike-out', 'cloud', 'polyline', 'freehand', 'stamp', 'file-attachment']</default>
       <summary>Annotation tools left out of the annotation bar</summary>
     </key>
     <!-- Preferences. -->

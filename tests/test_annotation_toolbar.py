@@ -226,12 +226,20 @@ def test_the_setting_hides_tools_but_never_select_text() -> None:
     assert hidden_tools(["arrow", "select", "nothing", "stamp"]) == {Tool.ARROW, Tool.STAMP}
 
 
-def test_by_default_six_tools_are_left_out_of_the_bar(window: "PenfoldWindow") -> None:
-    default = {Tool.SQUIGGLY, Tool.STRIKE_OUT, Tool.CLOUD, Tool.POLYLINE, Tool.FREEHAND, Tool.STAMP}
+def test_by_default_seven_tools_are_left_out_of_the_bar(window: "PenfoldWindow") -> None:
+    default = {
+        Tool.SQUIGGLY,
+        Tool.STRIKE_OUT,
+        Tool.CLOUD,
+        Tool.POLYLINE,
+        Tool.FREEHAND,
+        Tool.STAMP,
+        Tool.FILE_ATTACHMENT,
+    }
     assert hidden_tools(Gio.Settings(schema_id=config.APP_ID).get_strv(HIDDEN_TOOLS_KEY)) == default
     assert shown_tools(window) == [tool for tool in Tool if tool not in default]
-    # Every group has a tool shown, then the colour and the three dots.
-    assert shown_separators(window) == len(TOOL_GROUPS) + 1
+    # Every group but the last (Attach File alone) has a tool shown, then the colour and the three dots.
+    assert shown_separators(window) == len(TOOL_GROUPS)
 
 
 def test_hiding_tools_changes_the_bar_of_every_window_at_once(window: "PenfoldWindow", settings: Gio.Settings) -> None:

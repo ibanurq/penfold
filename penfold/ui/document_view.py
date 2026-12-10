@@ -1061,13 +1061,20 @@ class DocumentView(Gtk.Widget, Gtk.Scrollable):
         self.grab_focus()
         return self.handle_editor
 
-    def place_image(self, size: Size, on_placed: Callable[[ShownPage, Rectangle], None]) -> ImagePlacer:
+    def place_image(
+        self,
+        size: Size,
+        on_placed: Callable[[ShownPage, Rectangle], None],
+        icon: Callable[[ShownPage, Rectangle], Annotation] | None = None,
+    ) -> ImagePlacer:
         """Show where an image of a size (points as seen) goes, following the pointer, until a click puts it.
 
-        on_placed receives the page and the rectangle, in points of the page as shown; stop_placing_image ends it.
+        on_placed receives the page and the rectangle, in points of the page as shown; stop_placing_image ends it. An
+        icon (ui/image_placing.py) shows itself there instead of a frame.
         """
         self.finish_editing()
-        self.image_placer = ImagePlacer(self, size, on_placed)
+        self.stop_placing_image()
+        self.image_placer = ImagePlacer(self, size, on_placed, icon)
         if self._pointer is not None:
             self.image_placer.hover(*self._pointer)
         self.grab_focus()
@@ -1098,6 +1105,7 @@ class DocumentView(Gtk.Widget, Gtk.Scrollable):
     def stop_placing_image(self) -> None:
         """Stop showing where an image goes."""
         if self.image_placer is not None:
+            self.image_placer.stop()
             self.image_placer = None
             self.queue_draw()
 

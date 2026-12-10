@@ -932,6 +932,10 @@ msgstr "Color"
 msgid "Choose Tools"
 msgstr "Elegir herramientas"
 
+#: penfold/ui/annotation_toolbar.py
+msgid "Attach File"
+msgstr "Adjuntar archivo"
+
 #: penfold/ui/attachment_editing.py:146
 msgid "Programs and scripts can only be downloaded"
 msgstr "Los programas y los scripts solo se pueden descargar"
