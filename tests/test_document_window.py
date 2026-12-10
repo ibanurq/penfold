@@ -12,6 +12,8 @@ from tests.gtk_helpers import process_pending_events, wait_until, wait_until_sta
 from tests.sample_pdfs import make_pdf
 
 if TYPE_CHECKING:
+    from gi.repository import Gtk
+
     from penfold.application import PenfoldApplication
     from penfold.ui.window import PenfoldWindow
 
@@ -317,6 +319,62 @@ def test_page_down_in_a_zoomed_pair_moves_inside_it_first(window: "PenfoldWindow
     view.vadjustment.set_value(view.vadjustment.get_upper())
     window.activate_action("win.next-page", None)
     assert [box.page for box in view._boxes] == [2, 3]
+
+
+def zoomed_one_at_a_time(window: "PenfoldWindow", book: Path) -> "Gtk.Adjustment":
+    """One page at a time, zoomed so that a page is taller than the viewer; its scrollbar."""
+    open_and_wait(window, book)
+    view = window.document_view
+    window.activate_action("win.continuous", None)
+    for _ in range(3):
+        view.zoom_in()
+    assert view.vadjustment is not None
+    assert view.vadjustment.get_upper() > view.vadjustment.get_page_size()
+    return view.vadjustment
+
+
+def test_from_the_end_of_a_page_the_next_one_is_seen_from_its_top(window: "PenfoldWindow", book: Path) -> None:
+    adjustment = zoomed_one_at_a_time(window, book)
+    view = window.document_view
+    adjustment.set_value(adjustment.get_upper())
+    window.activate_action("win.next-page", None)
+    assert view.current_page == 1
+    assert adjustment.get_value() == adjustment.get_lower()
+    adjustment.set_value(adjustment.get_upper())
+    assert view._change_at_edge(adjustment, 1.0)  # the wheel down at the end
+    assert view.current_page == 2
+    assert adjustment.get_value() == adjustment.get_lower()
+
+
+def test_from_the_top_of_a_page_the_previous_one_is_seen_from_its_end(window: "PenfoldWindow", book: Path) -> None:
+    adjustment = zoomed_one_at_a_time(window, book)
+    view = window.document_view
+    view.go_to(2)
+    assert adjustment.get_value() == adjustment.get_lower()
+    window.activate_action("win.previous-page", None)
+    assert view.current_page == 1
+    assert adjustment.get_value() == adjustment.get_upper() - adjustment.get_page_size()
+    adjustment.set_value(adjustment.get_lower())
+    assert view._change_at_edge(adjustment, -1.0)  # the wheel up at the top
+    assert view.current_page == 0
+    assert adjustment.get_value() == adjustment.get_upper() - adjustment.get_page_size()
+    adjustment.set_value(adjustment.get_lower())
+    window.activate_action("win.previous-page", None)  # before the first page, nothing moves
+    assert (view.current_page, adjustment.get_value()) == (0, adjustment.get_lower())
+
+
+def test_one_page_at_a_time_a_height_asked_is_shown_on_another_page(window: "PenfoldWindow", book: Path) -> None:
+    """A bookmark, a link or a search result on another page shows its height, not where the old page was."""
+    adjustment = zoomed_one_at_a_time(window, book)
+    view = window.document_view
+    adjustment.set_value(adjustment.get_upper())
+    view.go_to(3, 500.0)
+    box = view._box(3)
+    assert box is not None
+    assert adjustment.get_value() == pytest.approx(box.y + 500.0 * view.zoom - view.get_height() / 3)
+    page, height = view.reading_point()
+    assert page == 3
+    assert height == pytest.approx(500.0)
 
 
 def test_entering_the_page_box_selects_the_page(window: "PenfoldWindow", book: Path) -> None:

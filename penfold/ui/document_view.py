@@ -629,22 +629,29 @@ class DocumentView(Gtk.Widget, Gtk.Scrollable):
     def go_to(self, page: int, y_points: float | None = None) -> None:
         """Show a page, with the height y_points (from its top) on the top third of the viewer.
 
-        Without a height it goes to the start of the page, and it never scrolls above the start of the page.
+        Without a height it goes to the start of the page, and it never scrolls above the start of the page. One page or
+        pair at a time, the new one is seen from there too, not from where the old one was; without a height, from its
+        very top.
         """
         if self.renderer is None or self._vadjustment is None or not 0 <= page < self.page_count:
             return
-        if not self.continuous and self._spread_index(page) != self._spread_index(self.current_page):
+        replaced = not self.continuous and self._spread_index(page) != self._spread_index(self.current_page)
+        if replaced:
             self.current_page = page
             self._relayout(keep_position=False)
             if self.fit is not Fit.MANUAL:
                 self._set_zoom(self._fitting_zoom(self.fit), self.fit)
-            self.emit("current-page-changed")
-            return
         box = self._box(page)
         if box is None:
             return
-        self._vadjustment.set_value(self._scroll_to_point(box, y_points))
-        self._update_current_page(force=page)
+        if self.continuous or y_points is not None:
+            self._vadjustment.set_value(self._scroll_to_point(box, y_points))
+        else:
+            self._vadjustment.set_value(self._vadjustment.get_lower())
+        if replaced:
+            self.emit("current-page-changed")
+        else:
+            self._update_current_page(force=page)
 
     def _scroll_to_point(self, box: PageBox, y_points: float | None) -> float:
         """Where to scroll to show the height y_points of a page on the top third; never above the start of the page."""
@@ -674,8 +681,18 @@ class DocumentView(Gtk.Widget, Gtk.Scrollable):
 
     def page_up(self) -> None:
         """Page Up: the previous page; one page or pair at a time with zoom, first up inside it, then the one before."""
-        if not self._scroll_inside_pair(-1):
+        if self.continuous:
             self.previous_page()
+        elif not self._scroll_inside_pair(-1):
+            self._back_to_the_end_of_previous()
+
+    def _back_to_the_end_of_previous(self) -> None:
+        """From the top of a page or pair shown alone, the previous one seen from its end, to read on upwards."""
+        shown = self._spread_index(self.current_page)
+        self.previous_page()
+        adjustment = self._vadjustment
+        if adjustment is not None and self._spread_index(self.current_page) != shown:
+            adjustment.set_value(adjustment.get_upper() - adjustment.get_page_size())
 
     def _scroll_inside_pair(self, direction: int) -> bool:
         """Scroll a screen inside a zoomed page or pair shown alone; False at its edge (or if it fits), to change it."""
@@ -926,14 +943,14 @@ class DocumentView(Gtk.Widget, Gtk.Scrollable):
         return not self.continuous and self._change_at_edge(self._vadjustment, dy)
 
     def _change_at_edge(self, adjustment: Gtk.Adjustment, dy: float) -> bool:
-        """The wheel at the bottom or the top of a page or pair shown alone: the next or the previous one."""
+        """The wheel at the end or the top of a page or pair shown alone: the next one, or the previous from its end."""
         at_top = adjustment.get_value() <= adjustment.get_lower() + 0.5
         at_bottom = adjustment.get_value() >= adjustment.get_upper() - adjustment.get_page_size() - 0.5
         if dy > 0 and at_bottom:
             self.next_page()
             return True
         if dy < 0 and at_top:
-            self.previous_page()
+            self._back_to_the_end_of_previous()
             return True
         return False
 

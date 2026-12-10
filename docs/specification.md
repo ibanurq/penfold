@@ -191,7 +191,9 @@ page), About Penfold.
   pages continuous. A new window is continuous; each window keeps its own layout, not remembered. In a pair, a page
   alone keeps its place, left or right, and the current page is the first of the pair. One page or pair at a time, Page
   Down / Page Up and the wheel at its edges go to the next or previous one, and so do the left and right arrows when it
-  fits the width.
+  fits the width. The next one is seen from its top; going back with Page Up or the wheel, the previous one is seen
+  from its end, to read on upwards; the arrows, from its top. Going to a page (its number, a thumbnail) shows it from its
+  top, and a bookmark, a link or a search result shows the height it asks for, not where the page before was.
 - **Floating zoom buttons** (round OSD buttons) at the bottom right, in a column: Fit Width and Whole Page (only the one
   that is not active is shown; with a manual zoom, both), Zoom In and Zoom Out.
 - On opening a PDF, whenever the width of the viewer changes and when the layout changes, the zoom fits the width
