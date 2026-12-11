@@ -5,6 +5,39 @@ All notable changes to Penfold are listed here. The format follows [Keep a Chang
 Version numbers: the second number goes up when features are added (0.5 → 0.6); the third one (0.6.1, 0.6.2…) only
 for visual polish, translations and bug fixes.
 
+## 1.6 — 2026-12-11
+
+### Added
+- Attachments, a new view of the side panel (the paper clip): the files attached to a PDF, opened with the program the
+  system uses for them (except programs and scripts, whose Open is grayed out), downloaded, added (several at once),
+  renamed (F2) and deleted (Delete), from their menu or with the keys, with multiple selection and Undo. With none,
+  “No attachments”.
+- Files attached to a page, shown as an icon (a colored square with a paper clip): put with the new Attach File tool,
+  in its own group of the annotation bar and hidden by default, and opened (also with a double click), downloaded,
+  renamed, moved, recolored, locked and deleted from their menu. They are listed in Attachments, with their page, and
+  in Annotations as File Attachment.
+- The layout as three ticks of the document menu: Continuous, Two Pages and First Page Alone. Together they give one
+  page at a time, continuous, two pages, and two pages continuous; with First Page Alone, the first page goes alone
+  on the right and the rest in pairs, as in a printed book. Without Continuous the whole page is fitted; with it, the
+  width.
+- Full screen (F11, or the document menu): the window takes the whole monitor, with everything still in sight. F11,
+  the menu or Esc leave it.
+- Present as Slides (F5, or the document menu): the pages alone on black, filling the monitor, following the layout.
+  The arrows, Space, Page Up and Page Down, a click and the wheel move between slides; Home and End go to the first
+  and the last; Esc or F5 leave. Links work; nothing else changes the document.
+- Respect Initial View, in Preferences (off by default): a PDF opens at the page, zoom, layout, side panel and full
+  screen it asks for, as far as Penfold can show them. The page and zoom only the first time, if where the reader left
+  it is remembered.
+
+### Changed
+- Protection and Initial View: clearer explanations of the passwords and of each permission; the blocks in a new order
+  (General, Access Permissions, Initial View and Opening Password); Annotate and Fill In Forms is now called
+  Annotate, and Separate Cover, First Page Alone. The panel of the initial view can be Not Set or None, and Layers is
+  no longer offered.
+- Merging PDFs and adding pages from a PDF bring its attachments too, and extracting pages takes the files attached
+  to them.
+- The empty Bookmarks and Annotations views say “No bookmarks” and “No annotations”.
+
 ## 1.6-beta.2 — 2026-12-10
 
 ### Changed

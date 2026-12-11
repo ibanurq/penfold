@@ -6,24 +6,26 @@
   <metadata_license>CC0-1.0</metadata_license>
   <project_license>GPL-3.0-only</project_license>
   <name translate="no">Penfold</name>
-  <summary>Read, annotate and organize PDFs</summary>
+  <summary>Read, annotate and organize your PDFs</summary>
   <developer id="io.github.ibanurq">
     <name translate="no">ibanurq</name>
   </developer>
   <description>
-    <p>Penfold is a PDF reader that also annotates documents, fills in forms and organizes their pages.</p>
+    <p>Penfold is a PDF reader that also organizes their pages and bookmarks, adds annotations and fills in forms.</p>
     <ul>
       <li>Add pages from other PDFs, and blank pages</li>
       <li>Merge files into a single file</li>
-      <li>Pages: reorder, extract, delete and rotate</li>
-      <li>Bookmarks: add, rename, reorder and delete</li>
-      <li>Access permissions, opening password and initial view</li>
-      <li>Annotations: add, edit and delete highlights, underlines (also squiggly) and strikethroughs</li>
-      <li>Graphic elements: add, edit and delete comments, text boxes, callouts, rectangles, circles, polygons, arrows, polylines, freehand drawings, images and stamps</li>
-      <li>Forms: fill them in, and save them to keep editing later or flattened to send them</li>
+      <li>Pages: reorder, rotate, extract and delete</li>
+      <li>Bookmarks: add, edit and delete</li>
+      <li>Set access permissions, opening password and initial view</li>
+      <li>Text highlights: add, edit and delete highlights, underlines (also squiggly) and strikethroughs</li>
+      <li>Geometric shapes: add, edit and delete rectangles, circles, polygons, arrows, polylines, clouds and freehand drawings</li>
+      <li>Elements with text: add, edit and delete text boxes, callouts, and comments (with the option to reply)</li>
+      <li>Other types: images, stamps and files attached to the document</li>
+      <li>Fill in forms</li>
     </ul>
-    <p>Annotations are saved with their own drawing, so they look the same in other PDF viewers. Penfold works without an
-      internet connection and never runs the code (JavaScript) that a PDF may contain.</p>
+    <p>Annotations are saved with their own drawing, so they look the same in other PDF viewers. Penfold never runs the
+      code (JavaScript) that a PDF may contain.</p>
   </description>
   <categories>
     <category>Office</category>
@@ -69,29 +71,9 @@
   <url type="donation">https://ko-fi.com/ibanurq</url>
   <content_rating type="oars-1.1"/>
   <releases>
-    <release version="1.6-beta.2" date="2026-12-10" type="development">
+    <release version="1.6" date="2026-12-11" type="stable">
       <description>
-        <p>New version: one page at a time, the next page is shown from its top and the previous one from its end; attached files open in the Flatpak; and reworded explanations of the passwords and the initial view.</p>
-      </description>
-    </release>
-    <release version="1.6-beta.1" date="2026-12-10" type="development">
-      <description>
-        <p>New version: with Respect Initial View, a PDF opens at the page, zoom, layout, side panel and full screen it asks for; and clearer explanations of the passwords and permissions.</p>
-      </description>
-    </release>
-    <release version="1.6-alpha.3" date="2026-12-10" type="development">
-      <description>
-        <p>New version: one page at a time, two pages continuous and the first page alone, chosen with three ticks of the document menu; full screen; and the document presented as slides.</p>
-      </description>
-    </release>
-    <release version="1.6-alpha.2" date="2026-12-10" type="development">
-      <description>
-        <p>New version: files attached to a page as an icon, put with the new Attach File tool, and opened, downloaded, renamed, moved and deleted from their menu.</p>
-      </description>
-    </release>
-    <release version="1.6-alpha.1" date="2026-12-09" type="development">
-      <description>
-        <p>New version: the files attached to a PDF, in a new Attachments view of the side panel, where they are opened, downloaded, added, renamed and deleted.</p>
+        <p>New version: files attached to the document and to its pages, one or two pages at a time, full screen, slides, and Respect Initial View to open each PDF as it asks.</p>
       </description>
     </release>
     <release version="1.5" date="2026-12-09" type="stable">

@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: penfold\n"
 "Report-Msgid-Bugs-To: https://github.com/ibanurq/penfold/issues\n"
-"POT-Creation-Date: 2026-12-11 05:13+0100\n"
+"POT-Creation-Date: 2026-12-11 05:52+0100\n"
 "PO-Revision-Date: 2026-11-18 16:00+0100\n"
 "Last-Translator: ibanurq\n"
 "Language-Team: Spanish\n"
@@ -24,6 +24,7 @@ msgid "PDF Editor"
 msgstr "Editor de PDF"
 
 #: data/io.github.ibanurq.Penfold.desktop.in:4
+#: data/io.github.ibanurq.Penfold.metainfo.xml.in:9
 msgid "Read, annotate and organize your PDFs"
 msgstr "Lee, anota y organiza tus PDF"
 
@@ -36,161 +37,123 @@ msgstr "PDF;anotar;resaltar;combinar;marcadores;formulario;"
 msgid "New Window"
 msgstr "Nueva ventana"
 
-#: data/io.github.ibanurq.Penfold.metainfo.xml.in:9
-msgid "Read, annotate and organize PDFs"
-msgstr "Lee, anota y organiza tus PDF"
-
 #: data/io.github.ibanurq.Penfold.metainfo.xml.in:14
 msgid ""
-"Penfold is a PDF reader that also annotates documents, fills in forms and "
-"organizes their pages."
+"Penfold is a PDF reader that also organizes their pages and bookmarks, adds "
+"annotations and fills in forms."
 msgstr ""
-"Penfold es un lector de archivos PDF que también anota los documentos, "
-"rellena formularios y organiza sus páginas."
+"Penfold es un lector de archivos PDF que también organiza sus páginas y "
+"marcadores, añade anotaciones y rellena formularios."
 
 #: data/io.github.ibanurq.Penfold.metainfo.xml.in:16
 msgid "Add pages from other PDFs, and blank pages"
-msgstr "Añadir páginas de otros PDF y páginas en blanco"
+msgstr "Añadir páginas, de otros PDF y páginas en blanco"
 
 #: data/io.github.ibanurq.Penfold.metainfo.xml.in:17
 msgid "Merge files into a single file"
 msgstr "Combinar archivos en un único archivo"
 
 #: data/io.github.ibanurq.Penfold.metainfo.xml.in:18
-msgid "Pages: reorder, extract, delete and rotate"
-msgstr "Páginas: reordenar, extraer, eliminar y girar"
+msgid "Pages: reorder, rotate, extract and delete"
+msgstr "Páginas: reordenar, girar, extraer y eliminar"
 
 #: data/io.github.ibanurq.Penfold.metainfo.xml.in:19
-msgid "Bookmarks: add, rename, reorder and delete"
-msgstr "Marcadores: añadir, renombrar, reordenar y eliminar"
+msgid "Bookmarks: add, edit and delete"
+msgstr "Marcadores: añadir, editar y eliminar"
 
 #: data/io.github.ibanurq.Penfold.metainfo.xml.in:20
-msgid "Access permissions, opening password and initial view"
-msgstr "Permisos de acceso, contraseña de apertura y vista inicial"
+msgid "Set access permissions, opening password and initial view"
+msgstr "Establecer permisos de acceso, contraseña de apertura y vista inicial"
 
 #: data/io.github.ibanurq.Penfold.metainfo.xml.in:21
 msgid ""
-"Annotations: add, edit and delete highlights, underlines (also squiggly) and "
-"strikethroughs"
+"Text highlights: add, edit and delete highlights, underlines (also squiggly) "
+"and strikethroughs"
 msgstr ""
-"Anotaciones: añadir, editar y eliminar resaltados, subrayados (también "
-"ondulados) y tachados"
+"Resaltados de texto: añadir, editar y eliminar resaltados, subrayados "
+"(también ondulados) y tachados"
 
 #: data/io.github.ibanurq.Penfold.metainfo.xml.in:22
 msgid ""
-"Graphic elements: add, edit and delete comments, text boxes, callouts, "
-"rectangles, circles, polygons, arrows, polylines, freehand drawings, images "
-"and stamps"
+"Geometric shapes: add, edit and delete rectangles, circles, polygons, "
+"arrows, polylines, clouds and freehand drawings"
 msgstr ""
-"Elementos gráficos: añadir, editar y eliminar comentarios, cuadros de texto, "
-"globos, cuadros, círculos, polígonos, flechas, polilíneas, dibujos a mano "
-"alzada, imágenes y sellos"
+"Formas geométricas: añadir, editar y eliminar rectángulos, círculos, "
+"polígonos, flechas, polilíneas, nubes y dibujos a mano alzada"
 
 #: data/io.github.ibanurq.Penfold.metainfo.xml.in:23
 msgid ""
-"Forms: fill them in, and save them to keep editing later or flattened to "
-"send them"
+"Elements with text: add, edit and delete text boxes, callouts, and comments "
+"(with the option to reply)"
 msgstr ""
-"Formularios: rellenarlos y guardarlos para seguir editándolos o aplanados "
-"para enviarlos"
+"Elementos con texto: añadir, editar y eliminar cuadros de texto, globos, y "
+"comentarios (con opción de responder)"
+
+#: data/io.github.ibanurq.Penfold.metainfo.xml.in:24
+msgid "Other types: images, stamps and files attached to the document"
+msgstr "Otros tipos: imágenes, sellos y adjuntos al documento"
 
 #: data/io.github.ibanurq.Penfold.metainfo.xml.in:25
+msgid "Fill in forms"
+msgstr "Rellenar formularios"
+
+#: data/io.github.ibanurq.Penfold.metainfo.xml.in:27
 msgid ""
 "Annotations are saved with their own drawing, so they look the same in other "
-"PDF viewers. Penfold works without an internet connection and never runs the "
-"code (JavaScript) that a PDF may contain."
+"PDF viewers. Penfold never runs the code (JavaScript) that a PDF may contain."
 msgstr ""
 "Las anotaciones se guardan con su propio dibujo, para que se vean igual en "
-"otros visores de PDF. Penfold funciona sin conexión a internet y nunca "
-"ejecuta el código (JavaScript) que pueda llevar un PDF."
+"otros visores de PDF. Penfold nunca ejecuta el código (JavaScript) que pueda "
+"llevar un PDF."
 
-#: data/io.github.ibanurq.Penfold.metainfo.xml.in:33
+#: data/io.github.ibanurq.Penfold.metainfo.xml.in:35
 msgid "annotate"
 msgstr "anotar"
 
-#: data/io.github.ibanurq.Penfold.metainfo.xml.in:34
+#: data/io.github.ibanurq.Penfold.metainfo.xml.in:36
 msgid "highlight"
 msgstr "resaltar"
 
-#: data/io.github.ibanurq.Penfold.metainfo.xml.in:35
+#: data/io.github.ibanurq.Penfold.metainfo.xml.in:37
 msgid "merge"
 msgstr "combinar"
 
-#: data/io.github.ibanurq.Penfold.metainfo.xml.in:43
+#: data/io.github.ibanurq.Penfold.metainfo.xml.in:45
 msgid "Bookmarks panel"
 msgstr "Panel de marcadores"
 
-#: data/io.github.ibanurq.Penfold.metainfo.xml.in:47
+#: data/io.github.ibanurq.Penfold.metainfo.xml.in:49
 msgid "Thumbnail view"
 msgstr "Vista de miniaturas"
 
-#: data/io.github.ibanurq.Penfold.metainfo.xml.in:51
+#: data/io.github.ibanurq.Penfold.metainfo.xml.in:53
 msgid "Annotations panel"
 msgstr "Panel de anotaciones"
 
-#: data/io.github.ibanurq.Penfold.metainfo.xml.in:55
+#: data/io.github.ibanurq.Penfold.metainfo.xml.in:57
 msgid "Choosing the tools of the annotation bar"
 msgstr "Elegir las herramientas de la barra de anotaciones"
 
-#: data/io.github.ibanurq.Penfold.metainfo.xml.in:59
+#: data/io.github.ibanurq.Penfold.metainfo.xml.in:61
 #: penfold/ui/shortcuts_dialog.py:88
 msgid "Night mode"
 msgstr "Modo nocturno"
 
-#: data/io.github.ibanurq.Penfold.metainfo.xml.in:63
+#: data/io.github.ibanurq.Penfold.metainfo.xml.in:65
 msgid "Merging PDFs"
 msgstr "Combinar PDF"
 
-#: data/io.github.ibanurq.Penfold.metainfo.xml.in:74
+#: data/io.github.ibanurq.Penfold.metainfo.xml.in:76
 msgid ""
-"New version: one page at a time, the next page is shown from its top and the "
-"previous one from its end; attached files open in the Flatpak; and reworded "
-"explanations of the passwords and the initial view."
+"New version: files attached to the document and to its pages, one or two "
+"pages at a time, full screen, slides, and Respect Initial View to open each "
+"PDF as it asks."
 msgstr ""
-"Nueva versión: de una en una, la página siguiente se ve desde arriba y la "
-"anterior desde abajo; los archivos adjuntos se abren en el Flatpak; y "
-"explicaciones nuevas de las contraseñas y de la vista inicial."
+"Nueva versión: archivos adjuntos al documento y a sus páginas, una o dos "
+"páginas cada vez, pantalla completa, diapositivas, y «Respetar la vista "
+"inicial» para abrir cada PDF como pide."
 
-#: data/io.github.ibanurq.Penfold.metainfo.xml.in:79
-msgid ""
-"New version: with Respect Initial View, a PDF opens at the page, zoom, "
-"layout, side panel and full screen it asks for; and clearer explanations of "
-"the passwords and permissions."
-msgstr ""
-"Nueva versión: con «Respetar la vista inicial», un PDF se abre en la página, "
-"el zoom, la disposición, el panel lateral y la pantalla completa que pide; y "
-"explicaciones más claras de las contraseñas y los permisos."
-
-#: data/io.github.ibanurq.Penfold.metainfo.xml.in:84
-msgid ""
-"New version: one page at a time, two pages continuous and the first page "
-"alone, chosen with three ticks of the document menu; full screen; and the "
-"document presented as slides."
-msgstr ""
-"Nueva versión: una página cada vez, dos páginas continuo y la primera página "
-"sola, que se eligen con tres opciones del menú del documento; pantalla "
-"completa; y presentar el documento como diapositivas."
-
-#: data/io.github.ibanurq.Penfold.metainfo.xml.in:89
-msgid ""
-"New version: files attached to a page as an icon, put with the new Attach "
-"File tool, and opened, downloaded, renamed, moved and deleted from their "
-"menu."
-msgstr ""
-"Nueva versión: archivos adjuntos a una página como un icono, que se ponen "
-"con la herramienta nueva «Adjuntar archivo» y se abren, descargan, cambian "
-"de nombre, mueven y eliminan desde su menú."
-
-#: data/io.github.ibanurq.Penfold.metainfo.xml.in:94
-msgid ""
-"New version: the files attached to a PDF, in a new Attachments view of the "
-"side panel, where they are opened, downloaded, added, renamed and deleted."
-msgstr ""
-"Nueva versión: los archivos adjuntos de un PDF, en una vista nueva del panel "
-"lateral, «Adjuntos», donde se abren, descargan, añaden, cambian de nombre y "
-"eliminan."
-
-#: data/io.github.ibanurq.Penfold.metainfo.xml.in:99
+#: data/io.github.ibanurq.Penfold.metainfo.xml.in:81
 msgid ""
 "New version: Protection and Initial View, to set the passwords, permissions "
 "and initial view of a PDF, and keep them as presets to give them to other "
@@ -200,7 +163,7 @@ msgstr ""
 "permisos y la vista inicial de un PDF, y guardarlos como configuraciones "
 "para dárselos a otros documentos."
 
-#: data/io.github.ibanurq.Penfold.metainfo.xml.in:104
+#: data/io.github.ibanurq.Penfold.metainfo.xml.in:86
 msgid ""
 "New version: comments with replies, read while the pointer rests on them and "
 "answered in a dialog, and locks respected in every annotation, with Lock and "
@@ -210,7 +173,7 @@ msgstr ""
 "encima y se responden en un diálogo, y los candados respetados en todas las "
 "anotaciones, con Bloquear y Desbloquear en sus menús."
 
-#: data/io.github.ibanurq.Penfold.metainfo.xml.in:109
+#: data/io.github.ibanurq.Penfold.metainfo.xml.in:91
 msgid ""
 "New version: a list of the recent documents, a History group in Preferences, "
 "and a document already open comes to the front instead of opening twice."
@@ -219,7 +182,7 @@ msgstr ""
 "en Preferencias, y un documento ya abierto pasa delante en lugar de abrirse "
 "dos veces."
 
-#: data/io.github.ibanurq.Penfold.metainfo.xml.in:114
+#: data/io.github.ibanurq.Penfold.metainfo.xml.in:96
 msgid ""
 "New version: a night mode for reading in the dark, clouds and cloudy lines, "
 "and a choice of the tools shown in the annotation bar."
@@ -227,7 +190,7 @@ msgstr ""
 "Nueva versión: un modo nocturno para leer a oscuras, nubes y líneas de nube, "
 "y elegir qué herramientas salen en la barra de anotaciones."
 
-#: data/io.github.ibanurq.Penfold.metainfo.xml.in:119
+#: data/io.github.ibanurq.Penfold.metainfo.xml.in:101
 msgid ""
 "Fixes and small improvements: long bookmark titles are shown whole, a gray "
 "open lock for ignored permissions, clearer icons for highlights and "
@@ -238,7 +201,7 @@ msgstr ""
 "resaltar y polígonos, y una pregunta más sencilla sobre los cambios sin "
 "guardar."
 
-#: data/io.github.ibanurq.Penfold.metainfo.xml.in:124
+#: data/io.github.ibanurq.Penfold.metainfo.xml.in:106
 msgid ""
 "Second stable version: squiggly underlines, freehand drawings, images, "
 "stamps, polylines, polygons and callouts, and annotations made in other "
@@ -248,7 +211,7 @@ msgstr ""
 "imágenes, sellos, polilíneas, polígonos y globos, y las anotaciones hechas "
 "con otros programas se cambian sin avisos."
 
-#: data/io.github.ibanurq.Penfold.metainfo.xml.in:129
+#: data/io.github.ibanurq.Penfold.metainfo.xml.in:111
 msgid ""
 "First stable version: read, annotate and organize PDFs, merge files, extract "
 "pages and fill in forms."

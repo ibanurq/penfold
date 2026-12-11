@@ -23,7 +23,7 @@ files on my personal computer over quite a few years.
 - **Text highlights**: add, edit and delete highlights, underlines (also squiggly) and strikethroughs.
 - **Geometric shapes**: add, edit and delete rectangles, circles, polygons, arrows, polylines, clouds and freehand drawings.
 - **Elements with text**: add, edit and delete text boxes, callouts, and comments (with the option to reply).
-- **Other types**: images and stamps.
+- **Other types**: images, stamps and files attached to the document.
 - Fill in **forms**.
 
 ## Screenshots
@@ -74,7 +74,9 @@ files on my personal computer over quite a few years.
 - Night mode, with different filters for the pages and the images.
 - Resizable left panel, which can be hidden.
 - The thumbnail view fits as many thumbnails as the panel's width allows, and you can zoom them in or out.
-- Read with continuous scrolling or two pages side by side.
+- Read one or two pages at a time, scrolling continuously or page by page. The first page can be shown on its own
+  (in the two-page view).
+- Full screen and presentation views.
 - Forms can be saved to keep editing them later, or flattened to send them to others.
 - When printing, you can choose which kinds of annotations are printed.
 - Keyboard shortcuts (the list opens with `Ctrl + ?`).
