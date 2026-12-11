@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: penfold\n"
 "Report-Msgid-Bugs-To: https://github.com/ibanurq/penfold/issues\n"
-"POT-Creation-Date: 2026-12-11 14:45+0100\n"
+"POT-Creation-Date: 2026-12-11 16:08+0100\n"
 "PO-Revision-Date: 2026-11-18 16:00+0100\n"
 "Last-Translator: ibanurq\n"
 "Language-Team: Spanish\n"
@@ -145,6 +145,13 @@ msgstr "Combinar PDF"
 
 #: data/io.github.ibanurq.Penfold.metainfo.xml.in:76
 msgid ""
+"New version: the signatures of a signed PDF are no longer broken when it is "
+"saved."
+msgstr ""
+"Nueva versión: ya no se rompen las firmas de un PDF firmado al guardarlo."
+
+#: data/io.github.ibanurq.Penfold.metainfo.xml.in:81
+msgid ""
 "New version: files attached to the document and to its pages, one or two "
 "pages at a time, full screen, slides, and Respect Initial View to open each "
 "PDF as it asks."
@@ -153,7 +160,7 @@ msgstr ""
 "páginas cada vez, pantalla completa, diapositivas, y «Respetar la vista "
 "inicial» para abrir cada PDF como pide."
 
-#: data/io.github.ibanurq.Penfold.metainfo.xml.in:81
+#: data/io.github.ibanurq.Penfold.metainfo.xml.in:86
 msgid ""
 "New version: Protection and Initial View, to set the passwords, permissions "
 "and initial view of a PDF, and keep them as presets to give them to other "
@@ -163,7 +170,7 @@ msgstr ""
 "permisos y la vista inicial de un PDF, y guardarlos como configuraciones "
 "para dárselos a otros documentos."
 
-#: data/io.github.ibanurq.Penfold.metainfo.xml.in:86
+#: data/io.github.ibanurq.Penfold.metainfo.xml.in:91
 msgid ""
 "New version: comments with replies, read while the pointer rests on them and "
 "answered in a dialog, and locks respected in every annotation, with Lock and "
@@ -173,7 +180,7 @@ msgstr ""
 "encima y se responden en un diálogo, y los candados respetados en todas las "
 "anotaciones, con Bloquear y Desbloquear en sus menús."
 
-#: data/io.github.ibanurq.Penfold.metainfo.xml.in:91
+#: data/io.github.ibanurq.Penfold.metainfo.xml.in:96
 msgid ""
 "New version: a list of the recent documents, a History group in Preferences, "
 "and a document already open comes to the front instead of opening twice."
@@ -182,7 +189,7 @@ msgstr ""
 "en Preferencias, y un documento ya abierto pasa delante en lugar de abrirse "
 "dos veces."
 
-#: data/io.github.ibanurq.Penfold.metainfo.xml.in:96
+#: data/io.github.ibanurq.Penfold.metainfo.xml.in:101
 msgid ""
 "New version: a night mode for reading in the dark, clouds and cloudy lines, "
 "and a choice of the tools shown in the annotation bar."
@@ -190,7 +197,7 @@ msgstr ""
 "Nueva versión: un modo nocturno para leer a oscuras, nubes y líneas de nube, "
 "y elegir qué herramientas salen en la barra de anotaciones."
 
-#: data/io.github.ibanurq.Penfold.metainfo.xml.in:101
+#: data/io.github.ibanurq.Penfold.metainfo.xml.in:106
 msgid ""
 "Fixes and small improvements: long bookmark titles are shown whole, a gray "
 "open lock for ignored permissions, clearer icons for highlights and "
@@ -201,7 +208,7 @@ msgstr ""
 "resaltar y polígonos, y una pregunta más sencilla sobre los cambios sin "
 "guardar."
 
-#: data/io.github.ibanurq.Penfold.metainfo.xml.in:106
+#: data/io.github.ibanurq.Penfold.metainfo.xml.in:111
 msgid ""
 "Second stable version: squiggly underlines, freehand drawings, images, "
 "stamps, polylines, polygons and callouts, and annotations made in other "
@@ -211,7 +218,7 @@ msgstr ""
 "imágenes, sellos, polilíneas, polígonos y globos, y las anotaciones hechas "
 "con otros programas se cambian sin avisos."
 
-#: data/io.github.ibanurq.Penfold.metainfo.xml.in:111
+#: data/io.github.ibanurq.Penfold.metainfo.xml.in:116
 msgid ""
 "First stable version: read, annotate and organize PDFs, merge files, extract "
 "pages and fill in forms."
@@ -233,7 +240,7 @@ msgstr "Añadir páginas"
 #: penfold/ui/dialogs/preset_questions.py:65
 #: penfold/ui/dialogs/protection_dialog.py:133
 #: penfold/ui/dialogs/text_question.py:72 penfold/ui/extraction.py:88
-#: penfold/ui/preferences_dialog.py:155 penfold/ui/window.py:1656
+#: penfold/ui/preferences_dialog.py:155 penfold/ui/window.py:1663
 msgid "_Cancel"
 msgstr "_Cancelar"
 
@@ -471,7 +478,7 @@ msgstr "_Imprimir…"
 
 #: data/ui/document_header.blp:82 penfold/ui/attachment_editing.py:310
 #: penfold/ui/attachment_editing.py:329 penfold/ui/bookmark_editing.py:173
-#: penfold/ui/dialogs/preset_questions.py:40 penfold/ui/window.py:1658
+#: penfold/ui/dialogs/preset_questions.py:40 penfold/ui/window.py:1665
 msgid "_Save"
 msgstr "_Guardar"
 
@@ -983,8 +990,8 @@ msgid "Programs and scripts can only be downloaded"
 msgstr "Los programas y los scripts solo se pueden descargar"
 
 #: penfold/ui/attachment_editing.py:200 penfold/ui/dialogs/merge_dialog.py:138
-#: penfold/ui/window.py:473 penfold/ui/window.py:1101 penfold/ui/window.py:1290
-#: penfold/ui/window.py:1339
+#: penfold/ui/window.py:473 penfold/ui/window.py:1110 penfold/ui/window.py:1299
+#: penfold/ui/window.py:1348
 #, python-brace-format
 msgid "Could not open “{name}”"
 msgstr "No se pudo abrir «{name}»"
@@ -1118,7 +1125,7 @@ msgid "Drag PDFs here or click “Add PDFs…”"
 msgstr "Arrastra aquí los PDF o pulsa «Añadir PDF…»"
 
 #: penfold/ui/dialogs/merge_dialog.py:141 penfold/ui/extraction.py:126
-#: penfold/ui/window.py:1507
+#: penfold/ui/window.py:1514
 msgid "_OK"
 msgstr "_Aceptar"
 
@@ -2273,38 +2280,38 @@ msgstr "Copia aplanada guardada como «{name}»"
 msgid "{file_name} — Penfold"
 msgstr "{file_name} — Penfold"
 
-#: penfold/ui/window.py:1131
+#: penfold/ui/window.py:1140
 msgid "This document no longer exists or has been moved"
 msgstr "Este documento ya no existe o se ha movido"
 
-#: penfold/ui/window.py:1192
+#: penfold/ui/window.py:1201
 msgid "This document is already open in another window"
 msgstr "Este documento ya está abierto en otra ventana"
 
-#: penfold/ui/window.py:1192
+#: penfold/ui/window.py:1201
 msgid "_Show"
 msgstr "_Mostrar"
 
-#: penfold/ui/window.py:1307
+#: penfold/ui/window.py:1316
 msgid "merged.pdf"
 msgstr "combinado.pdf"
 
-#: penfold/ui/window.py:1318
+#: penfold/ui/window.py:1327
 msgid "Could not merge the PDFs"
 msgstr "No se pudieron combinar los PDF"
 
-#: penfold/ui/window.py:1325
+#: penfold/ui/window.py:1334
 #, python-brace-format
 msgid "PDFs merged: {count} page"
 msgid_plural "PDFs merged: {count} pages"
 msgstr[0] "PDF combinados: {count} página"
 msgstr[1] "PDF combinados: {count} páginas"
 
-#: penfold/ui/window.py:1651
+#: penfold/ui/window.py:1658
 msgid "Save Changes?"
 msgstr "¿Guardar los cambios?"
 
-#: penfold/ui/window.py:1652
+#: penfold/ui/window.py:1659
 msgid ""
 "The document contains unsaved changes. If you don’t save them, they will be "
 "permanently lost."
@@ -2312,6 +2319,6 @@ msgstr ""
 "El documento contiene cambios sin guardar. Si no los guardas, se perderán "
 "permanentemente."
 
-#: penfold/ui/window.py:1657
+#: penfold/ui/window.py:1664
 msgid "_Discard"
 msgstr "_Descartar"

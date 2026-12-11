@@ -5,6 +5,12 @@ All notable changes to Penfold are listed here. The format follows [Keep a Chang
 Version numbers: the second number goes up when features are added (0.5 → 0.6); the third one (0.6.1, 0.6.2…) only
 for visual polish, translations and bug fixes.
 
+## 1.7-alpha.1 — 2026-12-11
+
+### Fixed
+- The signatures of a signed PDF are no longer broken when it is saved: it can no longer be changed, and Save As copies
+  it as it is.
+
 ## 1.6 — 2026-12-11
 
 ### Added
