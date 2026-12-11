@@ -13,14 +13,13 @@ class DocumentOpenError(PenfoldError):
 
 
 class PasswordRequiredError(DocumentOpenError):
-    """The PDF needs a password to be opened, which Penfold does not support until 1.2."""
+    """The PDF needs a password to be opened, and the one given is missing or wrong."""
 
 
 class AssemblyNotAllowedError(PenfoldError):
     """The PDF's user access permissions, which are respected, do not let its pages be added to another or merged.
 
-    The pages would end up in a file without those permissions. A PDF that needs a password counts as such until Penfold
-    asks for it.
+    The pages would end up in a file without those permissions.
     """
 
 
