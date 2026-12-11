@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: penfold\n"
 "Report-Msgid-Bugs-To: https://github.com/ibanurq/penfold/issues\n"
-"POT-Creation-Date: 2026-12-11 17:19+0100\n"
+"POT-Creation-Date: 2026-12-11 17:45+0100\n"
 "PO-Revision-Date: 2026-11-18 16:00+0100\n"
 "Last-Translator: ibanurq\n"
 "Language-Team: Spanish\n"
@@ -145,12 +145,20 @@ msgstr "Combinar PDF"
 
 #: data/io.github.ibanurq.Penfold.metainfo.xml.in:76
 msgid ""
+"New version: Penfold shows what the signatures of a signed PDF say, without "
+"checking them."
+msgstr ""
+"Nueva versión: Penfold enseña lo que dicen las firmas de un PDF firmado, sin "
+"comprobarlas."
+
+#: data/io.github.ibanurq.Penfold.metainfo.xml.in:81
+msgid ""
 "New version: the signatures of a signed PDF are no longer broken when it is "
 "saved."
 msgstr ""
 "Nueva versión: ya no se rompen las firmas de un PDF firmado al guardarlo."
 
-#: data/io.github.ibanurq.Penfold.metainfo.xml.in:81
+#: data/io.github.ibanurq.Penfold.metainfo.xml.in:86
 msgid ""
 "New version: files attached to the document and to its pages, one or two "
 "pages at a time, full screen, slides, and Respect Initial View to open each "
@@ -160,7 +168,7 @@ msgstr ""
 "páginas cada vez, pantalla completa, diapositivas, y «Respetar la vista "
 "inicial» para abrir cada PDF como pide."
 
-#: data/io.github.ibanurq.Penfold.metainfo.xml.in:86
+#: data/io.github.ibanurq.Penfold.metainfo.xml.in:91
 msgid ""
 "New version: Protection and Initial View, to set the passwords, permissions "
 "and initial view of a PDF, and keep them as presets to give them to other "
@@ -170,7 +178,7 @@ msgstr ""
 "permisos y la vista inicial de un PDF, y guardarlos como configuraciones "
 "para dárselos a otros documentos."
 
-#: data/io.github.ibanurq.Penfold.metainfo.xml.in:91
+#: data/io.github.ibanurq.Penfold.metainfo.xml.in:96
 msgid ""
 "New version: comments with replies, read while the pointer rests on them and "
 "answered in a dialog, and locks respected in every annotation, with Lock and "
@@ -180,7 +188,7 @@ msgstr ""
 "encima y se responden en un diálogo, y los candados respetados en todas las "
 "anotaciones, con Bloquear y Desbloquear en sus menús."
 
-#: data/io.github.ibanurq.Penfold.metainfo.xml.in:96
+#: data/io.github.ibanurq.Penfold.metainfo.xml.in:101
 msgid ""
 "New version: a list of the recent documents, a History group in Preferences, "
 "and a document already open comes to the front instead of opening twice."
@@ -189,7 +197,7 @@ msgstr ""
 "en Preferencias, y un documento ya abierto pasa delante en lugar de abrirse "
 "dos veces."
 
-#: data/io.github.ibanurq.Penfold.metainfo.xml.in:101
+#: data/io.github.ibanurq.Penfold.metainfo.xml.in:106
 msgid ""
 "New version: a night mode for reading in the dark, clouds and cloudy lines, "
 "and a choice of the tools shown in the annotation bar."
@@ -197,7 +205,7 @@ msgstr ""
 "Nueva versión: un modo nocturno para leer a oscuras, nubes y líneas de nube, "
 "y elegir qué herramientas salen en la barra de anotaciones."
 
-#: data/io.github.ibanurq.Penfold.metainfo.xml.in:106
+#: data/io.github.ibanurq.Penfold.metainfo.xml.in:111
 msgid ""
 "Fixes and small improvements: long bookmark titles are shown whole, a gray "
 "open lock for ignored permissions, clearer icons for highlights and "
@@ -208,7 +216,7 @@ msgstr ""
 "resaltar y polígonos, y una pregunta más sencilla sobre los cambios sin "
 "guardar."
 
-#: data/io.github.ibanurq.Penfold.metainfo.xml.in:111
+#: data/io.github.ibanurq.Penfold.metainfo.xml.in:116
 msgid ""
 "Second stable version: squiggly underlines, freehand drawings, images, "
 "stamps, polylines, polygons and callouts, and annotations made in other "
@@ -218,7 +226,7 @@ msgstr ""
 "imágenes, sellos, polilíneas, polígonos y globos, y las anotaciones hechas "
 "con otros programas se cambian sin avisos."
 
-#: data/io.github.ibanurq.Penfold.metainfo.xml.in:116
+#: data/io.github.ibanurq.Penfold.metainfo.xml.in:121
 msgid ""
 "First stable version: read, annotate and organize PDFs, merge files, extract "
 "pages and fill in forms."

@@ -71,6 +71,11 @@
   <url type="donation">https://ko-fi.com/ibanurq</url>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="1.7-alpha.2" date="2026-12-11" type="development">
+      <description>
+        <p>New version: Penfold shows what the signatures of a signed PDF say, without checking them.</p>
+      </description>
+    </release>
     <release version="1.7-alpha.1" date="2026-12-11" type="development">
       <description>
         <p>New version: the signatures of a signed PDF are no longer broken when it is saved.</p>
