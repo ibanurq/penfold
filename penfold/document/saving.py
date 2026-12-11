@@ -3,7 +3,8 @@
 The PDF as it was opened is changed, not rebuilt: its pages are put in their new order and turn, the pages added from
 other PDFs copied in, their labels written again, the outline written from the bookmarks, and everything else is left as
 it was. The result is written to a temporary file next to the target, checked, and only then put in the target's place,
-so a failure never damages the file that was there.
+so a failure never damages the file that was there. A signed PDF, which nothing may change, is copied byte for byte
+instead: writing it again would break its signatures.
 
 Saving runs in a worker thread: the main thread takes a SavePlan, a copy of all it needs, and keeps working.
 """
@@ -14,7 +15,7 @@ import dataclasses
 import os
 import secrets
 import shutil
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from dataclasses import dataclass, replace
 from pathlib import Path
 
@@ -75,6 +76,7 @@ class SavePlan:
         initial_view: the initial view chosen; only what differs from read_view is written.
         protection: the passwords and permissions to write; None keeps those of the PDF opened.
         attachments: the files attached to the document as a whole, to write; None keeps those of the PDF opened.
+        untouched: a signed PDF as it was opened: saving copies it byte for byte, and nothing else.
     """
 
     sources: Spans
@@ -92,6 +94,7 @@ class SavePlan:
     initial_view: InitialView = dataclasses.field(default_factory=InitialView)
     protection: Protection | None = None
     attachments: tuple[Attachment, ...] | None = None
+    untouched: Path | None = None
 
     @classmethod
     def take(
@@ -117,6 +120,12 @@ def save(plan: SavePlan) -> int:
     Raises:
         SaveError: the PDF could not be written or the result is not valid; the target is left as it was.
     """
+    if plan.untouched is not None:
+        try:
+            _copy_safely(plan.untouched, plan.target)
+        except OSError as error:
+            raise SaveError(str(plan.target)) from error
+        return 0
     try:
         opened = plan.sources[0]
         with pikepdf.open(opened.path, password=opened.password) as pdf, _OtherSources(plan.sources) as others:
@@ -711,10 +720,28 @@ def _write_safely(
 
     The password must open the written file: a PDF that its own password does not open is never put in place.
     """
-    temporary = _new_file_next_to(target)
-    try:
+
+    def write(temporary: Path) -> None:
         pdf.save(temporary, encryption=encryption)
         _check(temporary, page_count, password)
+
+    _put_in_place(target, write)
+
+
+def _copy_safely(source: Path, target: Path) -> None:
+    """Copy a file byte for byte to a new file next to the target, and put it in the target's place."""
+    _put_in_place(target, lambda temporary: shutil.copyfile(source, temporary))
+
+
+def _put_in_place(target: Path, write: Callable[[Path], object]) -> None:
+    """Write a new file next to the target and, only once it is written, put it in the target's place.
+
+    It takes the target's permissions, if the target exists. If writing fails, the new file is removed and the target
+    is left as it was.
+    """
+    temporary = _new_file_next_to(target)
+    try:
+        write(temporary)
         if target.exists():
             shutil.copymode(target, temporary)
         temporary.replace(target)

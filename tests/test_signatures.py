@@ -3,11 +3,14 @@
 from pathlib import Path
 
 import pikepdf
+import pytest
 
 from penfold.document.access_permissions import AccessPermissions
 from penfold.document.document import OpenDocument
 from penfold.document.forms import signed_fields
+from penfold.document.saving import save
 from penfold.document.sources import SourceFile
+from penfold.errors import SaveError
 from tests.sample_pdfs import allowing, make_pdf, make_signed_pdf
 
 
@@ -114,4 +117,45 @@ def test_extracting_needs_only_what_can_extract_says(tmp_path: Path) -> None:
     document = OpenDocument.open(make_signed_pdf(tmp_path / "signed.pdf"))
     plan = document.extract_plan([1], tmp_path / "page.pdf")
     assert [page.source_index for page in plan.pages] == [1]
+    document.close()
+
+
+def test_a_signed_pdf_is_saved_as_it_was_opened_byte_for_byte(tmp_path: Path) -> None:
+    opened = make_signed_pdf(tmp_path / "signed.pdf")
+    document = OpenDocument.open(opened)
+    plan = document.save_plan(tmp_path / "copy.pdf")
+    assert save(plan) == 0
+    assert plan.target.read_bytes() == opened.read_bytes()
+    document.mark_saved(plan)
+    assert document.path == plan.target
+    document.close()
+
+
+def test_a_signed_pdf_written_again_on_opening_is_saved_as_it_was(tmp_path: Path) -> None:
+    opened = make_signed_pdf(tmp_path / "signed.pdf", broken_linearization=True)
+    document = OpenDocument.open(opened)
+    plan = document.save_plan(tmp_path / "copy.pdf")
+    save(plan)
+    assert plan.target.read_bytes() == opened.read_bytes()
+    document.close()
+
+
+def test_a_signed_pdf_saved_over_another_file_takes_its_place_and_its_permissions(tmp_path: Path) -> None:
+    opened = make_signed_pdf(tmp_path / "signed.pdf")
+    target = make_pdf(tmp_path / "other.pdf")
+    target.chmod(0o600)
+    document = OpenDocument.open(opened)
+    save(document.save_plan(target))
+    assert target.read_bytes() == opened.read_bytes()
+    assert target.stat().st_mode & 0o777 == 0o600
+    assert sorted(path.name for path in tmp_path.iterdir()) == ["other.pdf", "signed.pdf"]  # nothing left behind
+    document.close()
+
+
+def test_a_signed_pdf_that_cannot_be_copied_leaves_the_target_as_it_was(tmp_path: Path) -> None:
+    opened = make_signed_pdf(tmp_path / "signed.pdf")
+    document = OpenDocument.open(opened)
+    plan = document.save_plan(tmp_path / "missing" / "copy.pdf")
+    with pytest.raises(SaveError):
+        save(plan)
     document.close()

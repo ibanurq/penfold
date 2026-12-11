@@ -85,6 +85,7 @@ class OpenDocument:
         # Signed: one of its fields holds a signature, which saving it would break, so nothing may change it (see
         # permissions). A merged document, built on a PDF of its own, never is.
         self.signed = source.signed
+        self._untouched = source.untouched
         self.bookmarks: list[Bookmark] = read_bookmarks(pdf)
         self.annotations: list[Annotation] = read_annotations(pdf)
         # The annotations of the source PDFs as they were read, by page and origin, to know which were removed.
@@ -518,7 +519,8 @@ class OpenDocument:
         With flatten, the form fields become fixed page content: the file is an exported copy, and the document keeps
         its own file and its changes (do not mark it saved).
 
-        A PDF with permissions is saved too, keeping them: its tools only make the changes it allows.
+        A PDF with permissions is saved too, keeping them: its tools only make the changes it allows. A signed PDF is
+        saved as it was opened, byte for byte: nothing in it may change, and writing it again breaks its signatures.
 
         Raises:
             ValueError: flattening was asked of a PDF that does not allow changing its content.
@@ -529,6 +531,8 @@ class OpenDocument:
         plan = SavePlan.take(
             self.sources.spans, target or self.path, self.pages, self.bookmarks, self._history.checkpoint()
         )
+        if self.signed:
+            return replace(plan, untouched=self._untouched)
         return replace(
             self._with_annotation_edits(plan),
             form_values=self._filled_in(),
