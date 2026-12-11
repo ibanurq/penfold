@@ -1,16 +1,30 @@
 """The Signatures view of the side panel: shown only for a signed PDF, one row per signature."""
 
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import TYPE_CHECKING
 
 import pikepdf
+from gi.repository import Adw
 
 from tests.gtk_helpers import process_pending_events
 from tests.sample_pdfs import make_pdf, make_signed_pdf
-from tests.sample_signatures import SampleCertificate, make_pdf_with_signatures, name, simple_signature, utf8
+from tests.sample_signatures import (
+    TIMESTAMP_TOKEN,
+    SampleCertificate,
+    attribute,
+    generalized_time,
+    make_pdf_with_signatures,
+    name,
+    simple_signature,
+    timestamp_token,
+    utf8,
+)
 from tests.test_document_window import open_and_wait, window
+from tests.test_properties import descendants, property_rows
 
 if TYPE_CHECKING:
+    from penfold.ui.dialogs.signature_dialog import PenfoldSignatureDialog
     from penfold.ui.window import PenfoldWindow
 
 __all__ = ["window"]
@@ -78,3 +92,88 @@ def test_a_signature_without_a_name_or_certificate_is_named_so(window: "PenfoldW
     assert open_and_wait(window, make_pdf_with_signatures(tmp_path / "signed.pdf", {"Contents": pikepdf.String(b"")}))
     [row] = window.signatures_view.rows()
     assert row.spoken == "Signature without a name"
+
+
+# The window of a signature.
+
+
+def open_signature(window: "PenfoldWindow", position: int = 0) -> "PenfoldSignatureDialog":
+    """Click the row of a signature and return the window that opens."""
+    from penfold.ui.dialogs.signature_dialog import PenfoldSignatureDialog
+
+    window.signatures_view.rows()[position].activate()
+    process_pending_events()
+    dialog = window.get_visible_dialog()
+    assert isinstance(dialog, PenfoldSignatureDialog)
+    return dialog
+
+
+def first_row(dialog: "PenfoldSignatureDialog") -> str:
+    """The title of the first row of a dialogue: its notice on top."""
+    return next(row.get_title() for row in descendants(dialog) if isinstance(row, Adw.ActionRow))
+
+
+def test_a_click_on_a_signature_shows_what_it_says(window: "PenfoldWindow", tmp_path: Path) -> None:
+    from penfold.ui.dialogs.properties_dialog import format_date, format_day
+
+    token = timestamp_token(generalized_time("20261211080526Z"))
+    contents = simple_signature(unsigned_attributes=[attribute(TIMESTAMP_TOKEN, token)])
+    path = make_pdf_with_signatures(
+        tmp_path / "signed.pdf",
+        {
+            "Contents": pikepdf.String(contents),
+            "M": pikepdf.String("D:20261211090514+01'00'"),
+            "Reason": pikepdf.String("Conformidad"),
+            "Location": pikepdf.String("Vitoria-Gasteiz"),
+        },
+    )
+    assert open_and_wait(window, path)
+    dialog = open_signature(window)
+    assert dialog.get_title() == "Signature of Ana Pérez"
+    assert first_row(dialog) == "This signature has not been checked"
+    rows = property_rows(dialog)
+    signed_by = rows["Signed By"]
+    assert list(signed_by) == ["Name", "Date and Time", "Timestamp", "Reason", "Location"]
+    assert signed_by["Name"] == "Ana Pérez"
+    assert (
+        signed_by["Date and Time"]
+        == f"{format_date(datetime(2026, 12, 11, 8, 5, 14, tzinfo=UTC))} (on the signer’s computer)"
+    )
+    assert signed_by["Timestamp"] == f"{format_date(datetime(2026, 12, 11, 8, 5, 26, tzinfo=UTC))} (Sellos de prueba)"
+    assert signed_by["Reason"] == "Conformidad"
+    assert signed_by["Location"] == "Vitoria-Gasteiz"
+    certificate = rows["Certificate Details"]
+    assert list(certificate) == [
+        "Holder",
+        "Issued By",
+        "Valid From",
+        "Valid Until",
+        "Serial Number",
+        "Fingerprint (SHA-256)",
+    ]
+    assert certificate["Holder"] == "Ana Pérez"
+    assert certificate["Issued By"] == "Entidad de prueba"
+    assert certificate["Valid From"] == format_day(datetime(2025, 3, 3, tzinfo=UTC))
+    assert certificate["Serial Number"] == "5A 3F 0C"
+    assert len(certificate["Fingerprint (SHA-256)"].split(":")) == 32
+    dialog.force_close()
+
+
+def test_a_signature_without_a_timestamp_says_so_and_leaves_out_what_it_does_not_say(
+    window: "PenfoldWindow", tmp_path: Path
+) -> None:
+    assert open_and_wait(window, make_pdf_signed_by(tmp_path / "signed.pdf", "Ana Pérez"))
+    dialog = open_signature(window)
+    assert property_rows(dialog)["Signed By"] == {"Name": "Ana Pérez", "Timestamp": "None"}
+    dialog.force_close()
+
+
+def test_a_signature_that_cannot_be_read_shows_only_the_notice(window: "PenfoldWindow", tmp_path: Path) -> None:
+    assert open_and_wait(window, make_pdf_with_signatures(tmp_path / "signed.pdf", {"Contents": pikepdf.String(b"")}))
+    dialog = open_signature(window)
+    assert dialog.get_title() == "Signature without a name"
+    assert first_row(dialog) == "This signature has not been checked"
+    rows = property_rows(dialog)
+    assert rows["Signed By"] == {"Timestamp": "None"}
+    assert "Certificate Details" not in rows
+    dialog.force_close()

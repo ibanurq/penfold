@@ -44,6 +44,7 @@ from penfold.ui.dialogs.print_dialog import PenfoldPrintDialog
 from penfold.ui.dialogs.properties_dialog import PenfoldPropertiesDialog
 from penfold.ui.dialogs.protection_dialog import PenfoldProtectionDialog
 from penfold.ui.dialogs.save_as_dialog import PenfoldSaveAsDialog
+from penfold.ui.dialogs.signature_dialog import PenfoldSignatureDialog
 from penfold.ui.document_header import UNSAVED_MARK, PenfoldDocumentHeader
 from penfold.ui.document_view import DocumentView, LayoutTicks, ReadingPosition, Start
 from penfold.ui.extraction import PageExtraction
@@ -903,8 +904,7 @@ class PenfoldWindow(Adw.ApplicationWindow):
         self.attachments_view.connect("annotation-activated", self._go_to_annotation)
         self.attachments_view.connect("annotation-menu-requested", self._on_annotation_menu_requested)
         self.sidebar.add_view(sidebar_views.ATTACHMENTS, self.attachments_view)
-        self.signatures_view = SignaturesView()
-        self.sidebar.add_view(sidebar_views.SIGNATURES, self.signatures_view)
+        self._set_up_signatures_view()
         self.search_view = SearchView()
         self.search_view.connect("result-chosen", self._on_result_chosen)
         self.search_view.connect("results-added", self._on_results_added)
@@ -1395,6 +1395,14 @@ class PenfoldWindow(Adw.ApplicationWindow):
         if respected is not None and respected.full_screen:
             self.slideshow.start()
         return True
+
+    def _set_up_signatures_view(self) -> None:
+        """The Signatures view, offered only for a signed PDF; a click on a signature shows what it says."""
+        self.signatures_view = SignaturesView()
+        self.signatures_view.connect(
+            "signature-activated", lambda _view, signature: PenfoldSignatureDialog(signature).present(self)
+        )
+        self.sidebar.add_view(sidebar_views.SIGNATURES, self.signatures_view)
 
     def _show_document_in_panel(self, document: OpenDocument, renderer: Renderer) -> None:
         """Show a document in every view of the side panel, and offer Signatures only if it is signed; Find is left."""

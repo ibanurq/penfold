@@ -33,6 +33,7 @@ penfold/ui/dialogs/preset_questions.py
 penfold/ui/dialogs/properties_dialog.py
 penfold/ui/dialogs/protection_dialog.py
 penfold/ui/dialogs/protection_pages.py
+penfold/ui/dialogs/signature_dialog.py
 penfold/ui/dialogs/text_question.py
 penfold/ui/document_header.py
 penfold/ui/extraction.py

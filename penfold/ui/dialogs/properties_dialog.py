@@ -32,7 +32,7 @@ class PenfoldPropertiesDialog(Adw.PreferencesDialog):
                 continue
             group = Adw.PreferencesGroup(title=title)
             for name, value in shown:
-                group.add(_property_row(name, value))
+                group.add(property_row(name, value))
             page.add(group)
         self.add(page)
 
@@ -86,7 +86,7 @@ def _groups(properties: DocumentProperties) -> list[tuple[str, list[tuple[str, s
     ]
 
 
-def _property_row(name: str, value: str) -> Adw.ActionRow:
+def property_row(name: str, value: str) -> Adw.ActionRow:
     """A row that shows a value under its name, both as plain text, and lets the value be selected."""
     row = Adw.ActionRow(title=name, subtitle=value, use_markup=False, subtitle_selectable=True)
     # The value stands out and the name is the small text above it, as in GNOME's own property rows.
@@ -118,3 +118,14 @@ def format_date(date: datetime | None) -> str | None:
         return None
     # Translators: how a date and time is written (GLib's format, such as "November 5, 2023, 12:00").
     return shown.format(_("%B %-d, %Y, %H:%M"))
+
+
+def format_day(date: datetime | None) -> str | None:
+    """A day in the language's format, in the local time zone; None without a date."""
+    if date is None:
+        return None
+    shown = GLib.DateTime.new_from_unix_local(int(date.timestamp()))
+    if shown is None:
+        return None
+    # Translators: how a day is written (GLib's format, such as "November 5, 2023").
+    return shown.format(_("%B %-d, %Y"))
