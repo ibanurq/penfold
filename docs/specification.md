@@ -166,7 +166,8 @@ With → Penfold” in the file manager, and also with a document already open.
   permissions”);
 - the page box and, next to it, “of N” or “(n of N)”; the document menu ⋮; the window buttons.
 
-There is no Save button: saving is Ctrl+S or the document menu.
+There is no Save button: saving is Ctrl+S or the document menu. Under the header of a signed PDF, a banner says so
+(see “Signed PDFs”).
 
 **Page box.** For a PDF without page labels it shows the page number and “of 113” next to it. For a PDF with page
 labels it shows the label (“ix”) and the real position next to it, “(11 of 800)”. Either the label or the number can
@@ -177,7 +178,7 @@ be typed; Enter goes to that page; Ctrl+L puts the focus in the box.
 **Document menu ⋮:** Print… (Ctrl+P) · Save (Ctrl+S), Save As… (Shift+Ctrl+S) · Continuous, Two Pages, First Page
 Alone (three ticks; see “Document and zoom”) · Full Screen (F11, with a tick), Present as Slides (F5) · Protection and
 Initial View…, Properties. Save, Save As… and Print are grayed out when they cannot be used, for example Print for a
-PDF that does not allow printing.
+PDF that does not allow printing, or Save and Protection and Initial View… for a signed PDF.
 
 **Main menu ☰:** Open… (Ctrl+O), Recent (the recent documents; see “History”), Merge PDFs…, New Window · Night
 Mode (Ctrl+I), with a tick while it is on · Preferences (Ctrl+,), Keyboard Shortcuts (Ctrl+?), Donate (opens the Ko-fi
@@ -399,6 +400,7 @@ What the four list views share:
 | Short questions (unsaved changes, overwriting) | `AdwAlertDialog`; the destructive answer in red |
 | Asking for a text (a new bookmark’s title, renaming a bookmark) | `AdwAlertDialog` with a text box |
 | Short messages and “Undo” | `AdwToast` at the bottom |
+| What a whole document is (signed) | `AdwBanner` under the document header |
 | Open, Save As, choosing a folder, choosing a PDF to add | The system’s file chooser (`GtkFileDialog`) |
 | Merge PDFs, Extract Pages, Add Pages, Print | `AdwDialog` with Cancel at the top left and the main button at the top right |
 | Preferences, Properties | `AdwPreferencesDialog`, one page, 460 pixels wide |
@@ -836,12 +838,14 @@ Delete
   has no file until it is saved.
 - **Attachments when extracting:** the files attached to the document stay out of the pages extracted; those attached
   to pages go with their pages, when extracting, merging and adding pages alike.
+- **Signatures when extracting:** the pages of a signed PDF can be extracted, merged and added to another document,
+  but the new file leaves out its signatures (see “Signed PDFs”).
 
 ### Forms (AcroForm)
 
 - **Filled in on the page:** text fields (single or multiple lines, with their maximum length, alignment and font
   size), check boxes, radio buttons, dropdowns (editable or not) and lists. Each is a GTK widget over its place on the
-  page. Push buttons and signatures are not filled in. No JavaScript calculations or validation.
+  page. Push buttons and signatures are not filled in (see “Signed PDFs”). No JavaScript calculations or validation.
 - The values live in the document, only those that differ from the PDF; a field set back to its value in the PDF counts
   as untouched again. Filling in a field is a change that can be undone.
 - **Saved editable:** the values are written into the form, and only the touched fields are drawn again (by qpdf).
@@ -852,7 +856,8 @@ Delete
 ### Saving
 
 - **Save** (Ctrl+S) writes over the file; a new (merged) document asks where, as Save As…. **Save As…** writes a new
-  file, which becomes the document’s file.
+  file, which becomes the document’s file. A signed PDF is never saved over, and Save As… copies it byte for byte (see
+  “Signed PDFs”).
 - **The PDF is changed, not rebuilt.** pikepdf takes the private copy and applies the changes: pages in their new order
   and rotation, pages added from other PDFs, pages deleted (with their form fields), annotations made, changed, moved
   or deleted, bookmarks (`/Outlines`, with their color and bold and italic flags), page labels and form values.
@@ -893,7 +898,7 @@ Delete
 Print… (Ctrl+P) first shows a dialog with five switches, one per annotation group, all on; Continue opens the
 system’s print dialog. If the document has no annotations (counting those not yet saved), it goes straight to the
 system’s dialog. The PDF printed is prepared as saving does (with the form values and the annotations chosen, without
-the others), and drawn by Poppler.
+the others), and drawn by Poppler. The signatures of a signed PDF are printed as they are shown.
 
 ### Passwords and user access permissions
 
@@ -917,6 +922,31 @@ annotating, assembling (changing pages), copying text, modifying.
 - **Merging and adding pages:** the pages of a PDF with a password can be used once it is typed. With permissions
   respected, a PDF that does not allow assembling cannot be merged or added; with them ignored, it can. The result
   carries no password or permissions.
+
+### Signed PDFs
+
+A PDF is **signed** when a field of its form holds a digital signature. Penfold does not check signatures: a field
+counts if it holds one, valid or not. An empty signature field (a place left to sign) does not count, nor do the usage
+rights some forms carry (a signature that lets other readers fill them in).
+
+- **Nothing in it may be changed.** Saving writes the whole file again, which breaks its signatures, so everything that
+  changes the document is grayed out, as with permissions: the pencil and annotating, Undo and Redo, filling in forms,
+  turning, deleting, moving and adding pages, bookmarks, adding, renaming and deleting attachments, Save and
+  Protection and Initial View…. Turning “Respect Permissions” off does not change this: a signature is not a
+  permission, it is the proof of what was signed.
+- **A banner** (`AdwBanner`) under the document header says so as soon as it opens: “Document with digital signatures.
+  Changes are not allowed”. The padlock in front of the title still tells only the PDF’s user access permissions.
+- **What stays:** reading, finding, copying text, opening and downloading attachments, the views and slides, printing
+  (with the signatures as they are shown), Properties, and extracting pages (“Delete Pages After Extraction” is grayed
+  out). Printing, copying and extracting follow the PDF’s permissions as for any PDF.
+- **Save As…** copies the file byte for byte, as it was opened, as a file manager would: its signatures arrive whole.
+  The copy is written next to the target and put in place only once written, as any save. Penfold keeps a private copy
+  of a signed PDF untouched for it: the one it reads may be written again when it opens (a broken fast web view), which
+  would break the signatures.
+- **Files made from its pages** (extracted, merged, or with its pages added) are not signed, and say so: the fields
+  that hold a signature are left out with their drawing on the page, and so is what only the signatures use (the
+  certification, their validation data, and the request to change the file only by adding to it). Fields left to sign
+  stay. The original is not touched.
 
 ### Protection and Initial View
 
@@ -1221,6 +1251,10 @@ the credits for the icons, and the libraries and font used with their licenses.
   keeps the passwords the user saves in it, unencrypted, as its dialog says: presets are shared by copying their files.
 - **Penfold never lifts a protection on its own:** changing the passwords or the permissions of a PDF needs its
   permissions password.
+- **A signed PDF is never changed:** Penfold cannot save without writing the whole file again, which breaks its
+  signatures, so it allows no change to it and says so when it opens (a notice when saving would come after the work
+  was done). Copies are byte for byte, and the files made from its pages leave its signatures out rather than carry a
+  broken one.
 - **The initial view is the reader’s:** Penfold writes the one chosen, and changes a PDF’s only when it is chosen
   (saving bookmarks no longer opens a PDF on them). It follows it only if the reader turns on “Respect Initial View”,
   and then what the PDF does not ask is still the reader’s choice.
