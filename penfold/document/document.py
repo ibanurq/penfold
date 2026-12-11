@@ -82,6 +82,9 @@ class OpenDocument:
         # Opened with the owner password: the PDF's permissions do not bind its owner.
         self.opened_by_owner = pdf.is_encrypted and pdf.owner_password_matched
         self._respects_permissions = True
+        # Signed: one of its fields holds a signature, which saving it would break. A merged document, built on a PDF
+        # of its own, never is.
+        self.signed = source.signed
         self.bookmarks: list[Bookmark] = read_bookmarks(pdf)
         self.annotations: list[Annotation] = read_annotations(pdf)
         # The annotations of the source PDFs as they were read, by page and origin, to know which were removed.

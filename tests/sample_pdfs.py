@@ -95,13 +95,82 @@ def make_linearized_pdf(path: Path, page_count: int = 4, *, broken: bool = False
         encryption = pikepdf.Encryption(owner=password, user=password) if password else False
         pdf.save(path, linearize=True, encryption=encryption)
     if broken:
-        data = path.read_bytes()
-        hints = re.search(rb"/H \[ (\d+)", data)
-        assert hints is not None
-        table = re.compile(rb"/S (\d+)").search(data, int(hints[1]))
-        assert table is not None
-        past_the_end = b"9" * len(table[1])  # the same length, so that no offset in the file moves
-        path.write_bytes(data[: table.start(1)] + past_the_end + data[table.end(1) :])
+        _break_linearization(path)
+    return path
+
+
+def _break_linearization(path: Path) -> None:
+    """Make the linearization data of a PDF wrong: its hint stream says its shared object table starts past its end."""
+    data = path.read_bytes()
+    hints = re.search(rb"/H \[ (\d+)", data)
+    assert hints is not None
+    table = re.compile(rb"/S (\d+)").search(data, int(hints[1]))
+    assert table is not None
+    past_the_end = b"9" * len(table[1])  # the same length, so that no offset in the file moves
+    path.write_bytes(data[: table.start(1)] + past_the_end + data[table.end(1) :])
+
+
+SIGNER = "Ana Pérez"
+# Where the drawing of a visible signature is, on the first page.
+SIGNATURE_RECT = (10, 10, 590, 80)
+
+
+def make_signed_pdf(
+    path: Path,
+    page_count: int = 2,
+    *,
+    visible: bool = True,
+    empty: bool = False,
+    broken_linearization: bool = False,
+) -> Path:
+    """Write a PDF whose form has a signature field on its first page and return its path.
+
+    The signature is made up: what it signs and its certificate are not real, which is all Penfold needs, as it does
+    not check signatures.
+
+    Args:
+        path: where to write it.
+        page_count: number of pages.
+        visible: the signature is drawn on the page (at SIGNATURE_RECT); else its widget has no size, as many have.
+        empty: the field is a place left to sign, holding no signature.
+        broken_linearization: prepare it for fast web viewing, with that data wrong (see make_linearized_pdf).
+    """
+    pdf = pikepdf.new()
+    for _ in range(page_count):
+        pdf.add_blank_page(page_size=A4)
+    page = pdf.pages[0].obj
+    field = pdf.make_indirect(
+        pikepdf.Dictionary(
+            Type=pikepdf.Name.Annot,
+            Subtype=pikepdf.Name.Widget,
+            FT=pikepdf.Name.Sig,
+            T=pikepdf.String("Signature1"),
+            F=4,
+            P=page,
+            Rect=pikepdf.Array(SIGNATURE_RECT if visible else (0, 0, 0, 0)),
+        )
+    )
+    if visible:
+        drawing = pdf.make_stream(b"0 0 1 rg 0 0 580 70 re f", Type=pikepdf.Name.XObject, Subtype=pikepdf.Name.Form)
+        drawing.BBox = pikepdf.Array([0, 0, 580, 70])
+        field.AP = pikepdf.Dictionary(N=drawing)
+    if not empty:
+        field.V = pdf.make_indirect(
+            pikepdf.Dictionary(
+                Type=pikepdf.Name.Sig,
+                Filter=pikepdf.Name("/Adobe.PPKLite"),
+                SubFilter=pikepdf.Name("/ETSI.CAdES.detached"),
+                ByteRange=pikepdf.Array([0, 0, 0, 0]),
+                Contents=pikepdf.String(bytes(64)),
+                Name=pikepdf.String(SIGNER),
+                M=pikepdf.String("D:20261211090500+01'00'"),
+            )
+        )
+    page.Annots = pdf.make_indirect(pikepdf.Array([field]))
+    pdf.Root.AcroForm = pdf.make_indirect(pikepdf.Dictionary(Fields=pikepdf.Array([field]), SigFlags=3))
+    pdf.save(path, linearize=broken_linearization)
+    if broken_linearization:
+        _break_linearization(path)
     return path
 
 

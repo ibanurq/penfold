@@ -1,0 +1,85 @@
+"""Signed PDFs: what holds a signature, and how Penfold keeps it from breaking."""
+
+from pathlib import Path
+
+import pikepdf
+
+from penfold.document.document import OpenDocument
+from penfold.document.forms import signed_fields
+from penfold.document.sources import SourceFile
+from tests.sample_pdfs import make_pdf, make_signed_pdf
+
+
+def test_a_field_holding_a_signature_is_found(tmp_path: Path) -> None:
+    with pikepdf.open(make_signed_pdf(tmp_path / "signed.pdf")) as pdf:
+        [field] = signed_fields(pdf)
+        assert field.T == "Signature1"
+
+
+def test_an_empty_signature_field_holds_no_signature(tmp_path: Path) -> None:
+    with pikepdf.open(make_signed_pdf(tmp_path / "to-sign.pdf", empty=True)) as pdf:
+        assert signed_fields(pdf) == []
+
+
+def test_a_signature_field_takes_its_type_from_its_parent(tmp_path: Path) -> None:
+    path = make_signed_pdf(tmp_path / "signed.pdf")
+    with pikepdf.open(path, allow_overwriting_input=True) as pdf:
+        field = pdf.Root.AcroForm.Fields[0]
+        del field["/FT"]
+        parent = pdf.make_indirect(
+            pikepdf.Dictionary(FT=pikepdf.Name.Sig, T=pikepdf.String("Signatures"), Kids=pikepdf.Array([field]))
+        )
+        field.Parent = parent
+        pdf.Root.AcroForm.Fields = pikepdf.Array([parent])
+        pdf.save(path)
+    with pikepdf.open(path) as pdf:
+        assert len(signed_fields(pdf)) == 1
+
+
+def test_usage_rights_are_not_a_signature(tmp_path: Path) -> None:
+    path = make_pdf(tmp_path / "form.pdf")
+    with pikepdf.open(path, allow_overwriting_input=True) as pdf:
+        rights = pdf.make_indirect(pikepdf.Dictionary(Type=pikepdf.Name.Sig, Contents=pikepdf.String(bytes(64))))
+        pdf.Root.Perms = pikepdf.Dictionary(UR3=rights)
+        pdf.save(path)
+    with pikepdf.open(path) as pdf:
+        assert signed_fields(pdf) == []
+
+
+def test_a_signed_pdf_is_kept_as_it_was_opened(tmp_path: Path) -> None:
+    opened = make_signed_pdf(tmp_path / "signed.pdf")
+    source = SourceFile(opened)
+    assert source.signed
+    assert source.untouched is not None
+    assert source.untouched.read_bytes() == opened.read_bytes()
+    source.close()
+    assert not source.untouched.exists()
+
+
+def test_a_signed_pdf_written_again_is_kept_as_it_was_opened_too(tmp_path: Path) -> None:
+    opened = make_signed_pdf(tmp_path / "signed.pdf", broken_linearization=True)
+    source = SourceFile(opened)
+    assert not source.pdf.is_linearized  # written again, for Poppler
+    assert source.untouched is not None
+    assert source.untouched != source.path
+    assert source.untouched.read_bytes() == opened.read_bytes()
+    assert signed_fields(source.pdf)
+    source.close()
+    assert not source.untouched.exists()
+
+
+def test_a_pdf_without_signatures_is_not_kept_twice(tmp_path: Path) -> None:
+    source = SourceFile(make_signed_pdf(tmp_path / "to-sign.pdf", empty=True, broken_linearization=True))
+    assert not source.signed
+    assert source.untouched is None
+    assert [path.name for path in source.path.parent.iterdir()] == [source.path.name]
+    source.close()
+
+
+def test_a_document_knows_it_is_signed(tmp_path: Path) -> None:
+    signed = OpenDocument.open(make_signed_pdf(tmp_path / "signed.pdf"))
+    plain = OpenDocument.open(make_pdf(tmp_path / "plain.pdf"))
+    assert signed.signed
+    assert not plain.signed
+    signed.close()
+    plain.close()

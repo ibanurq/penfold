@@ -1,8 +1,8 @@
 """Form fields (AcroForm, ISO 32000-1, 12.7): what can be filled in, where it is drawn and what it holds.
 
 Penfold fills in text fields, checkboxes, radio buttons, dropdowns and lists. Push buttons and signatures are not filled
-in, so they are not read. A field is identified by its source PDF and its full name, because PDFs added to the document
-may use the same names.
+in, so they are not read as fields; signed_fields finds the signatures. A field is identified by its source PDF and its
+full name, because PDFs added to the document may use the same names.
 """
 
 import enum
@@ -134,11 +134,20 @@ def read_form_fields(pdf: pikepdf.Pdf, first_page: int = 0) -> list[FormField]:
 
 def field_dictionaries(pdf: pikepdf.Pdf) -> dict[str, pikepdf.Dictionary]:
     """Return the terminal fields of a PDF's form by full name, to write values into them."""
-    form = pdf.Root.get("/AcroForm")
-    fields = form.get("/Fields") if isinstance(form, pikepdf.Dictionary) else None
-    if not isinstance(form, pikepdf.Dictionary) or not isinstance(fields, pikepdf.Array):
-        return {}
-    return {name: node for node, name, _inherited in _terminal_fields(fields, _Inherited.of_form(form))}
+    return {name: node for node, name, _inherited in _form_terminal_fields(pdf)}
+
+
+def signed_fields(pdf: pikepdf.Pdf) -> list[pikepdf.Dictionary]:
+    """Return the signature fields of a PDF's form that hold a signature (12.7.4.5), in the order of the form.
+
+    Nothing checks the signatures: a field counts if it holds one, valid or not. An empty signature field, a place left
+    to sign, holds none. The usage rights some forms carry (/Perms /UR3, 12.8.2.3) are not a field: they do not count.
+    """
+    return [
+        node
+        for node, _name, inherited in _form_terminal_fields(pdf)
+        if inherited.field_type == "/Sig" and isinstance(inherited.value, pikepdf.Dictionary)
+    ]
 
 
 def widget_dictionaries(field: pikepdf.Dictionary) -> list[pikepdf.Dictionary]:
@@ -192,6 +201,14 @@ class _Inherited:
             alignment=self.alignment if alignment is None else alignment,
             max_length=self.max_length if max_length is None else max_length,
         )
+
+
+def _form_terminal_fields(pdf: pikepdf.Pdf) -> Iterator[tuple[pikepdf.Dictionary, str, _Inherited]]:
+    """Walk the field tree of a PDF's form, if it has one (see _terminal_fields)."""
+    form = pdf.Root.get("/AcroForm")
+    fields = form.get("/Fields") if isinstance(form, pikepdf.Dictionary) else None
+    if isinstance(form, pikepdf.Dictionary) and isinstance(fields, pikepdf.Array):
+        yield from _terminal_fields(fields, _Inherited.of_form(form))
 
 
 def _terminal_fields(
