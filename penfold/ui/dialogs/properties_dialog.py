@@ -9,15 +9,20 @@ selected, and dates and sizes follow the language.
 import functools
 import gettext
 import json
+import logging
+import threading
 from dataclasses import replace
 from datetime import datetime
 from gettext import gettext as _
+from gettext import pgettext
 from pathlib import Path
 
-from gi.repository import Adw, GLib
+import pikepdf
+from gi.repository import Adw, GLib, Gtk
 
 from penfold.document.commands.information import ChangeInformation
 from penfold.document.document import OpenDocument
+from penfold.document.fonts import Embedding, Font, FontSource, read_fonts
 from penfold.document.properties import (
     DocumentProperties,
     EditableInformation,
@@ -31,6 +36,8 @@ from penfold.ui.document_header import denied_sentences
 # The names of languages by their codes, and their translations, from the system's iso-codes (as GNOME's own).
 LANGUAGE_CODES = Path("/usr/share/iso-codes/json/iso_639-3.json")
 LANGUAGE_DOMAIN = "iso_639-3"
+logger = logging.getLogger(__name__)
+
 # How long after the dialogue is shown the cursor it gives to the first entry is waited for, in milliseconds.
 FIRST_FOCUS_WAIT = 1000
 # Narrow, as Preferences; the height follows the rows, up to what the window allows.
@@ -54,6 +61,7 @@ class PenfoldPropertiesDialog(Adw.PreferencesDialog):
         page = Adw.PreferencesPage()
         self.document_group = _InformationGroup(properties.information, editable=document.permissions.modify)
         page.add(self.document_group.group)
+        self.fonts_row = _FontsRow(self)
         for title, rows in _groups(properties):
             shown = [(name, value) for name, value in rows if value]
             if not shown:
@@ -61,8 +69,11 @@ class PenfoldPropertiesDialog(Adw.PreferencesDialog):
             group = Adw.PreferencesGroup(title=title)
             for name, value in shown:
                 group.add(property_row(name, value))
+            if title == _("Content"):
+                group.add(self.fonts_row)
             page.add(group)
         self.add(page)
+        self.fonts_row.read(document.font_sources())
         # Nothing has the cursor at first, so nothing is typed over by mistake. Presenting the dialogue gives it to the
         # first entry a moment later: it is taken back then, and only then (and not after a while, in case it is not).
         self._first_focus = self.connect("notify::focus-widget", self._on_first_focus)
@@ -88,10 +99,98 @@ class PenfoldPropertiesDialog(Adw.PreferencesDialog):
         return GLib.SOURCE_REMOVE
 
     def _on_closed(self, _dialog: Adw.Dialog) -> None:
-        """Make what was written an edit of the document, if it changes anything."""
+        """Make what was written an edit of the document, if it changes anything; the fonts read later are not shown."""
+        self.fonts_row.stop()
         chosen = self.document_group.chosen()
         if chosen != self._document.information.editable:
             self._document.execute(ChangeInformation(self._document, chosen))
+
+
+class _FontsRow(Adw.ActionRow):
+    """How many fonts the pages use, which opens the list of them; read in a worker thread, with a spinner meanwhile.
+
+    A document without fonts (such as a scanned one) says "None", and there is nothing to open.
+    """
+
+    def __init__(self, dialog: Adw.PreferencesDialog) -> None:
+        """Make the row, reading until read is called and its fonts arrive."""
+        super().__init__(title=_("Fonts"))
+        self._dialog = dialog
+        self._stopped = False
+        self.fonts: list[Font] | None = None
+        self._spinner = Adw.Spinner()
+        self.count_label = Gtk.Label(css_classes=["dim-label"], visible=False)
+        self._arrow = Gtk.Image(icon_name="go-next-symbolic", visible=False)
+        for suffix in (self._spinner, self.count_label, self._arrow):
+            self.add_suffix(suffix)
+        self.connect("activated", lambda _row: self.show_list())
+
+    def read(self, sources: list[FontSource]) -> None:
+        """Read the fonts of these PDFs in a worker thread, and show them once read (if the dialogue is still open)."""
+
+        def work() -> None:
+            try:
+                fonts: list[Font] | None = read_fonts(sources)
+            except (pikepdf.PdfError, OSError):
+                logger.warning("Could not read the fonts", exc_info=True)
+                fonts = None
+            GLib.idle_add(self._show, fonts)
+
+        threading.Thread(target=work, name="penfold-fonts", daemon=True).start()
+
+    def stop(self) -> None:
+        """Show nothing read from now on: the dialogue is closed."""
+        self._stopped = True
+
+    def _show(self, fonts: list[Font] | None) -> bool:
+        """Show how many fonts there are, and let the list be opened; without them, say so; if unread, leave out."""
+        if self._stopped:
+            return GLib.SOURCE_REMOVE
+        self._spinner.set_visible(False)
+        if fonts is None:
+            self.set_visible(False)
+            return GLib.SOURCE_REMOVE
+        self.fonts = fonts
+        # Translators: there are no fonts in the document.
+        self.count_label.set_label(str(len(fonts)) if fonts else pgettext("fonts", "None"))
+        self.count_label.set_visible(True)
+        self._arrow.set_visible(bool(fonts))
+        self.set_activatable(bool(fonts))
+        return GLib.SOURCE_REMOVE
+
+    def show_list(self) -> None:
+        """Open the list of fonts in the dialogue, with a way back."""
+        if self.fonts:
+            self._dialog.push_subpage(fonts_page(self.fonts))
+
+
+def fonts_page(fonts: list[Font]) -> Adw.NavigationPage:
+    """A page with the fonts in alphabetical order: each one's name, and under it its kind and its embedding."""
+    group = Adw.PreferencesGroup(
+        description=_("Fonts that are not embedded are replaced by similar ones from the computer that opens the PDF.")
+    )
+    for font in fonts:
+        group.add(
+            Adw.ActionRow(
+                title=font.name or _("Unnamed"),
+                subtitle=_("{kind} · {embedding}").format(kind=font.kind, embedding=describe_embedding(font.embedding)),
+                use_markup=False,
+            )
+        )
+    page = Adw.PreferencesPage()
+    page.add(group)
+    view = Adw.ToolbarView(content=page)
+    view.add_top_bar(Adw.HeaderBar())
+    return Adw.NavigationPage(title=_("Fonts"), child=view)
+
+
+def describe_embedding(embedding: Embedding) -> str:
+    """Whether the PDF has a font inside, as shown in the list of fonts."""
+    return {
+        Embedding.FULL: _("Embedded"),
+        Embedding.SUBSET: _("Partly embedded"),
+        Embedding.NONE: _("Not embedded"),
+    }[embedding]
 
 
 class _InformationGroup:

@@ -23,6 +23,7 @@ from penfold.document.attachments import (
 )
 from penfold.document.bookmarks import Bookmark, for_added_pages, leading_to, read_bookmarks
 from penfold.document.conversations import folded_replies
+from penfold.document.fonts import FontSource
 from penfold.document.forms import FieldValue, FormField, read_form_fields
 from penfold.document.geometry import Rectangle, turned_size
 from penfold.document.history import Change, Command, History
@@ -433,6 +434,18 @@ class OpenDocument:
             has_password=bool(self.sources.spans[0].password),
             denied=self.access_permissions.denied,
         )
+
+    def font_sources(self) -> list[FontSource]:
+        """Where to read the fonts of the document's pages as they are now (fonts.read_fonts, in any thread)."""
+        pages: dict[int, list[int]] = {}
+        for page in self.pages:
+            source, index = locate(self.sources.spans, page.source_index)
+            pages.setdefault(source, []).append(index)
+        spans = self.sources.spans
+        return [
+            FontSource(spans[source].path, tuple(indices), spans[source].password)
+            for source, indices in sorted(pages.items())
+        ]
 
     def pictures(self, source: int) -> list[Rectangle]:
         """Where the pictures of a page are (see page_images), by its source index, read once."""

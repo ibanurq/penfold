@@ -11,6 +11,7 @@ install_data(
   'destinations.py',
   'document.py',
   'extracting.py',
+  'fonts.py',
   'form_filling.py',
   'forms.py',
   'freehand.py',

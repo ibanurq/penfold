@@ -12,7 +12,7 @@ from penfold.document.commands.pages import RotatePages
 from penfold.document.document import OpenDocument, PdfToMerge
 from penfold.document.pages import PaperSize
 from penfold.document.properties import common_size, paper_size, pdf_date
-from tests.gtk_helpers import process_pending_events
+from tests.gtk_helpers import process_pending_events, wait_until
 from tests.sample_pdfs import (
     USER_PASSWORD,
     make_pdf,
@@ -198,7 +198,12 @@ def test_the_dialogue_shows_only_the_rows_with_a_value(window: "PenfoldWindow", 
     assert rows["Document"] == {}  # Its rows are entries.
     assert rows["File"]["Name"] == "report.pdf"
     assert rows["File"]["Folder"] == str(described_pdf.parent)
-    assert rows["Content"] == {"Pages": "3", "Page Size": "A4, 210 × 297 mm", "PDF Version": "1.7"}  # noqa: RUF001
+    assert rows["Content"] == {  # The fonts' row has its count apart.
+        "Pages": "3",
+        "Page Size": "A4, 210 × 297 mm",  # noqa: RUF001
+        "PDF Version": "1.7",
+        "Fonts": "",
+    }
     assert set(rows["History"]) == {"Created", "Creator", "Producer"}
     assert rows["Security"] == {"Password": "No", "Permissions": "Unrestricted"}
     dialog.force_close()
@@ -356,4 +361,43 @@ def test_the_dialogue_shows_pdf_a_and_the_language(
     dialog = open_properties(window, path)
     content = property_rows(dialog)["Content"]
     assert (content["PDF Version"], content["PDF/A"], content["Language"]) == ("1.3", "PDF/A-1a", "Catalan")
+    dialog.force_close()
+
+
+def test_the_fonts_are_counted_and_listed(window: "PenfoldWindow", tmp_path: Path) -> None:
+    from penfold.ui.dialogs.properties_dialog import PenfoldPropertiesDialog
+
+    path = make_pdf(tmp_path / "fonts.pdf", page_count=1)
+    with pikepdf.open(path, allow_overwriting_input=True) as pdf:
+        fonts = {
+            f"/F{number}": pdf.make_indirect(
+                pikepdf.Dictionary(Type=pikepdf.Name.Font, Subtype=pikepdf.Name.Type1, BaseFont=pikepdf.Name(name))
+            )
+            for number, name in enumerate(("/Times-Roman", "/Helvetica"))
+        }
+        pdf.pages[0].obj.Resources = pikepdf.Dictionary(Font=pikepdf.Dictionary(fonts))
+        pdf.save(path)
+    dialog = open_properties(window, path)
+    assert isinstance(dialog, PenfoldPropertiesDialog)
+    row = dialog.fonts_row
+    wait_until(lambda: row.fonts is not None)
+    process_pending_events()
+    assert (row.get_title(), row.count_label.get_label(), row.get_activatable()) == ("Fonts", "2", True)
+    row.activate()
+    process_pending_events()
+    listed = [
+        (font.get_title(), font.get_subtitle())
+        for font in descendants(dialog)
+        if isinstance(font, Adw.ActionRow) and " · " in (font.get_subtitle() or "")
+    ]
+    assert listed == [("Helvetica", "Type 1 · Not embedded"), ("Times-Roman", "Type 1 · Not embedded")]
+    dialog.force_close()
+
+
+def test_without_fonts_there_is_nothing_to_list(window: "PenfoldWindow", tmp_path: Path) -> None:
+    dialog = open_properties(window, make_pdf(tmp_path / "scanned.pdf"))
+    row = dialog.fonts_row
+    wait_until(lambda: row.fonts is not None)
+    process_pending_events()
+    assert (row.count_label.get_label(), row.get_activatable()) == ("None", False)
     dialog.force_close()

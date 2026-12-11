@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: penfold\n"
 "Report-Msgid-Bugs-To: https://github.com/ibanurq/penfold/issues\n"
-"POT-Creation-Date: 2026-12-11 18:59+0100\n"
+"POT-Creation-Date: 2026-12-11 19:16+0100\n"
 "PO-Revision-Date: 2026-11-18 16:00+0100\n"
 "Last-Translator: ibanurq\n"
 "Language-Team: Spanish\n"
@@ -262,7 +262,7 @@ msgstr "_Añadir"
 #: data/ui/dialogs/add_pages_dialog.blp:39
 #: data/ui/dialogs/extract_pages_dialog.blp:43
 #: data/ui/preferences_dialog.blp:81 data/ui/sidebar/sidebar.blp:47
-#: penfold/ui/dialogs/properties_dialog.py:132
+#: penfold/ui/dialogs/properties_dialog.py:246
 #: penfold/ui/dialogs/protection_dialog.py:499
 #: penfold/ui/sidebar/pages_view.py:296
 msgid "Pages"
@@ -285,7 +285,7 @@ msgid "Blank Page"
 msgstr "Página en blanco"
 
 #: data/ui/dialogs/add_pages_dialog.blp:77
-#: penfold/ui/dialogs/properties_dialog.py:126
+#: penfold/ui/dialogs/properties_dialog.py:240
 msgid "Size"
 msgstr "Tamaño"
 
@@ -567,7 +567,8 @@ msgstr "Ir a la página"
 msgid "Annotations"
 msgstr "Anotaciones"
 
-#: data/ui/preferences_dialog.blp:26 penfold/ui/dialogs/properties_dialog.py:93
+#: data/ui/preferences_dialog.blp:26
+#: penfold/ui/dialogs/properties_dialog.py:207
 msgid "Author"
 msgstr "Autor"
 
@@ -1199,7 +1200,7 @@ msgid "Permissions Password"
 msgstr "Contraseña de permisos"
 
 #: penfold/ui/dialogs/password_question.py:51
-#: penfold/ui/dialogs/properties_dialog.py:151
+#: penfold/ui/dialogs/properties_dialog.py:265
 #: penfold/ui/dialogs/protection_pages.py:236
 msgid "Password"
 msgstr "Contraseña"
@@ -1209,7 +1210,7 @@ msgid "Incorrect password"
 msgstr "Contraseña incorrecta"
 
 #: penfold/ui/dialogs/preset_questions.py:23
-#: penfold/ui/dialogs/properties_dialog.py:124
+#: penfold/ui/dialogs/properties_dialog.py:238
 #: penfold/ui/dialogs/signature_dialog.py:63
 msgid "Name"
 msgstr "Nombre"
@@ -1242,117 +1243,158 @@ msgstr "Ya hay una configuración con ese nombre."
 msgid "_Replace"
 msgstr "_Sustituir"
 
-#: penfold/ui/dialogs/properties_dialog.py:49
+#: penfold/ui/dialogs/properties_dialog.py:58
 msgid "Properties"
 msgstr "Propiedades"
 
-#: penfold/ui/dialogs/properties_dialog.py:89
+#: penfold/ui/dialogs/properties_dialog.py:72
+#: penfold/ui/dialogs/properties_dialog.py:244
+msgid "Content"
+msgstr "Contenido"
+
+#: penfold/ui/dialogs/properties_dialog.py:117
+#: penfold/ui/dialogs/properties_dialog.py:184
+msgid "Fonts"
+msgstr "Fuentes"
+
+#. Translators: there are no fonts in the document.
+#: penfold/ui/dialogs/properties_dialog.py:155
+msgctxt "fonts"
+msgid "None"
+msgstr "Ninguna"
+
+#: penfold/ui/dialogs/properties_dialog.py:170
+msgid ""
+"Fonts that are not embedded are replaced by similar ones from the computer "
+"that opens the PDF."
+msgstr ""
+"Las fuentes no incrustadas se cambian por otras parecidas del ordenador que "
+"abre el PDF."
+
+#: penfold/ui/dialogs/properties_dialog.py:175
+msgid "Unnamed"
+msgstr "Sin nombre"
+
+#: penfold/ui/dialogs/properties_dialog.py:176
+#, python-brace-format
+msgid "{kind} · {embedding}"
+msgstr "{kind} · {embedding}"
+
+#: penfold/ui/dialogs/properties_dialog.py:190
+msgid "Embedded"
+msgstr "Incrustada"
+
+#: penfold/ui/dialogs/properties_dialog.py:191
+msgid "Partly embedded"
+msgstr "Incrustada en parte"
+
+#: penfold/ui/dialogs/properties_dialog.py:192
+msgid "Not embedded"
+msgstr "No incrustada"
+
+#: penfold/ui/dialogs/properties_dialog.py:203
 msgid "Document"
 msgstr "Documento"
 
-#: penfold/ui/dialogs/properties_dialog.py:92
+#: penfold/ui/dialogs/properties_dialog.py:206
 msgid "Title"
 msgstr "Título"
 
 #. Not offered to be filled in; but what the PDF has is shown, and can be corrected.
-#: penfold/ui/dialogs/properties_dialog.py:95
+#: penfold/ui/dialogs/properties_dialog.py:209
 msgid "Subject"
 msgstr "Asunto"
 
-#: penfold/ui/dialogs/properties_dialog.py:96
+#: penfold/ui/dialogs/properties_dialog.py:210
 msgid "Keywords"
 msgstr "Palabras clave"
 
-#: penfold/ui/dialogs/properties_dialog.py:122
+#: penfold/ui/dialogs/properties_dialog.py:236
 msgid "File"
 msgstr "Archivo"
 
-#: penfold/ui/dialogs/properties_dialog.py:125
+#: penfold/ui/dialogs/properties_dialog.py:239
 msgid "Folder"
 msgstr "Carpeta"
 
-#: penfold/ui/dialogs/properties_dialog.py:130
-msgid "Content"
-msgstr "Contenido"
-
-#: penfold/ui/dialogs/properties_dialog.py:133
+#: penfold/ui/dialogs/properties_dialog.py:247
 msgid "Page Size"
 msgstr "Tamaño de página"
 
-#: penfold/ui/dialogs/properties_dialog.py:134
+#: penfold/ui/dialogs/properties_dialog.py:248
 msgid "PDF Version"
 msgstr "Versión de PDF"
 
-#: penfold/ui/dialogs/properties_dialog.py:136
+#: penfold/ui/dialogs/properties_dialog.py:250
 msgid "Language"
 msgstr "Idioma"
 
-#: penfold/ui/dialogs/properties_dialog.py:140
+#: penfold/ui/dialogs/properties_dialog.py:254
 msgid "History"
 msgstr "Historia"
 
-#: penfold/ui/dialogs/properties_dialog.py:142
+#: penfold/ui/dialogs/properties_dialog.py:256
 msgid "Created"
 msgstr "Creado"
 
-#: penfold/ui/dialogs/properties_dialog.py:143
+#: penfold/ui/dialogs/properties_dialog.py:257
 msgid "Modified"
 msgstr "Modificado"
 
-#: penfold/ui/dialogs/properties_dialog.py:144
+#: penfold/ui/dialogs/properties_dialog.py:258
 msgid "Creator"
 msgstr "Programa de creación"
 
-#: penfold/ui/dialogs/properties_dialog.py:145
+#: penfold/ui/dialogs/properties_dialog.py:259
 msgid "Producer"
 msgstr "Productor"
 
-#: penfold/ui/dialogs/properties_dialog.py:149
+#: penfold/ui/dialogs/properties_dialog.py:263
 msgid "Security"
 msgstr "Seguridad"
 
-#: penfold/ui/dialogs/properties_dialog.py:151
+#: penfold/ui/dialogs/properties_dialog.py:265
 #: penfold/ui/dialogs/protection_dialog.py:641
 msgid "Yes"
 msgstr "Sí"
 
-#: penfold/ui/dialogs/properties_dialog.py:151
+#: penfold/ui/dialogs/properties_dialog.py:265
 #: penfold/ui/dialogs/protection_dialog.py:641
 msgid "No"
 msgstr "No"
 
-#: penfold/ui/dialogs/properties_dialog.py:152
+#: penfold/ui/dialogs/properties_dialog.py:266
 #: penfold/ui/dialogs/protection_dialog.py:436
 msgid "Permissions"
 msgstr "Permisos"
 
-#: penfold/ui/dialogs/properties_dialog.py:152
+#: penfold/ui/dialogs/properties_dialog.py:266
 #: penfold/ui/dialogs/protection_dialog.py:437
 msgid "Unrestricted"
 msgstr "Sin restricciones"
 
-#: penfold/ui/dialogs/properties_dialog.py:169
+#: penfold/ui/dialogs/properties_dialog.py:283
 msgid "Various"
 msgstr "Varios"
 
 #. The real multiplication sign, as GNOME writes sizes.
-#: penfold/ui/dialogs/properties_dialog.py:172
+#: penfold/ui/dialogs/properties_dialog.py:286
 #, python-brace-format
 msgid "{width} × {height} mm"
 msgstr "{width} × {height} mm"
 
-#: penfold/ui/dialogs/properties_dialog.py:178
+#: penfold/ui/dialogs/properties_dialog.py:292
 #, python-brace-format
 msgid "{paper}, {size}"
 msgstr "{paper}, {size}"
 
 #. Translators: how a date and time is written (GLib's format, such as "November 5, 2023, 12:00").
-#: penfold/ui/dialogs/properties_dialog.py:189
+#: penfold/ui/dialogs/properties_dialog.py:303
 msgid "%B %-d, %Y, %H:%M"
 msgstr "%-d de %B de %Y, %H:%M"
 
 #. Translators: how a day is written (GLib's format, such as "November 5, 2023").
-#: penfold/ui/dialogs/properties_dialog.py:200
+#: penfold/ui/dialogs/properties_dialog.py:314
 msgid "%B %-d, %Y"
 msgstr "%-d de %B de %Y"
 
