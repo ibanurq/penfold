@@ -24,6 +24,8 @@ from penfold.document.properties import (
 from penfold.ui.dialogs.add_pages_dialog import size_name
 from penfold.ui.document_header import denied_sentences
 
+# How long after the dialogue is shown the cursor it gives to the first entry is waited for, in milliseconds.
+FIRST_FOCUS_WAIT = 1000
 # Narrow, as Preferences; the height follows the rows, up to what the window allows.
 CONTENT_WIDTH = 460
 
@@ -54,10 +56,23 @@ class PenfoldPropertiesDialog(Adw.PreferencesDialog):
                 group.add(property_row(name, value))
             page.add(group)
         self.add(page)
-        # Nothing has the cursor at first, so nothing is typed over by mistake: once shown, as presenting it gives the
-        # cursor to the first entry.
-        self.connect("map", lambda _dialog: GLib.idle_add(self._leave_unfocused))
+        # Nothing has the cursor at first, so nothing is typed over by mistake. Presenting the dialogue gives it to the
+        # first entry a moment later: it is taken back then, and only then (and not after a while, in case it is not).
+        self._first_focus = self.connect("notify::focus-widget", self._on_first_focus)
+        self.connect("map", lambda _dialog: GLib.timeout_add(FIRST_FOCUS_WAIT, self._stop_waiting_for_focus))
         self.connect("closed", self._on_closed)
+
+    def _on_first_focus(self, _dialog: Adw.Dialog, _spec: object) -> None:
+        """Take the cursor given on presenting, and the selection of its text, once it is given."""
+        self._stop_waiting_for_focus()
+        GLib.idle_add(self._leave_unfocused)
+
+    def _stop_waiting_for_focus(self) -> bool:
+        """No longer take the cursor away: from now on, it is the reader's."""
+        if self._first_focus:
+            self.disconnect(self._first_focus)
+            self._first_focus = 0
+        return GLib.SOURCE_REMOVE
 
     def _leave_unfocused(self) -> bool:
         """Take the cursor from the entry that has it, and the selection of its text."""
