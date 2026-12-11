@@ -78,6 +78,7 @@ penfold/
 │   ├── initial_view.py       What a PDF asks a reader to show when it is opened: read, written, and where to open it.
 │   ├── attachments.py        The files attached to the document: reading them, their private copies, writing them.
 │   ├── protection.py         The passwords and permissions of a PDF, as read, chosen and written.
+│   ├── signatures.py         What the digital signatures of a PDF say, unchecked: all their reading, on its own.
 │   ├── history.py, commands/ Undo and redo, and one command class per kind of change.
 │   └── saving.py, extracting.py, names.py
 ├── rendering/                Drawing with Poppler and cairo: pages in worker threads, annotations, images, text boxes, stamps, search.
@@ -283,8 +284,8 @@ paper. While it is shown, toasts appear just above it.
 
 ### Side panel
 
-A **view switcher** at the bottom of the panel with four icons: Pages, Bookmarks, Annotations and Attachments. The
-magnifier in the header opens a fifth view, Find.
+A **view switcher** at the bottom of the panel with four icons: Pages, Bookmarks, Annotations and Attachments; a signed
+PDF adds a fifth, last, Signatures (see below). The magnifier in the header opens one more view, Find.
 
 What the four list views share:
 
@@ -373,6 +374,15 @@ What the four list views share:
   (ELF, `MZ`, `#!`) is enough, so a program named as text is known by its content, and a name made to look like
   another (`readme.txt      .exe`, dots or spaces at the end, a mark that shows it backwards) by its real extension.
   Trying to open one says “Programs and scripts can only be downloaded”.
+
+**Signatures** (only for a signed PDF; see “Signed PDFs”)
+
+- Header: “Signatures”, with no buttons. Its icon is the certificate of the icon-development-kit.
+- One row per signature, in the order they were made: a certificate in a gray circle, who says they signed (or
+  “Signature without a name”), who issued their certificate in gray under it, and an arrow. Nothing is checked, so
+  nothing is colored as good or bad. No selection and no right-click menu.
+- **A click or Enter opens what the signature says** in a window of its own (see “Signed PDFs”).
+- Opening a PDF without signatures takes the button away, and the panel shows Pages if it showed Signatures.
 - Right-click menu: Open · Download… · Rename… (F2) · Delete. Download… asks where to save it, proposing its name.
   Open is grayed out for a program, without saying why. Rename refuses a name another attachment of the document has:
   Save is grayed out with “An attachment with this name already exists” in red under the name (the name of a file
@@ -404,6 +414,7 @@ What the four list views share:
 | Open, Save As, choosing a folder, choosing a PDF to add | The system’s file chooser (`GtkFileDialog`) |
 | Merge PDFs, Extract Pages, Add Pages, Print | `AdwDialog` with Cancel at the top left and the main button at the top right |
 | Preferences, Properties | `AdwPreferencesDialog`, one page, 460 pixels wide |
+| What a signature says | `AdwPreferencesDialog`, one page, 520 pixels wide (issuers have long names), closed with its X |
 | Protection and Initial View | `AdwDialog` with an `AdwNavigationSplitView`: the blocks on the left under Cancel, the one chosen on the right under its title and Apply |
 | Keyboard Shortcuts | The standard shortcuts window |
 | About | `AdwAboutDialog` |
@@ -935,7 +946,27 @@ rights some forms carry (a signature that lets other readers fill them in).
   Protection and Initial View…. Turning “Respect Permissions” off does not change this: a signature is not a
   permission, it is the proof of what was signed.
 - **A banner** (`AdwBanner`) under the document header says so as soon as it opens: “Document with digital signatures.
-  Changes are not allowed”. The padlock in front of the title still tells only the PDF’s user access permissions.
+  Changes are not allowed”, with a button, **View Signatures**, that shows the Signatures view of the side panel (and
+  the panel, if it is hidden). The banner stays. The padlock in front of the title still tells only the PDF’s user
+  access permissions.
+- **What its signatures say** is shown, never checked: anyone can make a certificate in anyone’s name, so it is what
+  each signature claims, not proof. The Signatures view lists them; a click on one opens a window, titled “Signature of
+  …”, that first says “This signature has not been checked”, with the warning sign in gray, and then:
+  - **Signed By:** Name (the holder of its certificate, or else the name the PDF gives); Date and Time, “… (on the
+    signer’s computer)”, from the PDF, or else from inside the signature; Timestamp, its time and, in brackets, who
+    issued the timestamp’s certificate, or “None”; Reason and Location, if given.
+  - **Certificate Details:** Holder, Issued By (the organization, or else the name), Valid From and Valid Until (days),
+    Serial Number (hexadecimal pairs) and Fingerprint (SHA-256), in two lines of sixteen pairs.
+
+  Times are shown in the computer’s time zone, as in Properties. A row without a value is left out, and the certificate
+  group too if there is none that can be read. Nothing goes to the network, and no list of trusted authorities is used.
+- **How signatures are read** (`document/signatures.py`, the only code that reads them, kept apart to be audited): the
+  signature dictionary of each field (time, reason, location, name, and the bytes it covers, which give the order), and
+  the signature itself, a CMS structure (RFC 5652) in ASN.1, read by a small reader of Penfold’s own that accepts both
+  DER and BER (some signing services write indefinite lengths): the signer’s certificate (X.509, the one the signature
+  names, never another), the signing time and the timestamp token (RFC 3161). The bytes come from the PDF, so every
+  length is checked against the data, the depth is limited, and anything unexpected leaves that value empty instead of
+  failing. A signature broken by a program that saved over it is still read: what it says is still there.
 - **What stays:** reading, finding, copying text, opening and downloading attachments, the views and slides, printing
   (with the signatures as they are shown), Properties, and extracting pages (“Delete Pages After Extraction” is grayed
   out). Printing, copying and extracting follow the PDF’s permissions as for any PDF.
@@ -1255,6 +1286,10 @@ the credits for the icons, and the libraries and font used with their licenses.
   signatures, so it allows no change to it and says so when it opens (a notice when saving would come after the work
   was done). Copies are byte for byte, and the files made from its pages leave its signatures out rather than carry a
   broken one.
+- **Signatures are reported, never checked:** checking one well needs trusted lists, the network and code where a
+  mistake shows a false “valid”; showing only what a signature says, with a notice that it was not checked, cannot
+  mislead that way. There are no colors of validity, and no “has the document changed since it was signed?”: a
+  reassuring answer would read as “the signature is good”.
 - **The initial view is the reader’s:** Penfold writes the one chosen, and changes a PDF’s only when it is chosen
   (saving bookmarks no longer opens a PDF on them). It follows it only if the reader turns on “Respect Initial View”,
   and then what the PDF does not ask is still the reader’s choice.
