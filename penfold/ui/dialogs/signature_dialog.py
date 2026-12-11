@@ -100,5 +100,17 @@ def _certificate_rows(certificate: Certificate | None) -> list[tuple[str, str | 
         (_("Valid From"), format_day(certificate.valid_from)),
         (_("Valid Until"), format_day(certificate.valid_until)),
         (_("Serial Number"), certificate.serial_number),
-        (_("Fingerprint (SHA-256)"), certificate.fingerprint),
+        (_("Fingerprint (SHA-256)"), in_two_lines(certificate.fingerprint)),
     ]
+
+
+def in_two_lines(fingerprint: str) -> str:
+    """A fingerprint ("9C:21:…") in two lines of as many pairs, the first ending with its colon, as tools write them.
+
+    Left to wrap by itself, it would break anywhere and with a hyphen that is not part of it.
+    """
+    pairs = fingerprint.split(":")
+    middle = (len(pairs) + 1) // 2
+    if middle == len(pairs):
+        return fingerprint
+    return f"{':'.join(pairs[:middle])}:\n{':'.join(pairs[middle:])}"

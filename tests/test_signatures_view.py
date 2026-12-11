@@ -155,7 +155,10 @@ def test_a_click_on_a_signature_shows_what_it_says(window: "PenfoldWindow", tmp_
     assert certificate["Issued By"] == "Entidad de prueba"
     assert certificate["Valid From"] == format_day(datetime(2025, 3, 3, tzinfo=UTC))
     assert certificate["Serial Number"] == "5A 3F 0C"
-    assert len(certificate["Fingerprint (SHA-256)"].split(":")) == 32
+    first, second = certificate["Fingerprint (SHA-256)"].split("\n")
+    assert first.endswith(":")
+    assert len(first.split(":")) == 17
+    assert len(second.split(":")) == 16
     dialog.force_close()
 
 
@@ -192,3 +195,10 @@ def test_view_signatures_opens_the_panel_on_them(window: "PenfoldWindow", tmp_pa
     assert window.sidebar.visible_view == "signatures"
     assert window.sidebar.signatures_button.get_active()
     assert window.signatures_banner.get_revealed()  # it stays: it says the document may not be changed
+
+
+def test_a_short_fingerprint_stays_in_one_line() -> None:
+    from penfold.ui.dialogs.signature_dialog import in_two_lines
+
+    assert in_two_lines("9C") == "9C"
+    assert in_two_lines("9C:21:4E") == "9C:21:\n4E"
