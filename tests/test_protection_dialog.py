@@ -326,9 +326,9 @@ def test_the_opening_password_says_what_it_is_called_and_does(window: "PenfoldWi
     dialog = open_dialog(window, make_pdf(tmp_path / "plain.pdf"))
     [group] = [widget for widget in descendants(dialog.opening_page) if isinstance(widget, Adw.PreferencesGroup)]
     assert group.get_description() == (
-        "Officially called “user password”. Without it the document cannot be opened and, if it is forgotten, there "
-        "is no way to recover it. This password does not allow changing the access permissions if there is a "
-        "permissions password."
+        "Officially called “user password”. It is the one asked for to open the document, although the permissions "
+        "password, if there is one, also opens it. This password does not allow changing the access permissions if "
+        "there is a permissions password."
     )
 
 

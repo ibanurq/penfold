@@ -976,9 +976,9 @@ change, Cancel and Esc leave the document as it was.
     Alone** (“Only with two pages”, greyed out with the others; the same name as in the document menu).
   - **Reader Window:** **Hide Reader Controls** (“Toolbars, menus and window controls”, the three of the norm
     together) and **Show Document Title Instead of File Name**.
-- **Opening Password,** last: “Officially called “user password”. Without it the document cannot be opened and, if it
-  is forgotten, there is no way to recover it. This password does not allow changing the access permissions if there
-  is a permissions password.”, **Require Password to Open** (a switch) and the password typed
+- **Opening Password,** last: “Officially called “user password”. It is the one asked for to open the document,
+  although the permissions password, if there is one, also opens it. This password does not allow changing the access
+  permissions if there is a permissions password.”, **Require Password to Open** (a switch) and the password typed
   twice (**Password**, **Repeat Password**, `AdwPasswordEntryRow`, greyed out with the switch off). “The passwords do
   not match” in red while they differ.
 - **What is read:** the PDF’s `/PageMode` (and `/NonFullScreenPageMode` in full screen; none is Not Set, `/UseNone` is
