@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: penfold\n"
 "Report-Msgid-Bugs-To: https://github.com/ibanurq/penfold/issues\n"
-"POT-Creation-Date: 2026-12-11 17:12+0100\n"
+"POT-Creation-Date: 2026-12-11 17:19+0100\n"
 "PO-Revision-Date: 2026-11-18 16:00+0100\n"
 "Last-Translator: ibanurq\n"
 "Language-Team: Spanish\n"
@@ -240,7 +240,7 @@ msgstr "Añadir páginas"
 #: penfold/ui/dialogs/preset_questions.py:65
 #: penfold/ui/dialogs/protection_dialog.py:133
 #: penfold/ui/dialogs/text_question.py:72 penfold/ui/extraction.py:88
-#: penfold/ui/preferences_dialog.py:155 penfold/ui/window.py:1680
+#: penfold/ui/preferences_dialog.py:155 penfold/ui/window.py:1688
 msgid "_Cancel"
 msgstr "_Cancelar"
 
@@ -478,7 +478,7 @@ msgstr "_Imprimir…"
 
 #: data/ui/document_header.blp:82 penfold/ui/attachment_editing.py:310
 #: penfold/ui/attachment_editing.py:329 penfold/ui/bookmark_editing.py:173
-#: penfold/ui/dialogs/preset_questions.py:40 penfold/ui/window.py:1682
+#: penfold/ui/dialogs/preset_questions.py:40 penfold/ui/window.py:1690
 msgid "_Save"
 msgstr "_Guardar"
 
@@ -670,6 +670,10 @@ msgstr "Documentos recientes"
 #: data/ui/window.blp:57
 msgid "Document with digital signatures. Changes are not allowed"
 msgstr "Documento con firmas digitales. No se permiten cambios"
+
+#: data/ui/window.blp:58
+msgid "View Signatures"
+msgstr "Ver firmas"
 
 #: data/ui/zoom_controls.blp:18 penfold/ui/dialogs/protection_dialog.py:492
 msgid "Fit Width"
@@ -1129,7 +1133,7 @@ msgid "Drag PDFs here or click “Add PDFs…”"
 msgstr "Arrastra aquí los PDF o pulsa «Añadir PDF…»"
 
 #: penfold/ui/dialogs/merge_dialog.py:141 penfold/ui/extraction.py:126
-#: penfold/ui/window.py:1531
+#: penfold/ui/window.py:1539
 msgid "_OK"
 msgstr "_Aceptar"
 
@@ -2396,11 +2400,11 @@ msgid_plural "PDFs merged: {count} pages"
 msgstr[0] "PDF combinados: {count} página"
 msgstr[1] "PDF combinados: {count} páginas"
 
-#: penfold/ui/window.py:1675
+#: penfold/ui/window.py:1683
 msgid "Save Changes?"
 msgstr "¿Guardar los cambios?"
 
-#: penfold/ui/window.py:1676
+#: penfold/ui/window.py:1684
 msgid ""
 "The document contains unsaved changes. If you don’t save them, they will be "
 "permanently lost."
@@ -2408,6 +2412,6 @@ msgstr ""
 "El documento contiene cambios sin guardar. Si no los guardas, se perderán "
 "permanentemente."
 
-#: penfold/ui/window.py:1681
+#: penfold/ui/window.py:1689
 msgid "_Discard"
 msgstr "_Descartar"

@@ -1397,12 +1397,20 @@ class PenfoldWindow(Adw.ApplicationWindow):
         return True
 
     def _set_up_signatures_view(self) -> None:
-        """The Signatures view, offered only for a signed PDF; a click on a signature shows what it says."""
+        """The Signatures view, offered only for a signed PDF; a click on a signature shows what it says.
+
+        "View Signatures", in the banner of a signed PDF, shows the view, opening the panel if it is hidden.
+        """
         self.signatures_view = SignaturesView()
         self.signatures_view.connect(
             "signature-activated", lambda _view, signature: PenfoldSignatureDialog(signature).present(self)
         )
         self.sidebar.add_view(sidebar_views.SIGNATURES, self.signatures_view)
+        self.signatures_banner.connect("button-clicked", lambda _banner: self._show_signatures())
+
+    def _show_signatures(self) -> None:
+        self.split_view.set_show_sidebar(True)
+        self.sidebar.show_view(sidebar_views.SIGNATURES)
 
     def _show_document_in_panel(self, document: OpenDocument, renderer: Renderer) -> None:
         """Show a document in every view of the side panel, and offer Signatures only if it is signed; Find is left."""

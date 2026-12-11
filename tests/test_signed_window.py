@@ -44,7 +44,7 @@ def test_a_signed_pdf_says_so_on_top_and_allows_no_change(window: "PenfoldWindow
     banner = window.signatures_banner
     assert banner.get_revealed()
     assert banner.get_title() == "Document with digital signatures. Changes are not allowed"
-    assert banner.get_button_label() in {None, ""}
+    assert banner.get_button_label() == "View Signatures"
     assert {name: action_enabled(window, name) for name in CHANGING} == dict.fromkeys(CHANGING, False)
     assert {name: action_enabled(window, name) for name in KEPT} == dict.fromkeys(KEPT, True)
     assert not window.document_header.protected_icon.get_visible()

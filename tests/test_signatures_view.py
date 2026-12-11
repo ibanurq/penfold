@@ -177,3 +177,18 @@ def test_a_signature_that_cannot_be_read_shows_only_the_notice(window: "PenfoldW
     assert rows["Signed By"] == {"Timestamp": "None"}
     assert "Certificate Details" not in rows
     dialog.force_close()
+
+
+# "View Signatures", in the banner.
+
+
+def test_view_signatures_opens_the_panel_on_them(window: "PenfoldWindow", tmp_path: Path) -> None:
+    assert open_and_wait(window, make_pdf_signed_by(tmp_path / "signed.pdf", "Ana Pérez"))
+    window.split_view.set_show_sidebar(False)
+    process_pending_events()
+    window.signatures_banner.emit("button-clicked")
+    process_pending_events()
+    assert window.split_view.get_show_sidebar()
+    assert window.sidebar.visible_view == "signatures"
+    assert window.sidebar.signatures_button.get_active()
+    assert window.signatures_banner.get_revealed()  # it stays: it says the document may not be changed
