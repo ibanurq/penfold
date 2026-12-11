@@ -33,6 +33,7 @@ from penfold.document.pages import Page, PaperSize, initial_pages, write_blank_p
 from penfold.document.properties import DocumentProperties, PdfInformation, common_size, info_text
 from penfold.document.protection import Protection, read_protection
 from penfold.document.saving import SavePlan
+from penfold.document.signatures import Signature, read_signatures
 from penfold.document.sources import SourceFile, Sources, check_assembly, locate
 from penfold.errors import AssemblyNotAllowedError, PenfoldError
 
@@ -86,6 +87,8 @@ class OpenDocument:
         # permissions). A merged document, built on a PDF of its own, never is.
         self.signed = source.signed
         self._untouched = source.untouched
+        # What its signatures say, in the order they were made, unchecked (signatures.py).
+        self.signatures: list[Signature] = read_signatures(pdf)
         self.bookmarks: list[Bookmark] = read_bookmarks(pdf)
         self.annotations: list[Annotation] = read_annotations(pdf)
         # The annotations of the source PDFs as they were read, by page and origin, to know which were removed.

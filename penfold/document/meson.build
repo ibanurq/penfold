@@ -29,6 +29,7 @@ install_data(
   'protection.py',
   'reshaping.py',
   'saving.py',
+  'signatures.py',
   'sources.py',
   'stamps.py',
   install_dir: pkgdatadir / 'penfold' / 'document',
