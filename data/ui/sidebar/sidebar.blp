@@ -3,7 +3,7 @@ using Adw 1;
 
 translation-domain "penfold";
 
-// Side panel: its header, the five views and, at the bottom, the view switcher.
+// Side panel: its header, the six views and, at the bottom, the view switcher (Signatures only for a signed PDF).
 template $PenfoldSidebar: Adw.Bin {
   child: Overlay {
     child: Adw.ToolbarView {
@@ -79,6 +79,18 @@ template $PenfoldSidebar: Adw.Bin {
           icon-name: "mail-attachment-symbolic";
           tooltip-text: _("Attachments");
           group: pages_button;
+          toggled => $_on_switcher_toggled();
+
+          styles [
+            "flat",
+          ]
+        }
+
+        ToggleButton signatures_button {
+          icon-name: "penfold-certificate-symbolic";
+          tooltip-text: _("Signatures");
+          group: pages_button;
+          visible: false;
           toggled => $_on_switcher_toggled();
 
           styles [

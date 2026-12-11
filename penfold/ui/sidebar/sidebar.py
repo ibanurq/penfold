@@ -11,6 +11,7 @@ PAGES = "pages"
 BOOKMARKS = "bookmarks"
 ANNOTATIONS = "annotations"
 ATTACHMENTS = "attachments"
+SIGNATURES = "signatures"
 SEARCH = "search"
 # Width limits: wide enough for the Bookmarks header, and up to four columns of thumbnails.
 MIN_WIDTH = 265
@@ -24,7 +25,9 @@ def clamp_width(width: float) -> int:
 
 @Gtk.Template(resource_path=f"{config.RESOURCE_BASE_PATH}/ui/sidebar/sidebar.ui")
 class PenfoldSidebar(Adw.Bin):
-    """Pages, Bookmarks, Annotations and Attachments, chosen at the bottom, and Find, opened with the magnifier.
+    """Pages, Bookmarks, Annotations, Attachments and Signatures, chosen at the bottom; Find, opened with the magnifier.
+
+    Signatures is offered only for a signed document (set_signatures_offered).
 
     Dragging its right edge changes its width: "resize-started", "resized" (with the new width) and "resize-finished"
     let the window follow.
@@ -45,6 +48,7 @@ class PenfoldSidebar(Adw.Bin):
     bookmarks_button: Gtk.ToggleButton = Gtk.Template.Child()
     annotations_button: Gtk.ToggleButton = Gtk.Template.Child()
     attachments_button: Gtk.ToggleButton = Gtk.Template.Child()
+    signatures_button: Gtk.ToggleButton = Gtk.Template.Child()
     resize_handle: Gtk.Box = Gtk.Template.Child()
 
     def __init__(self) -> None:
@@ -62,7 +66,7 @@ class PenfoldSidebar(Adw.Bin):
         self.resize_handle.add_controller(drag)
 
     def add_view(self, name: str, view: Gtk.Widget) -> None:
-        """Add one of the five views."""
+        """Add one of the six views."""
         self.views.add_named(view, name)
 
     @property
@@ -70,9 +74,21 @@ class PenfoldSidebar(Adw.Bin):
         """Name of the view shown."""
         return self.views.get_visible_child_name() or PAGES
 
+    def set_signatures_offered(self, offered: bool) -> None:
+        """Show the button of Signatures, the last one, or hide it; hidden, its view gives way to Pages."""
+        self.signatures_button.set_visible(offered)
+        if not offered:
+            if self.visible_view == SIGNATURES:
+                self.show_view(PAGES)
+            elif self._previous_view == SIGNATURES:
+                self._previous_view = PAGES
+
     def show_view(self, name: str) -> None:
-        """Show a view and press its button; Find remembers the view it covers, to go back to it."""
-        if name == self.visible_view:
+        """Show a view and press its button; Find remembers the view it covers, to go back to it.
+
+        Signatures is shown only while it is offered.
+        """
+        if name == self.visible_view or (name == SIGNATURES and not self.signatures_button.get_visible()):
             return
         if name == SEARCH:
             self._previous_view = self.visible_view
@@ -116,6 +132,7 @@ class PenfoldSidebar(Adw.Bin):
             BOOKMARKS: self.bookmarks_button,
             ANNOTATIONS: self.annotations_button,
             ATTACHMENTS: self.attachments_button,
+            SIGNATURES: self.signatures_button,
         }
 
     def _pointer_x(self, gesture: Gtk.GestureDrag) -> float | None:

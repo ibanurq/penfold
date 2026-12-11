@@ -68,6 +68,7 @@ from penfold.ui.sidebar.bookmarks_view import BookmarksView
 from penfold.ui.sidebar.pages_view import PagesView
 from penfold.ui.sidebar.search_view import SearchView
 from penfold.ui.sidebar.sidebar import PenfoldSidebar, clamp_width
+from penfold.ui.sidebar.signatures_view import SignaturesView
 from penfold.ui.slideshow import Slideshow
 from penfold.ui.welcome_page import PenfoldWelcomePage  # noqa: F401
 from penfold.ui.zoom_controls import PenfoldZoomControls
@@ -902,6 +903,8 @@ class PenfoldWindow(Adw.ApplicationWindow):
         self.attachments_view.connect("annotation-activated", self._go_to_annotation)
         self.attachments_view.connect("annotation-menu-requested", self._on_annotation_menu_requested)
         self.sidebar.add_view(sidebar_views.ATTACHMENTS, self.attachments_view)
+        self.signatures_view = SignaturesView()
+        self.sidebar.add_view(sidebar_views.SIGNATURES, self.signatures_view)
         self.search_view = SearchView()
         self.search_view.connect("result-chosen", self._on_result_chosen)
         self.search_view.connect("results-added", self._on_results_added)
@@ -1379,19 +1382,8 @@ class PenfoldWindow(Adw.ApplicationWindow):
             # The panel opens by itself when a PDF is loaded, once the window has grown to make room for it.
             self._show_sidebar_when_it_fits()
         self.document_view.set_document(document, renderer, position, layout)
-        self.pages_view.set_document(document, renderer, self.document_view.annotation_layer.kept_looks)
-        self.bookmarks_view.set_document(document, renderer)
-        assert self.document_view.content is not None
-        self.annotations_view.set_document(document, self.document_view.content, renderer)
-        self.attachments_view.set_document(document)
+        self._show_document_in_panel(document, renderer)
         self.attachment_editing.update_actions()
-        self.search_view.set_document(
-            lambda: renderer.sources,
-            lambda: renderer.layout,
-            document.page_label,
-            ContextReader(renderer.poppler).context,
-        )
-        self.sidebar.close_search()
         # A PDF with bookmarks opens with them in sight; any other, with its pages.
         self.sidebar.show_view(panel or (sidebar_views.BOOKMARKS if document.bookmarks else sidebar_views.PAGES))
         self._set_document_actions_enabled(True)
@@ -1403,6 +1395,23 @@ class PenfoldWindow(Adw.ApplicationWindow):
         if respected is not None and respected.full_screen:
             self.slideshow.start()
         return True
+
+    def _show_document_in_panel(self, document: OpenDocument, renderer: Renderer) -> None:
+        """Show a document in every view of the side panel, and offer Signatures only if it is signed; Find is left."""
+        self.pages_view.set_document(document, renderer, self.document_view.annotation_layer.kept_looks)
+        self.bookmarks_view.set_document(document, renderer)
+        assert self.document_view.content is not None
+        self.annotations_view.set_document(document, self.document_view.content, renderer)
+        self.attachments_view.set_document(document)
+        self.signatures_view.set_signatures(document.signatures)
+        self.sidebar.set_signatures_offered(bool(document.signatures))
+        self.search_view.set_document(
+            lambda: renderer.sources,
+            lambda: renderer.layout,
+            document.page_label,
+            ContextReader(renderer.poppler).context,
+        )
+        self.sidebar.close_search()
 
     def _respected_view(self, document: OpenDocument) -> InitialView | None:
         """The initial view a document asks for, if it is followed: a file opened, with "Respect Initial View" on."""

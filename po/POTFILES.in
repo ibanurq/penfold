@@ -49,4 +49,5 @@ penfold/ui/sidebar/attachments_view.py
 penfold/ui/sidebar/bookmarks_view.py
 penfold/ui/sidebar/pages_view.py
 penfold/ui/sidebar/search_view.py
+penfold/ui/sidebar/signatures_view.py
 penfold/ui/window.py
