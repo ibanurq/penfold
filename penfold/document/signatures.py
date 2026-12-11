@@ -123,7 +123,7 @@ class Signature:
 
     Attributes:
         name: who signed: the holder of its certificate, or else the name in the signature dictionary.
-        signed_at: when it was signed, by the signer's computer: /M, or else the signing time inside the signature.
+        signed_at: when it was signed, by the clock of the program that made it: /M, or else the time inside it.
         timestamp: the timestamp it carries, if any.
         reason: why it was signed, as the signer wrote it.
         location: where it was signed, as the signer wrote it.

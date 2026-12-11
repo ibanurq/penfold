@@ -952,8 +952,9 @@ rights some forms carry (a signature that lets other readers fill them in).
 - **What its signatures say** is shown, never checked: anyone can make a certificate in anyone’s name, so it is what
   each signature claims, not proof. The Signatures view lists them; a click on one opens a window, titled “Signature of
   …”, that first says “This signature has not been checked”, with the warning sign in gray, and then:
-  - **Signed By:** Name (the holder of its certificate, or else the name the PDF gives); Date and Time, “… (on the
-    signer’s computer)”, from the PDF, or else from inside the signature; Timestamp, its time and, in brackets, who
+  - **Signed By:** Name (the holder of its certificate, or else the name the PDF gives); Date and Time, from the PDF,
+    or else from inside the signature, “… (according to the program it was signed with)”: the clock of whatever made
+    the signature, often a web service rather than the signer’s computer; Timestamp, its time and, in brackets, who
     issued the timestamp’s certificate, or “None”; Reason and Location, if given.
   - **Certificate Details:** Holder, Issued By (the organization, or else the name), Valid From and Valid Until (days),
     Serial Number (hexadecimal pairs) and Fingerprint (SHA-256), in two lines of sixteen pairs.

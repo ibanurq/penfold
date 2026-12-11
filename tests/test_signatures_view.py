@@ -137,7 +137,7 @@ def test_a_click_on_a_signature_shows_what_it_says(window: "PenfoldWindow", tmp_
     assert signed_by["Name"] == "Ana Pérez"
     assert (
         signed_by["Date and Time"]
-        == f"{format_date(datetime(2026, 12, 11, 8, 5, 14, tzinfo=UTC))} (on the signer’s computer)"
+        == f"{format_date(datetime(2026, 12, 11, 8, 5, 14, tzinfo=UTC))} (according to the program it was signed with)"
     )
     assert signed_by["Timestamp"] == f"{format_date(datetime(2026, 12, 11, 8, 5, 26, tzinfo=UTC))} (Sellos de prueba)"
     assert signed_by["Reason"] == "Conformidad"

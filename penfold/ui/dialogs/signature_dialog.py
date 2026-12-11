@@ -70,12 +70,12 @@ def groups(signature: Signature) -> list[tuple[str, list[tuple[str, str | None]]
 
 
 def _signing_time(signature: Signature) -> str | None:
-    """When it was signed, saying that this is the time of the signer's computer."""
+    """When it was signed, saying that this is the time of the program it was signed with (a web service, often)."""
     shown = format_date(signature.signed_at)
     if shown is None:
         return None
-    # Translators: the time a signature says it was made, as the signer's computer had it.
-    return _("{date} (on the signer’s computer)").format(date=shown)
+    # Translators: the time a signature says it was made, by the clock of the program (or web service) that made it.
+    return _("{date} (according to the program it was signed with)").format(date=shown)
 
 
 def _timestamp(timestamp: Timestamp | None) -> str:

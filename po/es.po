@@ -1739,11 +1739,11 @@ msgstr "Firmado por"
 msgid "Certificate Details"
 msgstr "Datos del certificado"
 
-#. Translators: the time a signature says it was made, as the signer's computer had it.
+#. Translators: the time a signature says it was made, by the clock of the program (or web service) that made it.
 #: penfold/ui/dialogs/signature_dialog.py:78
 #, python-brace-format
-msgid "{date} (on the signer’s computer)"
-msgstr "{date} (en el ordenador de quien firmó)"
+msgid "{date} (according to the program it was signed with)"
+msgstr "{date} (según el programa con el que se firmó)"
 
 #. Translators: the signature carries no timestamp.
 #: penfold/ui/dialogs/signature_dialog.py:85
