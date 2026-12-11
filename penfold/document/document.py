@@ -82,8 +82,8 @@ class OpenDocument:
         # Opened with the owner password: the PDF's permissions do not bind its owner.
         self.opened_by_owner = pdf.is_encrypted and pdf.owner_password_matched
         self._respects_permissions = True
-        # Signed: one of its fields holds a signature, which saving it would break. A merged document, built on a PDF
-        # of its own, never is.
+        # Signed: one of its fields holds a signature, which saving it would break, so nothing may change it (see
+        # permissions). A merged document, built on a PDF of its own, never is.
         self.signed = source.signed
         self.bookmarks: list[Bookmark] = read_bookmarks(pdf)
         self.annotations: list[Annotation] = read_annotations(pdf)
@@ -174,11 +174,29 @@ class OpenDocument:
         """What Penfold lets the user do with the document: every tool asks this.
 
         The PDF's user access permissions while they are respected; everything once they are not, or if the PDF was
-        opened with its owner password.
+        opened with its owner password. A signed PDF may not be changed in any way, whatever its permissions say: it
+        may only be printed and its text copied, if they allow it (and its pages extracted: see can_extract).
         """
+        granted = self._granted
+        if self.signed:
+            return replace(granted, fill_forms=False, annotate=False, assemble=False, modify=False)
+        return granted
+
+    @property
+    def _granted(self) -> AccessPermissions:
+        """What the PDF's user access permissions allow, as Penfold follows them (see permissions)."""
         if self.opened_by_owner or not self._respects_permissions:
             return AccessPermissions()
         return self.access_permissions
+
+    @property
+    def can_extract(self) -> bool:
+        """Whether the document's pages may be extracted into other files.
+
+        Its permissions allow it with assembling it. A signed PDF may not be assembled, but its pages may be extracted:
+        the new files leave out its signatures (saving.py), and it stays as it is.
+        """
+        return self._granted.assemble
 
     def respect_permissions(self, respect: bool) -> None:
         """Follow the PDF's user access permissions, or ignore them ("Respect Permissions")."""
@@ -213,8 +231,11 @@ class OpenDocument:
 
     @property
     def denies_anything(self) -> bool:
-        """Whether Penfold denies something with the document; an encrypted PDF may allow everything."""
-        return self.permissions.denies_anything
+        """Whether the PDF's permissions deny something, as Penfold follows them; an encrypted PDF may allow everything.
+
+        Not what a signed PDF denies: that is told apart.
+        """
+        return self._granted.denies_anything
 
     @property
     def ignores_permissions(self) -> bool:
@@ -542,7 +563,7 @@ class OpenDocument:
         Raises:
             ValueError: the PDF does not allow assembling it, so neither extracting its pages.
         """
-        if not self.permissions.assemble:
+        if not self.can_extract:
             message = "this PDF does not allow extracting its pages"
             raise ValueError(message)
         pages = [self.pages[position] for position in positions]

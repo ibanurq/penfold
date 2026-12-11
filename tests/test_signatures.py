@@ -4,10 +4,11 @@ from pathlib import Path
 
 import pikepdf
 
+from penfold.document.access_permissions import AccessPermissions
 from penfold.document.document import OpenDocument
 from penfold.document.forms import signed_fields
 from penfold.document.sources import SourceFile
-from tests.sample_pdfs import make_pdf, make_signed_pdf
+from tests.sample_pdfs import allowing, make_pdf, make_signed_pdf
 
 
 def test_a_field_holding_a_signature_is_found(tmp_path: Path) -> None:
@@ -83,3 +84,34 @@ def test_a_document_knows_it_is_signed(tmp_path: Path) -> None:
     assert not plain.signed
     signed.close()
     plain.close()
+
+
+def test_nothing_in_a_signed_pdf_may_be_changed_but_its_pages_may_be_extracted(tmp_path: Path) -> None:
+    document = OpenDocument.open(make_signed_pdf(tmp_path / "signed.pdf"))
+    assert document.permissions == AccessPermissions(fill_forms=False, annotate=False, assemble=False, modify=False)
+    assert document.can_extract
+    assert not document.denies_anything  # the lock tells the PDF's permissions only
+    document.respect_permissions(False)
+    assert not document.permissions.annotate
+    document.close()
+
+
+def test_a_signed_pdf_keeps_what_its_permissions_deny(tmp_path: Path) -> None:
+    path = make_signed_pdf(tmp_path / "signed.pdf")
+    with pikepdf.open(path, allow_overwriting_input=True) as pdf:
+        pdf.save(path, encryption=pikepdf.Encryption(owner="owner", user="", allow=allowing("extract")))
+    document = OpenDocument.open(path)
+    assert document.permissions == AccessPermissions(
+        print=False, fill_forms=False, annotate=False, assemble=False, modify=False
+    )
+    assert (document.can_extract, document.denies_anything) == (False, True)
+    document.respect_permissions(False)
+    assert (document.permissions.print, document.can_extract) == (True, True)
+    document.close()
+
+
+def test_extracting_needs_only_what_can_extract_says(tmp_path: Path) -> None:
+    document = OpenDocument.open(make_signed_pdf(tmp_path / "signed.pdf"))
+    plan = document.extract_plan([1], tmp_path / "page.pdf")
+    assert [page.source_index for page in plan.pages] == [1]
+    document.close()

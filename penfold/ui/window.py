@@ -103,7 +103,7 @@ DOCUMENT_ACTIONS = {
     # Ctrl+P: prints, or in a PDF that does not allow it says so; the menu item is win.print.
     "print-shortcut": ["<Control>p"],
     "slideshow": ["F5"],
-    # The last items of the document menu.
+    # The last items of the document menu; a signed PDF has its protection greyed out, as any change.
     "protection": [],
     "properties": [],
 }
@@ -112,7 +112,7 @@ EDIT_ACTIONS = {
     "undo": ["<Control>z"],
     "redo": ["<Shift><Control>z"],
 }
-# Saving and printing: on while not saving; printing, also if the PDF allows it.
+# Saving and printing: on while not saving; saving over the file, unless the PDF is signed; printing, if it allows it.
 SAVE_ACTIONS = {
     "save": ["<Control>s"],
     "save-as": ["<Shift><Control>s"],
@@ -152,6 +152,7 @@ class PenfoldWindow(Adw.ApplicationWindow):
     document_view: DocumentView = Gtk.Template.Child()
     zoom_controls: PenfoldZoomControls = Gtk.Template.Child()
     document_toolbar_view: Adw.ToolbarView = Gtk.Template.Child()
+    signatures_banner: Adw.Banner = Gtk.Template.Child()
     document_overlay: Gtk.Overlay = Gtk.Template.Child()
 
     def __init__(self, application: Gtk.Application) -> None:
@@ -396,7 +397,7 @@ class PenfoldWindow(Adw.ApplicationWindow):
     def _update_page_actions(self) -> None:
         """Turning needs pages selected; deleting, too, and never all of them.
 
-        A PDF that does not allow assembling it has all of them off.
+        A PDF that does not allow assembling it has all of them off. A signed PDF too, but for extracting.
         """
         document = self.document
         assemble = document is not None and document.permissions.assemble
@@ -408,7 +409,7 @@ class PenfoldWindow(Adw.ApplicationWindow):
             ("rotate-pages-180", selected > 0),
             ("delete-pages", 0 < selected < page_count),
             ("add-pages", assemble),
-            ("extract-pages", assemble),
+            ("extract-pages", document is not None and document.can_extract),
         ):
             self._enable_action(name, enabled)
 
@@ -489,6 +490,7 @@ class PenfoldWindow(Adw.ApplicationWindow):
             self.document.page_count,
             self.pages_view.selected_pages(),
             has_page_labels=self.document.has_page_labels,
+            may_delete=self.document.permissions.assemble,
         )
         dialog.connect("extract-requested", lambda _dialog, request: self.extract_pages(request))
         dialog.present(self)
@@ -696,11 +698,17 @@ class PenfoldWindow(Adw.ApplicationWindow):
         threading.Thread(target=work, name="penfold-save", daemon=True).start()
 
     def _update_save_actions(self) -> None:
-        """Save while not saving; a PDF with permissions too, keeping them. Print only if the PDF allows it."""
+        """Save while not saving; a PDF with permissions too, keeping them. Print only if the PDF allows it.
+
+        A signed PDF is never saved over (it has no changes to save, and saving would break its signatures).
+        """
         document = self.document
         enabled = document is not None and not self._saving
-        for name in SAVE_ACTIONS:
-            allowed = name != "print" or (document is not None and document.permissions.print)
+        for name, allowed in (
+            ("save", document is not None and not document.signed),
+            ("save-as", True),
+            ("print", document is not None and document.permissions.print),
+        ):
             self._enable_action(name, enabled and allowed)
 
     def _show_title(self) -> None:
@@ -749,6 +757,7 @@ class PenfoldWindow(Adw.ApplicationWindow):
     def _set_document_actions_enabled(self, enabled: bool) -> None:
         for name in DOCUMENT_ACTIONS:
             self._enable_action(name, enabled)
+        self._show_signed()
         self._update_layout_actions()
         self._update_zoom_actions()
         self._update_edit_actions()
@@ -756,6 +765,16 @@ class PenfoldWindow(Adw.ApplicationWindow):
         self.bookmark_editing.update_actions()
         self.annotating.update_actions()
         self._update_save_actions()
+
+    def _show_signed(self) -> None:
+        """A signed PDF says so on top, as soon as it opens, and has its protection greyed out: nothing may change it.
+
+        The other tools that change it follow its permissions (OpenDocument.permissions).
+        """
+        signed = self.document is not None and self.document.signed
+        self.signatures_banner.set_revealed(signed)
+        if signed:
+            self._enable_action("protection", False)
 
     def _on_annotation_toolbar_shown(self, toolbar: AnnotationToolbar, _property: GObject.ParamSpec) -> None:
         """While the annotation bar is shown, the toasts rise above it."""

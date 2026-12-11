@@ -59,12 +59,18 @@ class PenfoldExtractPagesDialog(Adw.Dialog):
     separate_row: Adw.SwitchRow = Gtk.Template.Child()
     delete_row: Adw.SwitchRow = Gtk.Template.Child()
 
-    def __init__(self, page_count: int, selected_pages: list[int], *, has_page_labels: bool = False) -> None:
-        """Prepare the dialogue for a document of page_count pages, with the selected ones (positions from 0)."""
+    def __init__(
+        self, page_count: int, selected_pages: list[int], *, has_page_labels: bool = False, may_delete: bool = True
+    ) -> None:
+        """Prepare the dialogue for a document of page_count pages, with the selected ones (positions from 0).
+
+        A document whose pages may not be deleted (a signed PDF) has "Delete Pages After Extraction" greyed out.
+        """
         super().__init__()
         self._page_count = page_count
         self.pages_row.set_text(format_page_ranges(selected_pages))
         self.positions_note.set_visible(has_page_labels)
+        self.delete_row.set_sensitive(may_delete)
 
     def request(self) -> PagesToExtract:
         """What is chosen now.
