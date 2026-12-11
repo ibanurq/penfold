@@ -19,6 +19,7 @@ import secrets
 import shutil
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass, replace
+from datetime import datetime
 from pathlib import Path
 
 import pikepdf
@@ -83,6 +84,7 @@ class SavePlan:
         attachments: the files attached to the document as a whole, to write; None keeps those of the PDF opened.
         read_information: the title, author, subject and keywords as they were read from the PDF opened.
         information: those chosen; only what differs from read_information is written.
+        modified: when the document was modified, written as such; None leaves the date the PDF has (printing).
         untouched: a signed PDF as it was opened: saving copies it byte for byte, and nothing else.
         keeps_signatures: keep the signatures that come with the pages, drawn as they are shown (printing); a file to
             keep leaves them out, as writing it breaks them.
@@ -105,6 +107,7 @@ class SavePlan:
     attachments: tuple[Attachment, ...] | None = None
     read_information: EditableInformation = dataclasses.field(default_factory=EditableInformation)
     information: EditableInformation = dataclasses.field(default_factory=EditableInformation)
+    modified: datetime | None = None
     untouched: Path | None = None
     keeps_signatures: bool = False
 
@@ -164,7 +167,7 @@ def save(plan: SavePlan) -> int:
             keep_opening_page(pdf)
             write_initial_view(pdf, plan.read_view, plan.initial_view, placed)
             _write_attachments(pdf, plan.attachments, others)
-            write_information(pdf, plan.read_information, plan.information)
+            write_information(pdf, plan.read_information, plan.information, plan.modified)
             if plan.protection is None:
                 # A PDF with permissions or passwords keeps its encryption, its passwords and its permissions.
                 _write_safely(pdf, plan.target, len(plan.pages), pdf.is_encrypted, opened.password)

@@ -1,5 +1,6 @@
 """Writing the document information: what Properties changes, undone as one edit and written when the PDF is saved."""
 
+from datetime import UTC, datetime
 from pathlib import Path
 
 import pikepdf
@@ -8,9 +9,9 @@ import pytest
 from penfold.document.commands.information import ChangeInformation
 from penfold.document.document import OpenDocument, PdfToMerge
 from penfold.document.history import Change
-from penfold.document.properties import EditableInformation
+from penfold.document.properties import EditableInformation, pdf_date
 from penfold.document.saving import save
-from tests.sample_pdfs import make_pdf
+from tests.sample_pdfs import make_pdf, make_signed_pdf
 
 
 @pytest.fixture
@@ -93,11 +94,13 @@ def test_xmp_metadata_that_cannot_be_read_does_not_stop_saving(tmp_path: Path) -
         assert str(pdf.docinfo["/Title"]) == "New"
 
 
-def test_saving_without_changes_leaves_the_information_as_it_was(described_pdf: Path, tmp_path: Path) -> None:
+def test_saving_without_changes_only_says_when_it_was_modified(described_pdf: Path, tmp_path: Path) -> None:
     document = OpenDocument.open(described_pdf)
     target = tmp_path / "saved.pdf"
     save(document.save_plan(target))
-    assert information_of(target) == information_of(described_pdf)
+    dates = {"/ModDate", "{http://ns.adobe.com/xap/1.0/}ModifyDate", "{http://ns.adobe.com/xap/1.0/}MetadataDate"}
+    saved, opened = information_of(target), information_of(described_pdf)
+    assert [{key: value for key, value in part.items() if key not in dates} for part in saved] == list(opened)
 
 
 def test_extracted_pages_have_the_information_as_it_is_now(described_pdf: Path, tmp_path: Path) -> None:
@@ -123,3 +126,61 @@ def test_a_merged_document_can_be_given_a_title(described_pdf: Path, tmp_path: P
     save(plan)
     info, _xmp = information_of(plan.target)
     assert info["/Title"] == "Both reports"
+
+
+def saved_dates(path: Path) -> tuple[datetime | None, object, object]:
+    """When a PDF says it was modified: in its document information and in its XMP metadata (two dates)."""
+    info, xmp = information_of(path)
+    return (
+        pdf_date(info["/ModDate"]) if "/ModDate" in info else None,
+        xmp.get("{http://ns.adobe.com/xap/1.0/}ModifyDate"),
+        xmp.get("{http://ns.adobe.com/xap/1.0/}MetadataDate"),
+    )
+
+
+def test_saving_says_when_it_was_modified_in_both_copies(described_pdf: Path, tmp_path: Path) -> None:
+    document = OpenDocument.open(described_pdf)
+    before = datetime.now(UTC).replace(microsecond=0)
+    plan = document.save_plan(tmp_path / "saved.pdf")
+    save(plan)
+    assert plan.modified is not None
+    assert before <= plan.modified <= datetime.now(UTC)
+    written = plan.modified.isoformat()
+    assert saved_dates(plan.target) == (plan.modified, written, written)
+    info, xmp = information_of(plan.target)
+    assert (info["/Producer"], info["/CreationDate"]) == ("Some PDF library", "D:20261105120000+01'00'")
+    assert xmp["{http://ns.adobe.com/pdf/1.3/}Producer"] == "Some PDF library"
+
+
+def test_after_saving_the_document_says_when_it_was_modified(described_pdf: Path) -> None:
+    document = OpenDocument.open(described_pdf)
+    assert document.properties().information.modified is None
+    document.execute(ChangeInformation(document, EditableInformation(title="Report 2026")))
+    plan = document.save_plan()
+    save(plan)
+    document.mark_saved(plan)
+    assert document.properties().information.modified == plan.modified
+    document.undo()  # The title goes back; the date stays, as it is in the file.
+    assert (document.title, document.properties().information.modified) == ("Annual Report", plan.modified)
+
+
+def test_extracting_and_flattening_say_when_too_but_printing_does_not(described_pdf: Path, tmp_path: Path) -> None:
+    document = OpenDocument.open(described_pdf)
+    extracted = document.extract_plan([0], tmp_path / "extracted.pdf")
+    flattened = document.save_plan(tmp_path / "flattened.pdf", flatten=True)
+    printed = document.print_plan(tmp_path / "printed.pdf", frozenset())
+    for plan in (extracted, flattened, printed):
+        save(plan)
+    assert saved_dates(extracted.target)[0] == extracted.modified
+    assert saved_dates(flattened.target)[0] == flattened.modified
+    assert saved_dates(printed.target) == (None, None, None)
+    assert document.properties().information.modified is None  # Exported copies: not the document's file.
+
+
+def test_a_signed_pdf_is_copied_without_a_new_date(tmp_path: Path) -> None:
+    path = make_signed_pdf(tmp_path / "signed.pdf")
+    document = OpenDocument.open(path)
+    plan = document.save_plan(tmp_path / "copy.pdf")
+    save(plan)
+    assert plan.modified is None
+    assert plan.target.read_bytes() == path.read_bytes()

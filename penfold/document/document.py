@@ -3,6 +3,7 @@
 import tempfile
 from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass, field, replace
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Self
 
@@ -528,6 +529,8 @@ class OpenDocument:
         With flatten, the form fields become fixed page content: the file is an exported copy, and the document keeps
         its own file and its changes (do not mark it saved).
 
+        The file says it was modified now, the moment it is taken.
+
         A PDF with permissions is saved too, keeping them: its tools only make the changes it allows. A signed PDF is
         saved as it was opened, byte for byte: nothing in it may change, and writing it again breaks its signatures.
 
@@ -552,6 +555,7 @@ class OpenDocument:
             attachments=self._attachments_to_write,
             read_information=self._read_information.editable,
             information=self.information.editable,
+            modified=datetime.now(UTC).replace(microsecond=0),
         )
 
     def print_plan(self, target: Path, left_out: frozenset[AnnotationGroup]) -> SavePlan:
@@ -576,8 +580,8 @@ class OpenDocument:
 
         The file gets those pages as they are now, in that order, with the bookmarks that lead to them, the information,
         the protection of the document and its initial view (opening at its first page if the page to open at is not
-        among them). It gets none of the files attached to the document as a whole (only part of it is extracted), nor
-        its signatures (saving.py).
+        among them), and says it was modified now. It gets none of the files attached to the document as a whole (only
+        part of it is extracted), nor its signatures (saving.py).
 
         Raises:
             ValueError: the PDF does not allow assembling it, so neither extracting its pages.
@@ -597,6 +601,7 @@ class OpenDocument:
             attachments=(),
             read_information=self._read_information.editable,
             information=self.information.editable,
+            modified=datetime.now(UTC).replace(microsecond=0),
         )
 
     def _protection_to_write(self) -> Protection | None:
@@ -651,8 +656,13 @@ class OpenDocument:
         )
 
     def mark_saved(self, plan: SavePlan) -> None:
-        """Record that a plan was saved: the document now belongs to its file, and has nothing to save up to it."""
+        """Record that a plan was saved: the document now belongs to its file, and has nothing to save up to it.
+
+        Its information says when it was modified, as its file does now.
+        """
         self.path = plan.target
+        if plan.modified is not None:
+            self.information = replace(self.information, modified=plan.modified)
         self.is_new = False
         self._history.mark_saved(plan.checkpoint)
         self._notify(Change.FILE)
