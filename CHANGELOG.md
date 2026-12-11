@@ -5,6 +5,15 @@ All notable changes to Penfold are listed here. The format follows [Keep a Chang
 Version numbers: the second number goes up when features are added (0.5 → 0.6); the third one (0.6.1, 0.6.2…) only
 for visual polish, translations and bug fixes.
 
+## 1.7-alpha.3 — 2026-12-11
+
+### Added
+- Properties: writing the title and the author (and the subject and keywords a PDF has); the PDF/A conformance, the
+  language and the fonts.
+
+### Changed
+- Saving says when the document was modified.
+
 ## 1.7-alpha.2 — 2026-12-11
 
 ### Added
