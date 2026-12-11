@@ -4,7 +4,9 @@ The PDF as it was opened is changed, not rebuilt: its pages are put in their new
 other PDFs copied in, their labels written again, the outline written from the bookmarks, and everything else is left as
 it was. The result is written to a temporary file next to the target, checked, and only then put in the target's place,
 so a failure never damages the file that was there. A signed PDF, which nothing may change, is copied byte for byte
-instead: writing it again would break its signatures.
+instead: writing it again would break its signatures. Any other file written leaves out the signatures that come with
+the pages of a signed PDF (extracted, merged or added), which it would break; only printing keeps them, as they are
+drawn.
 
 Saving runs in a worker thread: the main thread takes a SavePlan, a copy of all it needs, and keeps working.
 """
@@ -32,14 +34,14 @@ from penfold.document.attachments import (
 )
 from penfold.document.bookmarks import BOLD_FLAG, ITALIC_FLAG, Bookmark, View
 from penfold.document.form_filling import fill_in, flatten_form
-from penfold.document.forms import FieldValue, FormField
+from penfold.document.forms import FieldValue, FormField, signature_fields, signed_fields, widget_dictionaries
 from penfold.document.history import Command
 from penfold.document.initial_view import InitialView, keep_opening_page, write_initial_view
 from penfold.document.names import free_name
 from penfold.document.page_frame import PageFrame
 from penfold.document.page_labels import PageLabel, write_page_labels
 from penfold.document.pages import FULL_TURN, Page
-from penfold.document.pdf_values import numbers, pdf_date
+from penfold.document.pdf_values import number, numbers, pdf_date
 from penfold.document.protection import Protection
 from penfold.document.sources import Spans, locate
 from penfold.errors import SaveError
@@ -52,6 +54,8 @@ RANDOM_NAME_BYTES = 6
 POINT_LISTS = ("/Rect", "/QuadPoints", "/L", "/Vertices", "/CL")
 # The owner of a field name given on renaming, which no PDF owns.
 RENAMED = -1
+# The flag of /SigFlags that asks to change the PDF only by adding to it, as its signatures need (12.7.2, table 219).
+APPEND_ONLY = 1 << 1
 
 
 @dataclass(frozen=True)
@@ -77,6 +81,8 @@ class SavePlan:
         protection: the passwords and permissions to write; None keeps those of the PDF opened.
         attachments: the files attached to the document as a whole, to write; None keeps those of the PDF opened.
         untouched: a signed PDF as it was opened: saving copies it byte for byte, and nothing else.
+        keeps_signatures: keep the signatures that come with the pages, drawn as they are shown (printing); a file to
+            keep leaves them out, as writing it breaks them.
     """
 
     sources: Spans
@@ -95,6 +101,7 @@ class SavePlan:
     protection: Protection | None = None
     attachments: tuple[Attachment, ...] | None = None
     untouched: Path | None = None
+    keeps_signatures: bool = False
 
     @classmethod
     def take(
@@ -142,6 +149,8 @@ def save(plan: SavePlan) -> int:
             _write_labels(pdf, plan.pages)
             _remove_fields_of_pages(pdf, deleted)
             _bring_in_forms(pdf, plan.pages, others)
+            if not plan.keeps_signatures:
+                _remove_signatures(pdf)
             if plan.flatten:
                 flatten_form(pdf)
             if plan.left_out:
@@ -484,6 +493,40 @@ def _bring_in_forms(pdf: pikepdf.Pdf, pages: tuple[Page, ...], others: _OtherSou
         _take_form_settings(pdf, own_form, form)
 
 
+def _remove_signatures(pdf: pikepdf.Pdf) -> None:
+    """Take out the fields that hold a signature, with their widgets: the PDF is written again, which breaks them.
+
+    The new file is not signed, and says so: no reader shows a broken signature, nor draws one on its page. What only
+    the signatures use goes too: the certification (/Perms /DocMDP), their validation data (/DSS) and the request to
+    change the PDF only by adding to it. The fields left to sign stay, as any field.
+    """
+    signed = signed_fields(pdf)
+    if not signed:
+        return
+    removed = {node.objgen for field in signed for node in (field, *widget_dictionaries(field)) if node.is_indirect}
+    for page in pdf.pages:
+        items = list(_items(page.obj.get("/Annots")))
+        kept = [item for item in items if not (item.is_indirect and item.objgen in removed)]
+        if len(kept) != len(items):
+            page.obj.Annots = pdf.make_indirect(pikepdf.Array(kept))
+    form = pdf.Root.AcroForm
+    fields = form.get("/Fields")
+    assert isinstance(fields, pikepdf.Array)  # it has signatures
+    form.Fields = pikepdf.Array(_fields_without(fields, removed))
+    flags = number(form.get("/SigFlags"))
+    if signature_fields(pdf) and flags is not None:
+        form.SigFlags = int(flags) & ~APPEND_ONLY
+    elif "/SigFlags" in form:
+        del form["/SigFlags"]
+    permissions = pdf.Root.get("/Perms")
+    if isinstance(permissions, pikepdf.Dictionary) and "/DocMDP" in permissions:
+        del permissions["/DocMDP"]
+        if not permissions.keys():
+            del pdf.Root["/Perms"]
+    if "/DSS" in pdf.Root:
+        del pdf.Root["/DSS"]
+
+
 def _field_names(form: object) -> list[str]:
     """The names of the top fields of a form."""
     fields = form.get("/Fields") if isinstance(form, pikepdf.Dictionary) else None
@@ -512,11 +555,11 @@ def _name_uniquely(field: pikepdf.Object, source: int, owners: dict[str, int]) -
     if owners.get(name, source) == source:
         owners[name] = source
         return
-    number = 2
-    while f"{name}_{number}" in owners:
-        number += 1
-    field.T = pikepdf.String(f"{name}_{number}")
-    owners[f"{name}_{number}"] = RENAMED
+    suffix = 2
+    while f"{name}_{suffix}" in owners:
+        suffix += 1
+    field.T = pikepdf.String(f"{name}_{suffix}")
+    owners[f"{name}_{suffix}"] = RENAMED
 
 
 def _take_form_settings(pdf: pikepdf.Pdf, form: pikepdf.Dictionary, foreign_form: pikepdf.Dictionary) -> None:

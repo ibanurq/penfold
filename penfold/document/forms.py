@@ -143,11 +143,12 @@ def signed_fields(pdf: pikepdf.Pdf) -> list[pikepdf.Dictionary]:
     Nothing checks the signatures: a field counts if it holds one, valid or not. An empty signature field, a place left
     to sign, holds none. The usage rights some forms carry (/Perms /UR3, 12.8.2.3) are not a field: they do not count.
     """
-    return [
-        node
-        for node, _name, inherited in _form_terminal_fields(pdf)
-        if inherited.field_type == "/Sig" and isinstance(inherited.value, pikepdf.Dictionary)
-    ]
+    return [node for node, inherited in _signature_fields(pdf) if isinstance(inherited.value, pikepdf.Dictionary)]
+
+
+def signature_fields(pdf: pikepdf.Pdf) -> list[pikepdf.Dictionary]:
+    """Return the signature fields of a PDF's form, holding a signature or left to sign, in the order of the form."""
+    return [node for node, _inherited in _signature_fields(pdf)]
 
 
 def widget_dictionaries(field: pikepdf.Dictionary) -> list[pikepdf.Dictionary]:
@@ -209,6 +210,13 @@ def _form_terminal_fields(pdf: pikepdf.Pdf) -> Iterator[tuple[pikepdf.Dictionary
     fields = form.get("/Fields") if isinstance(form, pikepdf.Dictionary) else None
     if isinstance(form, pikepdf.Dictionary) and isinstance(fields, pikepdf.Array):
         yield from _terminal_fields(fields, _Inherited.of_form(form))
+
+
+def _signature_fields(pdf: pikepdf.Pdf) -> Iterator[tuple[pikepdf.Dictionary, _Inherited]]:
+    """The signature fields of a PDF's form, with what they take from their ancestors."""
+    for node, _name, inherited in _form_terminal_fields(pdf):
+        if inherited.field_type == "/Sig":
+            yield node, inherited
 
 
 def _terminal_fields(

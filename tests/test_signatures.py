@@ -6,8 +6,9 @@ import pikepdf
 import pytest
 
 from penfold.document.access_permissions import AccessPermissions
-from penfold.document.document import OpenDocument
-from penfold.document.forms import signed_fields
+from penfold.document.commands.pages import AddPages
+from penfold.document.document import OpenDocument, PdfToMerge
+from penfold.document.forms import signature_fields, signed_fields, widget_dictionaries
 from penfold.document.saving import save
 from penfold.document.sources import SourceFile
 from penfold.errors import SaveError
@@ -158,4 +159,93 @@ def test_a_signed_pdf_that_cannot_be_copied_leaves_the_target_as_it_was(tmp_path
     plan = document.save_plan(tmp_path / "missing" / "copy.pdf")
     with pytest.raises(SaveError):
         save(plan)
+    document.close()
+
+
+def signatures_in(path: Path) -> tuple[int, int, int]:
+    """How many signed fields, signature fields and signature widgets on the pages a PDF has."""
+    with pikepdf.open(path) as pdf:
+        fields = signature_fields(pdf)
+        widgets = {widget.objgen for field in fields for widget in widget_dictionaries(field)}
+        on_pages = 0
+        for page in pdf.pages:
+            annotations = page.obj.get("/Annots")
+            if isinstance(annotations, pikepdf.Array):
+                on_pages += sum(annotations[index].objgen in widgets for index in range(len(annotations)))
+        return len(signed_fields(pdf)), len(fields), on_pages
+
+
+def test_pages_extracted_from_a_signed_pdf_come_without_its_signatures(tmp_path: Path) -> None:
+    path = make_signed_pdf(tmp_path / "signed.pdf", page_count=3)
+    with pikepdf.open(path, allow_overwriting_input=True) as pdf:
+        [field] = signed_fields(pdf)
+        pdf.Root.Perms = pikepdf.Dictionary(DocMDP=field.V)
+        pdf.Root.DSS = pikepdf.Dictionary(Certs=pikepdf.Array())
+        pdf.save(path)
+    document = OpenDocument.open(path)
+    target = tmp_path / "extracted.pdf"
+    save(document.extract_plan([0, 2], target))
+    assert signatures_in(target) == (0, 0, 0)
+    with pikepdf.open(target) as pdf:
+        assert len(pdf.pages) == 2
+        assert "/SigFlags" not in pdf.Root.AcroForm
+        assert "/Perms" not in pdf.Root
+        assert "/DSS" not in pdf.Root
+    assert signatures_in(path) == (1, 1, 1)  # the original stays as it is
+    document.close()
+
+
+def test_a_field_left_to_sign_stays_when_the_signatures_go(tmp_path: Path) -> None:
+    path = make_signed_pdf(tmp_path / "signed.pdf")
+    with pikepdf.open(path, allow_overwriting_input=True) as pdf:
+        page = pdf.pages[1].obj
+        empty = pdf.make_indirect(
+            pikepdf.Dictionary(
+                Type=pikepdf.Name.Annot,
+                Subtype=pikepdf.Name.Widget,
+                FT=pikepdf.Name.Sig,
+                T=pikepdf.String("Signature2"),
+                P=page,
+                Rect=pikepdf.Array([100, 100, 300, 150]),
+            )
+        )
+        page.Annots = pdf.make_indirect(pikepdf.Array([empty]))
+        pdf.Root.AcroForm.Fields.append(empty)
+        pdf.save(path)
+    document = OpenDocument.open(path)
+    target = tmp_path / "extracted.pdf"
+    save(document.extract_plan([0, 1], target))
+    assert signatures_in(target) == (0, 1, 1)
+    with pikepdf.open(target) as pdf:
+        assert pdf.Root.AcroForm.SigFlags == 1  # signature fields, but nothing to keep by only adding
+    document.close()
+
+
+def test_merging_a_signed_pdf_leaves_out_its_signatures(tmp_path: Path) -> None:
+    files = [PdfToMerge(make_signed_pdf(tmp_path / "signed.pdf")), PdfToMerge(make_pdf(tmp_path / "plain.pdf"))]
+    merged = OpenDocument.merge(
+        files, tmp_path / "merged.pdf", bookmark_per_file=False, keep_bookmarks=False, respect_permissions=True
+    )
+    assert not merged.signed
+    save(merged.save_plan())
+    assert signatures_in(merged.path) == (0, 0, 0)
+    with pikepdf.open(merged.path) as pdf:
+        assert len(pdf.pages) == 5
+    merged.close()
+
+
+def test_pages_of_a_signed_pdf_added_to_another_come_without_its_signatures(tmp_path: Path) -> None:
+    document = OpenDocument.open(make_pdf(tmp_path / "plain.pdf"))
+    added = document.add_source(make_signed_pdf(tmp_path / "signed.pdf"))
+    document.execute(AddPages(document, added, 0))
+    save(document.save_plan())
+    assert signatures_in(document.path) == (0, 0, 0)
+    document.close()
+
+
+def test_a_signed_pdf_is_printed_with_its_signatures_drawn(tmp_path: Path) -> None:
+    document = OpenDocument.open(make_signed_pdf(tmp_path / "signed.pdf"))
+    target = tmp_path / "print.pdf"
+    save(document.print_plan(target, frozenset()))
+    assert signatures_in(target) == (1, 1, 1)
     document.close()

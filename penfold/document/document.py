@@ -546,7 +546,8 @@ class OpenDocument:
     def print_plan(self, target: Path, left_out: frozenset[AnnotationGroup]) -> SavePlan:
         """Take what writing the PDF to print needs, to write it with saving.save.
 
-        It has every page, with the form values, but no bookmarks and none of the groups of annotations left out.
+        It has every page, with the form values and the signatures drawn on them, but no bookmarks and none of the
+        groups of annotations left out.
 
         Raises:
             ValueError: the PDF does not allow printing.
@@ -555,14 +556,17 @@ class OpenDocument:
             message = "this PDF does not allow printing"
             raise ValueError(message)
         plan = SavePlan.take(self.sources.spans, target, self.pages, [], None)
-        return replace(self._with_annotation_edits(plan), form_values=self._filled_in(), left_out=left_out)
+        return replace(
+            self._with_annotation_edits(plan), form_values=self._filled_in(), left_out=left_out, keeps_signatures=True
+        )
 
     def extract_plan(self, positions: list[int], target: Path) -> SavePlan:
         """Take what writing some pages to another file needs, to write it with saving.save.
 
         The file gets those pages as they are now, in that order, with the bookmarks that lead to them, the protection
         of the document and its initial view (opening at its first page if the page to open at is not among them). It
-        gets none of the files attached to the document as a whole: only part of it is extracted.
+        gets none of the files attached to the document as a whole (only part of it is extracted), nor its signatures
+        (saving.py).
 
         Raises:
             ValueError: the PDF does not allow assembling it, so neither extracting its pages.
