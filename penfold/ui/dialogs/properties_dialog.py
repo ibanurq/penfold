@@ -6,9 +6,13 @@ closed, as one edit. Elsewhere a row without a value is left out, and so is a gr
 selected, and dates and sizes follow the language.
 """
 
+import functools
+import gettext
+import json
 from dataclasses import replace
 from datetime import datetime
 from gettext import gettext as _
+from pathlib import Path
 
 from gi.repository import Adw, GLib
 
@@ -24,6 +28,9 @@ from penfold.document.properties import (
 from penfold.ui.dialogs.add_pages_dialog import size_name
 from penfold.ui.document_header import denied_sentences
 
+# The names of languages by their codes, and their translations, from the system's iso-codes (as GNOME's own).
+LANGUAGE_CODES = Path("/usr/share/iso-codes/json/iso_639-3.json")
+LANGUAGE_DOMAIN = "iso_639-3"
 # How long after the dialogue is shown the cursor it gives to the first entry is waited for, in milliseconds.
 FIRST_FOCUS_WAIT = 1000
 # Narrow, as Preferences; the height follows the rows, up to what the window allows.
@@ -140,6 +147,8 @@ def _groups(properties: DocumentProperties) -> list[tuple[str, list[tuple[str, s
                 (_("Pages"), str(properties.page_count)),
                 (_("Page Size"), describe_page_size(properties.page_size) if properties.page_count else None),
                 (_("PDF Version"), properties.pdf_version),
+                ("PDF/A", properties.pdf_a),
+                (_("Language"), None if properties.language is None else language_name(properties.language)),
             ],
         ),
         (
@@ -204,3 +213,27 @@ def format_day(date: datetime | None) -> str | None:
         return None
     # Translators: how a day is written (GLib's format, such as "November 5, 2023").
     return shown.format(_("%B %-d, %Y"))
+
+
+def language_name(tag: str) -> str:
+    """The name of the language of a language tag ("es-ES": "Spanish"), in the interface's language; else the tag."""
+    code = tag.replace("_", "-").split("-")[0].lower()
+    name = _language_names().get(code)
+    if name is None:
+        return tag
+    return gettext.dgettext(LANGUAGE_DOMAIN, name)
+
+
+@functools.cache
+def _language_names() -> dict[str, str]:
+    """The English names of the languages, by their two- and three-letter codes; none if iso-codes is missing."""
+    try:
+        languages = json.loads(LANGUAGE_CODES.read_text(encoding="utf-8"))["639-3"]
+    except (OSError, ValueError, KeyError):
+        return {}
+    names = {}
+    for language in languages:
+        for key in ("alpha_3", "alpha_2"):
+            if key in language:
+                names[language[key]] = language["name"]
+    return names

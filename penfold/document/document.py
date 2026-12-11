@@ -31,7 +31,13 @@ from penfold.document.page_frame import PageFrame
 from penfold.document.page_images import picture_areas
 from penfold.document.page_labels import read_page_labels
 from penfold.document.pages import Page, PaperSize, initial_pages, write_blank_pdf, write_empty_pdf
-from penfold.document.properties import DocumentProperties, PdfInformation, common_size
+from penfold.document.properties import (
+    DocumentProperties,
+    PdfInformation,
+    common_size,
+    read_language,
+    read_pdf_a,
+)
 from penfold.document.protection import Protection, read_protection
 from penfold.document.saving import SavePlan
 from penfold.document.signatures import Signature, read_signatures
@@ -422,6 +428,8 @@ class OpenDocument:
             page_count=self.page_count,
             page_size=common_size([self._shown_size(page) for page in self.pages]),
             pdf_version=None if self._merged else opened.pdf_version,
+            pdf_a=None if self._merged else read_pdf_a(opened),
+            language=None if self._merged else read_language(opened),
             has_password=bool(self.sources.spans[0].password),
             denied=self.access_permissions.denied,
         )

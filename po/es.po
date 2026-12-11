@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: penfold\n"
 "Report-Msgid-Bugs-To: https://github.com/ibanurq/penfold/issues\n"
-"POT-Creation-Date: 2026-12-11 17:45+0100\n"
+"POT-Creation-Date: 2026-12-11 18:59+0100\n"
 "PO-Revision-Date: 2026-11-18 16:00+0100\n"
 "Last-Translator: ibanurq\n"
 "Language-Team: Spanish\n"
@@ -248,7 +248,7 @@ msgstr "Añadir páginas"
 #: penfold/ui/dialogs/preset_questions.py:65
 #: penfold/ui/dialogs/protection_dialog.py:133
 #: penfold/ui/dialogs/text_question.py:72 penfold/ui/extraction.py:88
-#: penfold/ui/preferences_dialog.py:155 penfold/ui/window.py:1688
+#: penfold/ui/preferences_dialog.py:155 penfold/ui/window.py:1692
 msgid "_Cancel"
 msgstr "_Cancelar"
 
@@ -262,7 +262,7 @@ msgstr "_Añadir"
 #: data/ui/dialogs/add_pages_dialog.blp:39
 #: data/ui/dialogs/extract_pages_dialog.blp:43
 #: data/ui/preferences_dialog.blp:81 data/ui/sidebar/sidebar.blp:47
-#: penfold/ui/dialogs/properties_dialog.py:65
+#: penfold/ui/dialogs/properties_dialog.py:132
 #: penfold/ui/dialogs/protection_dialog.py:499
 #: penfold/ui/sidebar/pages_view.py:296
 msgid "Pages"
@@ -285,7 +285,7 @@ msgid "Blank Page"
 msgstr "Página en blanco"
 
 #: data/ui/dialogs/add_pages_dialog.blp:77
-#: penfold/ui/dialogs/properties_dialog.py:59
+#: penfold/ui/dialogs/properties_dialog.py:126
 msgid "Size"
 msgstr "Tamaño"
 
@@ -486,7 +486,7 @@ msgstr "_Imprimir…"
 
 #: data/ui/document_header.blp:82 penfold/ui/attachment_editing.py:310
 #: penfold/ui/attachment_editing.py:329 penfold/ui/bookmark_editing.py:173
-#: penfold/ui/dialogs/preset_questions.py:40 penfold/ui/window.py:1690
+#: penfold/ui/dialogs/preset_questions.py:40 penfold/ui/window.py:1694
 msgid "_Save"
 msgstr "_Guardar"
 
@@ -567,7 +567,7 @@ msgstr "Ir a la página"
 msgid "Annotations"
 msgstr "Anotaciones"
 
-#: data/ui/preferences_dialog.blp:26 penfold/ui/dialogs/properties_dialog.py:49
+#: data/ui/preferences_dialog.blp:26 penfold/ui/dialogs/properties_dialog.py:93
 msgid "Author"
 msgstr "Autor"
 
@@ -1006,8 +1006,8 @@ msgid "Programs and scripts can only be downloaded"
 msgstr "Los programas y los scripts solo se pueden descargar"
 
 #: penfold/ui/attachment_editing.py:200 penfold/ui/dialogs/merge_dialog.py:138
-#: penfold/ui/window.py:475 penfold/ui/window.py:1113 penfold/ui/window.py:1302
-#: penfold/ui/window.py:1351
+#: penfold/ui/window.py:475 penfold/ui/window.py:1117 penfold/ui/window.py:1306
+#: penfold/ui/window.py:1355
 #, python-brace-format
 msgid "Could not open “{name}”"
 msgstr "No se pudo abrir «{name}»"
@@ -1141,7 +1141,7 @@ msgid "Drag PDFs here or click “Add PDFs…”"
 msgstr "Arrastra aquí los PDF o pulsa «Añadir PDF…»"
 
 #: penfold/ui/dialogs/merge_dialog.py:141 penfold/ui/extraction.py:126
-#: penfold/ui/window.py:1539
+#: penfold/ui/window.py:1543
 msgid "_OK"
 msgstr "_Aceptar"
 
@@ -1199,7 +1199,7 @@ msgid "Permissions Password"
 msgstr "Contraseña de permisos"
 
 #: penfold/ui/dialogs/password_question.py:51
-#: penfold/ui/dialogs/properties_dialog.py:82
+#: penfold/ui/dialogs/properties_dialog.py:151
 #: penfold/ui/dialogs/protection_pages.py:236
 msgid "Password"
 msgstr "Contraseña"
@@ -1209,7 +1209,7 @@ msgid "Incorrect password"
 msgstr "Contraseña incorrecta"
 
 #: penfold/ui/dialogs/preset_questions.py:23
-#: penfold/ui/dialogs/properties_dialog.py:57
+#: penfold/ui/dialogs/properties_dialog.py:124
 #: penfold/ui/dialogs/signature_dialog.py:63
 msgid "Name"
 msgstr "Nombre"
@@ -1242,112 +1242,117 @@ msgstr "Ya hay una configuración con ese nombre."
 msgid "_Replace"
 msgstr "_Sustituir"
 
-#: penfold/ui/dialogs/properties_dialog.py:27
+#: penfold/ui/dialogs/properties_dialog.py:49
 msgid "Properties"
 msgstr "Propiedades"
 
-#: penfold/ui/dialogs/properties_dialog.py:46
+#: penfold/ui/dialogs/properties_dialog.py:89
 msgid "Document"
 msgstr "Documento"
 
-#: penfold/ui/dialogs/properties_dialog.py:48
+#: penfold/ui/dialogs/properties_dialog.py:92
 msgid "Title"
 msgstr "Título"
 
-#: penfold/ui/dialogs/properties_dialog.py:50
+#. Not offered to be filled in; but what the PDF has is shown, and can be corrected.
+#: penfold/ui/dialogs/properties_dialog.py:95
 msgid "Subject"
 msgstr "Asunto"
 
-#: penfold/ui/dialogs/properties_dialog.py:51
+#: penfold/ui/dialogs/properties_dialog.py:96
 msgid "Keywords"
 msgstr "Palabras clave"
 
-#: penfold/ui/dialogs/properties_dialog.py:55
+#: penfold/ui/dialogs/properties_dialog.py:122
 msgid "File"
 msgstr "Archivo"
 
-#: penfold/ui/dialogs/properties_dialog.py:58
+#: penfold/ui/dialogs/properties_dialog.py:125
 msgid "Folder"
 msgstr "Carpeta"
 
-#: penfold/ui/dialogs/properties_dialog.py:63
+#: penfold/ui/dialogs/properties_dialog.py:130
 msgid "Content"
 msgstr "Contenido"
 
-#: penfold/ui/dialogs/properties_dialog.py:66
+#: penfold/ui/dialogs/properties_dialog.py:133
 msgid "Page Size"
 msgstr "Tamaño de página"
 
-#: penfold/ui/dialogs/properties_dialog.py:67
+#: penfold/ui/dialogs/properties_dialog.py:134
 msgid "PDF Version"
 msgstr "Versión de PDF"
 
-#: penfold/ui/dialogs/properties_dialog.py:71
+#: penfold/ui/dialogs/properties_dialog.py:136
+msgid "Language"
+msgstr "Idioma"
+
+#: penfold/ui/dialogs/properties_dialog.py:140
 msgid "History"
 msgstr "Historia"
 
-#: penfold/ui/dialogs/properties_dialog.py:73
+#: penfold/ui/dialogs/properties_dialog.py:142
 msgid "Created"
 msgstr "Creado"
 
-#: penfold/ui/dialogs/properties_dialog.py:74
+#: penfold/ui/dialogs/properties_dialog.py:143
 msgid "Modified"
 msgstr "Modificado"
 
-#: penfold/ui/dialogs/properties_dialog.py:75
+#: penfold/ui/dialogs/properties_dialog.py:144
 msgid "Creator"
 msgstr "Programa de creación"
 
-#: penfold/ui/dialogs/properties_dialog.py:76
+#: penfold/ui/dialogs/properties_dialog.py:145
 msgid "Producer"
 msgstr "Productor"
 
-#: penfold/ui/dialogs/properties_dialog.py:80
+#: penfold/ui/dialogs/properties_dialog.py:149
 msgid "Security"
 msgstr "Seguridad"
 
-#: penfold/ui/dialogs/properties_dialog.py:82
+#: penfold/ui/dialogs/properties_dialog.py:151
 #: penfold/ui/dialogs/protection_dialog.py:641
 msgid "Yes"
 msgstr "Sí"
 
-#: penfold/ui/dialogs/properties_dialog.py:82
+#: penfold/ui/dialogs/properties_dialog.py:151
 #: penfold/ui/dialogs/protection_dialog.py:641
 msgid "No"
 msgstr "No"
 
-#: penfold/ui/dialogs/properties_dialog.py:83
+#: penfold/ui/dialogs/properties_dialog.py:152
 #: penfold/ui/dialogs/protection_dialog.py:436
 msgid "Permissions"
 msgstr "Permisos"
 
-#: penfold/ui/dialogs/properties_dialog.py:83
+#: penfold/ui/dialogs/properties_dialog.py:152
 #: penfold/ui/dialogs/protection_dialog.py:437
 msgid "Unrestricted"
 msgstr "Sin restricciones"
 
-#: penfold/ui/dialogs/properties_dialog.py:100
+#: penfold/ui/dialogs/properties_dialog.py:169
 msgid "Various"
 msgstr "Varios"
 
 #. The real multiplication sign, as GNOME writes sizes.
-#: penfold/ui/dialogs/properties_dialog.py:103
+#: penfold/ui/dialogs/properties_dialog.py:172
 #, python-brace-format
 msgid "{width} × {height} mm"
 msgstr "{width} × {height} mm"
 
-#: penfold/ui/dialogs/properties_dialog.py:109
+#: penfold/ui/dialogs/properties_dialog.py:178
 #, python-brace-format
 msgid "{paper}, {size}"
 msgstr "{paper}, {size}"
 
 #. Translators: how a date and time is written (GLib's format, such as "November 5, 2023, 12:00").
-#: penfold/ui/dialogs/properties_dialog.py:120
+#: penfold/ui/dialogs/properties_dialog.py:189
 msgid "%B %-d, %Y, %H:%M"
 msgstr "%-d de %B de %Y, %H:%M"
 
 #. Translators: how a day is written (GLib's format, such as "November 5, 2023").
-#: penfold/ui/dialogs/properties_dialog.py:131
+#: penfold/ui/dialogs/properties_dialog.py:200
 msgid "%B %-d, %Y"
 msgstr "%-d de %B de %Y"
 
@@ -1417,7 +1422,7 @@ msgid "“{name}” could not be loaded"
 msgstr "No se ha podido cargar «{name}»"
 
 #: penfold/ui/dialogs/protection_dialog.py:414 penfold/ui/extraction.py:124
-#: penfold/ui/window.py:694
+#: penfold/ui/window.py:698
 #, python-brace-format
 msgid "Could not save “{name}”"
 msgstr "No se pudo guardar «{name}»"
@@ -2363,7 +2368,7 @@ msgstr "_aplanado.pdf"
 msgid "This PDF does not allow printing"
 msgstr "Este PDF no permite imprimir"
 
-#: penfold/ui/window.py:681
+#: penfold/ui/window.py:685
 #, python-brace-format
 msgid "The value of {count} form field could not be saved"
 msgid_plural "The values of {count} form fields could not be saved"
@@ -2371,48 +2376,48 @@ msgstr[0] "No se pudo guardar el valor de {count} campo del formulario"
 msgstr[1] "No se pudieron guardar los valores de {count} campos del formulario"
 
 #. An exported copy: the document keeps its file and its changes.
-#: penfold/ui/window.py:689
+#: penfold/ui/window.py:693
 #, python-brace-format
 msgid "Flattened copy saved as “{name}”"
 msgstr "Copia aplanada guardada como «{name}»"
 
-#: penfold/ui/window.py:725
+#: penfold/ui/window.py:729
 #, python-brace-format
 msgid "{file_name} — Penfold"
 msgstr "{file_name} — Penfold"
 
-#: penfold/ui/window.py:1143
+#: penfold/ui/window.py:1147
 msgid "This document no longer exists or has been moved"
 msgstr "Este documento ya no existe o se ha movido"
 
-#: penfold/ui/window.py:1204
+#: penfold/ui/window.py:1208
 msgid "This document is already open in another window"
 msgstr "Este documento ya está abierto en otra ventana"
 
-#: penfold/ui/window.py:1204
+#: penfold/ui/window.py:1208
 msgid "_Show"
 msgstr "_Mostrar"
 
-#: penfold/ui/window.py:1319
+#: penfold/ui/window.py:1323
 msgid "merged.pdf"
 msgstr "combinado.pdf"
 
-#: penfold/ui/window.py:1330
+#: penfold/ui/window.py:1334
 msgid "Could not merge the PDFs"
 msgstr "No se pudieron combinar los PDF"
 
-#: penfold/ui/window.py:1337
+#: penfold/ui/window.py:1341
 #, python-brace-format
 msgid "PDFs merged: {count} page"
 msgid_plural "PDFs merged: {count} pages"
 msgstr[0] "PDF combinados: {count} página"
 msgstr[1] "PDF combinados: {count} páginas"
 
-#: penfold/ui/window.py:1683
+#: penfold/ui/window.py:1687
 msgid "Save Changes?"
 msgstr "¿Guardar los cambios?"
 
-#: penfold/ui/window.py:1684
+#: penfold/ui/window.py:1688
 msgid ""
 "The document contains unsaved changes. If you don’t save them, they will be "
 "permanently lost."
@@ -2420,6 +2425,6 @@ msgstr ""
 "El documento contiene cambios sin guardar. Si no los guardas, se perderán "
 "permanentemente."
 
-#: penfold/ui/window.py:1689
+#: penfold/ui/window.py:1693
 msgid "_Discard"
 msgstr "_Descartar"

@@ -288,3 +288,72 @@ def test_grayed_out_where_the_content_may_not_be_changed(
     process_pending_events()
     assert window.document is not None
     assert not window.document.can_undo
+
+
+def declaring(
+    path: Path, *, part: str | None = None, conformance: str | None = None, language: str | None = None
+) -> Path:
+    """Make a PDF declare a PDF/A conformance in its XMP metadata, a language (/Lang), or both."""
+    with pikepdf.open(path, allow_overwriting_input=True) as pdf:
+        if part is not None:
+            with pdf.open_metadata(set_pikepdf_as_editor=False, update_docinfo=False) as metadata:
+                metadata["pdfaid:part"] = part
+                if conformance is not None:
+                    metadata["pdfaid:conformance"] = conformance
+        if language is not None:
+            pdf.Root.Lang = pikepdf.String(language)
+        pdf.save(path)
+    return path
+
+
+def test_reads_the_pdf_a_conformance_and_the_language_declared(tmp_path: Path) -> None:
+    path = declaring(make_pdf(tmp_path / "archive.pdf"), part="2", conformance="B", language=" es-ES ")
+    with pikepdf.open(path) as pdf:
+        metadata = pdf.Root.Metadata.read_bytes()
+    document = OpenDocument.open(path)
+    properties = document.properties()
+    assert (properties.pdf_a, properties.language) == ("PDF/A-2b", "es-ES")
+    assert document.sources.pdf(0).Root.Metadata.read_bytes() == metadata  # Only read.
+    assert OpenDocument.open(declaring(make_pdf(tmp_path / "pdf-a-4.pdf"), part="4")).properties().pdf_a == "PDF/A-4"
+    plain = OpenDocument.open(make_pdf(tmp_path / "plain.pdf")).properties()
+    assert (plain.pdf_a, plain.language) == (None, None)
+
+
+def test_metadata_that_cannot_be_read_declares_no_pdf_a(tmp_path: Path) -> None:
+    path = make_pdf(tmp_path / "broken.pdf")
+    with pikepdf.open(path, allow_overwriting_input=True) as pdf:
+        pdf.Root.Metadata = pikepdf.Stream(pdf, b"<x:xmpmeta><not closed")
+        pdf.save(path, fix_metadata_version=False)
+    assert OpenDocument.open(path).properties().pdf_a is None
+
+
+@pytest.mark.usefixtures("application")
+@pytest.mark.parametrize(
+    ("language", "tag", "expected"),
+    [
+        ("en", "es-ES", "Spanish"),
+        ("en", "EU", "Basque"),
+        ("en", "deu", "German"),
+        ("en", "xx-YY", "xx-YY"),
+        ("es", "es_MX", "Español"),
+        ("es", "en", "Inglés"),
+    ],
+)
+def test_languages_are_named_in_the_language_of_the_interface(
+    monkeypatch: pytest.MonkeyPatch, language: str, tag: str, expected: str
+) -> None:
+    from penfold.ui.dialogs.properties_dialog import language_name
+
+    monkeypatch.setenv("LANGUAGE", language)
+    assert language_name(tag) == expected
+
+
+def test_the_dialogue_shows_pdf_a_and_the_language(
+    window: "PenfoldWindow", tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("LANGUAGE", "en")
+    path = declaring(make_pdf(tmp_path / "archive.pdf"), part="1", conformance="a", language="ca")
+    dialog = open_properties(window, path)
+    content = property_rows(dialog)["Content"]
+    assert (content["PDF Version"], content["PDF/A"], content["Language"]) == ("1.3", "PDF/A-1a", "Catalan")
+    dialog.force_close()
