@@ -75,6 +75,7 @@ penfold/
 │   ├── pages.py, page_labels.py, page_frame.py, geometry.py
 │   ├── annotations.py, appearance.py, reshaping.py, callouts.py, clouds.py, freehand.py, images.py, image_files.py, stamps.py
 │   ├── bookmarks.py, destinations.py, forms.py, form_filling.py, access_permissions.py, properties.py, pdf_values.py
+│   ├── fonts.py              The fonts the pages use, their kind and embedding: read on their own, in any thread.
 │   ├── initial_view.py       What a PDF asks a reader to show when it is opened: read, written, and where to open it.
 │   ├── attachments.py        The files attached to the document: reading them, their private copies, writing them.
 │   ├── protection.py         The passwords and permissions of a PDF, as read, chosen and written.
@@ -107,7 +108,7 @@ build-aux/                    The Flatpak manifest and scripts to set up the too
   document. `OpenDocument.page_position` and `rendering/layout.py` translate between them.
 - **Changes.** The interface never changes the document directly: every change is a command run through the history,
   and the document tells the interface what changed (`Change.PAGES`, `ANNOTATIONS`, `BOOKMARKS`, `FORM`, `FILE`,
-  `PERMISSIONS`, `INITIAL_VIEW`, `PROTECTION`, `ATTACHMENTS`).
+  `PERMISSIONS`, `INITIAL_VIEW`, `PROTECTION`, `ATTACHMENTS`, `INFORMATION`).
 - **Registration.** Each new `.py` goes into the `meson.build` of its folder; each `.blp` into `data/meson.build` and
   `data/penfold.gresource.xml`; each file with translatable text into `po/POTFILES.in`. The tests check all three.
 
@@ -413,7 +414,7 @@ What the four list views share:
 | What a whole document is (signed) | `AdwBanner` under the document header |
 | Open, Save As, choosing a folder, choosing a PDF to add | The system’s file chooser (`GtkFileDialog`) |
 | Merge PDFs, Extract Pages, Add Pages, Print | `AdwDialog` with Cancel at the top left and the main button at the top right |
-| Preferences, Properties | `AdwPreferencesDialog`, one page, 460 pixels wide |
+| Preferences, Properties | `AdwPreferencesDialog`, one page (Properties: and a subpage for the fonts), 460 pixels wide |
 | What a signature says | `AdwPreferencesDialog`, one page, 520 pixels wide (issuers have long names), closed with its X |
 | Protection and Initial View | `AdwDialog` with an `AdwNavigationSplitView`: the blocks on the left under Cancel, the one chosen on the right under its title and Apply |
 | Keyboard Shortcuts | The standard shortcuts window |
@@ -881,6 +882,14 @@ Delete
   Protection and Initial View (see there).
 - **Initial view:** only the parts chosen in Protection and Initial View differently from what the PDF had are written
   (see there); bookmarks do not change it. A page to open at that was deleted gives way to the first page.
+- **Document information** (1.7): the title, author, subject and keywords written in Properties are saved where they
+  differ from the PDF’s, in its document information (`/Info`) and, if the PDF has them, in its XMP metadata
+  (`dc:title`, `dc:creator`, `dc:description`, `pdf:Keywords`), so that no reader shows the old ones; a PDF without
+  XMP metadata does not get it, and XMP metadata that cannot be read is not changed. Every file Penfold writes (Save,
+  Save As…, extracting, the flattened copy) says it was **modified** at that moment (`/ModDate`, and `xmp:ModifyDate`
+  and `xmp:MetadataDate`), and Properties shows it after saving; printing does not, and a signed PDF is copied as it
+  is. Nothing else of either changes: the producer and the creation date stay. Extracted pages take the information
+  as it is now.
 - **Attachments:** untouched, the PDF’s list is kept as it was. Otherwise the name tree is written again, in order:
   those kept and renamed keep their file specification (with its description and dates; a new name changes `/F` and
   `/UF`), and each one added is written as the standard asks (`/Subtype` with its MIME type, `/Params` with its size,
@@ -930,6 +939,8 @@ annotating, assembling (changing pages), copying text, modifying.
 - **Attachments:** adding, renaming and deleting those of the document need permission to modify the content; those
   attached to pages are annotations, which need permission to annotate. Opening and downloading them are always
   allowed (no permission of the standard is about attached files).
+- **Document information** (1.7): writing the title, author, subject and keywords in Properties needs permission to
+  modify the content, as the initial view: the standard gives it no permission of its own.
 - **Merging and adding pages:** the pages of a PDF with a password can be used once it is typed. With permissions
   respected, a PDF that does not allow assembling cannot be merged or added; with them ignored, it can. The result
   carries no password or permissions.
@@ -942,8 +953,8 @@ rights some forms carry (a signature that lets other readers fill them in).
 
 - **Nothing in it may be changed.** Saving writes the whole file again, which breaks its signatures, so everything that
   changes the document is grayed out, as with permissions: the pencil and annotating, Undo and Redo, filling in forms,
-  turning, deleting, moving and adding pages, bookmarks, adding, renaming and deleting attachments, Save and
-  Protection and Initial View…. Turning “Respect Permissions” off does not change this: a signature is not a
+  turning, deleting, moving and adding pages, bookmarks, adding, renaming and deleting attachments, the title, author,
+  subject and keywords in Properties, Save and Protection and Initial View…. Turning “Respect Permissions” off does not change this: a signature is not a
   permission, it is the proof of what was signed.
 - **A banner** (`AdwBanner`) under the document header says so as soon as it opens: “Document with digital signatures.
   Changes are not allowed”, with a button, **View Signatures**, that shows the Signatures view of the side panel (and
@@ -969,7 +980,7 @@ rights some forms carry (a signature that lets other readers fill them in).
   length is checked against the data, the depth is limited, and anything unexpected leaves that value empty instead of
   failing. A signature broken by a program that saved over it is still read: what it says is still there.
 - **What stays:** reading, finding, copying text, opening and downloading attachments, the views and slides, printing
-  (with the signatures as they are shown), Properties, and extracting pages (“Delete Pages After Extraction” is grayed
+  (with the signatures as they are shown), Properties (to read), and extracting pages (“Delete Pages After Extraction” is grayed
   out). Printing, copying and extracting follow the PDF’s permissions as for any PDF.
 - **Save As…** copies the file byte for byte, as it was opened, as a file manager would: its signatures arrive whole.
   The copy is written next to the target and put in place only once written, as any save. Penfold keeps a private copy
@@ -1118,14 +1129,34 @@ the same ones are often given to many PDFs.
 
 ### Properties
 
-Document menu → Properties: an `AdwPreferencesDialog` **only for reading**. Each row has the name small on top and the
-value under it, selectable to copy it. Groups: **Document** (title, author, subject, keywords) · **File** (name, full
-folder, size in the format of the language) · **Content** (pages; page size as shown, with its paper when known, “A4,
-210 × 297 mm”, or “Various”; PDF version) · **History** (created and modified, in local time; creator program;
-producer) · **Security** (Password: Yes or No, the open password; Permissions: “Unrestricted” or one line per thing
-not allowed). Empty rows and empty groups are not shown. The data of the PDF are those of the file as it was opened;
-pages and sizes, those of the document as it is now. A merged document without saving has no File, Document data or
-version.
+Document menu → Properties: an `AdwPreferencesDialog` with the X to close it. Each row has the name small on top and
+the value under it, selectable to copy it. Groups:
+
+- **Document** (1.7): the **title** and the **author**, always, and the **subject** and the **keywords** only if the PDF
+  has them, each written in place (`AdwEntryRow`, with the pencil). Nothing has the cursor when it opens. What was
+  written is applied **when the dialogue is closed**, all together and as **one edit** that can be undone; the spaces
+  around a value are dropped, and an empty one is removed. The header and the window title follow the new title.
+  Grayed out, with nothing more said, in a signed PDF and in one whose permissions, respected, do not allow modifying
+  its content (the standard gives this information no permission of its own; as the initial view). The subject or the
+  keywords emptied are not shown the next time (undo brings them back).
+- **File:** name, full folder, size in the format of the language.
+- **Content:** pages; page size as shown, with its paper when known, “A4, 210 × 297 mm”, or “Various”; PDF version;
+  **PDF/A** (1.7, the conformance the PDF declares in its XMP metadata, such as “PDF/A-2b”, not checked); **Language**
+  (1.7, `/Lang`, named in the language of the interface from the system’s iso-codes, such as “Spanish” for `es-ES`; the
+  tag itself if it is unknown); and **Fonts** (1.7), last: how many fonts the pages use, with an arrow. It opens a
+  subpage of the dialogue (with the arrow back) that lists them in alphabetical order, each with its name (without a
+  subset’s `ABCDEF+` prefix; “Unnamed” if it has none) and, under it, its kind and “Embedded”, “Partly embedded” or
+  “Not embedded”, under “Fonts that are not embedded are replaced by similar ones from the computer that opens the
+  PDF.” The fonts are those of the pages as they are now (also those added from other PDFs) and of the forms they
+  draw, not those of the annotations; they are read in a worker thread, from files opened on their own, with a
+  spinner in the row meanwhile. Without fonts (a scanned document), the row says “None” and opens nothing.
+- **History:** created and modified, in local time; creator program; producer.
+- **Security:** Password: Yes or No, the open password; Permissions: “Unrestricted” or one line per thing not allowed.
+
+Empty rows and empty groups are not shown (but for Document). The version, PDF/A, language and security are those of
+the file as it was opened; the document information, the pages, their sizes and fonts, those of the document as it is
+now. A merged document without saving has no File group, version, PDF/A or language, and its title and author are
+empty, to be written.
 
 ### Preferences
 
