@@ -13,10 +13,17 @@ from penfold.document.document import OpenDocument, PdfToMerge
 from penfold.document.pages import PaperSize
 from penfold.document.properties import common_size, paper_size, pdf_date
 from tests.gtk_helpers import process_pending_events
-from tests.sample_pdfs import USER_PASSWORD, make_pdf, make_pdf_with_password, make_pdf_with_permissions
+from tests.sample_pdfs import (
+    USER_PASSWORD,
+    make_pdf,
+    make_pdf_with_password,
+    make_pdf_with_permissions,
+    make_signed_pdf,
+)
 from tests.test_document_window import action_enabled, open_and_wait, window
 
 if TYPE_CHECKING:
+    from penfold.ui.dialogs.properties_dialog import PenfoldPropertiesDialog
     from penfold.ui.window import PenfoldWindow
 
 __all__ = ["window"]
@@ -188,10 +195,96 @@ def test_the_dialogue_shows_only_the_rows_with_a_value(window: "PenfoldWindow", 
     dialog = window.get_visible_dialog()
     assert isinstance(dialog, PenfoldPropertiesDialog)
     rows = property_rows(dialog)
-    assert rows["Document"] == {"Title": "Annual Report", "Author": "Ana Pérez", "Keywords": "budget, 2026"}
+    assert rows["Document"] == {}  # Its rows are entries.
     assert rows["File"]["Name"] == "report.pdf"
     assert rows["File"]["Folder"] == str(described_pdf.parent)
     assert rows["Content"] == {"Pages": "3", "Page Size": "A4, 210 × 297 mm", "PDF Version": "1.7"}  # noqa: RUF001
     assert set(rows["History"]) == {"Created", "Creator", "Producer"}
     assert rows["Security"] == {"Password": "No", "Permissions": "Unrestricted"}
     dialog.force_close()
+
+
+def information_entries(dialog: Adw.PreferencesDialog) -> dict[str, Adw.EntryRow]:
+    """The entries of the information of a dialogue, by their title."""
+    return {row.get_title(): row for row in descendants(dialog) if isinstance(row, Adw.EntryRow)}
+
+
+def open_properties(window: "PenfoldWindow", path: Path) -> "PenfoldPropertiesDialog":
+    """Open a PDF in a window and its Properties."""
+    from penfold.ui.dialogs.properties_dialog import PenfoldPropertiesDialog
+
+    assert open_and_wait(window, path)
+    window.activate_action("win.properties", None)
+    process_pending_events()
+    dialog = window.get_visible_dialog()
+    assert isinstance(dialog, PenfoldPropertiesDialog)
+    return dialog
+
+
+def test_the_title_and_the_author_are_always_written_in_place(window: "PenfoldWindow", tmp_path: Path) -> None:
+    dialog = open_properties(window, make_pdf(tmp_path / "plain.pdf"))
+    entries = information_entries(dialog)
+    assert [(title, entry.get_text()) for title, entry in entries.items()] == [("Title", ""), ("Author", "")]
+    assert all(entry.get_sensitive() for entry in entries.values())
+    assert dialog.get_focus() is None  # Nothing is typed over by mistake.
+    assert not any(Gtk.Editable.get_selection_bounds(entry) for entry in entries.values())  # Nor selected.
+    dialog.force_close()
+
+
+def test_the_subject_and_the_keywords_only_if_the_pdf_has_them(window: "PenfoldWindow", described_pdf: Path) -> None:
+    dialog = open_properties(window, described_pdf)
+    entries = information_entries(dialog)
+    assert {title: entry.get_text() for title, entry in entries.items()} == {
+        "Title": "Annual Report",
+        "Author": "Ana Pérez",
+        "Keywords": "budget, 2026",
+    }
+    dialog.force_close()
+
+
+def test_what_was_written_is_applied_on_closing_as_one_edit(window: "PenfoldWindow", described_pdf: Path) -> None:
+    dialog = open_properties(window, described_pdf)
+    entries = information_entries(dialog)
+    entries["Title"].set_text("  Report 2026 ")
+    entries["Keywords"].set_text("")
+    document = window.document
+    assert document is not None
+    assert document.title == "Annual Report"  # Not while it is written.
+    dialog.close()
+    process_pending_events()
+    assert (document.title, document.information.author, document.information.keywords) == (
+        "Report 2026",
+        "Ana Pérez",
+        None,
+    )
+    assert window.document_header.title_widget.get_title() == "• Report 2026"
+    document.undo()
+    assert (document.title, document.information.keywords) == ("Annual Report", "budget, 2026")
+    assert not document.can_undo
+
+
+def test_closing_without_changes_makes_no_edit(window: "PenfoldWindow", described_pdf: Path) -> None:
+    dialog = open_properties(window, described_pdf)
+    dialog.close()
+    process_pending_events()
+    assert window.document is not None
+    assert not window.document.can_undo
+
+
+@pytest.mark.parametrize("signed", [False, True])
+def test_grayed_out_where_the_content_may_not_be_changed(
+    window: "PenfoldWindow", tmp_path: Path, *, signed: bool
+) -> None:
+    path = (
+        make_signed_pdf(tmp_path / "signed.pdf")
+        if signed
+        else make_pdf_with_permissions(tmp_path / "locked.pdf", "print_lowres", "extract")
+    )
+    dialog = open_properties(window, path)
+    entries = information_entries(dialog)
+    assert entries
+    assert not any(entry.get_sensitive() for entry in entries.values())
+    dialog.close()
+    process_pending_events()
+    assert window.document is not None
+    assert not window.document.can_undo

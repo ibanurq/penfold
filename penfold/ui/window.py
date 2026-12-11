@@ -638,9 +638,13 @@ class PenfoldWindow(Adw.ApplicationWindow):
             PenfoldProtectionDialog(self.document).present(self)
 
     def _show_properties(self) -> None:
-        """Show what is known about the document, to read only."""
+        """Show what is known about the document, to change its information as one edit when it is closed.
+
+        As any edit, it first accepts what is being edited on a page.
+        """
         if self.document is not None:
-            PenfoldPropertiesDialog(self.document.properties()).present(self)
+            self.document_view.finish_editing()
+            PenfoldPropertiesDialog(self.document).present(self)
 
     def _open_print_dialog(self) -> None:
         """Ask which annotations to print, then print with the system's dialogue.

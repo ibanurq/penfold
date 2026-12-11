@@ -1,15 +1,26 @@
-"""The "Properties" dialogue: what is known about the document, to read and copy, never to change.
+"""The "Properties" dialogue: what is known about the document, to read and copy, and its information to change.
 
-Rows are grouped as Document, File, Content, History and Security; a row without a value is left out, and so is a
-group left empty. Values can be selected, and dates and sizes follow the language.
+Rows are grouped as Document, File, Content, History and Security. Document has the title and the author, always, and
+the subject and the keywords if the PDF has them, written in place; what was written is applied when the dialogue is
+closed, as one edit. Elsewhere a row without a value is left out, and so is a group left empty. Values can be
+selected, and dates and sizes follow the language.
 """
 
+from dataclasses import replace
 from datetime import datetime
 from gettext import gettext as _
 
 from gi.repository import Adw, GLib
 
-from penfold.document.properties import DocumentProperties, millimetres, paper_size
+from penfold.document.commands.information import ChangeInformation
+from penfold.document.document import OpenDocument
+from penfold.document.properties import (
+    DocumentProperties,
+    EditableInformation,
+    PdfInformation,
+    millimetres,
+    paper_size,
+)
 from penfold.ui.dialogs.add_pages_dialog import size_name
 from penfold.ui.document_header import denied_sentences
 
@@ -18,14 +29,22 @@ CONTENT_WIDTH = 460
 
 
 class PenfoldPropertiesDialog(Adw.PreferencesDialog):
-    """Shows the properties of a document as they are when the dialogue opens; it does not follow later changes."""
+    """Shows the properties of a document as they are when the dialogue opens; it does not follow later changes.
+
+    Its information can be written only where the document lets its content be changed (not in a signed PDF, nor in one
+    whose permissions, respected, do not allow it); elsewhere its entries are grayed out.
+    """
 
     __gtype_name__ = "PenfoldPropertiesDialog"
 
-    def __init__(self, properties: DocumentProperties) -> None:
-        """Create the dialogue with the rows that have a value."""
+    def __init__(self, document: OpenDocument) -> None:
+        """Create the dialogue with the information to write and the other rows that have a value."""
         super().__init__(title=_("Properties"), content_width=CONTENT_WIDTH, search_enabled=False)
+        self._document = document
+        properties = document.properties()
         page = Adw.PreferencesPage()
+        self.document_group = _InformationGroup(properties.information, editable=document.permissions.modify)
+        page.add(self.document_group.group)
         for title, rows in _groups(properties):
             shown = [(name, value) for name, value in rows if value]
             if not shown:
@@ -35,6 +54,56 @@ class PenfoldPropertiesDialog(Adw.PreferencesDialog):
                 group.add(property_row(name, value))
             page.add(group)
         self.add(page)
+        # Nothing has the cursor at first, so nothing is typed over by mistake: once shown, as presenting it gives the
+        # cursor to the first entry.
+        self.connect("map", lambda _dialog: GLib.idle_add(self._leave_unfocused))
+        self.connect("closed", self._on_closed)
+
+    def _leave_unfocused(self) -> bool:
+        """Take the cursor from the entry that has it, and the selection of its text."""
+        self.set_focus(None)
+        self.document_group.select_nothing()
+        return GLib.SOURCE_REMOVE
+
+    def _on_closed(self, _dialog: Adw.Dialog) -> None:
+        """Make what was written an edit of the document, if it changes anything."""
+        chosen = self.document_group.chosen()
+        if chosen != self._document.information.editable:
+            self._document.execute(ChangeInformation(self._document, chosen))
+
+
+class _InformationGroup:
+    """The Document group: the title and the author, and the subject and the keywords the PDF has, to write in place."""
+
+    def __init__(self, information: PdfInformation, *, editable: bool) -> None:
+        """Make the entries with the information as it is now; grayed out if it may not be changed."""
+        self._information = information.editable
+        self._editable = editable
+        self.group = Adw.PreferencesGroup(title=_("Document"))
+        self._entries: dict[str, Adw.EntryRow] = {}
+        for name, title, shown in (
+            ("title", _("Title"), True),
+            ("author", _("Author"), True),
+            # Not offered to be filled in; but what the PDF has is shown, and can be corrected.
+            ("subject", _("Subject"), information.subject is not None),
+            ("keywords", _("Keywords"), information.keywords is not None),
+        ):
+            if shown:
+                entry = Adw.EntryRow(title=title, text=getattr(information, name) or "", sensitive=editable)
+                self._entries[name] = entry
+                self.group.add(entry)
+
+    def select_nothing(self) -> None:
+        """Leave no text selected in the entries."""
+        for entry in self._entries.values():
+            entry.select_region(0, 0)
+
+    def chosen(self) -> EditableInformation:
+        """The information as written: without the spaces around it, and None for what is left empty."""
+        if not self._editable:
+            return self._information
+        written = {name: entry.get_text().strip() or None for name, entry in self._entries.items()}
+        return replace(self._information, **written)
 
 
 def _groups(properties: DocumentProperties) -> list[tuple[str, list[tuple[str, str | None]]]]:
@@ -42,15 +111,6 @@ def _groups(properties: DocumentProperties) -> list[tuple[str, list[tuple[str, s
     information = properties.information
     file = properties.file
     return [
-        (
-            _("Document"),
-            [
-                (_("Title"), information.title),
-                (_("Author"), information.author),
-                (_("Subject"), information.subject),
-                (_("Keywords"), information.keywords),
-            ],
-        ),
         (
             _("File"),
             [
