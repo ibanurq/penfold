@@ -27,6 +27,8 @@ class Change(enum.Flag):
     """The passwords and permissions the PDF is saved with."""
     ATTACHMENTS = enum.auto()
     """The files attached to the document as a whole."""
+    INFORMATION = enum.auto()
+    """What the document says of itself: its title, author, subject and keywords (properties.py)."""
 
 
 class Command(Protocol):

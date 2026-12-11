@@ -1,17 +1,23 @@
-"""The properties of a document: what the Properties dialogue shows, read only.
+"""The properties of a document: what the Properties dialogue shows, and writing what it lets be changed.
 
-They describe the PDF as it was opened (its document information, version and security) and the document as it is
-now (its pages and their sizes, after the edits). Nothing here changes the document.
+They describe the PDF as it was opened (its version and security), its document information as it is now (what was
+written in Properties, and when it was last saved) and its pages as they are now (and their sizes, after the edits).
+Saving writes the information changed (write_information).
 """
 
+import logging
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, fields, replace
 from datetime import UTC, datetime, timedelta, timezone
 from pathlib import Path
+from typing import Self
 
 import pikepdf
 
 from penfold.document.pages import PaperSize
+from penfold.document.pdf_values import pdf_date as written_date
+
+log = logging.getLogger(__name__)
 
 # How far two sizes may be apart, in points, and still be the same size (about a third of a millimetre).
 SIZE_TOLERANCE = 1.0
@@ -22,6 +28,24 @@ PDF_DATE = re.compile(
     r"(?:D:)?(?P<year>\d{4})(?P<month>\d{2})?(?P<day>\d{2})?(?P<hour>\d{2})?(?P<minute>\d{2})?(?P<second>\d{2})?"
     r"(?:(?P<utc>Z)|(?P<sign>[+-])(?P<zone_hours>\d{2})'?(?P<zone_minutes>\d{2})?'?)?"
 )
+# Where each part of the editable information is in the document information (/Info, 14.3.3) and in the XMP metadata
+# (14.3.2), which many PDFs have as well: both are written, so that no reader shows the old one.
+INFORMATION_KEYS = {
+    "title": ("/Title", "dc:title"),
+    "author": ("/Author", "dc:creator"),
+    "subject": ("/Subject", "dc:description"),
+    "keywords": ("/Keywords", "pdf:Keywords"),
+}
+
+
+@dataclass(frozen=True)
+class EditableInformation:
+    """What Properties lets be written about a document; None for what it does not have."""
+
+    title: str | None = None
+    author: str | None = None
+    subject: str | None = None
+    keywords: str | None = None
 
 
 @dataclass(frozen=True)
@@ -54,6 +78,15 @@ class PdfInformation:
             modified=_info_date(info, "/ModDate"),
         )
 
+    @property
+    def editable(self) -> EditableInformation:
+        """The part of it that Properties lets be written."""
+        return EditableInformation(**{field.name: getattr(self, field.name) for field in fields(EditableInformation)})
+
+    def with_editable(self, editable: EditableInformation) -> Self:
+        """The same information with this title, author, subject and keywords."""
+        return replace(self, **{field.name: getattr(editable, field.name) for field in fields(editable)})
+
 
 @dataclass(frozen=True)
 class DocumentProperties:
@@ -73,6 +106,52 @@ class DocumentProperties:
     """Whether it needs a password to be opened."""
     denied: list[str]
     """The names of the user access permissions it denies (access_permissions.py), whether respected or not."""
+
+
+def write_information(
+    pdf: pikepdf.Pdf, read: EditableInformation, chosen: EditableInformation, modified: datetime | None = None
+) -> None:
+    """Write in a PDF what differs from the information read, and when it was modified, if given.
+
+    It is written in the document information and, if the PDF has XMP metadata, there too; a PDF without it does not
+    get it. Nothing else of either changes: neither the producer nor the other dates.
+    """
+    changed = {name: getattr(chosen, name) for name in INFORMATION_KEYS if getattr(chosen, name) != getattr(read, name)}
+    if not changed and modified is None:
+        return
+    info = pdf.docinfo
+    for name, value in changed.items():
+        key = INFORMATION_KEYS[name][0]
+        if value is not None:
+            info[key] = pikepdf.String(value)
+        elif key in info:
+            del info[key]
+    if modified is not None:
+        info["/ModDate"] = written_date(modified)
+    if "/Metadata" in pdf.Root:
+        _write_metadata(pdf, changed, modified)
+
+
+def _write_metadata(pdf: pikepdf.Pdf, changed: dict[str, str | None], modified: datetime | None) -> None:
+    """Write the information changed in the XMP metadata of a PDF; metadata that cannot be read is left as it is.
+
+    The document information is written apart: pikepdf's own update of it would delete what the XMP metadata lacks.
+    """
+    try:
+        with pdf.open_metadata(set_pikepdf_as_editor=False, update_docinfo=False, strict=True) as metadata:
+            for name, value in changed.items():
+                key = INFORMATION_KEYS[name][1]
+                if value is not None:
+                    # The authors are a list in XMP; the one written is all of them, as the document information has it.
+                    metadata[key] = [value] if name == "author" else value
+                elif key in metadata:
+                    del metadata[key]
+            if modified is not None:
+                moment = modified.astimezone(UTC).isoformat(timespec="seconds")
+                metadata["xmp:ModifyDate"] = moment
+                metadata["xmp:MetadataDate"] = moment
+    except (SyntaxError, ValueError) as error:  # lxml's XMLSyntaxError is a SyntaxError.
+        log.warning("The XMP metadata could not be read, so it was not changed: %s", error)
 
 
 def info_text(info: pikepdf.Dictionary, key: str) -> str | None:

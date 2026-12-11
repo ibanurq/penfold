@@ -30,7 +30,7 @@ from penfold.document.page_frame import PageFrame
 from penfold.document.page_images import picture_areas
 from penfold.document.page_labels import read_page_labels
 from penfold.document.pages import Page, PaperSize, initial_pages, write_blank_pdf, write_empty_pdf
-from penfold.document.properties import DocumentProperties, PdfInformation, common_size, info_text
+from penfold.document.properties import DocumentProperties, PdfInformation, common_size
 from penfold.document.protection import Protection, read_protection
 from penfold.document.saving import SavePlan
 from penfold.document.signatures import Signature, read_signatures
@@ -77,8 +77,9 @@ class OpenDocument:
         self.sources = Sources(source)
         pdf = source.pdf
         self.pages: list[Page] = initial_pages(len(pdf.pages), read_page_labels(pdf))
-        # Without a title, only the file name is shown.
-        self.title = info_text(pdf.docinfo, "/Title")
+        # What it says of itself (title, author…), as read and as it is now: saving writes what Properties changed.
+        self._read_information = PdfInformation() if is_new else PdfInformation.of(pdf)
+        self.information = self._read_information
         self.access_permissions = AccessPermissions.of(pdf)
         # Opened with the owner password: the PDF's permissions do not bind its owner.
         self.opened_by_owner = pdf.is_encrypted and pdf.owner_password_matched
@@ -159,6 +160,11 @@ class OpenDocument:
             raise
         document._positions = document._index_positions()
         return document
+
+    @property
+    def title(self) -> str | None:
+        """The title of the document, as it is now; without one, only the file name is shown."""
+        return self.information.title
 
     def _append_merged(self, file: PdfToMerge, *, bookmark_per_file: bool, keep_bookmarks: bool) -> None:
         """Put the pages of a PDF at the end of a document being merged, with the bookmarks chosen."""
@@ -406,10 +412,10 @@ class OpenDocument:
         return None if attachments == self._read_attachments else attachments
 
     def properties(self) -> DocumentProperties:
-        """What the Properties dialogue shows: the PDF as it was opened, its pages as they are now."""
+        """What the Properties dialogue shows: the PDF as it was opened, its information and pages as they are now."""
         opened = self.sources.pdf(0)
         return DocumentProperties(
-            information=PdfInformation() if self._merged else PdfInformation.of(opened),
+            information=self.information,
             file=None if self.is_new else self.path,
             file_size=None if self.is_new else _file_size(self.path),
             page_count=self.page_count,
@@ -544,6 +550,8 @@ class OpenDocument:
             initial_view=self.initial_view,
             protection=self._protection_to_write(),
             attachments=self._attachments_to_write,
+            read_information=self._read_information.editable,
+            information=self.information.editable,
         )
 
     def print_plan(self, target: Path, left_out: frozenset[AnnotationGroup]) -> SavePlan:
@@ -566,10 +574,10 @@ class OpenDocument:
     def extract_plan(self, positions: list[int], target: Path) -> SavePlan:
         """Take what writing some pages to another file needs, to write it with saving.save.
 
-        The file gets those pages as they are now, in that order, with the bookmarks that lead to them, the protection
-        of the document and its initial view (opening at its first page if the page to open at is not among them). It
-        gets none of the files attached to the document as a whole (only part of it is extracted), nor its signatures
-        (saving.py).
+        The file gets those pages as they are now, in that order, with the bookmarks that lead to them, the information,
+        the protection of the document and its initial view (opening at its first page if the page to open at is not
+        among them). It gets none of the files attached to the document as a whole (only part of it is extracted), nor
+        its signatures (saving.py).
 
         Raises:
             ValueError: the PDF does not allow assembling it, so neither extracting its pages.
@@ -587,6 +595,8 @@ class OpenDocument:
             initial_view=self.initial_view,
             protection=self._protection_to_write(),
             attachments=(),
+            read_information=self._read_information.editable,
+            information=self.information.editable,
         )
 
     def _protection_to_write(self) -> Protection | None:

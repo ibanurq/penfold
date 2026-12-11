@@ -4,6 +4,7 @@ install_data(
   'attachments.py',
   'bookmarks.py',
   'forms.py',
+  'information.py',
   'pages.py',
   'protection.py',
   install_dir: pkgdatadir / 'penfold' / 'document' / 'commands',
