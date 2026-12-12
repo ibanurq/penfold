@@ -5,6 +5,15 @@ All notable changes to Penfold are listed here. The format follows [Keep a Chang
 Version numbers: the second number goes up when features are added (0.5 → 0.6); the third one (0.6.1, 0.6.2…) only
 for visual polish, translations and bug fixes.
 
+## 1.7-beta.3 — 2026-12-12
+
+### Changed
+- Extracted pages are named after the document, the padlock names permissions as the Protection window does, and 3D
+  objects in PRC are only downloaded.
+
+### Fixed
+- XMP metadata that cannot be read is no longer emptied when saving.
+
 ## 1.7-beta.2 — 2026-12-12
 
 ### Added
