@@ -17,7 +17,7 @@ change, the pages they are on are drawn again.
 import math
 import threading
 from collections import OrderedDict
-from collections.abc import Iterable, Mapping
+from collections.abc import Iterable
 from dataclasses import dataclass
 from typing import ClassVar
 
@@ -29,7 +29,7 @@ from penfold.document.geometry import Size, turned_size
 from penfold.document.pages import Page
 from penfold.document.sources import Spans
 from penfold.rendering.layout import PageLayout
-from penfold.rendering.poppler_sources import PopplerSources
+from penfold.rendering.poppler_sources import DrawnAnnotation, PopplerSources
 
 # Every annotation but form fields, which the view shows as widgets to fill in.
 SHOWN_ANNOTATIONS = Poppler.RenderAnnotsFlags.ALL ^ Poppler.RenderAnnotsFlags.WIDGET  # type: ignore[attr-defined]
@@ -118,7 +118,7 @@ class Renderer(GObject.Object):
         self._in_progress: set[TileKey] = set()
         # The annotations Poppler leaves out, by source index: by their subtype and drawn place, with their name; and
         # how many times those of each page changed, so that a tile drawn before a change is not kept.
-        self._hidden: dict[int, Mapping[tuple[str, int], str]] = {}
+        self._hidden: dict[int, frozenset[DrawnAnnotation]] = {}
         self._hidden_changes: dict[int, int] = {}
         self._condition = threading.Condition()
         self._closed = False
@@ -200,10 +200,14 @@ class Renderer(GObject.Object):
 
         Until the new tiles are drawn, the old ones are still shown (closest_textures).
         """
-        hidden: dict[int, dict[tuple[str, int], str]] = {}
+        found: dict[int, set[DrawnAnnotation]] = {}
         for annotation in annotations:
             if annotation.drawn_place is not None:
-                hidden.setdefault(annotation.page, {})[annotation.subtype, annotation.drawn_place] = annotation.name
+                drawn = DrawnAnnotation(
+                    annotation.subtype, annotation.drawn_place, annotation.name, annotation.pdf_rect
+                )
+                found.setdefault(annotation.page, set()).add(drawn)
+        hidden = {page: frozenset(drawn) for page, drawn in found.items()}
         changed = {source for source in {*hidden, *self._hidden} if hidden.get(source) != self._hidden.get(source)}
         if not changed:
             return
@@ -236,7 +240,7 @@ class Renderer(GObject.Object):
         self._stale.clear()
         self._cache_bytes = 0
 
-    def _next_request(self) -> tuple[TileKey, Mapping[tuple[str, int], str], int] | None:
+    def _next_request(self) -> tuple[TileKey, frozenset[DrawnAnnotation], int] | None:
         """Wait for a tile to draw and take it; None when the renderer is closed.
 
         It comes with the annotations to hide on its page, and how many times those changed.
@@ -249,7 +253,7 @@ class Renderer(GObject.Object):
                     if pending:
                         key = min(pending, key=lambda candidate: (wanted[candidate], candidate))
                         self._in_progress.add(key)
-                        return key, self._hidden.get(key.source, {}), self._hidden_changes.get(key.source, 0)
+                        return key, self._hidden.get(key.source, frozenset()), self._hidden_changes.get(key.source, 0)
                 self._condition.wait()
             return None
 

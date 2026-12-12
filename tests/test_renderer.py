@@ -6,16 +6,17 @@ from pathlib import Path
 import cairo
 import pikepdf
 import pytest
-from gi.repository import Gdk
+from gi.repository import Gdk, Poppler
 
 from penfold.document.annotations import Kind
 from penfold.document.commands.annotations import DeleteAnnotations
 from penfold.document.document import OpenDocument
 from penfold.document.pages import Page
 from penfold.rendering import renderer as renderer_module
+from penfold.rendering.poppler_sources import DrawnAnnotation, PopplerSources
 from penfold.rendering.renderer import MAX_WHOLE_PAGE_PIXELS, TILE_SIZE, Renderer, TileGrid, TileKey, grid, round_scale
 from tests.gtk_helpers import wait_until
-from tests.sample_pdfs import make_pdf, source_spans
+from tests.sample_pdfs import make_pdf, make_pdf_with_video, source_spans
 
 A4 = (595.0, 842.0)
 
@@ -234,3 +235,92 @@ def test_annotations_penfold_draws_instead_are_left_out(tmp_path: Path) -> None:
         assert dark_at(page_renderer, key, bottom_right)
     finally:
         page_renderer.close()
+
+
+def grey_at(renderer: Renderer, key: TileKey, point: tuple[int, int]) -> bool:
+    texture = renderer.texture(key)
+    assert texture is not None
+    pixels, stride = Gdk.TextureDownloader.new(texture).download_bytes()
+    data = pixels.get_data()
+    assert data is not None
+    return data[point[1] * stride + point[0] * 4] < 200
+
+
+def test_an_annotation_poppler_has_no_type_for_is_left_out(tmp_path: Path) -> None:
+    document = OpenDocument.open(make_pdf_with_video(tmp_path / "video.pdf"))
+    video = document.annotations[0]
+    assert (video.name, video.pdf_rect) == ("", (100.0, 500.0, 300.0, 600.0))
+    page_renderer = Renderer(document.sources.spans, worker_count=2)
+    key, inside = TileKey(0, 0, 0.5), (100, 146)  # Its picture is grey.
+    try:
+        draw(page_renderer, key)
+        assert grey_at(page_renderer, key, inside)
+        document.execute(DeleteAnnotations(document, [video]))
+        page_renderer.hide_annotations(document.replaced_annotations)
+        draw(page_renderer, key)
+        assert not grey_at(page_renderer, key, inside)  # Found by its rectangle: Poppler does not know rich media.
+        document.undo()
+        page_renderer.hide_annotations(document.replaced_annotations)
+        draw(page_renderer, key)
+        assert grey_at(page_renderer, key, inside)
+    finally:
+        page_renderer.close()
+
+
+def make_alike_annotations_pdf(path: Path) -> Path:
+    """A page cut 50 points from its left and 30 from its bottom, with annotations hard to tell apart.
+
+    Two squares with the same name, at (10, 10) and (20, 20); and two circles and a square without one, all three at
+    (300, 300); each 10 points wide, with its own colour (red, green, blue, black and grey).
+    """
+    pdf = pikepdf.new()
+    pdf.add_blank_page(page_size=A4)
+    pdf.pages[0].obj.CropBox = pikepdf.Array([50, 30, 550, 800])
+
+    def annotation(subtype: str, corner: int, color: list[float], name: str = "") -> pikepdf.Dictionary:
+        found = pikepdf.Dictionary(
+            Type=pikepdf.Name.Annot,
+            Subtype=pikepdf.Name(f"/{subtype}"),
+            Rect=pikepdf.Array([corner + 10, corner + 10, corner, corner]),
+            C=pikepdf.Array(color),
+        )
+        if name:
+            found.NM = pikepdf.String(name)
+        return pdf.make_indirect(found)
+
+    pdf.pages[0].obj.Annots = pdf.make_indirect(
+        pikepdf.Array(
+            [
+                annotation("Square", 10, [1, 0, 0], "twin"),
+                annotation("Square", 20, [0, 1, 0], "twin"),
+                annotation("Circle", 300, [0, 0, 1]),
+                annotation("Square", 300, [0, 0, 0]),
+                annotation("Circle", 300, [0.5, 0.5, 0.5]),
+            ]
+        )
+    )
+    pdf.save(path)
+    return path
+
+
+@pytest.mark.parametrize(
+    ("drawn", "color"),
+    [
+        (DrawnAnnotation("Square", 1, "twin", (20.0, 20.0, 30.0, 30.0)), (0.0, 1.0, 0.0)),  # The name is not unique.
+        (DrawnAnnotation("Square", 0, "", (300.0, 300.0, 310.0, 310.0)), (0.0, 0.0, 0.0)),  # The only square there.
+        (DrawnAnnotation("Circle", 1, "", (300.0, 300.0, 310.0, 310.0)), (0.5, 0.5, 0.5)),  # The second circle there.
+        (DrawnAnnotation("Circle", 0, "", None), (0.0, 0.0, 1.0)),  # Without a rectangle, the first circle.
+        (DrawnAnnotation("Square", 0, "", (0.0, 0.0, 1.0, 1.0)), (1.0, 0.0, 0.0)),  # No rectangle like it.
+    ],
+)
+def test_annotations_are_found_by_name_then_rectangle_then_place(
+    tmp_path: Path, drawn: DrawnAnnotation, color: tuple[float, float, float]
+) -> None:
+    sources = PopplerSources(lambda: source_spans(make_alike_annotations_pdf(tmp_path / "alike.pdf")))
+    sources.hide_annotations(0, [drawn])
+    annotations = [mapping.annot for mapping in sources.page(0).get_annot_mapping()]
+    hidden = [annotation for annotation in annotations if annotation.get_flags() & Poppler.AnnotFlag.HIDDEN]
+    assert len(hidden) == 1
+    found = hidden[0].get_color()
+    assert found is not None
+    assert (found.red / 65535, found.green / 65535, found.blue / 65535) == pytest.approx(color, abs=0.01)

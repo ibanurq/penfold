@@ -1132,7 +1132,10 @@ def test_only_the_first_comment_of_a_conversation_shows_and_is_clicked(conversat
     assert window.renderer is not None
     first = annotation(window, Kind.COMMENT)
     assert [item.text for item in window.document.shown_annotations] == ["First"]
-    assert set(window.renderer._hidden[0]) == {("Text", 1), ("Text", 2)}  # Poppler leaves the replies out.
+    assert {(drawn.subtype, drawn.place) for drawn in window.renderer._hidden[0]} == {
+        ("Text", 1),
+        ("Text", 2),
+    }  # Poppler leaves the replies out.
     right_click(window, 128, 692)  # Where only the last reply would be.
     assert window.annotation_editing.menu is None
     right_click(window, 112, 708)  # Over the first and two replies: the first.

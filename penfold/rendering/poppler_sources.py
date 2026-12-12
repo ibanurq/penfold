@@ -1,10 +1,27 @@
 """The source PDFs of a document read with Poppler: the page of each source index (document/sources.py)."""
 
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Collection
+from typing import NamedTuple
 
 from gi.repository import GLib, Poppler
 
 from penfold.document.sources import Spans, locate
+
+# How far apart two rectangles of an annotation may be, in points, and still be the same: Poppler reads them as floats.
+RECT_TOLERANCE = 0.01
+
+
+class DrawnAnnotation(NamedTuple):
+    """An annotation of a PDF that Poppler draws, as Penfold finds it among those of its page (document/annotations.py).
+
+    Its subtype ("StrikeOut"), its drawn place (its place among those of its subtype on the page), its unique name
+    (/NM), if any, and its rectangle as the PDF has it (/Rect: left, bottom, right, top), if it can be read.
+    """
+
+    subtype: str
+    place: int
+    name: str
+    rect: tuple[float, float, float, float] | None
 
 
 class PopplerSources:
@@ -17,9 +34,8 @@ class PopplerSources:
         """Read the sources that a function gives; they may grow as PDFs are added to the document."""
         self._spans = spans
         self._documents: dict[str, Poppler.Document] = {}
-        # The annotations hidden on each page, by source index: by their subtype and drawn place, with their flags
-        # before.
-        self._hidden: dict[int, dict[tuple[str, int], tuple[Poppler.Annot, Poppler.AnnotFlag]]] = {}
+        # The annotations hidden on each page, by source index, with their flags before.
+        self._hidden: dict[int, dict[DrawnAnnotation, tuple[Poppler.Annot, Poppler.AnnotFlag]]] = {}
 
     def page(self, source_index: int) -> Poppler.Page:
         """The page with this source index.
@@ -43,36 +59,85 @@ class PopplerSources:
             self._documents[uri] = Poppler.Document.new_from_file(uri, span.password or None)
         return self._documents[uri], span.start
 
-    def hide_annotations(self, source_index: int, hidden: Mapping[tuple[str, int], str]) -> None:
-        """Leave out these annotations of a page when it is drawn, and show again those left out before.
-
-        They are named by their subtype ("StrikeOut") and drawn place (document/annotations.py), with their unique
-        name (/NM), if any, which is looked for first.
-        """
+    def hide_annotations(self, source_index: int, hidden: Collection[DrawnAnnotation]) -> None:
+        """Leave out these annotations of a page when it is drawn, and show again those left out before."""
         before = self._hidden.get(source_index, {})
         if not hidden and not before:
             return
         for key in set(before) - set(hidden):
             annotation, flags = before.pop(key)
             annotation.set_flags(flags)
-        of_type: dict[str, list[Poppler.Annot]] = {}
-        for mapping in self.page(source_index).get_annot_mapping():
-            nick = mapping.annot.get_annot_type().value_nick.replace("-", "")
-            of_type.setdefault(nick, []).append(mapping.annot)
-        for key, name in hidden.items():
-            subtype, place = key
-            found = None if key in before else _find(of_type.get(subtype.lower(), []), place, name)
-            if found is not None:
-                flags = found.get_flags()
-                found.set_flags(flags | Poppler.AnnotFlag.HIDDEN)
-                before[key] = (found, flags)
+        new = [key for key in hidden if key not in before]
+        if new:
+            on_page = _PageAnnotations(self.page(source_index))
+            for key in new:
+                found = on_page.find(key)
+                if found is not None:
+                    flags = found.get_flags()
+                    found.set_flags(flags | Poppler.AnnotFlag.HIDDEN)
+                    before[key] = (found, flags)
         self._hidden[source_index] = before
 
 
-def _find(annotations: list[Poppler.Annot], place: int, name: str) -> Poppler.Annot | None:
-    """The annotation of a type with this name, or else the one at this place among them."""
-    if name:
-        named = [annotation for annotation in annotations if annotation.get_name() == name]
-        if len(named) == 1:
-            return named[0]
-    return annotations[place] if place < len(annotations) else None
+class _PageAnnotations:
+    """The annotations Poppler reads on a page, to find those Penfold knows among them.
+
+    Poppler is asked the type of an annotation only to tell apart two that are alike otherwise: it does not know every
+    type (rich media annotations, say), and warns when it is asked the type of one of those.
+    """
+
+    def __init__(self, page: Poppler.Page) -> None:
+        """Read the annotations of a page."""
+        self._annotations = [mapping.annot for mapping in page.get_annot_mapping()]
+        crop = page.get_crop_box()
+        self._origin = (crop.x1, crop.y1)
+        self._types: dict[int, str] = {}
+
+    def find(self, key: DrawnAnnotation) -> Poppler.Annot | None:
+        """The annotation with this unique name; else, the one with this rectangle; else, the one at this drawn place.
+
+        When the name is not unique, or several have the rectangle, the type and the drawn place tell them apart.
+        """
+        found = self._found(key)
+        return None if found is None else self._annotations[found]
+
+    def _found(self, key: DrawnAnnotation) -> int | None:
+        """The place in the page's list of the annotation find looks for."""
+        everyone = range(len(self._annotations))
+        if key.name:
+            named = [index for index in everyone if self._annotations[index].get_name() == key.name]
+            if len(named) == 1:
+                return named[0]
+        if key.rect is not None:
+            alike = [index for index in everyone if self._has_rect(index, key.rect)]
+            if len(alike) == 1:
+                return alike[0]
+            if alike:
+                return self._among(key, alike)
+        return self._at_place(key)
+
+    def _among(self, key: DrawnAnnotation, alike: list[int]) -> int | None:
+        """Of several annotations alike, the one at this drawn place, else the only one of this type; else none."""
+        placed = self._at_place(key)
+        if placed in alike:
+            return placed
+        of_type = [index for index in alike if self._type(index) == key.subtype.lower()]
+        return of_type[0] if len(of_type) == 1 else None
+
+    def _has_rect(self, index: int, rect: tuple[float, float, float, float]) -> bool:
+        """Whether an annotation has this rectangle (Poppler gives it from the corner of the page's crop box)."""
+        read = self._annotations[index].get_rectangle()
+        x, y = self._origin
+        found = (read.x1 + x, read.y1 + y, read.x2 + x, read.y2 + y)
+        return all(abs(first - second) <= RECT_TOLERANCE for first, second in zip(found, rect, strict=True))
+
+    def _at_place(self, key: DrawnAnnotation) -> int | None:
+        """The annotation at this drawn place among those of its type."""
+        of_type = [index for index in range(len(self._annotations)) if self._type(index) == key.subtype.lower()]
+        return of_type[key.place] if key.place < len(of_type) else None
+
+    def _type(self, index: int) -> str:
+        """The type of an annotation, as its subtype in lower case ("strikeout"), asked of Poppler only once."""
+        if index not in self._types:
+            self._types[index] = self._annotations[index].get_annot_type().value_nick.replace("-", "")
+        return self._types[index]

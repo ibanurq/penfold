@@ -284,18 +284,19 @@ class Annotation:
     A managed annotation is drawn and written by Penfold, with a unique name (/NM), its creation date and, once changed,
     the date it was changed (/M; else the creation date). Its foreign look is what of its look as read from a PDF
     Penfold cannot draw again (bigger bumps, a closed arrowhead, another font…): changed, it takes Penfold's look
-    instead, but for what Penfold does not make at all (a cloudy border of a type whose line is never cloudy; a
-    measure: ONLY_MOVED_LOOKS), which is only moved. Its rectangle is that of its drawing: its /Rect less its inner
-    margins (/RD); a cloudy rectangle's, circle's or text box's is the outline its bumps go round (the ellipse it holds,
-    the box), and they are in those margins; that of a cloudy border Penfold only moves is its /Rect, bumps and all. One
+    instead, but for what Penfold does not make at all (a cloudy border of a type whose line is never cloudy; a measure:
+    ONLY_MOVED_LOOKS), which is only moved. Its rectangle is that of its drawing: its /Rect less its inner margins
+    (/RD); a cloudy rectangle's, circle's or text box's is the outline its bumps go round (the ellipse it holds, the
+    box), and they are in those margins; that of a cloudy border Penfold only moves is its /Rect, bumps and all. One
     read from a PDF knows its origin, its place in the /Annots of its page there, so that saving can take it out of the
     page when it is deleted or changed (written again), and its drawn place, its place among the annotations of its type
-    on the page, so that Poppler can find it (with its name, if it has one) and leave it out when Penfold draws it
-    instead (Poppler skips those it cannot read, so the place among all of them would not do); those made in Penfold
-    have neither. A text box reads turned clockwise by text_turn degrees from the page as shown (the turn Penfold gave
-    the page when it was written, so that it was upright), and keeps its saved drawing: a one-page PDF with the fonts it
-    uses inside. An image keeps its drawing too, as images.py makes it, and so does a stamp of a PDF that has one (one
-    that has none is only moved, as it is).
+    on the page, and its PDF rectangle (its /Rect as read: left, bottom, right, top), so that Poppler can find it (by
+    its name, if it has one, else by its rectangle, else by its drawn place) and leave it out when Penfold draws it
+    instead (Poppler skips those it cannot read, so the place among all of them would not do, and it does not know every
+    type); those made in Penfold have none of them. A text box reads turned clockwise by text_turn degrees from the page
+    as shown (the turn Penfold gave the page when it was written, so that it was upright), and keeps its saved drawing:
+    a one-page PDF with the fonts it uses inside. An image keeps its drawing too, as images.py makes it, and so does a
+    stamp of a PDF that has one (one that has none is only moved, as it is).
 
     One read from a PDF that was only moved is not drawn again: it keeps the drawing its program made, moved by moved_by
     on its page (as its rectangle is), and saving moves it in its page instead of writing it again. So does one only
@@ -332,6 +333,7 @@ class Annotation:
     managed: bool = False
     origin: int | None = None
     drawn_place: int | None = None
+    pdf_rect: tuple[float, float, float, float] | None = None
     style: Style = field(default_factory=Style)
     foreign_look: tuple[str, ...] = ()
     text_turn: int = 0
@@ -669,7 +671,9 @@ def read_annotations(pdf: pikepdf.Pdf, first_page: int = 0) -> list[Annotation]:
             if read is not None:
                 answered = _answered(annotation, positions)
                 in_reply_to = f"{index}:{answered}" if answered is not None else ""
-                on_page.append(replace(read, drawn_place=drawn, in_reply_to=in_reply_to))
+                on_page.append(
+                    replace(read, drawn_place=drawn, pdf_rect=_pdf_rect(annotation), in_reply_to=in_reply_to)
+                )
         annotations.extend(_answering_listed(on_page))
     return sorted(annotations, key=lambda item: (item.page, item.rectangle[1], item.rectangle[0]))
 
@@ -779,6 +783,15 @@ def _read_annotation(
         read_flags=flags,
         file=file,
     )
+
+
+def _pdf_rect(annotation: pikepdf.Dictionary) -> tuple[float, float, float, float] | None:
+    """An annotation's rectangle as its PDF has it (/Rect), from its lowest corner to its highest; None if broken."""
+    rect = numbers(annotation.get("/Rect"))
+    if rect is None or len(rect) != 4:  # noqa: PLR2004 (two corners)
+        return None
+    left, bottom, right, top = rect
+    return (min(left, right), min(bottom, top), max(left, right), max(bottom, top))
 
 
 def _flags(value: object) -> int:
