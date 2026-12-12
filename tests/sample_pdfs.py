@@ -292,6 +292,68 @@ def make_pdf_with_page_attachment(
     return path
 
 
+def make_pdf_with_video(
+    path: Path,
+    name: str = "clip.mp4",
+    data: bytes = b"frames",
+    *,
+    file: Literal["inside", "outside"] = "inside",
+    content: Literal["Video", "Sound", "untyped video"] = "Video",
+) -> Path:
+    """Write a PDF with a video on its first page, as another program does; return its path.
+
+    It is a rich media annotation, from (100, 500) to (300, 600) from the bottom left corner, with its picture (a grey
+    rectangle) and a text; its content has the file (in its assets, and as the asset of the instance of its
+    configuration).
+
+    Args:
+        path: where to write it.
+        name: the video's file name.
+        data: the video's content, embedded in the PDF.
+        file: whether the file is inside the PDF, or only named by it ("outside").
+        content: the type of the configuration: a video, a sound, or one without a type whose instance is a video.
+    """
+    pdf = pikepdf.new()
+    pdf.add_blank_page(page_size=A4)
+    specification = pikepdf.Dictionary(Type=pikepdf.Name.Filespec, F=pikepdf.String(name), UF=pikepdf.String(name))
+    if file == "inside":
+        stream = pikepdf.Stream(pdf, data)
+        stream.Type = pikepdf.Name.EmbeddedFile
+        stream.Subtype = pikepdf.Name("/video/mp4")
+        specification.EF = pikepdf.Dictionary(F=stream)
+    specification = pdf.make_indirect(specification)
+    kind = pikepdf.Name("/Sound") if content == "Sound" else pikepdf.Name.Video
+    configuration = pikepdf.Dictionary(
+        Type=pikepdf.Name.RichMediaConfiguration,
+        Instances=pikepdf.Array(
+            [pikepdf.Dictionary(Type=pikepdf.Name.RichMediaInstance, Subtype=kind, Asset=specification)]
+        ),
+    )
+    if content != "untyped video":
+        configuration.Subtype = kind
+    drawing = pikepdf.Stream(pdf, b"0.5 g 0 0 200 100 re f")
+    drawing.Type, drawing.Subtype = pikepdf.Name.XObject, pikepdf.Name.Form
+    drawing.BBox = pikepdf.Array([0, 0, 200, 100])
+    annotation = pdf.make_indirect(
+        pikepdf.Dictionary(
+            Type=pikepdf.Name.Annot,
+            Subtype=pikepdf.Name.RichMedia,
+            Rect=pikepdf.Array([100, 500, 300, 600]),
+            Contents=pikepdf.String("The experiment"),
+            F=4,
+            AP=pikepdf.Dictionary(N=drawing),
+            RichMediaContent=pikepdf.Dictionary(
+                Assets=pikepdf.Dictionary(Names=pikepdf.Array([pikepdf.String(name), specification])),
+                Configurations=pikepdf.Array([pdf.make_indirect(configuration)]),
+            ),
+            RichMediaSettings=pikepdf.Dictionary(),
+        )
+    )
+    pdf.pages[0].obj.Annots = pdf.make_indirect(pikepdf.Array([annotation]))
+    pdf.save(path)
+    return path
+
+
 # A PDF that encrypts only its attached files (the EFF crypt filter of the standard security handler, revision 4).
 # Neither qpdf nor pikepdf writes one, so it is written here byte by byte: RC4 with a 128-bit key, as the standard says.
 

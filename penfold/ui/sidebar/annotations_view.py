@@ -13,7 +13,7 @@ from typing import ClassVar
 
 from gi.repository import Gdk, Gio, GLib, GObject, Graphene, Gtk, Pango
 
-from penfold.document.annotations import TEXT_MARKUPS, Annotation, AnnotationGroup, Kind
+from penfold.document.annotations import FILE_KINDS, TEXT_MARKUPS, Annotation, AnnotationGroup, Kind
 from penfold.document.conversations import locked_conversations, reply_counts
 from penfold.document.document import OpenDocument
 from penfold.rendering.page_content import PageContent
@@ -503,9 +503,9 @@ class AnnotationsView(Gtk.Box):
 def _own_text(annotation: Annotation) -> str:
     """What a row reads of an annotation's own: its text; a stamp without one, which stamp it is.
 
-    A file attachment reads its file's name, and its text, if it has one, on the lines below.
+    A file attachment, or a video, reads its file's name, and its text, if it has one, on the lines below.
     """
-    if annotation.kind is Kind.FILE_ATTACHMENT and annotation.file is not None:
+    if annotation.kind in FILE_KINDS and annotation.file is not None:
         return "\n".join(part for part in (annotation.file.name, annotation.text) if part)
     if not annotation.text and annotation.kind is Kind.STAMP:
         return stamp_name(annotation.stamp)

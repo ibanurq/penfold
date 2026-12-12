@@ -34,6 +34,7 @@ KIND_ICONS = {
     Kind.IMAGE: "image-x-generic-symbolic",
     Kind.STAMP: "penfold-type-stamp-symbolic",
     Kind.FILE_ATTACHMENT: "mail-attachment-symbolic",
+    Kind.VIDEO: "camera-video-symbolic",
     Kind.OTHER: "penfold-type-other-symbolic",
 }
 
@@ -66,6 +67,7 @@ def kind_names() -> dict[Kind, str]:
         Kind.IMAGE: _("Image"),
         Kind.STAMP: _("Stamp"),
         Kind.FILE_ATTACHMENT: _("File Attachment"),
+        Kind.VIDEO: _("Video"),
         Kind.OTHER: _("Other Annotation"),
     }
 

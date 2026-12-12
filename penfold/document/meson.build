@@ -33,6 +33,7 @@ install_data(
   'signatures.py',
   'sources.py',
   'stamps.py',
+  'videos.py',
   install_dir: pkgdatadir / 'penfold' / 'document',
 )
 

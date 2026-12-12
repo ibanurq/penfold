@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: penfold\n"
 "Report-Msgid-Bugs-To: https://github.com/ibanurq/penfold/issues\n"
-"POT-Creation-Date: 2026-12-12 05:47+0100\n"
+"POT-Creation-Date: 2026-12-12 06:06+0100\n"
 "PO-Revision-Date: 2026-11-18 16:00+0100\n"
 "Last-Translator: ibanurq\n"
 "Language-Team: Spanish\n"
@@ -741,7 +741,7 @@ msgstr "No se pudo abrir la imagen"
 msgid "Could not read “{name}”"
 msgstr "No se pudo leer «{name}»"
 
-#: penfold/ui/annotation_editing.py:601
+#: penfold/ui/annotation_editing.py:602
 #, python-brace-format
 msgid "Annotation deleted"
 msgid_plural "{count} annotations deleted"
@@ -749,246 +749,250 @@ msgstr[0] "Anotación eliminada"
 msgstr[1] "{count} anotaciones eliminadas"
 
 #. Translators: what follows the annotations deleted, as in "2 annotations deleted; 1 locked one was not".
-#: penfold/ui/annotation_editing.py:606 penfold/ui/attachment_editing.py:412
+#: penfold/ui/annotation_editing.py:607 penfold/ui/attachment_editing.py:412
 #, python-brace-format
 msgid "{deleted}; {count} locked one was not"
 msgid_plural "{deleted}; {count} locked ones were not"
 msgstr[0] "{deleted}; {count} bloqueada no"
 msgstr[1] "{deleted}; {count} bloqueadas no"
 
-#: penfold/ui/annotation_editing.py:613
+#: penfold/ui/annotation_editing.py:614
 msgid "Reply deleted"
 msgstr "Respuesta eliminada"
 
-#: penfold/ui/annotation_editing.py:613
+#: penfold/ui/annotation_editing.py:614
 msgid "Comment deleted"
 msgstr "Comentario eliminado"
 
-#: penfold/ui/annotation_editing.py:620
+#: penfold/ui/annotation_editing.py:621
 #, python-brace-format
 msgid "{deleted}, with {count} reply"
 msgid_plural "{deleted}, with {count} replies"
 msgstr[0] "{deleted}, con {count} respuesta"
 msgstr[1] "{deleted}, con {count} respuestas"
 
-#: penfold/ui/annotation_editing.py:627
+#: penfold/ui/annotation_editing.py:628
 #, python-brace-format
 msgid "Locked annotation: not deleted"
 msgid_plural "{count} locked annotations: not deleted"
 msgstr[0] "Anotación bloqueada: no se ha eliminado"
 msgstr[1] "{count} anotaciones bloqueadas: no se han eliminado"
 
-#: penfold/ui/annotation_editing.py:649
+#: penfold/ui/annotation_editing.py:650
 msgid "_Adjust Ends"
 msgstr "_Ajustar extremos"
 
-#: penfold/ui/annotation_editing.py:650
+#: penfold/ui/annotation_editing.py:651
 msgid "_Move and Reshape"
 msgstr "_Mover y cambiar forma"
 
-#: penfold/ui/annotation_editing.py:650
+#: penfold/ui/annotation_editing.py:651
 msgid "_Move and Resize"
 msgstr "_Mover y cambiar tamaño"
 
-#: penfold/ui/annotation_editing.py:651
+#: penfold/ui/annotation_editing.py:652
 msgid "_Move"
 msgstr "_Mover"
 
-#: penfold/ui/annotation_editing.py:677 penfold/ui/attachment_editing.py:420
+#: penfold/ui/annotation_editing.py:678 penfold/ui/attachment_editing.py:420
 #: penfold/ui/dialogs/password_question.py:25
 msgid "_Open"
 msgstr "_Abrir"
 
-#: penfold/ui/annotation_editing.py:678 penfold/ui/attachment_editing.py:421
+#: penfold/ui/annotation_editing.py:679 penfold/ui/attachment_editing.py:421
 msgid "_Download…"
 msgstr "_Descargar…"
 
-#: penfold/ui/annotation_editing.py:679 penfold/ui/attachment_editing.py:422
+#: penfold/ui/annotation_editing.py:680 penfold/ui/attachment_editing.py:422
 #: penfold/ui/sidebar/bookmarks_view.py:126
 msgid "_Rename…"
 msgstr "Ca_mbiar nombre…"
 
-#: penfold/ui/annotation_editing.py:681
+#: penfold/ui/annotation_editing.py:682
 msgid "_Open Comment…"
 msgstr "_Abrir comentario…"
 
-#: penfold/ui/annotation_editing.py:683
+#: penfold/ui/annotation_editing.py:684
 msgid "_Edit Text…"
 msgstr "E_ditar texto…"
 
-#: penfold/ui/annotation_editing.py:685
+#: penfold/ui/annotation_editing.py:686
 msgid "_Format…"
 msgstr "_Formato…"
 
-#: penfold/ui/annotation_editing.py:687
+#: penfold/ui/annotation_editing.py:688
 msgid "Change _Stamp"
 msgstr "Cambiar _sello"
 
-#: penfold/ui/annotation_editing.py:691 penfold/ui/sidebar/pages_view.py:86
+#: penfold/ui/annotation_editing.py:692 penfold/ui/sidebar/pages_view.py:86
 msgid "Rotate _Left"
 msgstr "Girar a la _izquierda"
 
-#: penfold/ui/annotation_editing.py:692 penfold/ui/sidebar/pages_view.py:87
+#: penfold/ui/annotation_editing.py:693 penfold/ui/sidebar/pages_view.py:87
 msgid "Rotate _Right"
 msgstr "Girar a la _derecha"
 
-#: penfold/ui/annotation_editing.py:693
+#: penfold/ui/annotation_editing.py:694
 #: penfold/ui/dialogs/conversation_dialog.py:304
 #: penfold/ui/dialogs/password_question.py:34
 #: penfold/ui/dialogs/protection_dialog.py:109
 msgid "_Unlock"
 msgstr "Des_bloquear"
 
-#: penfold/ui/annotation_editing.py:693
+#: penfold/ui/annotation_editing.py:694
 #: penfold/ui/dialogs/conversation_dialog.py:304
 msgid "_Lock"
 msgstr "_Bloquear"
 
-#: penfold/ui/annotation_editing.py:695 penfold/ui/attachment_editing.py:424
+#: penfold/ui/annotation_editing.py:696 penfold/ui/attachment_editing.py:424
 #: penfold/ui/dialogs/conversation_dialog.py:307
 #: penfold/ui/sidebar/bookmarks_view.py:133 penfold/ui/sidebar/pages_view.py:92
 msgid "_Delete"
 msgstr "_Eliminar"
 
-#: penfold/ui/annotation_icons.py:45 penfold/ui/sidebar/annotations_view.py:386
+#: penfold/ui/annotation_icons.py:46 penfold/ui/sidebar/annotations_view.py:386
 msgid "Locked"
 msgstr "Bloqueada"
 
-#: penfold/ui/annotation_icons.py:52 penfold/ui/shortcuts_dialog.py:48
+#: penfold/ui/annotation_icons.py:53 penfold/ui/shortcuts_dialog.py:48
 msgid "Highlight"
 msgstr "Resaltar"
 
-#: penfold/ui/annotation_icons.py:53 penfold/ui/shortcuts_dialog.py:49
+#: penfold/ui/annotation_icons.py:54 penfold/ui/shortcuts_dialog.py:49
 msgid "Underline"
 msgstr "Subrayar"
 
-#: penfold/ui/annotation_icons.py:54
+#: penfold/ui/annotation_icons.py:55
 msgid "Squiggly Underline"
 msgstr "Subrayado ondulado"
 
-#: penfold/ui/annotation_icons.py:55
+#: penfold/ui/annotation_icons.py:56
 msgid "Strike Through"
 msgstr "Tachar"
 
-#: penfold/ui/annotation_icons.py:56
+#: penfold/ui/annotation_icons.py:57
 #: penfold/ui/dialogs/conversation_dialog.py:133
 msgid "Comment"
 msgstr "Comentario"
 
-#: penfold/ui/annotation_icons.py:57
+#: penfold/ui/annotation_icons.py:58
 msgid "Text Box"
 msgstr "Cuadro de texto"
 
-#: penfold/ui/annotation_icons.py:58
+#: penfold/ui/annotation_icons.py:59
 msgid "Callout"
 msgstr "Globo"
 
-#: penfold/ui/annotation_icons.py:59
+#: penfold/ui/annotation_icons.py:60
 msgid "Rectangle"
 msgstr "Rectángulo"
 
-#: penfold/ui/annotation_icons.py:60
+#: penfold/ui/annotation_icons.py:61
 msgid "Circle"
 msgstr "Círculo"
 
-#: penfold/ui/annotation_icons.py:61
+#: penfold/ui/annotation_icons.py:62
 msgid "Polygon"
 msgstr "Polígono"
 
-#: penfold/ui/annotation_icons.py:62
+#: penfold/ui/annotation_icons.py:63
 msgid "Cloud"
 msgstr "Nube"
 
-#: penfold/ui/annotation_icons.py:63
+#: penfold/ui/annotation_icons.py:64
 msgid "Arrow"
 msgstr "Flecha"
 
-#: penfold/ui/annotation_icons.py:64
+#: penfold/ui/annotation_icons.py:65
 msgid "Polyline"
 msgstr "Polilínea"
 
-#: penfold/ui/annotation_icons.py:65
+#: penfold/ui/annotation_icons.py:66
 msgid "Freehand"
 msgstr "Mano alzada"
 
-#: penfold/ui/annotation_icons.py:66
+#: penfold/ui/annotation_icons.py:67
 msgid "Image"
 msgstr "Imagen"
 
-#: penfold/ui/annotation_icons.py:67
+#: penfold/ui/annotation_icons.py:68
 msgid "Stamp"
 msgstr "Sello"
 
-#: penfold/ui/annotation_icons.py:68
+#: penfold/ui/annotation_icons.py:69
 msgid "File Attachment"
 msgstr "Archivo adjunto"
 
-#: penfold/ui/annotation_icons.py:69
+#: penfold/ui/annotation_icons.py:70
+msgid "Video"
+msgstr "Vídeo"
+
+#: penfold/ui/annotation_icons.py:71
 msgid "Other Annotation"
 msgstr "Otra anotación"
 
 #. Translators: the names of stamps, which say what state a document is in, as the annotation list shows them.
-#: penfold/ui/annotation_icons.py:92
+#: penfold/ui/annotation_icons.py:94
 msgid "Approved"
 msgstr "Aprobado"
 
-#: penfold/ui/annotation_icons.py:93
+#: penfold/ui/annotation_icons.py:95
 msgid "As Is"
 msgstr "Tal cual"
 
-#: penfold/ui/annotation_icons.py:94
+#: penfold/ui/annotation_icons.py:96
 msgid "Confidential"
 msgstr "Confidencial"
 
-#: penfold/ui/annotation_icons.py:95
+#: penfold/ui/annotation_icons.py:97
 msgid "Departmental"
 msgstr "Departamental"
 
-#: penfold/ui/annotation_icons.py:96
+#: penfold/ui/annotation_icons.py:98
 msgid "Draft"
 msgstr "Borrador"
 
-#: penfold/ui/annotation_icons.py:97
+#: penfold/ui/annotation_icons.py:99
 msgid "Experimental"
 msgstr "Experimental"
 
-#: penfold/ui/annotation_icons.py:98
+#: penfold/ui/annotation_icons.py:100
 msgid "Expired"
 msgstr "Caducado"
 
-#: penfold/ui/annotation_icons.py:99
+#: penfold/ui/annotation_icons.py:101
 msgid "Final"
 msgstr "Final"
 
-#: penfold/ui/annotation_icons.py:100
+#: penfold/ui/annotation_icons.py:102
 msgid "For Comment"
 msgstr "Para comentarios"
 
-#: penfold/ui/annotation_icons.py:101
+#: penfold/ui/annotation_icons.py:103
 msgid "For Public Release"
 msgstr "Para difusión pública"
 
-#: penfold/ui/annotation_icons.py:102
+#: penfold/ui/annotation_icons.py:104
 msgid "Not Approved"
 msgstr "No aprobado"
 
-#: penfold/ui/annotation_icons.py:103
+#: penfold/ui/annotation_icons.py:105
 msgid "Not For Public Release"
 msgstr "No apto para difusión pública"
 
-#: penfold/ui/annotation_icons.py:104
+#: penfold/ui/annotation_icons.py:106
 msgid "Paid"
 msgstr "Pagado"
 
-#: penfold/ui/annotation_icons.py:105
+#: penfold/ui/annotation_icons.py:107
 msgid "Received"
 msgstr "Recibido"
 
-#: penfold/ui/annotation_icons.py:106
+#: penfold/ui/annotation_icons.py:108
 msgid "Sold"
 msgstr "Vendido"
 
-#: penfold/ui/annotation_icons.py:107
+#: penfold/ui/annotation_icons.py:109
 msgid "Top Secret"
 msgstr "Alto secreto"
 

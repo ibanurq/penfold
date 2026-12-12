@@ -43,6 +43,7 @@ from penfold.document.protection import Protection, read_protection
 from penfold.document.saving import SavePlan
 from penfold.document.signatures import Signature, read_signatures
 from penfold.document.sources import SourceFile, Sources, check_assembly, locate
+from penfold.document.videos import annotation_file
 from penfold.errors import AssemblyNotAllowedError, PenfoldError
 
 
@@ -402,7 +403,7 @@ class OpenDocument:
             raise AttachmentError(attachment.name) from error
 
     def _specification_of(self, attachment: Attachment) -> pikepdf.Object | None:
-        """The file specification an attachment was read from: in a name tree, or in an annotation (its /FS)."""
+        """The file specification an attachment was read from: in a name tree, or in an annotation (a video's too)."""
         if attachment.source is not None and attachment.tree_key is not None:
             return specification(self.sources.pdf(attachment.source), attachment.tree_key)
         if attachment.annotation is None:
@@ -411,7 +412,7 @@ class OpenDocument:
         found, index = locate(self.sources.spans, page)
         annots = self.sources.pdf(found).pages[index].obj.get("/Annots")
         item = annots[origin] if isinstance(annots, pikepdf.Array) and origin < len(annots) else None
-        return item.get("/FS") if isinstance(item, pikepdf.Dictionary) else None
+        return annotation_file(item) if isinstance(item, pikepdf.Dictionary) else None
 
     @property
     def _attachments_to_write(self) -> tuple[Attachment, ...] | None:

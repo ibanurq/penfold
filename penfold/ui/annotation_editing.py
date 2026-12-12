@@ -44,6 +44,7 @@ from gi.repository import Adw, Gio, GLib, Gtk
 
 from penfold.document.annotations import (
     DEFAULT_AUTHOR,
+    FOREIGN_KINDS,
     TEXT_BOXES,
     TEXT_MARKUPS,
     Annotation,
@@ -178,7 +179,7 @@ class AnnotationEditing:
         allowed = document.permissions.annotate
         unlocked = allowed and may_change(document.annotations, annotation)
         changed = unlocked and not annotation.only_moved  # A cloudy rectangle or a measure is only moved or deleted.
-        colored = annotation.kind is not Kind.OTHER
+        colored = annotation.kind not in FOREIGN_KINDS
         self.annotation = annotation
         color = color_to_hex(annotation.color) if annotation.color else NO_COLOR
         self._color.set_state(GLib.Variant.new_string(color if color in ANNOTATION_COLORS else NO_COLOR))
