@@ -80,7 +80,8 @@ penfold/
 │   ├── attachments.py        The files attached to the document: reading them, their private copies, writing them.
 │   ├── protection.py         The passwords and permissions of a PDF, as read, chosen and written.
 │   ├── signatures.py         What the digital signatures of a PDF say, unchecked: all their reading, on its own.
-│   ├── videos.py             The videos on the pages (rich media annotations): finding the file of each.
+│   ├── multimedia.py         The multimedia on the pages (videos, sounds, 3D, Flash): what each plays, and its file.
+│   ├── sounds.py             The samples of a sound annotation as a WAV file.
 │   ├── history.py, commands/ Undo and redo, and one command class per kind of change.
 │   └── saving.py, extracting.py, names.py
 ├── rendering/                Drawing with Poppler and cairo: pages in worker threads, annotations, images, text boxes, stamps, search.
@@ -353,7 +354,12 @@ What the four list views share:
   name, `/Name`: translated for those of the standard and Penfold’s, as it is for others; “Draft” without one, as the
   standard says); shapes without text, “No text”. A file attachment (“File Attachment”, the paperclip) shows the
   name of its file and, if it has one (other programs’), its own text in the lines below; without text, nothing more.
-  So does a video (1.7; “Video”, Adwaita’s video camera, `camera-video-symbolic`), in Other Types.
+  So does multimedia (1.7), in Other Types: a video (“Video”, Adwaita’s video camera, `camera-video-symbolic`), a
+  sound (“Sound”, Adwaita’s musical note, `audio-x-generic-symbolic`), a 3D object (“3D Object”, a box from GNOME’s
+  icon collection, `3d-box`) and a Flash animation (“Flash Animation”, `applications-multimedia-symbolic`). One whose
+  file is only named shows that name, and one at a web address the whole address. A sound or a 3D object without a
+  file name (a sound annotation, a 3D annotation) shows the name of its type (“Sound”, “3D Object”), in the language of
+  the interface, not the title its program gave it (`/Subj`, in that program’s language).
 - The annotations of the page being read are marked, and the list scrolls to the first one.
 - Click goes to the annotation. Right click opens the same menu as on the page (see “Editing annotations”); it acts
   on one annotation, so there is no counter. Delete removes the selected ones, with “Undo”.
@@ -501,7 +507,9 @@ to every window. Only on the screen: saving, printing and extracting never chang
   PDF looks as the standard defines.
 - **Penfold paints the annotations it manages** (those made or changed in Penfold) with cairo, over the page, exactly
   as they will be saved. An annotation of the PDF that is changed is hidden in Poppler’s copy, so it is not drawn
-  twice. An annotation from another program that is only moved keeps the drawing its program made: Penfold records it
+  twice (one deleted, too, until the PDF is saved). Penfold finds it there by its unique name (`/NM`), else by its
+  rectangle (`/Rect`), else by its place among those of its type: Poppler does not know every type (rich media, say)
+  and warns when it is asked the type of one of those, so the type is asked only to tell apart two that are alike. An annotation from another program that is only moved keeps the drawing its program made: Penfold records it
   once and paints it moved.
 - Form fields are not drawn by Poppler: GTK widgets over each field show and edit them (see “Forms”).
 - Pages are drawn **in worker threads**, only the visible ones and those nearby, and kept in a texture cache with a
@@ -617,15 +625,28 @@ Preferences as `/T` (`Penfold` if it is empty). Text in `/Contents` is UTF-16.
   its icon opens its file, as in the side panel. When the pointer rests on its icon (1.7), GNOME’s tooltip shows the
   name of its file, whole (on two lines if it is long), and nothing else. It goes with its page when pages are
   extracted, merged or added.
-- **Video** (1.7): a rich media annotation (`/RichMedia`) whose content is a video: its file is that of its first
-  video configuration (`/RichMediaContent /Configurations`: one of `/Subtype /Video`, or without a type and whose first
-  instance is a video; the file of its instance, `/Asset`). Penfold does not make, draw or play videos: the page shows
-  the picture the PDF has for it (its appearance), unchanged. Its file is opened and downloaded as a file attachment’s
-  (see “Editing annotations”), from its menu or with a double click anywhere on it; one whose file is not inside the
-  PDF (only named, or a web address) is neither opened nor downloaded. It is locked and deleted as any annotation,
-  and goes with its page when pages are extracted, merged or added. Other rich media (sounds, Flash, 3D) and the videos
-  of older PDFs (screen and movie annotations) are other annotations. It is not one of the files of the Attachments
-  view.
+- **Multimedia** (1.7): videos, sounds, 3D objects and Flash animations, as PDF 2.0 makes them. Penfold does not
+  make, draw or play them: the page shows the picture the PDF has for each (its appearance), unchanged. They are:
+  - a **rich media annotation** (`/RichMedia`), of the type of its first configuration with a file
+    (`/RichMediaContent /Configurations`: `/Subtype` `/Video`, `/Sound`, `/3D` or `/Flash`, or, without one, that of
+    its first instance): its file is that of its first instance with one (`/Asset`);
+  - a **screen annotation** (`/Screen`) with a rendition: an action of it (`/A`, else its additional actions, `/AA`)
+    plays a media rendition (`/S /Rendition`; the rendition `/S /MR`, or the first a selector rendition, `/S /SR`,
+    chooses), whose media clip (`/C`, `/S /MCD`) has its file (`/D`). It is a video or a sound by the type the clip
+    gives its file (`/CT`), else by the file’s name; of another type, it is another annotation;
+  - a **sound annotation** (`/Sound`), which PDF 2.0 deprecates but word processors still make: its samples, in the PDF
+    (`/Sound`), are made into a WAV file, their bytes turned round as WAV has them (mu-law and A-law kept as they
+    are); a sound WAV cannot have (compressed, `/CO`, or of samples that are not whole bytes) is listed, but its file
+    is neither opened nor downloaded;
+  - a **3D annotation** (`/3D`): its 3D stream (`/3DD`, or that of the 3D reference there), as it is, a `.u3d` or
+    `.prc` file by its format (`/Subtype`).
+
+  A sound or a 3D object without a file name is opened and downloaded as the name of its type with its extension
+  (“Sound.wav”, “3D Object.u3d”). The file of any of them is opened and downloaded as a file attachment’s (see
+  “Editing annotations”), from its menu or with a double click anywhere on it; one whose file is not inside the PDF
+  (only named, or a web address) is neither opened nor downloaded. They are locked and deleted as any annotation, and
+  go with their page when pages are extracted, merged or added. The movies of older PDFs (`/Movie`, deprecated in PDF
+  2.0) are other annotations. They are not files of the Attachments view.
 - **Text box:** written **directly in the box, on the page**, which grows downwards as the text needs; Ctrl+Enter or a
   click outside accept, Esc cancels; empty, nothing is made. The text is laid out with Pango and saved as a drawing with
   the glyphs embedded (Liberation Sans, under the SIL Open Font License, allows it); characters it lacks are drawn, and
@@ -666,7 +687,7 @@ Preferences as `/T` (`Penfold` if it is empty). Text in `/Contents` is UTF-16.
   - **Shapes:** rectangles, circles, arrows and lines, polygons (also clouds), polylines, freehand drawings;
   - **Text Elements:** comments, text boxes (also callouts), insert-text marks;
   - **Images and Stamps:** images (stamps whose drawing is an image) and the other stamps;
-  - **Other Types:** everything else that is listed (attachments, videos, sounds, redactions, watermarks…). Links,
+  - **Other Types:** everything else that is listed (attachments, videos, sounds, 3D objects, redactions, watermarks…). Links,
     form fields and pop-ups are not listed, nor the marks and review states of an annotation (another annotation that
     answers it with `/State`): they are not replies.
 - **Replies** (1.4). The interface speaks of **comments** and their **replies** alone (a reply to a
@@ -740,8 +761,8 @@ Edit Text….
 
 ```
 ( ● ) ( ● ) ( ● ) ( ● ) ( ● ) ( ● )     the six colors; one click changes and closes
-Open                                    file attachments and videos
-Download…                               file attachments and videos
+Open                                    file attachments and multimedia
+Download…                               file attachments and multimedia
 Rename…                                 file attachments
 Open Comment…                           comments
 Edit Text…                              text boxes and callouts
@@ -756,8 +777,9 @@ Delete
 
 - **Open, Download… and Rename…** (file attachments): as in the Attachments view, on the file attached (see “Side
   panel”); Rename… takes any name. With a lock, or in a PDF that does not allow annotating, only Open and Download…
-  (and Unlock, with a lock) are left. A video’s menu is Open · Download… · Lock · Delete (1.7), Open and Download… on
-  its file in the same way; grayed out if its file is not inside the PDF.
+  (and Unlock, with a lock) are left. The menu of multimedia (a video, a sound, a 3D object, a Flash animation) is Open ·
+  Download… · Lock · Delete (1.7), Open and Download… on its file in the same way; grayed out if its file is not
+  inside the PDF (or, for a sound, if it cannot be made a WAV file).
 - **Open Comment…:** the Comment dialog (see Replies).
 - **Edit Text…:** a text box or a callout by writing on the page, as when it was made (a
   callout’s line and a cloudy border stay shown meanwhile, and follow the box as it grows).
@@ -993,7 +1015,7 @@ rights some forms carry (a signature that lets other readers fill them in).
   names, never another), the signing time and the timestamp token (RFC 3161). The bytes come from the PDF, so every
   length is checked against the data, the depth is limited, and anything unexpected leaves that value empty instead of
   failing. A signature broken by a program that saved over it is still read: what it says is still there.
-- **What stays:** reading, finding, copying text, opening and downloading attachments (and videos, 1.7), the views and slides, printing
+- **What stays:** reading, finding, copying text, opening and downloading attachments (and multimedia, 1.7), the views and slides, printing
   (with the signatures as they are shown), Properties (to read), and extracting pages (“Delete Pages After Extraction” is grayed
   out). Printing, copying and extracting follow the PDF’s permissions as for any PDF.
 - **Save As…** copies the file byte for byte, as it was opened, as a file manager would: its signatures arrive whole.
