@@ -22,6 +22,7 @@ from penfold.rendering.renderer import Renderer
 from penfold.rendering.text_search import ContextReader
 from penfold.ui.annotating import Annotating
 from penfold.ui.annotation_editing import AnnotationEditing
+from penfold.ui.annotation_icons import shown_file
 from penfold.ui.annotation_toolbar import (
     BAR_MARGIN,
     HIDDEN_TOOLS_KEY,
@@ -898,9 +899,7 @@ class PenfoldWindow(Adw.ApplicationWindow):
             lambda: self._settings.get_string(AUTHOR_NAME_KEY),
             files=self.attachment_editing,
         )
-        self.document_view.connect(
-            "file-requested", lambda _view, annotation: self.attachment_editing.open(annotation.file)
-        )
+        self.document_view.connect("file-requested", lambda _view, annotation: self._open_file_of(annotation))
         self.annotations_view = AnnotationsView()
         self.annotations_view.connect("annotation-activated", self._on_destination_activated)
         self.annotations_view.connect("menu-requested", self._on_annotation_menu_requested)
@@ -1642,6 +1641,12 @@ class PenfoldWindow(Adw.ApplicationWindow):
     def _on_zoom_changed(self, view: DocumentView) -> None:
         self.zoom_controls.show_fit(view.fit)
         self._update_zoom_actions()
+
+    def _open_file_of(self, annotation: Annotation) -> None:
+        """Open the file of a file attachment or of multimedia, double-clicked on its page."""
+        file = shown_file(annotation)
+        if file is not None:
+            self.attachment_editing.open(file)
 
     def _on_destination_activated(self, _view: Gtk.Widget, page: int, top: float) -> None:
         """Go to a destination from the panel, with its height on the top third; -1 means no height."""

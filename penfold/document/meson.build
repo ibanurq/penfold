@@ -20,6 +20,7 @@ install_data(
   'image_files.py',
   'images.py',
   'initial_view.py',
+  'multimedia.py',
   'names.py',
   'page_frame.py',
   'page_images.py',
@@ -31,9 +32,9 @@ install_data(
   'reshaping.py',
   'saving.py',
   'signatures.py',
+  'sounds.py',
   'sources.py',
   'stamps.py',
-  'multimedia.py',
   install_dir: pkgdatadir / 'penfold' / 'document',
 )
 

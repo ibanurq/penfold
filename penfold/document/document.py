@@ -28,7 +28,7 @@ from penfold.document.forms import FieldValue, FormField, read_form_fields
 from penfold.document.geometry import Rectangle, turned_size
 from penfold.document.history import Change, Command, History
 from penfold.document.initial_view import read_initial_view, read_opening
-from penfold.document.multimedia import annotation_file
+from penfold.document.multimedia import annotation_file, made_file
 from penfold.document.page_frame import PageFrame
 from penfold.document.page_images import picture_areas
 from penfold.document.page_labels import read_page_labels
@@ -379,16 +379,23 @@ class OpenDocument:
             raise AttachmentError(str(target)) from error
 
     def attachment_data(self, attachment: Attachment) -> bytes:
-        """The content of the file of an attachment.
+        """The content of the file of an attachment; of one Penfold makes, what it makes (multimedia.py).
 
         Raises:
-            AttachmentError: the file is not inside the PDF, or cannot be read from it.
+            AttachmentError: the file is not inside the PDF, or cannot be read from it (or made).
         """
         if attachment.file is not None:
             try:
                 return attachment.file.read_bytes()
             except OSError as error:
                 raise AttachmentError(attachment.name) from error
+        if attachment.made is not None:
+            item = self._annotation_of(attachment)
+            made = None if item is None else made_file(item)
+            if made is None:
+                message = f"The file of the annotation {attachment.key} cannot be made"
+                raise AttachmentError(message)
+            return made
         found = self._specification_of(attachment)
         stream = None if found is None else embedded_stream(found)
         if stream is None:
@@ -406,13 +413,18 @@ class OpenDocument:
         """The file specification an attachment was read from: in a name tree, or in an annotation (multimedia too)."""
         if attachment.source is not None and attachment.tree_key is not None:
             return specification(self.sources.pdf(attachment.source), attachment.tree_key)
+        item = self._annotation_of(attachment)
+        return None if item is None else annotation_file(item)
+
+    def _annotation_of(self, attachment: Attachment) -> pikepdf.Dictionary | None:
+        """The annotation of its PDF an attachment was read from, if any."""
         if attachment.annotation is None:
             return None
         page, origin = attachment.annotation
         found, index = locate(self.sources.spans, page)
         annots = self.sources.pdf(found).pages[index].obj.get("/Annots")
         item = annots[origin] if isinstance(annots, pikepdf.Array) and origin < len(annots) else None
-        return annotation_file(item) if isinstance(item, pikepdf.Dictionary) else None
+        return item if isinstance(item, pikepdf.Dictionary) else None
 
     @property
     def _attachments_to_write(self) -> tuple[Attachment, ...] | None:

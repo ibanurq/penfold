@@ -94,6 +94,9 @@ class Attachment:
         embedded: whether the file is inside the PDF; a file specification may only name a file outside it.
         locked: whether the file is encrypted apart from the rest of the PDF (see files_locked), and cannot be read.
         read_name: its name as read from the PDF; "" for one added in Penfold.
+        made: the extension of a file Penfold makes of what an annotation has, a sound's or a 3D object's
+            (multimedia.py): such a file has no name of its own (""), and is named after its annotation's type; None
+            for any other file.
     """
 
     name: str
@@ -106,6 +109,7 @@ class Attachment:
     embedded: bool = True
     locked: bool = False
     read_name: str = ""
+    made: str | None = None
 
     @property
     def renamed(self) -> bool:
@@ -280,6 +284,16 @@ def page_attachment(found: object, page: int, origin: int, *, locked: bool) -> A
         return None
     read = _read(f"page:{page}:{origin}", found, specified_name(found, UNNAMED), locked=locked)
     return replace(read, annotation=(page, origin))
+
+
+def made_attachment(page: int, origin: int, extension: str, *, can_make: bool) -> Attachment:
+    """The file Penfold makes of what an annotation has, a sound's or a 3D object's, with this extension.
+
+    It is not inside the PDF (embedded) if Penfold cannot make it.
+    """
+    mime_type = mimetypes.guess_type(f"file{extension}", strict=False)[0] or UNKNOWN_TYPE
+    key = f"page:{page}:{origin}"
+    return Attachment("", key, annotation=(page, origin), mime_type=mime_type, embedded=can_make, made=extension)
 
 
 def _read_from_tree(key: str, found: pikepdf.Object, source: int, *, locked: bool) -> Attachment:

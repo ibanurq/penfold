@@ -7,7 +7,7 @@ import pikepdf
 
 from penfold.document.annotations import Annotation, Kind
 from tests.gtk_helpers import process_pending_events, wait_until
-from tests.sample_pdfs import allowing, make_pdf_with_video
+from tests.sample_pdfs import allowing, make_pdf_with_sound, make_pdf_with_video
 from tests.test_attachments_view import FakeFileDialog, opened
 from tests.test_file_attachment_menu import close_menu, menu_enabled
 from tests.test_shape_drawing import widget_point
@@ -23,18 +23,18 @@ NEAR_ITS_CORNER = (105.0, 337.0)
 OUTSIDE = (200.0, 400.0)
 
 
-def the_video(window: "PenfoldWindow") -> Annotation:
+def the_video(window: "PenfoldWindow", kind: Kind = Kind.VIDEO) -> Annotation:
     assert window.document is not None
     (found,) = window.document.annotations
-    assert found.kind is Kind.VIDEO
+    assert found.kind is kind
     return found
 
 
-def open_menu(window: "PenfoldWindow") -> list[str]:
-    """Show the menu of the video, and return its items."""
+def open_menu(window: "PenfoldWindow", kind: Kind = Kind.VIDEO) -> list[str]:
+    """Show the menu of the video (or of the multimedia of another type there), and return its items."""
     window.document_view._ask_for_menu(*widget_point(window, 0, *INSIDE))
     process_pending_events()
-    assert window.annotation_editing.annotation is the_video(window)
+    assert window.annotation_editing.annotation is the_video(window, kind)
     menu = window.annotation_editing.menu
     assert menu is not None
     model = menu.get_menu_model()
@@ -127,4 +127,29 @@ def test_without_permission_to_annotate_it_is_still_opened_and_downloaded(
     assert enabled["download-annotation-file"]
     assert not enabled["lock-annotation"]
     assert not enabled["delete-annotation"]
+    close_menu(window)
+
+
+def test_a_sound_without_a_file_name_is_named_after_its_type(
+    window: "PenfoldWindow", tmp_path: Path, opened: list[Path]
+) -> None:
+    from penfold.ui.sidebar import sidebar
+
+    open_and_wait(window, make_pdf_with_sound(tmp_path / "sound.pdf"))
+    window.sidebar.show_view(sidebar.ANNOTATIONS)
+    view = window.annotations_view
+    wait_until(lambda: len(view.bound_rows()) == 1)
+    (row,) = view.bound_rows()
+    assert row.icon.get_icon_name() == "audio-x-generic-symbolic"
+    wait_until(lambda: row.body.get_text() == "Sound\nThe experiment")  # Its type, without the extension.
+    assert open_menu(window, Kind.SOUND) == ["_Open", "_Download…", "_Lock", "_Delete"]
+    window.activate_action("win.open-annotation-file", None)
+    assert [path.name for path in opened] == ["Sound.wav"]
+    assert opened[0].read_bytes()[:4] == b"RIFF"
+    close_menu(window)
+    open_menu(window, Kind.SOUND)
+    window.activate_action("win.download-annotation-file", None)
+    dialog = FakeFileDialog.opened
+    assert dialog is not None
+    assert dialog.initial_name == "Sound.wav"
     close_menu(window)

@@ -27,7 +27,7 @@ from itertools import pairwise
 import pikepdf
 
 from penfold.document import multimedia
-from penfold.document.attachments import Attachment, files_locked, page_attachment
+from penfold.document.attachments import Attachment, files_locked, made_attachment, page_attachment
 from penfold.document.clouds import CLOUD_INTENSITY, CLOUD_INTENT, cloud_reach
 from penfold.document.images import image_drawing, stamp_drawing
 from penfold.document.multimedia import media_of
@@ -294,7 +294,7 @@ class Annotation:
     points it measures (its leader lines and the line between them, where it is clicked). An image has no colour. A
     stamp has its name (/Name: "Approved", "Draft"…). A callout is a text box, whose rectangle is its box, and its
     callout line: its tip (with an arrowhead), its knee and the point where it joins the box (document/callouts.py). A
-    file attachment has its file, and multimedia what it plays (none for a sound or a 3D object without a file name).
+    file attachment has its file, and multimedia what it plays (a file Penfold makes, for a sound or a 3D annotation).
 
     A managed annotation is drawn and written by Penfold, with a unique name (/NM), its creation date and, once changed,
     the date it was changed (/M; else the creation date). Its foreign look is what of its look as read from a PDF
@@ -740,13 +740,7 @@ def _read_annotation(
     if area is None:
         return None
     kind = SUBTYPE_KINDS.get(str(subtype), Kind.OTHER)
-    file = None
-    if kind is Kind.FILE_ATTACHMENT:
-        file = page_attachment(annotation.get("/FS"), page, origin, locked=files_locked)
-        kind = kind if file is not None else Kind.OTHER  # Without its file, it is nothing Penfold knows.
-    elif kind is Kind.OTHER and (media := media_of(annotation)) is not None:
-        kind = Kind(media.kind)
-        file = page_attachment(media.specification, page, origin, locked=files_locked)
+    kind, file = _with_file(annotation, kind, (page, origin), files_locked=files_locked)
     strokes = _strokes(annotation.get("/InkList"), frame) if kind is Kind.FREEHAND else ()
     if kind is Kind.FREEHAND and not strokes:
         kind = Kind.OTHER  # Without its strokes, Penfold cannot draw it.
@@ -798,6 +792,25 @@ def _read_annotation(
         read_flags=flags,
         file=file,
     )
+
+
+def _with_file(
+    annotation: pikepdf.Dictionary, kind: Kind, place: tuple[int, int], *, files_locked: bool
+) -> tuple[Kind, Attachment | None]:
+    """The type of an annotation and its file: a file attachment's, or what multimedia plays; else, no file.
+
+    The place is the source index of its page and the annotation's origin there.
+    """
+    page, origin = place
+    if kind is Kind.FILE_ATTACHMENT:
+        file = page_attachment(annotation.get("/FS"), page, origin, locked=files_locked)
+        return (kind if file is not None else Kind.OTHER), file  # Without its file, it is nothing Penfold knows.
+    media = media_of(annotation) if kind is Kind.OTHER else None
+    if media is None:
+        return kind, None
+    if media.specification is None:
+        return Kind(media.kind), made_attachment(page, origin, media.extension, can_make=media.can_make)
+    return Kind(media.kind), page_attachment(media.specification, page, origin, locked=files_locked)
 
 
 def _pdf_rect(annotation: pikepdf.Dictionary) -> tuple[float, float, float, float] | None:

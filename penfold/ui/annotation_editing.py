@@ -72,7 +72,7 @@ from penfold.document.reshaping import can_move, can_resize, turned
 from penfold.document.stamps import STAMPS
 from penfold.rendering.stamp_look import restamped
 from penfold.rendering.text_box import redrawn, with_text, written_frame
-from penfold.ui.annotation_icons import comment_subject, stamp_menu, stamp_name
+from penfold.ui.annotation_icons import comment_subject, shown_file, stamp_menu, stamp_name
 from penfold.ui.context_menu import COLORS, SEPARATOR, color_row, context_menu, custom_item, separator
 from penfold.ui.dialogs.conversation_dialog import ConversationDialog, MessageActions
 from penfold.ui.document_view import AnnotationClick, DocumentView
@@ -194,7 +194,7 @@ class AnnotationEditing:
         self._stamp.set_enabled(unlocked)
         self._lock.set_enabled(allowed)
         self._delete.set_enabled(allowed and may_delete(document.annotations, annotation))
-        file = annotation.file if annotation.kind in FILE_KINDS else None
+        file = shown_file(annotation) if annotation.kind in FILE_KINDS else None
         self._open_file.set_enabled(file is not None and self._files.why_not_opened(file) is None)
         self._download_file.set_enabled(file is not None and why_not_downloaded(file) is None)
         self._rename_file.set_enabled(file is not None and self._files.may_change_on_page(annotation))
@@ -249,10 +249,11 @@ class AnnotationEditing:
             self._change(annotation, lambda copy: replace(copy, color=hex_to_color(value)))
 
     def _on_file(self, act: Callable[[Attachment], None]) -> None:
-        """Open or download the file of the file attachment or video of the menu (the menu closes by itself)."""
+        """Open or download the file of the file attachment or multimedia of the menu (the menu closes by itself)."""
         annotation = self.annotation
-        if annotation is not None and annotation.file is not None:
-            act(annotation.file)
+        file = None if annotation is None else shown_file(annotation)
+        if file is not None:
+            act(file)
 
     def rename_file(self) -> None:
         """Ask for a new name for the file of the file attachment of the menu, once the menu has closed."""

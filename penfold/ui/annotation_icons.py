@@ -6,11 +6,13 @@ chosen in a menu of their names. Highlighters (rectangles and freehand drawings 
 highlighter pen) show as highlights, and polygons with a cloudy line as clouds.
 """
 
+from dataclasses import replace
 from gettext import gettext as _
 
 from gi.repository import Gio, GLib, Gtk
 
 from penfold.document.annotations import Annotation, Kind
+from penfold.document.attachments import Attachment
 from penfold.document.stamps import STAMP_GROUPS
 
 SELECT_TEXT_ICON = "font-select-symbolic"
@@ -76,6 +78,22 @@ def kind_names() -> dict[Kind, str]:
         Kind.FLASH: _("Flash Animation"),
         Kind.OTHER: _("Other Annotation"),
     }
+
+
+def shown_file(annotation: Annotation) -> Attachment | None:
+    """The file of an annotation, named: one Penfold makes has no name of its own, and takes its type's (Sound.wav)."""
+    file = annotation.file
+    if file is None or file.made is None:
+        return file
+    return replace(file, name=kind_names()[annotation.kind] + file.made)
+
+
+def shown_file_name(annotation: Annotation) -> str:
+    """What the interface calls the file of an annotation: its name; one Penfold makes, by its type alone ("Sound")."""
+    file = annotation.file
+    if file is None:
+        return ""
+    return file.name if file.made is None else kind_names()[annotation.kind]
 
 
 def comment_subject() -> str:

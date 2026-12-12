@@ -12,8 +12,9 @@ downloaded as an attached file is. They are annotations of four types:
   selector rendition chooses from (/S /SR), whose media clip (/C, /S /MCD) has the file (/D) and its type (/CT), else
   the type its name suggests.
 - A sound annotation (/Sound, 12.5.6.16) has its sound (/Sound, 13.3): its samples, in the PDF, without a file name.
-  PDF 2.0 deprecates it, but word processors still make it.
-- A 3D annotation (/3D, 13.6) has its 3D stream (/3DD), in the U3D or PRC format, without a file name.
+  PDF 2.0 deprecates it, but word processors still make it. Penfold makes a WAV file of it (sounds.py).
+- A 3D annotation (/3D, 13.6) has its 3D stream (/3DD, or that of the 3D reference it has there), in the U3D or PRC
+  format (its /Subtype), without a file name. Penfold makes a file of it as it is.
 
 The movies of older PDFs (/Movie, deprecated in PDF 2.0) and what is none of these are other annotations.
 """
@@ -26,6 +27,7 @@ import pikepdf
 
 from penfold.document.attachments import specified_name
 from penfold.document.pdf_values import name, text
+from penfold.document.sounds import sound_format, wav_file
 
 VIDEO = "Video"
 SOUND = "Sound"
@@ -35,17 +37,23 @@ FLASH = "Flash"
 RICH_MEDIA_KINDS = frozenset({VIDEO, SOUND, OBJECT_3D, FLASH})
 # How deep selector renditions may choose from others: a PDF that loops is not followed for ever.
 MAX_RENDITION_DEPTH = 8
+# The file extension of each format of 3D stream (/Subtype).
+MODEL_EXTENSIONS = {"U3D": ".u3d", "PRC": ".prc"}
+SOUND_EXTENSION = ".wav"
 
 
 @dataclass(frozen=True)
 class Media:
     """What an annotation plays: its type (VIDEO, SOUND, OBJECT_3D or FLASH), and the file specification of its file.
 
-    A sound annotation and a 3D annotation have their content in themselves, with no file specification (None).
+    A sound annotation and a 3D annotation have their content in themselves, with no file specification (None):
+    Penfold makes a file of it (made_file), with this extension ("" for a 3D format it does not know), if it can.
     """
 
     kind: str
     specification: pikepdf.Object | None = None
+    extension: str = ""
+    can_make: bool = False
 
 
 def media_of(annotation: pikepdf.Dictionary) -> Media | None:
@@ -56,10 +64,36 @@ def media_of(annotation: pikepdf.Dictionary) -> Media | None:
     if subtype == "Screen":
         return _screen(annotation)
     if subtype == "Sound":
-        return Media(SOUND) if isinstance(annotation.get("/Sound"), pikepdf.Stream) else None
-    if subtype == "3D":
-        return Media(OBJECT_3D) if isinstance(annotation.get("/3DD"), pikepdf.Stream) else None
-    return None
+        sound = annotation.get("/Sound")
+        if not isinstance(sound, pikepdf.Stream):
+            return None
+        return Media(SOUND, extension=SOUND_EXTENSION, can_make=sound_format(sound) is not None)
+    model = _model(annotation) if subtype == "3D" else None
+    if model is None:
+        return None
+    return Media(OBJECT_3D, extension=MODEL_EXTENSIONS.get(name(model.get("/Subtype")), ""), can_make=True)
+
+
+def made_file(annotation: pikepdf.Dictionary) -> bytes | None:
+    """The file Penfold makes of a sound or a 3D annotation (Media); None if it cannot."""
+    subtype = name(annotation.get("/Subtype"))
+    if subtype == "Sound":
+        return wav_file(annotation.get("/Sound"))
+    model = _model(annotation) if subtype == "3D" else None
+    if model is None:
+        return None
+    try:
+        return model.read_bytes()
+    except pikepdf.PdfError:
+        return None
+
+
+def _model(annotation: pikepdf.Dictionary) -> pikepdf.Stream | None:
+    """The 3D stream of a 3D annotation: its own, or that of the 3D reference it has (/3DRef)."""
+    model = annotation.get("/3DD")
+    if isinstance(model, pikepdf.Dictionary):
+        model = model.get("/3DD")
+    return model if isinstance(model, pikepdf.Stream) else None
 
 
 def annotation_file(annotation: pikepdf.Dictionary) -> pikepdf.Object | None:

@@ -18,7 +18,7 @@ from penfold.document.conversations import locked_conversations, reply_counts
 from penfold.document.document import OpenDocument
 from penfold.rendering.page_content import PageContent
 from penfold.rendering.renderer import Renderer
-from penfold.ui.annotation_icons import KIND_ICONS, kind_names, lock_image, shown_kind, stamp_name
+from penfold.ui.annotation_icons import KIND_ICONS, kind_names, lock_image, shown_file_name, shown_kind, stamp_name
 from penfold.ui.context_menu import is_menu_key
 from penfold.ui.sidebar.view_header import (
     RecentUse,
@@ -503,10 +503,11 @@ class AnnotationsView(Gtk.Box):
 def _own_text(annotation: Annotation) -> str:
     """What a row reads of an annotation's own: its text; a stamp without one, which stamp it is.
 
-    A file attachment, or a video, reads its file's name, and its text, if it has one, on the lines below.
+    A file attachment, or multimedia, reads its file's name (shown_file_name), and its text, if it has one, on the lines
+    below.
     """
     if annotation.kind in FILE_KINDS and annotation.file is not None:
-        return "\n".join(part for part in (annotation.file.name, annotation.text) if part)
+        return "\n".join(part for part in (shown_file_name(annotation), annotation.text) if part)
     if not annotation.text and annotation.kind is Kind.STAMP:
         return stamp_name(annotation.stamp)
     return annotation.text

@@ -1,5 +1,7 @@
 """Multimedia on pages: read from a PDF with their file, opened or downloaded as an attachment's, locked and deleted."""
 
+import io
+import wave
 from collections.abc import Iterator
 from dataclasses import replace
 from pathlib import Path
@@ -146,17 +148,57 @@ def test_a_screen_whose_file_is_not_inside_names_it(
     document.close()
 
 
-def test_a_sound_annotation_is_a_sound(tmp_path: Path) -> None:
+def test_a_sound_annotation_is_a_sound_made_a_wav_file(tmp_path: Path) -> None:
     document = OpenDocument.open(make_pdf_with_sound(tmp_path / "sound.pdf"))
     found = the_video(document)
     assert (found.kind, found.subtype, found.text) == (Kind.SOUND, "Sound", "The experiment")
+    assert found.file is not None
+    assert (found.file.name, found.file.made, found.file.mime_type, found.file.embedded) == (
+        "",  # It has no name of its own: the interface names it after its type.
+        ".wav",
+        "audio/x-wav",
+        True,
+    )
+    with wave.open(io.BytesIO(document.attachment_data(found.file))) as made:
+        assert (made.getnchannels(), made.getsampwidth(), made.getframerate()) == (2, 2, 22050)
+        assert made.readframes(-1) == bytes([1, 0, 2, 0, 3, 0, 4, 0])
     document.close()
 
 
-def test_a_3d_annotation_is_a_3d_object(tmp_path: Path) -> None:
-    document = OpenDocument.open(make_pdf_with_3d(tmp_path / "model.pdf"))
+def test_a_sound_that_cannot_be_made_a_wav_file_is_not_inside(tmp_path: Path) -> None:
+    document = OpenDocument.open(make_pdf_with_sound(tmp_path / "sound.pdf", bits=12))
+    found = the_video(document)
+    assert found.kind is Kind.SOUND
+    assert found.file is not None
+    assert not found.file.embedded  # Open and Download… are grayed out.
+    with pytest.raises(AttachmentError):
+        document.attachment_data(found.file)
+    document.close()
+
+
+@pytest.mark.parametrize(("file_format", "extension"), [("U3D", ".u3d"), ("PRC", ".prc"), ("Other", "")])
+def test_a_3d_annotation_is_a_3d_object_with_its_stream_as_it_is(
+    tmp_path: Path, file_format: str, extension: str
+) -> None:
+    document = OpenDocument.open(make_pdf_with_3d(tmp_path / "model.pdf", b"model", file_format=file_format))
     found = the_video(document)
     assert (found.kind, found.subtype) == (Kind.OBJECT_3D, "3D")
+    assert found.file is not None
+    assert (found.file.name, found.file.made, found.file.embedded) == ("", extension, True)
+    assert document.attachment_data(found.file) == b"model"
+    document.close()
+
+
+def test_a_3d_annotation_may_have_its_stream_in_a_3d_reference(tmp_path: Path) -> None:
+    path = make_pdf_with_3d(tmp_path / "model.pdf", b"model")
+    with pikepdf.open(path, allow_overwriting_input=True) as pdf:
+        annotation = pdf.pages[0].Annots[0]
+        annotation["/3DD"] = pikepdf.Dictionary({"/Type": pikepdf.Name("/3DRef"), "/3DD": annotation["/3DD"]})
+        pdf.save(path)
+    document = OpenDocument.open(path)
+    found = the_video(document)
+    assert found.file is not None
+    assert (found.kind, document.attachment_data(found.file)) == (Kind.OBJECT_3D, b"model")
     document.close()
 
 
