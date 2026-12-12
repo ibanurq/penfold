@@ -80,6 +80,7 @@ penfold/
 │   ├── attachments.py        The files attached to the document: reading them, their private copies, writing them.
 │   ├── protection.py         The passwords and permissions of a PDF, as read, chosen and written.
 │   ├── signatures.py         What the digital signatures of a PDF say, unchecked: all their reading, on its own.
+│   ├── videos.py             The videos on the pages (rich media annotations): finding the file of each.
 │   ├── history.py, commands/ Undo and redo, and one command class per kind of change.
 │   └── saving.py, extracting.py, names.py
 ├── rendering/                Drawing with Poppler and cairo: pages in worker threads, annotations, images, text boxes, stamps, search.
@@ -352,6 +353,7 @@ What the four list views share:
   name, `/Name`: translated for those of the standard and Penfold’s, as it is for others; “Draft” without one, as the
   standard says); shapes without text, “No text”. A file attachment (“File Attachment”, the paperclip) shows the
   name of its file and, if it has one (other programs’), its own text in the lines below; without text, nothing more.
+  So does a video (1.7; “Video”, Adwaita’s video camera, `camera-video-symbolic`), in Other Types.
 - The annotations of the page being read are marked, and the list scrolls to the first one.
 - Click goes to the annotation. Right click opens the same menu as on the page (see “Editing annotations”); it acts
   on one annotation, so there is no counter. Delete removes the selected ones, with “Undo”.
@@ -612,7 +614,18 @@ Preferences as `/T` (`Penfold` if it is empty). Text in `/Contents` is UTF-16.
   one of another program keeps its file specification (with its description), its text (`/Contents`, only read) and
   the drawing its program made when it is only moved, locked or renamed (a new name changes `/F` and `/UF`); a color
   gives it Penfold’s, a 20 pt square round the centre of its own (so does it to a comment of another size). Deleted, its file goes with it. It is only moved, as a comment, without handles. A double click on
-  its icon opens its file, as in the side panel. It goes with its page when pages are extracted, merged or added.
+  its icon opens its file, as in the side panel. When the pointer rests on its icon (1.7), GNOME’s tooltip shows the
+  name of its file, whole (on two lines if it is long), and nothing else. It goes with its page when pages are
+  extracted, merged or added.
+- **Video** (1.7): a rich media annotation (`/RichMedia`) whose content is a video: its file is that of its first
+  video configuration (`/RichMediaContent /Configurations`: one of `/Subtype /Video`, or without a type and whose first
+  instance is a video; the file of its instance, `/Asset`). Penfold does not make, draw or play videos: the page shows
+  the picture the PDF has for it (its appearance), unchanged. Its file is opened and downloaded as a file attachment’s
+  (see “Editing annotations”), from its menu or with a double click anywhere on it; one whose file is not inside the
+  PDF (only named, or a web address) is neither opened nor downloaded. It is locked and deleted as any annotation,
+  and goes with its page when pages are extracted, merged or added. Other rich media (sounds, Flash, 3D) and the videos
+  of older PDFs (screen and movie annotations) are other annotations. It is not one of the files of the Attachments
+  view.
 - **Text box:** written **directly in the box, on the page**, which grows downwards as the text needs; Ctrl+Enter or a
   click outside accept, Esc cancels; empty, nothing is made. The text is laid out with Pango and saved as a drawing with
   the glyphs embedded (Liberation Sans, under the SIL Open Font License, allows it); characters it lacks are drawn, and
@@ -653,9 +666,9 @@ Preferences as `/T` (`Penfold` if it is empty). Text in `/Contents` is UTF-16.
   - **Shapes:** rectangles, circles, arrows and lines, polygons (also clouds), polylines, freehand drawings;
   - **Text Elements:** comments, text boxes (also callouts), insert-text marks;
   - **Images and Stamps:** images (stamps whose drawing is an image) and the other stamps;
-  - **Other Types:** everything else that is listed (attachments, sounds, redactions, watermarks…). Links, form fields
-    and pop-ups are not listed, nor the marks and review states of an annotation (another annotation that answers it
-    with `/State`): they are not replies.
+  - **Other Types:** everything else that is listed (attachments, videos, sounds, redactions, watermarks…). Links,
+    form fields and pop-ups are not listed, nor the marks and review states of an annotation (another annotation that
+    answers it with `/State`): they are not replies.
 - **Replies** (1.4). The interface speaks of **comments** and their **replies** alone (a reply to a
   reply is a reply too): “Open Comment…”, the Comment dialog, “3 replies”. An annotation that answers another of its
   page (`/IRT`, without `/RT /Group`) is a reply to it. Penfold reads them, and the flags of every annotation (`/F`,
@@ -727,8 +740,8 @@ Edit Text….
 
 ```
 ( ● ) ( ● ) ( ● ) ( ● ) ( ● ) ( ● )     the six colors; one click changes and closes
-Open                                    file attachments
-Download…                               file attachments
+Open                                    file attachments and videos
+Download…                               file attachments and videos
 Rename…                                 file attachments
 Open Comment…                           comments
 Edit Text…                              text boxes and callouts
@@ -743,7 +756,8 @@ Delete
 
 - **Open, Download… and Rename…** (file attachments): as in the Attachments view, on the file attached (see “Side
   panel”); Rename… takes any name. With a lock, or in a PDF that does not allow annotating, only Open and Download…
-  (and Unlock, with a lock) are left.
+  (and Unlock, with a lock) are left. A video’s menu is Open · Download… · Lock · Delete (1.7), Open and Download… on
+  its file in the same way; grayed out if its file is not inside the PDF.
 - **Open Comment…:** the Comment dialog (see Replies).
 - **Edit Text…:** a text box or a callout by writing on the page, as when it was made (a
   callout’s line and a cloudy border stay shown meanwhile, and follow the box as it grows).
@@ -979,7 +993,7 @@ rights some forms carry (a signature that lets other readers fill them in).
   names, never another), the signing time and the timestamp token (RFC 3161). The bytes come from the PDF, so every
   length is checked against the data, the depth is limited, and anything unexpected leaves that value empty instead of
   failing. A signature broken by a program that saved over it is still read: what it says is still there.
-- **What stays:** reading, finding, copying text, opening and downloading attachments, the views and slides, printing
+- **What stays:** reading, finding, copying text, opening and downloading attachments (and videos, 1.7), the views and slides, printing
   (with the signatures as they are shown), Properties (to read), and extracting pages (“Delete Pages After Extraction” is grayed
   out). Printing, copying and extracting follow the PDF’s permissions as for any PDF.
 - **Save As…** copies the file byte for byte, as it was opened, as a file manager would: its signatures arrive whole.
@@ -1119,8 +1133,12 @@ the same ones are often given to many PDFs.
   dialog is open.
 - **Save Current Settings as Preset…** (an `AdwButtonRow`): an alert, “Save Preset”, with a box for the **Name** and
   Cancel · Save; with passwords, “Passwords are saved unencrypted: anyone with the file can read them.”. Spaces around
-  the name are taken out. A name with a character that Windows does not allow in a file name says in red “The name
-  cannot contain these characters: / \ : * ? " < > |” and greys out Save. A name already saved, capitals apart (on
+  the name are taken out. A name Windows does not allow as a file name greys out Save, and a line in red says why,
+  only while it is not allowed: one with a character it does not allow, “The name cannot contain these characters:
+  / \ : * ? " < > |”; the name of one of its devices (1.7: CON, PRN, AUX, NUL, COM1 to COM9, LPT1 to LPT9, in any
+  capitals, alone or with something after a period, as `nul.office`), “Windows does not allow this name”; and one that
+  ends in a period (1.7), “The name cannot end in a period”. Those already saved with such a name (Linux allowed it)
+  are still listed and loaded. A name already saved, capitals apart (on
   Windows they are the same file), asks “Replace “name”?” (“A preset with this name already exists.”, Cancel ·
   Replace, in red). It keeps what the blocks show, which the list then shows as loaded. It is greyed out when Apply is,
   and with an opening password Penfold does not know. If it cannot be written, “Could not save “name””.
