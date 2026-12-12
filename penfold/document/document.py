@@ -28,6 +28,7 @@ from penfold.document.forms import FieldValue, FormField, read_form_fields
 from penfold.document.geometry import Rectangle, turned_size
 from penfold.document.history import Change, Command, History
 from penfold.document.initial_view import read_initial_view, read_opening
+from penfold.document.multimedia import annotation_file
 from penfold.document.page_frame import PageFrame
 from penfold.document.page_images import picture_areas
 from penfold.document.page_labels import read_page_labels
@@ -43,7 +44,6 @@ from penfold.document.protection import Protection, read_protection
 from penfold.document.saving import SavePlan
 from penfold.document.signatures import Signature, read_signatures
 from penfold.document.sources import SourceFile, Sources, check_assembly, locate
-from penfold.document.videos import annotation_file
 from penfold.errors import AssemblyNotAllowedError, PenfoldError
 
 
@@ -403,7 +403,7 @@ class OpenDocument:
             raise AttachmentError(attachment.name) from error
 
     def _specification_of(self, attachment: Attachment) -> pikepdf.Object | None:
-        """The file specification an attachment was read from: in a name tree, or in an annotation (a video's too)."""
+        """The file specification an attachment was read from: in a name tree, or in an annotation (multimedia too)."""
         if attachment.source is not None and attachment.tree_key is not None:
             return specification(self.sources.pdf(attachment.source), attachment.tree_key)
         if attachment.annotation is None:

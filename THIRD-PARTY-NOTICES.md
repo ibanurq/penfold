@@ -13,7 +13,8 @@ following third-party works, each under its own license, which is compatible wit
   - `filter` (Filter, in the Annotations view), as `penfold-filter-symbolic.svg`;
   - `certificate` (the Signatures view of the side panel, and its rows), as `penfold-certificate-symbolic.svg`;
   - for the annotation types, in the annotation bar and the Annotations view, as `penfold-type-*-symbolic.svg`:
-    `draw-rectangle` (rectangles), `draw-circle` (circles), `top-right-arrow` (arrows) and `drawing` (other types).
+    `draw-rectangle` (rectangles), `draw-circle` (circles), `top-right-arrow` (arrows), `3d-box` (3D objects) and
+    `drawing` (other types).
   All by Jakub Steiner. The other icons in that folder (the highlight, squiggly underline, polygon, polyline,
   freehand, text box, callout and stamp types, Collapse All and Expand All) and the app icon are Penfold’s own.
 - Changed for Penfold: `comment`, by Jakub Steiner, with three lines of text added inside it, as

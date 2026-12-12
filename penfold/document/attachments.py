@@ -160,11 +160,16 @@ def tree_items(pdf: pikepdf.Pdf) -> list[tuple[str, pikepdf.Object]]:
 
 
 def specified_name(found: pikepdf.Object, key: str) -> str:
-    """The name of the file of a file specification, without any folder: /UF, else /F, else the key in the tree."""
+    """The name of the file of a file specification, without any folder: /UF, else /F, else the key in the tree.
+
+    One that is a web address (/FS /URL, 7.11.5) is named by the whole address.
+    """
     if isinstance(found, pikepdf.String):
         return _file_name(text(found)) or key
     if not isinstance(found, pikepdf.Dictionary):
         return key
+    if pdf_name(found.get("/FS")) == "URL":
+        return text(found.get("/F")) or key
     return _file_name(text(found.get("/UF"))) or _file_name(text(found.get("/F"))) or key
 
 

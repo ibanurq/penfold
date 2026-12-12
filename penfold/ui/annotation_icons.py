@@ -35,6 +35,9 @@ KIND_ICONS = {
     Kind.STAMP: "penfold-type-stamp-symbolic",
     Kind.FILE_ATTACHMENT: "mail-attachment-symbolic",
     Kind.VIDEO: "camera-video-symbolic",
+    Kind.SOUND: "audio-x-generic-symbolic",
+    Kind.OBJECT_3D: "penfold-type-3d-object-symbolic",
+    Kind.FLASH: "applications-multimedia-symbolic",
     Kind.OTHER: "penfold-type-other-symbolic",
 }
 
@@ -68,6 +71,9 @@ def kind_names() -> dict[Kind, str]:
         Kind.STAMP: _("Stamp"),
         Kind.FILE_ATTACHMENT: _("File Attachment"),
         Kind.VIDEO: _("Video"),
+        Kind.SOUND: _("Sound"),
+        Kind.OBJECT_3D: _("3D Object"),
+        Kind.FLASH: _("Flash Animation"),
         Kind.OTHER: _("Other Annotation"),
     }
 

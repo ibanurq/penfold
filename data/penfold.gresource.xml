@@ -8,6 +8,7 @@
     <file preprocess="xml-stripblanks">icons/scalable/actions/penfold-expand-all-symbolic.svg</file>
     <file preprocess="xml-stripblanks">icons/scalable/actions/penfold-filter-symbolic.svg</file>
     <file preprocess="xml-stripblanks">icons/scalable/actions/penfold-fit-width-symbolic.svg</file>
+    <file preprocess="xml-stripblanks">icons/scalable/actions/penfold-type-3d-object-symbolic.svg</file>
     <file preprocess="xml-stripblanks">icons/scalable/actions/penfold-type-arrow-symbolic.svg</file>
     <file preprocess="xml-stripblanks">icons/scalable/actions/penfold-type-callout-symbolic.svg</file>
     <file preprocess="xml-stripblanks">icons/scalable/actions/penfold-type-circle-symbolic.svg</file>

@@ -298,31 +298,24 @@ def make_pdf_with_video(
     data: bytes = b"frames",
     *,
     file: Literal["inside", "outside"] = "inside",
-    content: Literal["Video", "Sound", "untyped video"] = "Video",
+    content: Literal["Video", "Sound", "3D", "Flash", "untyped video", "Unknown"] = "Video",
 ) -> Path:
     """Write a PDF with a video on its first page, as another program does; return its path.
 
-    It is a rich media annotation, from (100, 500) to (300, 600) from the bottom left corner, with its picture (a grey
-    rectangle) and a text; its content has the file (in its assets, and as the asset of the instance of its
-    configuration).
+    It is a rich media annotation (with_media); its content has the file (in its assets, and as the asset of the
+    instance of its configuration).
 
     Args:
         path: where to write it.
         name: the video's file name.
         data: the video's content, embedded in the PDF.
         file: whether the file is inside the PDF, or only named by it ("outside").
-        content: the type of the configuration: a video, a sound, or one without a type whose instance is a video.
+        content: the type of the configuration: a video, a sound, a 3D object, a Flash animation, one without a type
+            whose instance is a video, or one of a type of no rich media.
     """
     pdf = pikepdf.new()
-    pdf.add_blank_page(page_size=A4)
-    specification = pikepdf.Dictionary(Type=pikepdf.Name.Filespec, F=pikepdf.String(name), UF=pikepdf.String(name))
-    if file == "inside":
-        stream = pikepdf.Stream(pdf, data)
-        stream.Type = pikepdf.Name.EmbeddedFile
-        stream.Subtype = pikepdf.Name("/video/mp4")
-        specification.EF = pikepdf.Dictionary(F=stream)
-    specification = pdf.make_indirect(specification)
-    kind = pikepdf.Name("/Sound") if content == "Sound" else pikepdf.Name.Video
+    specification = _file_specification(pdf, name, data, "video/mp4", file)
+    kind = pikepdf.Name.Video if content == "untyped video" else pikepdf.Name(f"/{content}")
     configuration = pikepdf.Dictionary(
         Type=pikepdf.Name.RichMediaConfiguration,
         Instances=pikepdf.Array(
@@ -331,27 +324,129 @@ def make_pdf_with_video(
     )
     if content != "untyped video":
         configuration.Subtype = kind
+    annotation = pikepdf.Dictionary(
+        Subtype=pikepdf.Name.RichMedia,
+        RichMediaContent=pikepdf.Dictionary(
+            Assets=pikepdf.Dictionary(Names=pikepdf.Array([pikepdf.String(name), specification])),
+            Configurations=pikepdf.Array([pdf.make_indirect(configuration)]),
+        ),
+        RichMediaSettings=pikepdf.Dictionary(),
+    )
+    return with_media(pdf, annotation, path)
+
+
+def make_pdf_with_screen(  # noqa: PLR0913 (the ways a screen annotation plays its file)
+    path: Path,
+    name: str = "talk.mp4",
+    data: bytes = b"frames",
+    *,
+    file: Literal["inside", "outside", "web"] = "inside",
+    content_type: str = "video/mp4",
+    selector: bool = False,
+    additional: bool = False,
+) -> Path:
+    """Write a PDF with a screen annotation that plays a file, as PDF 2.0 says; return its path (with_media).
+
+    Args:
+        path: where to write it.
+        name: the file's name; a web address if file is "web".
+        data: the file's content, embedded in the PDF.
+        file: whether the file is inside the PDF, only named by it ("outside"), or at a web address ("web").
+        content_type: the type the media clip says its file is (/CT); "" for none.
+        selector: whether a selector rendition chooses the media rendition (after one that plays no file).
+        additional: whether the rendition action is one of its additional actions (/AA), rather than its action (/A).
+    """
+    pdf = pikepdf.new()
+    specification = _file_specification(pdf, name, data, content_type, file)
+    clip = pikepdf.Dictionary(Type=pikepdf.Name.MediaClip, S=pikepdf.Name.MCD, D=specification)
+    if content_type:
+        clip.CT = pikepdf.String(content_type)
+    rendition = pikepdf.Dictionary(Type=pikepdf.Name.Rendition, S=pikepdf.Name.MR, C=clip)
+    if selector:
+        nothing = pikepdf.Dictionary(Type=pikepdf.Name.Rendition, S=pikepdf.Name.MR)
+        rendition = pikepdf.Dictionary(
+            Type=pikepdf.Name.Rendition, S=pikepdf.Name.SR, R=pikepdf.Array([nothing, rendition])
+        )
+    action = pikepdf.Dictionary(S=pikepdf.Name.Rendition, OP=0, R=rendition)
+    annotation = pikepdf.Dictionary(Subtype=pikepdf.Name.Screen)
+    if additional:
+        annotation.AA = pikepdf.Dictionary(PO=action)
+    else:
+        annotation.A = action
+    return with_media(pdf, annotation, path)
+
+
+def make_pdf_with_sound(  # noqa: PLR0913 (what a sound says of its samples)
+    path: Path,
+    samples: bytes = bytes([0, 1, 0, 2, 0, 3, 0, 4]),
+    *,
+    rate: int = 22050,
+    channels: int = 2,
+    bits: int = 16,
+    encoding: str = "Signed",
+) -> Path:
+    """Write a PDF with a sound annotation, as word processors still make, with its samples; return its path.
+
+    Args:
+        path: where to write it.
+        samples: the sound's samples, as the PDF has them (from the highest byte of each).
+        rate: samples a second, of each channel (/R).
+        channels: how many (/C).
+        bits: of each sample (/B).
+        encoding: of the samples (/E): Raw, Signed, muLaw or ALaw; "" for none.
+    """
+    pdf = pikepdf.new()
+    sound = pikepdf.Stream(pdf, samples)
+    sound.Type, sound.R, sound.C, sound.B = pikepdf.Name.Sound, rate, channels, bits
+    if encoding:
+        sound.E = pikepdf.Name(f"/{encoding}")
+    annotation = pikepdf.Dictionary(Subtype=pikepdf.Name.Sound, Sound=sound, Name=pikepdf.Name.Speaker)
+    return with_media(pdf, annotation, path)
+
+
+def make_pdf_with_3d(path: Path, data: bytes = b"U3D\x00model", *, file_format: str = "U3D") -> Path:
+    """Write a PDF with a 3D annotation, with its 3D stream in a format (/Subtype: U3D or PRC); return its path."""
+    pdf = pikepdf.new()
+    model = pikepdf.Stream(pdf, data)
+    model.Type, model.Subtype = pikepdf.Name("/3D"), pikepdf.Name(f"/{file_format}")
+    annotation = pikepdf.Dictionary({"/Subtype": pikepdf.Name("/3D"), "/3DD": model})
+    return with_media(pdf, annotation, path)
+
+
+def with_media(pdf: pikepdf.Pdf, annotation: pikepdf.Dictionary, path: Path) -> Path:
+    """Put an annotation on the first page of a new PDF, write it, and return its path.
+
+    It is from (100, 500) to (300, 600) from the bottom left corner, with a picture (a grey rectangle) and a text, "The
+    experiment".
+    """
+    pdf.add_blank_page(page_size=A4)
     drawing = pikepdf.Stream(pdf, b"0.5 g 0 0 200 100 re f")
     drawing.Type, drawing.Subtype = pikepdf.Name.XObject, pikepdf.Name.Form
     drawing.BBox = pikepdf.Array([0, 0, 200, 100])
-    annotation = pdf.make_indirect(
-        pikepdf.Dictionary(
-            Type=pikepdf.Name.Annot,
-            Subtype=pikepdf.Name.RichMedia,
-            Rect=pikepdf.Array([100, 500, 300, 600]),
-            Contents=pikepdf.String("The experiment"),
-            F=4,
-            AP=pikepdf.Dictionary(N=drawing),
-            RichMediaContent=pikepdf.Dictionary(
-                Assets=pikepdf.Dictionary(Names=pikepdf.Array([pikepdf.String(name), specification])),
-                Configurations=pikepdf.Array([pdf.make_indirect(configuration)]),
-            ),
-            RichMediaSettings=pikepdf.Dictionary(),
-        )
-    )
-    pdf.pages[0].obj.Annots = pdf.make_indirect(pikepdf.Array([annotation]))
+    annotation.Type = pikepdf.Name.Annot
+    annotation.Rect = pikepdf.Array([100, 500, 300, 600])
+    annotation.Contents = pikepdf.String("The experiment")
+    annotation.F = 4
+    annotation.AP = pikepdf.Dictionary(N=drawing)
+    pdf.pages[0].obj.Annots = pdf.make_indirect(pikepdf.Array([pdf.make_indirect(annotation)]))
     pdf.save(path)
     return path
+
+
+def _file_specification(
+    pdf: pikepdf.Pdf, name: str, data: bytes, mime_type: str, file: Literal["inside", "outside", "web"]
+) -> pikepdf.Dictionary:
+    """A file specification: of a file inside the PDF, of a file outside it, or of a web address."""
+    if file == "web":
+        return pdf.make_indirect(pikepdf.Dictionary(FS=pikepdf.Name.URL, F=pikepdf.String(name)))
+    specification = pikepdf.Dictionary(Type=pikepdf.Name.Filespec, F=pikepdf.String(name), UF=pikepdf.String(name))
+    if file == "inside":
+        stream = pikepdf.Stream(pdf, data)
+        stream.Type = pikepdf.Name.EmbeddedFile
+        if mime_type:
+            stream.Subtype = pikepdf.Name(f"/{mime_type}")
+        specification.EF = pikepdf.Dictionary(F=stream)
+    return pdf.make_indirect(specification)
 
 
 # A PDF that encrypts only its attached files (the EFF crypt filter of the standard security handler, revision 4).

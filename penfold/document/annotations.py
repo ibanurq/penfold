@@ -7,8 +7,9 @@ fields and pop-up windows are not annotations to list. Stamps are listed as imag
 stamps otherwise (images.py); text boxes with a callout line (/IT /FreeTextCallout) as callouts. A cloudy border
 (/BE << /S /C >>) is a line style, of closed shapes and text boxes: a polygon with one is a cloud (clouds.py).
 Rectangles and freehand drawings made with a highlighter pen by other programs (/IT /Highlight, /InkHighlight) stay
-highlighters. A file attachment (/FileAttachment) holds its file (attachments.py), and a video (a rich media annotation
-whose content is a video, /RichMedia) its video as such a file (videos.py): without them, each is of another type.
+highlighters. A file attachment (/FileAttachment) holds its file (attachments.py), and multimedia (a video, a sound, a
+3D object or a Flash animation: rich media, screen, sound and 3D annotations) what it plays as such a file
+(multimedia.py): without them, each is of another type.
 
 An annotation may answer another of its page (/IRT, 12.5.6.2): its replies, and their replies, are a conversation that
 starts with it. One that only groups with another (/RT /Group) does not answer it. The marks and review states of an
@@ -25,12 +26,13 @@ from itertools import pairwise
 
 import pikepdf
 
+from penfold.document import multimedia
 from penfold.document.attachments import Attachment, files_locked, page_attachment
 from penfold.document.clouds import CLOUD_INTENSITY, CLOUD_INTENT, cloud_reach
 from penfold.document.images import image_drawing, stamp_drawing
+from penfold.document.multimedia import media_of
 from penfold.document.page_frame import PageFrame
 from penfold.document.pdf_values import date, name, number, numbers, text
-from penfold.document.videos import video_specification
 
 # The author of new annotations when none is set in the preferences.
 DEFAULT_AUTHOR = "Penfold"
@@ -117,13 +119,22 @@ class Kind(enum.Enum):
     IMAGE = "StampImage"
     STAMP = "Stamp"
     FILE_ATTACHMENT = "FileAttachment"
-    VIDEO = "RichMedia"
-    """A rich media annotation whose content is a video (videos.py); one of another content is of the rest."""
+    VIDEO = multimedia.VIDEO
+    """Multimedia (multimedia.py) that plays a video: a rich media or a screen annotation."""
+    SOUND = multimedia.SOUND
+    """Multimedia that plays a sound: a rich media, a screen or a sound annotation."""
+    OBJECT_3D = multimedia.OBJECT_3D
+    """Multimedia that shows a 3D object: a rich media or a 3D annotation."""
+    FLASH = multimedia.FLASH
+    """Multimedia that plays a Flash animation: a rich media annotation."""
     OTHER = "Other"
 
     @property
     def subtype(self) -> str:
-        """The annotation type (/Subtype) of this type: images are stamps, callouts text boxes, clouds polygons."""
+        """The annotation type (/Subtype) of this type: images are stamps, callouts text boxes, clouds polygons.
+
+        Multimedia types are of several annotation types (multimedia.py): what this gives for them is no subtype.
+        """
         return {Kind.IMAGE: "Stamp", Kind.CALLOUT: "FreeText", Kind.CLOUD: "Polygon"}.get(self, self.value)
 
 
@@ -244,17 +255,21 @@ def default_style(kind: Kind) -> Style:
     return Style()
 
 
+# The multimedia types (multimedia.py), told by what an annotation plays rather than by its type.
+MULTIMEDIA = frozenset({Kind.VIDEO, Kind.SOUND, Kind.OBJECT_3D, Kind.FLASH})
 SUBTYPE_KINDS = {
-    f"/{kind.subtype}": kind for kind in Kind if kind not in {Kind.OTHER, Kind.IMAGE, Kind.CALLOUT, Kind.CLOUD}
+    f"/{kind.subtype}": kind
+    for kind in Kind
+    if kind not in {Kind.OTHER, Kind.IMAGE, Kind.CALLOUT, Kind.CLOUD, *MULTIMEDIA}
 }
 # Marks on text, whose list row shows the marked text when they have no text of their own.
 TEXT_MARKUPS = frozenset({Kind.HIGHLIGHT, Kind.UNDERLINE, Kind.SQUIGGLY, Kind.STRIKE_OUT})
 # The types that keep their drawing (images.py), painted stretched to their rectangle; a stamp only if it has one.
 KEPT_DRAWINGS = frozenset({Kind.IMAGE, Kind.STAMP})
-# The types that hold a file (attachments.py): a file attachment's, a video's.
-FILE_KINDS = frozenset({Kind.FILE_ATTACHMENT, Kind.VIDEO})
+# The types that hold a file (attachments.py): a file attachment's, what multimedia plays.
+FILE_KINDS = frozenset({Kind.FILE_ATTACHMENT, *MULTIMEDIA})
 # The types of other programs that Penfold neither makes nor draws: it lists them, and locks and deletes them.
-FOREIGN_KINDS = frozenset({Kind.VIDEO, Kind.OTHER})
+FOREIGN_KINDS = frozenset({*MULTIMEDIA, Kind.OTHER})
 # The types shown as an icon of a fixed size, upright however the page is turned, that are only moved.
 ICONS = frozenset({Kind.COMMENT, Kind.FILE_ATTACHMENT})
 # The side of Penfold's icons, in points: a square.
@@ -279,7 +294,7 @@ class Annotation:
     points it measures (its leader lines and the line between them, where it is clicked). An image has no colour. A
     stamp has its name (/Name: "Approved", "Draft"…). A callout is a text box, whose rectangle is its box, and its
     callout line: its tip (with an arrowhead), its knee and the point where it joins the box (document/callouts.py). A
-    file attachment has its file, and a video its video.
+    file attachment has its file, and multimedia what it plays (none for a sound or a 3D object without a file name).
 
     A managed annotation is drawn and written by Penfold, with a unique name (/NM), its creation date and, once changed,
     the date it was changed (/M; else the creation date). Its foreign look is what of its look as read from a PDF
@@ -729,9 +744,9 @@ def _read_annotation(
     if kind is Kind.FILE_ATTACHMENT:
         file = page_attachment(annotation.get("/FS"), page, origin, locked=files_locked)
         kind = kind if file is not None else Kind.OTHER  # Without its file, it is nothing Penfold knows.
-    elif kind is Kind.VIDEO:
-        file = page_attachment(video_specification(annotation), page, origin, locked=files_locked)
-        kind = kind if file is not None else Kind.OTHER  # A sound, say.
+    elif kind is Kind.OTHER and (media := media_of(annotation)) is not None:
+        kind = Kind(media.kind)
+        file = page_attachment(media.specification, page, origin, locked=files_locked)
     strokes = _strokes(annotation.get("/InkList"), frame) if kind is Kind.FREEHAND else ()
     if kind is Kind.FREEHAND and not strokes:
         kind = Kind.OTHER  # Without its strokes, Penfold cannot draw it.
