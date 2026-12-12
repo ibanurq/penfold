@@ -1392,6 +1392,9 @@ class DocumentView(Gtk.Widget, Gtk.Scrollable):
         self.add_controller(keys)
         # The conversation of a comment, while the pointer rests on its icon.
         self.conversation_hover = ConversationHover(self, self._conversation_of)
+        # The name of a file attached to a page, while the pointer rests on its icon.
+        self.set_has_tooltip(True)
+        self.connect("query-tooltip", self._on_query_tooltip)
 
     def page_point(self, x: float, y: float, clamp: bool = False) -> PagePoint | None:
         """Convert a point of the widget to a point of a page; with clamp, the nearest page if it falls between."""
@@ -1477,6 +1480,24 @@ class DocumentView(Gtk.Widget, Gtk.Scrollable):
         shown_x, shown_y, _x, _y = page.from_source((x, y, x, y))
         left, top = page.to_source(shown_x - side / 2, shown_y - side / 2)
         return left, top, left + side, top + side
+
+    def file_name_at(self, x: float, y: float) -> tuple[str, Gdk.Rectangle] | None:
+        """The name of the file attached to a page whose icon is under a point of the widget, and where its icon is."""
+        icon = None if self.presenting else self.icon_at(x, y)
+        place = None if icon is None else self.view_rectangle(icon)
+        if icon is None or icon.file is None or place is None:
+            return None
+        return icon.file.name, place
+
+    def _on_query_tooltip(self, _view: Gtk.Widget, x: int, y: int, keyboard_mode: bool, tooltip: Gtk.Tooltip) -> bool:
+        """Show the name of a file attached to a page while the pointer rests on its icon (not while dragging)."""
+        found = None if keyboard_mode or self._drag.is_active() else self.file_name_at(x, y)
+        if found is None:
+            return False
+        name, place = found
+        tooltip.set_text(name)
+        tooltip.set_tip_area(place)  # Off its icon, it goes.
+        return True
 
     def _conversation_of(self, comment: Annotation) -> Conversation | None:
         """The messages of a comment's conversation, as read, and where its icon is (None if no longer shown)."""
