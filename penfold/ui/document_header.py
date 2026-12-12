@@ -8,6 +8,7 @@ from penfold import config
 from penfold.document.access_permissions import AccessPermissions
 from penfold.document.document import OpenDocument
 from penfold.ui.annotation_icons import LOCK_ICON
+from penfold.ui.dialogs.protection_pages import permission_titles
 from penfold.ui.menus import attach_main_menu
 
 # The template uses this widget by name: importing it also registers its type with GTK.
@@ -59,22 +60,17 @@ class PenfoldDocumentHeader(Adw.Bin):
 
 
 def describe_denied_permissions(permissions: AccessPermissions, *, ignored: bool) -> str:
-    """Say what the user access permissions of a PDF do not allow, one line each (the tooltip of the lock)."""
-    lines = [f"• {sentence}" for sentence in denied_sentences(permissions.denied)]
-    heading = _("This document has the following access permissions:")
+    """Say what the user access permissions of a PDF do not allow, one name a line (the tooltip of the lock)."""
+    lines = [f"• {name}" for name in denied_names(permissions.denied)]
+    heading = _("This document does not allow:")
     ending = _("They have been ignored as set in Preferences.") if ignored else _("They can be ignored in Preferences.")
     # An empty line on each side of the list.
     return "\n".join([heading, "", *lines, "", ending])
 
 
-def denied_sentences(denied: list[str]) -> list[str]:
-    """One sentence for each user access permission denied (AccessPermissions.denied), in the same order."""
-    sentences = {
-        "print": _("It cannot be printed"),
-        "fill_forms": _("Its forms cannot be filled in"),
-        "annotate": _("It cannot be annotated"),
-        "assemble": _("Its pages and bookmarks cannot be changed"),
-        "copy": _("Its text cannot be copied"),
-        "modify": _("Its form cannot be flattened"),
-    }
-    return [sentences[name] for name in denied]
+def denied_names(denied: list[str]) -> list[str]:
+    """The names of the user access permissions denied (AccessPermissions.denied), as the Protection window has them.
+
+    In the order of its switches. Printing in high quality is never among them: Penfold does not respect it.
+    """
+    return [title for name, title in permission_titles().items() if name in denied]

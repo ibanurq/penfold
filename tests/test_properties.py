@@ -122,6 +122,15 @@ def test_security_says_whether_it_has_a_password_and_what_it_denies(tmp_path: Pa
     assert properties.denied == ["fill_forms", "annotate", "assemble", "modify"]
 
 
+@pytest.mark.usefixtures("application")
+def test_the_permissions_denied_are_named_as_in_the_protection_window() -> None:
+    from penfold.ui.dialogs.properties_dialog import denied_list
+
+    listed = denied_list(["print", "fill_forms", "modify"])
+    assert listed == "Does not allow:\n• Print\n• Modify Content\n• Fill In Forms"
+    assert denied_list([]) == "Unrestricted"
+
+
 def test_a_merged_document_has_no_file_information_or_version(described_pdf: Path, tmp_path: Path) -> None:
     merged = OpenDocument.merge(
         [PdfToMerge(described_pdf)],

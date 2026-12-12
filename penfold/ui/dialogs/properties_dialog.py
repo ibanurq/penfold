@@ -31,7 +31,7 @@ from penfold.document.properties import (
     paper_size,
 )
 from penfold.ui.dialogs.add_pages_dialog import size_name
-from penfold.ui.document_header import denied_sentences
+from penfold.ui.document_header import denied_names
 
 # The names of languages by their codes, and their translations, from the system's iso-codes (as GNOME's own).
 LANGUAGE_CODES = Path("/usr/share/iso-codes/json/iso_639-3.json")
@@ -263,10 +263,17 @@ def _groups(properties: DocumentProperties) -> list[tuple[str, list[tuple[str, s
             _("Security"),
             [
                 (_("Password"), _("Yes") if properties.has_password else _("No")),
-                (_("Permissions"), "\n".join(denied_sentences(properties.denied)) or _("Unrestricted")),
+                (_("Permissions"), denied_list(properties.denied)),
             ],
         ),
     ]
+
+
+def denied_list(denied: list[str]) -> str:
+    """What the permissions of a PDF do not allow: "Does not allow:" and their names, one a line; or "Unrestricted"."""
+    if not denied:
+        return _("Unrestricted")
+    return "\n".join([_("Does not allow:"), *(f"• {name}" for name in denied_names(denied))])
 
 
 def property_row(name: str, value: str) -> Adw.ActionRow:

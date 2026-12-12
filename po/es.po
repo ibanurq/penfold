@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: penfold\n"
 "Report-Msgid-Bugs-To: https://github.com/ibanurq/penfold/issues\n"
-"POT-Creation-Date: 2026-12-12 17:36+0100\n"
+"POT-Creation-Date: 2026-12-12 17:49+0100\n"
 "PO-Revision-Date: 2026-11-18 16:00+0100\n"
 "Last-Translator: ibanurq\n"
 "Language-Team: Spanish\n"
@@ -1419,33 +1419,37 @@ msgstr "No"
 msgid "Permissions"
 msgstr "Permisos"
 
-#: penfold/ui/dialogs/properties_dialog.py:266
+#: penfold/ui/dialogs/properties_dialog.py:275
 #: penfold/ui/dialogs/protection_dialog.py:437
 msgid "Unrestricted"
 msgstr "Sin restricciones"
 
-#: penfold/ui/dialogs/properties_dialog.py:283
+#: penfold/ui/dialogs/properties_dialog.py:276
+msgid "Does not allow:"
+msgstr "No permite:"
+
+#: penfold/ui/dialogs/properties_dialog.py:290
 msgid "Various"
 msgstr "Varios"
 
 #. The real multiplication sign, as GNOME writes sizes.
-#: penfold/ui/dialogs/properties_dialog.py:286
+#: penfold/ui/dialogs/properties_dialog.py:293
 #, python-brace-format
 msgid "{width} × {height} mm"
 msgstr "{width} × {height} mm"
 
-#: penfold/ui/dialogs/properties_dialog.py:292
+#: penfold/ui/dialogs/properties_dialog.py:299
 #, python-brace-format
 msgid "{paper}, {size}"
 msgstr "{paper}, {size}"
 
 #. Translators: how a date and time is written (GLib's format, such as "November 5, 2023, 12:00").
-#: penfold/ui/dialogs/properties_dialog.py:303
+#: penfold/ui/dialogs/properties_dialog.py:310
 msgid "%B %-d, %Y, %H:%M"
 msgstr "%-d de %B de %Y, %H:%M"
 
 #. Translators: how a day is written (GLib's format, such as "November 5, 2023").
-#: penfold/ui/dialogs/properties_dialog.py:314
+#: penfold/ui/dialogs/properties_dialog.py:321
 msgid "%B %-d, %Y"
 msgstr "%-d de %B de %Y"
 
@@ -1887,41 +1891,17 @@ msgstr "Número de serie"
 msgid "Fingerprint (SHA-256)"
 msgstr "Huella (SHA-256)"
 
-#: penfold/ui/document_header.py:64
-msgid "This document has the following access permissions:"
-msgstr "Este documento tiene los siguientes permisos de acceso:"
-
 #: penfold/ui/document_header.py:65
+msgid "This document does not allow:"
+msgstr "Este documento no permite:"
+
+#: penfold/ui/document_header.py:66
 msgid "They have been ignored as set in Preferences."
 msgstr "Se han ignorado de acuerdo a lo indicado en Preferencias."
 
-#: penfold/ui/document_header.py:65
+#: penfold/ui/document_header.py:66
 msgid "They can be ignored in Preferences."
 msgstr "Se pueden ignorar desde Preferencias."
-
-#: penfold/ui/document_header.py:73
-msgid "It cannot be printed"
-msgstr "No se puede imprimir"
-
-#: penfold/ui/document_header.py:74
-msgid "Its forms cannot be filled in"
-msgstr "No se pueden rellenar sus formularios"
-
-#: penfold/ui/document_header.py:75
-msgid "It cannot be annotated"
-msgstr "No se puede anotar"
-
-#: penfold/ui/document_header.py:76
-msgid "Its pages and bookmarks cannot be changed"
-msgstr "No se pueden cambiar sus páginas ni sus marcadores"
-
-#: penfold/ui/document_header.py:77
-msgid "Its text cannot be copied"
-msgstr "No se puede copiar su texto"
-
-#: penfold/ui/document_header.py:78
-msgid "Its form cannot be flattened"
-msgstr "No se puede aplanar su formulario"
 
 #: penfold/ui/extraction.py:50
 msgid "Choose a Folder"

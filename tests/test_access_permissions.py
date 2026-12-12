@@ -48,12 +48,12 @@ def test_a_pdf_that_denies_something_has_a_red_lock_that_says_what_it_does_not_a
     icon = window.document_header.protected_icon
     assert lock(window) == RED_LOCK
     assert icon.get_tooltip_text() == (
-        "This document has the following access permissions:\n"
+        "This document does not allow:\n"
         "\n"
-        "• Its forms cannot be filled in\n"
-        "• It cannot be annotated\n"
-        "• Its pages and bookmarks cannot be changed\n"
-        "• Its form cannot be flattened\n"
+        "• Modify Content\n"
+        "• Annotate\n"
+        "• Fill In Forms\n"
+        "• Assemble Pages\n"
         "\n"
         "They can be ignored in Preferences."
     )
@@ -144,7 +144,7 @@ def test_ignoring_permissions_opens_the_lock_and_allows_everything_at_once(
     assert lock(locked_window) == GRAY_OPEN_LOCK
     tooltip = icon.get_tooltip_text()
     assert tooltip is not None
-    assert tooltip.startswith("This document has the following access permissions:\n\n• It cannot be printed\n")
+    assert tooltip.startswith("This document does not allow:\n\n• Print\n")
     assert tooltip.endswith("\n\nThey have been ignored as set in Preferences.")
     assert {name: action_enabled(locked_window, name) for name in TOOLS} == dict.fromkeys(TOOLS, True)
     ignored.set_boolean("respect-permissions", True)
