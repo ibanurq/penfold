@@ -43,7 +43,7 @@ from penfold.document.page_frame import PageFrame
 from penfold.document.page_labels import PageLabel, write_page_labels
 from penfold.document.pages import FULL_TURN, Page
 from penfold.document.pdf_values import number, numbers, pdf_date
-from penfold.document.properties import EditableInformation, write_information
+from penfold.document.properties import EditableInformation, settle_metadata, write_information
 from penfold.document.protection import Protection
 from penfold.document.sources import Spans, locate
 from penfold.errors import SaveError
@@ -85,6 +85,8 @@ class SavePlan:
         read_information: the title, author, subject and keywords as they were read from the PDF opened.
         information: those chosen; only what differs from read_information is written.
         modified: when the document was modified, written as such; None leaves the date the PDF has (printing).
+        changed: the file written has changes of its own, not only a new date (an edited document, a flattened copy,
+            pages extracted): XMP metadata that cannot be read is then made again (properties.settle_metadata).
         untouched: a signed PDF as it was opened: saving copies it byte for byte, and nothing else.
         keeps_signatures: keep the signatures that come with the pages, drawn as they are shown (printing); a file to
             keep leaves them out, as writing it breaks them.
@@ -108,6 +110,7 @@ class SavePlan:
     read_information: EditableInformation = dataclasses.field(default_factory=EditableInformation)
     information: EditableInformation = dataclasses.field(default_factory=EditableInformation)
     modified: datetime | None = None
+    changed: bool = False
     untouched: Path | None = None
     keeps_signatures: bool = False
 
@@ -167,13 +170,16 @@ def save(plan: SavePlan) -> int:
             keep_opening_page(pdf)
             write_initial_view(pdf, plan.read_view, plan.initial_view, placed)
             _write_attachments(pdf, plan.attachments, others)
+            # Before the information, which is then written in the metadata made again too.
+            update_metadata = settle_metadata(pdf, changed=plan.changed)
             write_information(pdf, plan.read_information, plan.information, plan.modified)
+            encryption: pikepdf.Encryption | bool
             if plan.protection is None:
                 # A PDF with permissions or passwords keeps its encryption, its passwords and its permissions.
-                _write_safely(pdf, plan.target, len(plan.pages), pdf.is_encrypted, opened.password)
+                encryption, password = pdf.is_encrypted, opened.password
             else:
-                encryption = plan.protection.encryption()
-                _write_safely(pdf, plan.target, len(plan.pages), encryption, plan.protection.opening_password or "")
+                encryption, password = plan.protection.encryption(), plan.protection.opening_password or ""
+            _write_safely(pdf, plan, encryption, password, update_metadata=update_metadata)
     except (pikepdf.PdfError, OSError) as error:
         raise SaveError(str(plan.target)) from error
     return failed
@@ -766,18 +772,20 @@ def _visible_count(bookmarks: list[Bookmark]) -> int:
 
 
 def _write_safely(
-    pdf: pikepdf.Pdf, target: Path, page_count: int, encryption: pikepdf.Encryption | bool, password: str
+    pdf: pikepdf.Pdf, plan: SavePlan, encryption: pikepdf.Encryption | bool, password: str, *, update_metadata: bool
 ) -> None:
-    """Write to a new file next to the target with this encryption, check it, and put it in the target's place.
+    """Write to a new file next to the plan's target with this encryption, check it, and put it in the target's place.
 
-    The password must open the written file: a PDF that its own password does not open is never put in place.
+    The password must open the written file, with every page of the plan: a PDF that its own password does not open is
+    never put in place. With update_metadata, pikepdf writes the XMP metadata again (settle_metadata); without it, the
+    metadata is kept as it is.
     """
 
     def write(temporary: Path) -> None:
-        pdf.save(temporary, encryption=encryption)
-        _check(temporary, page_count, password)
+        pdf.save(temporary, encryption=encryption, fix_metadata_version=update_metadata)
+        _check(temporary, len(plan.pages), password)
 
-    _put_in_place(target, write)
+    _put_in_place(plan.target, write)
 
 
 def _copy_safely(source: Path, target: Path) -> None:

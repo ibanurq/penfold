@@ -83,7 +83,8 @@ class SourceFile:
         """
         written = self.path.with_name(f"written-{COPY_NAME}")
         try:
-            self.pdf.save(written, encryption=self.pdf.is_encrypted)
+            # The XMP metadata as it is: pikepdf would empty one that cannot be read (properties.settle_metadata).
+            self.pdf.save(written, encryption=self.pdf.is_encrypted, fix_metadata_version=False)
         except pikepdf.PdfError as error:
             raise DocumentOpenError(str(path)) from error
         finally:

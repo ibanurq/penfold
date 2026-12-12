@@ -563,7 +563,8 @@ class OpenDocument:
         With flatten, the form fields become fixed page content: the file is an exported copy, and the document keeps
         its own file and its changes (do not mark it saved).
 
-        The file says it was modified now, the moment it is taken.
+        The file says it was modified now, the moment it is taken. Saved without changes (Save As), it has none of its
+        own: XMP metadata that cannot be read is kept as it is (properties.settle_metadata).
 
         A PDF with permissions is saved too, keeping them: its tools only make the changes it allows. A signed PDF is
         saved as it was opened, byte for byte: nothing in it may change, and writing it again breaks its signatures.
@@ -590,6 +591,7 @@ class OpenDocument:
             read_information=self._read_information.editable,
             information=self.information.editable,
             modified=datetime.now(UTC).replace(microsecond=0),
+            changed=self.is_modified or flatten,
         )
 
     def print_plan(self, target: Path, left_out: frozenset[AnnotationGroup]) -> SavePlan:
@@ -614,8 +616,8 @@ class OpenDocument:
 
         The file gets those pages as they are now, in that order, with the bookmarks that lead to them, the information,
         the protection of the document and its initial view (opening at its first page if the page to open at is not
-        among them), and says it was modified now. It gets none of the files attached to the document as a whole (only
-        part of it is extracted), nor its signatures (saving.py).
+        among them), and says it was modified now; it has changes of its own (only some of the pages). It gets none of
+        the files attached to the document as a whole (only part of it is extracted), nor its signatures (saving.py).
 
         Raises:
             ValueError: the PDF does not allow assembling it, so neither extracting its pages.
@@ -636,6 +638,7 @@ class OpenDocument:
             read_information=self._read_information.editable,
             information=self.information.editable,
             modified=datetime.now(UTC).replace(microsecond=0),
+            changed=True,
         )
 
     def _protection_to_write(self) -> Protection | None:

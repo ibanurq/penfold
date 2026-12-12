@@ -183,6 +183,39 @@ def _write_metadata(pdf: pikepdf.Pdf, changed: dict[str, str | None], modified: 
         log.warning("The XMP metadata could not be read, so it was not changed: %s", error)
 
 
+def settle_metadata(pdf: pikepdf.Pdf, *, changed: bool) -> bool:
+    """Make XMP metadata that cannot be read again, if the document changed; return whether pikepdf may update it.
+
+    Metadata that can be read is left to pikepdf, which writes it again with the same content when saving and updates
+    the version of PDF it states. Metadata that cannot be read is kept as it is, byte for byte, unless the document has
+    changes: then it is made again from the document information, so that every PDF changed has metadata that can be
+    read. What only the broken metadata had is lost, as nothing could read it.
+
+    The result is pikepdf's fix_metadata_version when saving: never for broken metadata kept, which pikepdf would
+    change on its own (empty it, or drop part of its text).
+    """
+    if "/Metadata" not in pdf.Root or _metadata_can_be_read(pdf):
+        return True
+    if not changed:
+        return False
+    del pdf.Root["/Metadata"]
+    with pdf.open_metadata(set_pikepdf_as_editor=False, update_docinfo=False) as metadata:
+        metadata.load_from_docinfo(pdf.docinfo)
+        if "xmp:ModifyDate" in metadata:
+            metadata["xmp:MetadataDate"] = metadata["xmp:ModifyDate"]
+    return True
+
+
+def _metadata_can_be_read(pdf: pikepdf.Pdf) -> bool:
+    """Whether the XMP metadata of a PDF can be read."""
+    try:
+        # Not opened to be changed ("with"): it is only read, and left as it is.
+        pdf.open_metadata(set_pikepdf_as_editor=False, update_docinfo=False, strict=True).get("dc:title")
+    except (SyntaxError, ValueError):  # lxml's XMLSyntaxError is a SyntaxError.
+        return False
+    return True
+
+
 def info_text(info: pikepdf.Dictionary, key: str) -> str | None:
     """A text of the document information, without spaces around it; None if it is missing, empty or not a text."""
     value = info.get(key)

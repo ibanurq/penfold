@@ -11,7 +11,7 @@ from penfold.document.document import OpenDocument, PdfToMerge
 from penfold.document.history import Change
 from penfold.document.properties import EditableInformation, pdf_date
 from penfold.document.saving import save
-from tests.sample_pdfs import make_pdf, make_signed_pdf
+from tests.sample_pdfs import make_linearized_pdf, make_pdf, make_signed_pdf
 
 
 @pytest.fixture
@@ -82,16 +82,63 @@ def test_a_pdf_without_xmp_metadata_does_not_get_it(tmp_path: Path) -> None:
     assert (info["/Title"], info["/Author"], xmp) == ("New", "Iñaki", {})
 
 
-def test_xmp_metadata_that_cannot_be_read_does_not_stop_saving(tmp_path: Path) -> None:
-    path = make_pdf(tmp_path / "broken.pdf", title="Old")
+BROKEN_METADATA = b"<x:xmpmeta><not closed & more"
+# The namespaces of the XMP metadata names, as pikepdf gives them.
+DC = "{http://purl.org/dc/elements/1.1/}"
+XMP = "{http://ns.adobe.com/xap/1.0/}"
+
+
+def with_broken_metadata(path: Path) -> Path:
+    """Give a PDF XMP metadata that cannot be read, and return its path."""
     with pikepdf.open(path, allow_overwriting_input=True) as pdf:
-        pdf.Root.Metadata = pikepdf.Stream(pdf, b"<x:xmpmeta><not closed")
+        pdf.Root.Metadata = pikepdf.Stream(pdf, BROKEN_METADATA)
         pdf.save(path, fix_metadata_version=False)  # pikepdf would replace it with empty metadata.
-    document = OpenDocument.open(path)
-    document.execute(ChangeInformation(document, EditableInformation(title="New")))
-    save(document.save_plan())
+    return path
+
+
+def metadata_bytes(path: Path) -> bytes:
     with pikepdf.open(path) as pdf:
-        assert str(pdf.docinfo["/Title"]) == "New"
+        return pdf.Root.Metadata.read_bytes()
+
+
+def test_broken_xmp_metadata_is_made_again_from_the_information_when_the_document_changed(tmp_path: Path) -> None:
+    path = with_broken_metadata(make_pdf(tmp_path / "broken.pdf", title="Old"))
+    with pikepdf.open(path, allow_overwriting_input=True) as pdf:
+        pdf.docinfo["/Author"] = "Ana & Iñaki"
+        pdf.save(path, fix_metadata_version=False)
+    document = OpenDocument.open(path)
+    document.execute(ChangeInformation(document, EditableInformation(title="New", author="Ana & Iñaki")))
+    plan = document.save_plan()
+    save(plan)
+    info, xmp = information_of(path)
+    assert (info["/Title"], info["/Author"]) == ("New", "Ana & Iñaki")
+    assert (xmp[DC + "title"], xmp[DC + "creator"]) == ("New", ["Ana & Iñaki"])
+    assert plan.modified is not None
+    assert xmp[XMP + "ModifyDate"] == xmp[XMP + "MetadataDate"] == plan.modified.isoformat()
+
+
+def test_broken_xmp_metadata_is_kept_as_it_is_without_changes(tmp_path: Path) -> None:
+    path = with_broken_metadata(make_pdf(tmp_path / "broken.pdf", title="Old"))
+    document = OpenDocument.open(path)
+    saved_as, printed = tmp_path / "saved.pdf", tmp_path / "printed.pdf"
+    save(document.save_plan(saved_as))
+    save(document.print_plan(printed, frozenset()))
+    assert metadata_bytes(saved_as) == metadata_bytes(printed) == BROKEN_METADATA
+
+
+@pytest.mark.parametrize("export", ["extract", "flatten"])
+def test_exported_copies_have_changes_so_their_broken_xmp_metadata_is_made_again(tmp_path: Path, export: str) -> None:
+    document = OpenDocument.open(with_broken_metadata(make_pdf(tmp_path / "broken.pdf", title="Old")))
+    target = tmp_path / "copy.pdf"
+    plan = document.extract_plan([0], target) if export == "extract" else document.save_plan(target, flatten=True)
+    save(plan)
+    assert information_of(target)[1][DC + "title"] == "Old"
+
+
+def test_the_private_copy_written_again_keeps_broken_xmp_metadata(tmp_path: Path) -> None:
+    path = make_linearized_pdf(tmp_path / "web.pdf", broken=True, metadata=BROKEN_METADATA)
+    document = OpenDocument.open(path)
+    assert document.sources.pdf(0).Root.Metadata.read_bytes() == BROKEN_METADATA
 
 
 def test_saving_without_changes_only_says_when_it_was_modified(described_pdf: Path, tmp_path: Path) -> None:

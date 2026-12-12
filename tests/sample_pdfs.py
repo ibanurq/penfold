@@ -80,7 +80,9 @@ USER_PASSWORD = "secret"
 OWNER_PASSWORD = "owner"
 
 
-def make_linearized_pdf(path: Path, page_count: int = 4, *, broken: bool = False, password: str = "") -> Path:
+def make_linearized_pdf(
+    path: Path, page_count: int = 4, *, broken: bool = False, password: str = "", metadata: bytes | None = None
+) -> Path:
     """Write a PDF prepared for fast web viewing (linearized) and return its path.
 
     Args:
@@ -89,11 +91,14 @@ def make_linearized_pdf(path: Path, page_count: int = 4, *, broken: bool = False
         broken: make its linearization data wrong, as some PDFs found in the wild have it: the hint stream says its
             shared object table starts past its end.
         password: encrypt it with this as both its passwords, allowing everything.
+        metadata: XMP metadata to give it, written as it is.
     """
     make_pdf(path, page_count=page_count)
     with pikepdf.open(path, allow_overwriting_input=True) as pdf:
         encryption = pikepdf.Encryption(owner=password, user=password) if password else False
-        pdf.save(path, linearize=True, encryption=encryption)
+        if metadata is not None:
+            pdf.Root.Metadata = pikepdf.Stream(pdf, metadata)
+        pdf.save(path, linearize=True, encryption=encryption, fix_metadata_version=metadata is None)
     if broken:
         _break_linearization(path)
     return path
