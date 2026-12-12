@@ -5,6 +5,14 @@ All notable changes to Penfold are listed here. The format follows [Keep a Chang
 Version numbers: the second number goes up when features are added (0.5 → 0.6); the third one (0.6.1, 0.6.2…) only
 for visual polish, translations and bug fixes.
 
+## 1.7-beta.2 — 2026-12-12
+
+### Added
+- Sounds, 3D objects and Flash animations on the pages: listed with their icon, opened and downloaded, as videos.
+
+### Fixed
+- An annotation of a type the page renderer does not know (a video) is no longer drawn after it is deleted.
+
 ## 1.7-beta.1 — 2026-12-12
 
 ### Added
