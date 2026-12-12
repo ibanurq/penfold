@@ -644,7 +644,8 @@ Preferences as `/T` (`Penfold` if it is empty). Text in `/Contents` is UTF-16.
   A sound or a 3D object without a file name is opened and downloaded as the name of its type with its extension
   (“Sound.wav”, “3D Object.u3d”). The file of any of them is opened and downloaded as a file attachment’s (see
   “Editing annotations”), from its menu or with a double click anywhere on it; one whose file is not inside the PDF
-  (only named, or a web address) is neither opened nor downloaded. They are locked and deleted as any annotation, and
+  (only named, or a web address) is neither opened nor downloaded. A 3D object in PRC (`.prc`) is only downloaded:
+  Open is grayed out and a double click downloads it, as systems take `.prc` files for e-books. They are locked and deleted as any annotation, and
   go with their page when pages are extracted, merged or added. The movies of older PDFs (`/Movie`, deprecated in PDF
   2.0) are other annotations. They are not files of the Attachments view.
 - **Text box:** written **directly in the box, on the page**, which grows downwards as the text needs; Ctrl+Enter or a
@@ -877,8 +878,10 @@ Delete
 - **Extract Pages:** by ranges (`1, 4, 7-10, 15, 22-`), explained under the field with that example; the selected
   pages are written in it. Options: extract as separate pages, and delete the pages afterwards (one undo step). For a
   PDF with page labels, a line warns that the numbers are positions, not labels. A folder is chosen; the files are
-  called `extracted.pdf`, or `extracted_01.pdf`, `extracted_02.pdf`…; if a name is taken, Penfold asks whether to
-  overwrite, rename (`extracted (2).pdf`) or cancel.
+  named after the document, without its last extension (1.7): `report_extracted.pdf`, or `report_extracted_01.pdf`,
+  `report_extracted_02.pdf`…; if a name is taken, an alert without a heading asks “There are already files with the
+  same name in the destination folder. Do you want to overwrite them or rename the new ones?”: Cancel · Rename
+  (`report_extracted (2).pdf`) · Overwrite.
 - **Merge PDFs:** a list where PDFs are added with a button or dropped from the file manager, reordered by dragging and
   removed. Options: create a bookmark for each file, and keep the files’ bookmarks. At least two files that can be
   merged are needed. Form fields brought from another PDF with a name already used are renamed (`name` → `name_2`). The
@@ -921,7 +924,10 @@ Delete
 - **Document information** (1.7): the title, author, subject and keywords written in Properties are saved where they
   differ from the PDF’s, in its document information (`/Info`) and, if the PDF has them, in its XMP metadata
   (`dc:title`, `dc:creator`, `dc:description`, `pdf:Keywords`), so that no reader shows the old ones; a PDF without
-  XMP metadata does not get it, and XMP metadata that cannot be read is not changed. Every file Penfold writes (Save,
+  XMP metadata does not get it. XMP metadata that cannot be read (1.7) is kept byte for byte in a file without
+  changes of its own (Save As… without changes, printing), and made again from the document information in one that
+  has them (an edited document, the flattened copy, extracted pages); metadata that can be read is written again with
+  the same content, its PDF version updated. Every file Penfold writes (Save,
   Save As…, extracting, the flattened copy) says it was **modified** at that moment (`/ModDate`, and `xmp:ModifyDate`
   and `xmp:MetadataDate`), and Properties shows it after saving; printing does not, and a signed PDF is copied as it
   is. Nothing else of either changes: the producer and the creation date stay. Extracted pages take the information
@@ -963,9 +969,10 @@ annotating, assembling (changing pages), copying text, modifying.
 
 - **A PDF with permissions** (encrypted without an open password) opens without a notice. With “Respect Document
   Permissions” on (the default), whatever it allows can be used and the rest is grayed out. A **red closed padlock** in
-  front of the title shows it; its tooltip says “This document has the following access permissions:”, what is not
-  allowed, and “They can be ignored in Preferences.” With the option off, everything is allowed, and a **gray open
-  padlock** says the same, ending with “They have been ignored as set in Preferences.”
+  front of the title shows it; its tooltip says “This document does not allow:”, the names of what is not allowed as
+  the switches of Protection and Initial View have them, in their order (1.7; printing in high quality is never
+  named, as Penfold does not respect it), and “They can be ignored in Preferences.” With the option off, everything
+  is allowed, and a **gray open padlock** says the same, ending with “They have been ignored as set in Preferences.”
 - **A PDF with an open password:** an alert “Protected Document” asks for it (“Opening “file.pdf” requires its
   password.”), with a password box that can show the text, and Cancel · Open (grayed out while the box is empty). A
   wrong password says “Incorrect password” in red and empties the box. The password is never remembered: it lives only
@@ -1191,7 +1198,8 @@ the value under it, selectable to copy it. Groups:
   draw, not those of the annotations; they are read in a worker thread, from files opened on their own, with a
   spinner in the row meanwhile. Without fonts (a scanned document), the row says “None” and opens nothing.
 - **History:** created and modified, in local time; creator program; producer.
-- **Security:** Password: Yes or No, the open password; Permissions: “Unrestricted” or one line per thing not allowed.
+- **Security:** Password: Yes or No, the open password; Permissions: “Unrestricted”, or “Does not allow:” and the
+  names of what is not allowed, one a line, as the padlock’s tooltip has them.
 
 Empty rows and empty groups are not shown (but for Document). The version, PDF/A, language and security are those of
 the file as it was opened; the document information, the pages, their sizes and fonts, those of the document as it is
