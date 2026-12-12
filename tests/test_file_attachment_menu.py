@@ -78,7 +78,7 @@ def close_menu(window: "PenfoldWindow") -> None:
 def test_the_menu_has_its_colours_open_download_rename_move_lock_and_delete() -> None:
     from penfold.ui.annotation_editing import _menu_model
 
-    model = _menu_model(colored=True, file=True, with_text=False, with_format=False, reshape="_Move")
+    model = _menu_model(colored=True, file=True, rename=True, with_text=False, with_format=False, reshape="_Move")
     section = model.get_item_link(0, "section")
     assert section is not None
     labels = [section.get_item_attribute_value(item, "label", None) for item in range(section.get_n_items())]

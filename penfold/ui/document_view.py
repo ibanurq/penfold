@@ -215,7 +215,7 @@ class DocumentView(Gtk.Widget, Gtk.Scrollable):
         "annotation-menu-requested": (GObject.SignalFlags.RUN_FIRST, None, (GObject.TYPE_PYOBJECT,)),
         # A double click on a comment's icon, to open its conversation: the comment.
         "conversation-requested": (GObject.SignalFlags.RUN_FIRST, None, (GObject.TYPE_PYOBJECT,)),
-        # A double click on a file attachment's icon, to open its file: the file attachment.
+        # A double click on a file attachment's icon or on a video, to open its file: the file attachment or video.
         "file-requested": (GObject.SignalFlags.RUN_FIRST, None, (GObject.TYPE_PYOBJECT,)),
     }
 
@@ -1429,6 +1429,11 @@ class DocumentView(Gtk.Widget, Gtk.Scrollable):
                     return annotation
         return None
 
+    def video_at(self, x: float, y: float) -> Annotation | None:
+        """Return the video under a point of the widget, if it is the annotation there (annotation_at)."""
+        found = self.annotation_at(x, y)
+        return found if found is not None and found.kind is Kind.VIDEO else None
+
     def annotation_at(self, x: float, y: float) -> Annotation | None:
         """Return the annotation under a point of the widget, if any: the one it is most on, then the one on top."""
         point = self.page_point(x, y)
@@ -1601,15 +1606,15 @@ class DocumentView(Gtk.Widget, Gtk.Scrollable):
     def _press_on_text(self, n_press: int, x: float, y: float) -> None:
         """Start a selection where pressed, of a word or a line with more presses; or open a comment's conversation.
 
-        A double click on a file attachment's icon opens its file, as in the side panel.
+        A double click on a file attachment's icon, or on a video, opens its file, as in the side panel.
         """
-        if n_press == DOUBLE_CLICK and (icon := self.icon_at(x, y)) is not None:
+        if n_press == DOUBLE_CLICK and (clicked := self.icon_at(x, y) or self.video_at(x, y)) is not None:
             self._press = None
             self._set_selection(None)
-            if icon.kind is Kind.COMMENT:
-                self.emit("conversation-requested", icon)
-            elif icon.file is not None:
-                self.emit("file-requested", icon)
+            if clicked.kind is Kind.COMMENT:
+                self.emit("conversation-requested", clicked)
+            elif clicked.file is not None:
+                self.emit("file-requested", clicked)
             return
         self._press = self.page_point(x, y)
         self._press_style = SELECTION_STYLES.get(min(n_press, 3), Poppler.SelectionStyle.GLYPH)

@@ -44,6 +44,7 @@ from gi.repository import Adw, Gio, GLib, Gtk
 
 from penfold.document.annotations import (
     DEFAULT_AUTHOR,
+    FILE_KINDS,
     FOREIGN_KINDS,
     TEXT_BOXES,
     TEXT_MARKUPS,
@@ -193,13 +194,14 @@ class AnnotationEditing:
         self._stamp.set_enabled(unlocked)
         self._lock.set_enabled(allowed)
         self._delete.set_enabled(allowed and may_delete(document.annotations, annotation))
-        file = annotation.file if annotation.kind is Kind.FILE_ATTACHMENT else None
+        file = annotation.file if annotation.kind in FILE_KINDS else None
         self._open_file.set_enabled(file is not None and self._files.why_not_opened(file) is None)
         self._download_file.set_enabled(file is not None and why_not_downloaded(file) is None)
         self._rename_file.set_enabled(file is not None and self._files.may_change_on_page(annotation))
         model = _menu_model(
             colored=colored,
             file=file is not None,
+            rename=annotation.kind is Kind.FILE_ATTACHMENT,
             conversation=annotation.kind is Kind.COMMENT,
             with_text=annotation.kind in TEXT_BOXES,
             with_format=has_format(annotation.kind),
@@ -247,7 +249,7 @@ class AnnotationEditing:
             self._change(annotation, lambda copy: replace(copy, color=hex_to_color(value)))
 
     def _on_file(self, act: Callable[[Attachment], None]) -> None:
-        """Open or download the file of the file attachment of the menu (the menu closes by itself)."""
+        """Open or download the file of the file attachment or video of the menu (the menu closes by itself)."""
         annotation = self.annotation
         if annotation is not None and annotation.file is not None:
             act(annotation.file)
@@ -656,6 +658,7 @@ def _menu_model(  # noqa: PLR0913 (what each type has)
     *,
     colored: bool,
     file: bool = False,
+    rename: bool = False,
     with_text: bool,
     conversation: bool = False,
     with_format: bool,
@@ -666,8 +669,8 @@ def _menu_model(  # noqa: PLR0913 (what each type has)
 ) -> Gio.Menu:
     """The menu of an annotation: its colours, what can be done with its type, Lock (or Unlock) and Delete.
 
-    Open, Download… and Rename… (a file attachment), Open Comment…, Edit Text…, Format…, Change Stamp, the handles'
-    item and the turns, each only if it has it.
+    Open and Download… (a file attachment, a video), Rename… (a file attachment), Open Comment…, Edit Text…, Format…,
+    Change Stamp, the handles' item and the turns, each only if it has it.
 
     It is one section, with separators of its own between the groups (as every context menu, ui/context_menu.py).
     """
@@ -677,6 +680,7 @@ def _menu_model(  # noqa: PLR0913 (what each type has)
     if file:
         items.append(_("_Open"), "win.open-annotation-file")
         items.append(_("_Download…"), "win.download-annotation-file")
+    if file and rename:
         items.append(_("_Rename…"), "win.rename-annotation-file")
     if conversation:
         items.append(_("_Open Comment…"), "win.open-conversation")
