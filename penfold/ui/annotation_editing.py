@@ -670,7 +670,7 @@ def _menu_model(  # noqa: PLR0913 (what each type has)
 ) -> Gio.Menu:
     """The menu of an annotation: its colours, what can be done with its type, Lock (or Unlock) and Delete.
 
-    Open and Download… (a file attachment, a video), Rename… (a file attachment), Open Comment…, Edit Text…, Format…,
+    Open and Download… (a file attachment, multimedia), Rename… (a file attachment), Open Comment…, Edit Text…, Format…,
     Change Stamp, the handles' item and the turns, each only if it has it.
 
     It is one section, with separators of its own between the groups (as every context menu, ui/context_menu.py).

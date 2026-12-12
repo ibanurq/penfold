@@ -1,13 +1,22 @@
-"""A video on a page in the window: its row in the side panel, its menu, and its double click."""
+"""Multimedia on a page in the window: its row in the side panel, its menu, and its double click."""
 
+from collections.abc import Callable
+from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING
 
 import pikepdf
+import pytest
 
 from penfold.document.annotations import Annotation, Kind
 from tests.gtk_helpers import process_pending_events, wait_until
-from tests.sample_pdfs import allowing, make_pdf_with_sound, make_pdf_with_video
+from tests.sample_pdfs import (
+    allowing,
+    make_pdf_with_3d,
+    make_pdf_with_screen,
+    make_pdf_with_sound,
+    make_pdf_with_video,
+)
 from tests.test_attachments_view import FakeFileDialog, opened
 from tests.test_file_attachment_menu import close_menu, menu_enabled
 from tests.test_shape_drawing import widget_point
@@ -17,7 +26,8 @@ if TYPE_CHECKING:
     from penfold.ui.window import PenfoldWindow
 
 __all__ = ["opened", "window"]
-# The video of the sample, on its first page: from (100, 242) to (300, 342) unturned, from the top left corner.
+# The video (or other multimedia) of the sample, on its first page: from (100, 242) to (300, 342) unturned, from the
+# top left corner.
 INSIDE = (200.0, 292.0)
 NEAR_ITS_CORNER = (105.0, 337.0)
 OUTSIDE = (200.0, 400.0)
@@ -153,3 +163,71 @@ def test_a_sound_without_a_file_name_is_named_after_its_type(
     assert dialog is not None
     assert dialog.initial_name == "Sound.wav"
     close_menu(window)
+
+
+@dataclass(frozen=True)
+class Case:
+    """A type of multimedia, as a sample makes it: its PDF, its type, its icon, its name, and its file's name."""
+
+    make: Callable[[Path], Path]
+    kind: Kind
+    icon: str
+    name: str
+    file_name: str
+
+
+SOUND_ICON, MODEL_ICON = "audio-x-generic-symbolic", "penfold-type-3d-object-symbolic"
+EACH_TYPE = [
+    Case(make_pdf_with_screen, Kind.VIDEO, "camera-video-symbolic", "Video", "talk.mp4"),
+    Case(
+        lambda path: make_pdf_with_screen(path, "talk.wav", content_type="audio/x-wav"),
+        Kind.SOUND,
+        SOUND_ICON,
+        "Sound",
+        "talk.wav",
+    ),
+    Case(
+        lambda path: make_pdf_with_video(path, "tune.wav", content="Sound"), Kind.SOUND, SOUND_ICON, "Sound", "tune.wav"
+    ),
+    Case(make_pdf_with_sound, Kind.SOUND, SOUND_ICON, "Sound", "Sound.wav"),
+    Case(
+        lambda path: make_pdf_with_video(path, "part.prc", content="3D"),
+        Kind.OBJECT_3D,
+        MODEL_ICON,
+        "3D Object",
+        "part.prc",
+    ),
+    Case(make_pdf_with_3d, Kind.OBJECT_3D, MODEL_ICON, "3D Object", "3D Object.u3d"),
+    Case(
+        lambda path: make_pdf_with_video(path, "intro.swf", content="Flash"),
+        Kind.FLASH,
+        "applications-multimedia-symbolic",
+        "Flash Animation",
+        "intro.swf",
+    ),
+]
+
+
+@pytest.mark.parametrize("case", EACH_TYPE)
+def test_every_type_has_its_row_its_menu_and_its_double_click(
+    window: "PenfoldWindow", tmp_path: Path, opened: list[Path], case: Case
+) -> None:
+    from penfold.ui.sidebar import sidebar
+
+    open_and_wait(window, case.make(tmp_path / "media.pdf"))
+    window.sidebar.show_view(sidebar.ANNOTATIONS)
+    view = window.annotations_view
+    wait_until(lambda: len(view.bound_rows()) == 1)
+    (row,) = view.bound_rows()
+    assert row.icon.get_icon_name() == case.icon
+    assert row.annotation is not None
+    assert view._kind_names[row.annotation.kind] == case.name  # What screen readers say of its type.
+    shown = case.name if case.file_name.startswith(case.name) else case.file_name  # A file Penfold makes: its type.
+    wait_until(lambda: row.body.get_text() == f"{shown}\nThe experiment")
+    assert open_menu(window, case.kind) == ["_Open", "_Download…", "_Lock", "_Delete"]
+    enabled = menu_enabled(window)
+    assert all(enabled[action] for action in ("open-annotation-file", "download-annotation-file", "lock-annotation"))
+    close_menu(window)
+    window.document_view._on_pressed(None, 2, *widget_point(window, 0, *INSIDE))  # type: ignore[arg-type]
+    process_pending_events()
+    assert [path.name for path in opened] == [case.file_name]
