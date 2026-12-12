@@ -7,10 +7,12 @@ the number of its format: a later format (one whose passwords are encrypted, say
 The passwords are kept as they are, unencrypted: whoever has the file can read them. The page to open at is kept as a
 number (1 for the first), since a preset is given to documents with other pages.
 
-A preset's name cannot have the characters that a file name cannot have on Windows, and names that differ only in
-capitals are the same preset, as their files are there.
+A preset's name cannot be what a file name cannot be on Windows (where a preset may be taken): have certain
+characters, be the name of a device (CON, NUL, COM1…), even with something after a period, or end in a period. Names
+that differ only in capitals are the same preset, as their files are there.
 """
 
+import enum
 import json
 import logging
 import tempfile
@@ -31,6 +33,21 @@ FORMAT = 1
 SUFFIX = ".json"
 FORBIDDEN_CHARACTERS = '/\\:*?"<>|'
 """What a name cannot have: Windows does not allow them in a file name."""
+RESERVED_NAMES = frozenset(
+    {"CON", "PRN", "AUX", "NUL", *(f"{port}{number}" for port in ("COM", "LPT") for number in range(1, 10))}
+)
+"""The names of devices, which Windows does not allow as a file name, in any capitals, even with an extension."""
+
+
+class NameProblem(enum.Enum):
+    """Why a name, not empty, cannot be a preset's."""
+
+    CHARACTERS = "characters"
+    """It has a character of FORBIDDEN_CHARACTERS."""
+    RESERVED = "reserved"
+    """It is one of RESERVED_NAMES, alone or with something after a period."""
+    ENDS_IN_PERIOD = "ends-in-period"
+    """It ends in a period."""
 
 
 class PresetError(Exception):
@@ -58,9 +75,24 @@ def presets_folder() -> Path:
 
 
 def is_valid_name(name: str) -> bool:
-    """Whether a name, without spaces around it, can be a preset's: not empty, nor with a forbidden character."""
+    """Whether a name, without spaces around it, can be a preset's: not empty, and with no problem (name_problem)."""
+    return bool(name.strip()) and name_problem(name) is None
+
+
+def name_problem(name: str) -> NameProblem | None:
+    """Why a name, without spaces around it, cannot be a preset's on Windows, if it cannot; None for an empty one.
+
+    The first problem it has, in the order of NameProblem.
+    """
     name = name.strip()
-    return bool(name) and not any(character in FORBIDDEN_CHARACTERS for character in name)
+    if any(character in FORBIDDEN_CHARACTERS for character in name):
+        return NameProblem.CHARACTERS
+    # Windows takes what comes before the first period, without the spaces at its end, as the device.
+    if name.split(".", 1)[0].rstrip().upper() in RESERVED_NAMES:
+        return NameProblem.RESERVED
+    if name.endswith("."):
+        return NameProblem.ENDS_IN_PERIOD
+    return None
 
 
 class Presets:

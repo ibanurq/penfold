@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: penfold\n"
 "Report-Msgid-Bugs-To: https://github.com/ibanurq/penfold/issues\n"
-"POT-Creation-Date: 2026-12-11 19:33+0100\n"
+"POT-Creation-Date: 2026-12-12 05:47+0100\n"
 "PO-Revision-Date: 2026-11-18 16:00+0100\n"
 "Last-Translator: ibanurq\n"
 "Language-Team: Spanish\n"
@@ -148,8 +148,8 @@ msgid ""
 "New version: the title and the author can be written in Properties, which "
 "also shows the PDF/A conformance, the language and the fonts."
 msgstr ""
-"Nueva versión: en Propiedades se pueden escribir el título y el autor, y "
-"se ven el PDF/A, el idioma y las fuentes."
+"Nueva versión: en Propiedades se pueden escribir el título y el autor, y se "
+"ven el PDF/A, el idioma y las fuentes."
 
 #: data/io.github.ibanurq.Penfold.metainfo.xml.in:81
 msgid ""
@@ -252,8 +252,8 @@ msgstr "Añadir páginas"
 #: data/ui/dialogs/save_as_dialog.blp:22 penfold/ui/comment_popover.py:37
 #: penfold/ui/dialogs/conversation_dialog.py:90
 #: penfold/ui/dialogs/password_question.py:64
-#: penfold/ui/dialogs/preset_questions.py:39
-#: penfold/ui/dialogs/preset_questions.py:65
+#: penfold/ui/dialogs/preset_questions.py:31
+#: penfold/ui/dialogs/preset_questions.py:75
 #: penfold/ui/dialogs/protection_dialog.py:133
 #: penfold/ui/dialogs/text_question.py:72 penfold/ui/extraction.py:88
 #: penfold/ui/preferences_dialog.py:155 penfold/ui/window.py:1692
@@ -494,7 +494,7 @@ msgstr "_Imprimir…"
 
 #: data/ui/document_header.blp:82 penfold/ui/attachment_editing.py:310
 #: penfold/ui/attachment_editing.py:329 penfold/ui/bookmark_editing.py:173
-#: penfold/ui/dialogs/preset_questions.py:40 penfold/ui/window.py:1694
+#: penfold/ui/dialogs/preset_questions.py:32 penfold/ui/window.py:1694
 msgid "_Save"
 msgstr "_Guardar"
 
@@ -1223,31 +1223,40 @@ msgstr "Contraseña incorrecta"
 msgid "Name"
 msgstr "Nombre"
 
-#. Translators: {characters} are the characters a name cannot have, such as / and :.
-#: penfold/ui/dialogs/preset_questions.py:28
-#, python-brace-format
-msgid "The name cannot contain these characters: {characters}"
-msgstr "El nombre no puede llevar estos signos: {characters}"
-
-#: penfold/ui/dialogs/preset_questions.py:37
+#: penfold/ui/dialogs/preset_questions.py:29
 msgid "Passwords are saved unencrypted: anyone with the file can read them."
 msgstr ""
 "Las contraseñas se guardan sin cifrar: quien tenga el archivo podrá leerlas."
 
-#: penfold/ui/dialogs/preset_questions.py:38
+#: penfold/ui/dialogs/preset_questions.py:30
 msgid "Save Preset"
 msgstr "Guardar configuración"
 
+#. Translators: {characters} are the characters a name cannot have, such as / and :.
+#: penfold/ui/dialogs/preset_questions.py:58
+#, python-brace-format
+msgid "The name cannot contain these characters: {characters}"
+msgstr "El nombre no puede llevar estos signos: {characters}"
+
+#. Translators: said of a name such as CON or NUL, which Windows keeps for its devices.
+#: penfold/ui/dialogs/preset_questions.py:62
+msgid "Windows does not allow this name"
+msgstr "Windows no admite este nombre"
+
 #: penfold/ui/dialogs/preset_questions.py:63
+msgid "The name cannot end in a period"
+msgstr "El nombre no puede acabar en punto"
+
+#: penfold/ui/dialogs/preset_questions.py:73
 #, python-brace-format
 msgid "Replace “{name}”?"
 msgstr "¿Sustituir «{name}»?"
 
-#: penfold/ui/dialogs/preset_questions.py:63
+#: penfold/ui/dialogs/preset_questions.py:73
 msgid "A preset with this name already exists."
 msgstr "Ya hay una configuración con ese nombre."
 
-#: penfold/ui/dialogs/preset_questions.py:66
+#: penfold/ui/dialogs/preset_questions.py:76
 msgid "_Replace"
 msgstr "_Sustituir"
 

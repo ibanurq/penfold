@@ -5,7 +5,7 @@ from gettext import gettext as _
 
 from gi.repository import Adw, Gtk
 
-from penfold.ui.presets import FORBIDDEN_CHARACTERS, is_valid_name
+from penfold.ui.presets import FORBIDDEN_CHARACTERS, NameProblem, is_valid_name, name_problem
 
 RESPONSE_CANCEL = "cancel"
 RESPONSE_SAVE = "save"
@@ -16,24 +16,16 @@ NO_BREAK_SPACE = "\u00a0"
 def save_preset_question(with_passwords: bool, on_answer: Callable[[str], object]) -> Adw.AlertDialog:
     """Return a dialogue that asks for the name of a preset to save; present it to ask.
 
-    With passwords, it warns that they are kept unencrypted. Save is greyed out while the name is empty or has a
-    character a name cannot have, which a line in red lists. on_answer gets the name, without spaces around it, once
-    the dialogue is closed: another question can then be asked.
+    With passwords, it warns that they are kept unencrypted. Save is greyed out while the name is empty or not allowed
+    (presets.name_problem); while it is not allowed, a line in red says why. on_answer gets the name, without spaces
+    around it, once the dialogue is closed: another question can then be asked.
     """
     entry = Gtk.Entry(placeholder_text=_("Name"), activates_default=True)
-    # The characters go together, on one line: a space that does not break between each one.
-    characters = NO_BREAK_SPACE.join(FORBIDDEN_CHARACTERS)
-    forbidden = Gtk.Label(
-        # Translators: {characters} are the characters a name cannot have, such as / and :.
-        label=_("The name cannot contain these characters: {characters}").format(characters=characters),
-        wrap=True,
-        justify=Gtk.Justification.CENTER,
-        visible=False,
-        css_classes=["error"],
-    )
+    problems = problem_lines()
+    why_not = Gtk.Label(wrap=True, justify=Gtk.Justification.CENTER, visible=False, css_classes=["error"])
     box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
     box.append(entry)
-    box.append(forbidden)
+    box.append(why_not)
     body = _("Passwords are saved unencrypted: anyone with the file can read them.") if with_passwords else ""
     dialog = Adw.AlertDialog(heading=_("Save Preset"), body=body, extra_child=box)
     dialog.add_response(RESPONSE_CANCEL, _("_Cancel"))
@@ -45,13 +37,31 @@ def save_preset_question(with_passwords: bool, on_answer: Callable[[str], object
 
     def on_changed(_entry: Gtk.Entry) -> None:
         text = entry.get_text()
-        forbidden.set_visible(any(character in FORBIDDEN_CHARACTERS for character in text))
+        problem = name_problem(text)
+        if problem is not None:
+            why_not.set_label(problems[problem])
+        why_not.set_visible(problem is not None)
         dialog.set_response_enabled(RESPONSE_SAVE, is_valid_name(text))
 
     entry.connect("changed", on_changed)
     dialog.connect("map", lambda _dialog: entry.grab_focus())
     _answer_when_closed(dialog, RESPONSE_SAVE, lambda: on_answer(entry.get_text().strip()))
     return dialog
+
+
+def problem_lines() -> dict[NameProblem, str]:
+    """What the line in red says for each reason a name is not allowed (translated when called)."""
+    # The characters go together, on one line: a space that does not break between each one.
+    characters = NO_BREAK_SPACE.join(FORBIDDEN_CHARACTERS)
+    return {
+        # Translators: {characters} are the characters a name cannot have, such as / and :.
+        NameProblem.CHARACTERS: _("The name cannot contain these characters: {characters}").format(
+            characters=characters
+        ),
+        # Translators: said of a name such as CON or NUL, which Windows keeps for its devices.
+        NameProblem.RESERVED: _("Windows does not allow this name"),
+        NameProblem.ENDS_IN_PERIOD: _("The name cannot end in a period"),
+    }
 
 
 def replace_preset_question(name: str, on_replace: Callable[[], object]) -> Adw.AlertDialog:

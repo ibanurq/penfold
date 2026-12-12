@@ -7,7 +7,7 @@ import pytest
 
 from penfold.document.initial_view import InitialView, Layout, Panel, Zoom
 from penfold.document.protection import Allowed, Protection
-from penfold.ui.presets import FORMAT, Preset, PresetError, Presets, is_valid_name
+from penfold.ui.presets import FORMAT, NameProblem, Preset, PresetError, Presets, is_valid_name, name_problem
 
 CUSTOMERS = Preset(
     protection=Protection("abre", "oficina", Allowed(modify=False, copy=False, assemble=False)),
@@ -98,6 +98,51 @@ def test_a_name_cannot_be_empty_nor_have_what_windows_does_not_allow(presets: Pr
     assert not is_valid_name(name)
     with pytest.raises(ValueError, match="name"):
         presets.save(name, Preset())
+
+
+@pytest.mark.parametrize(
+    ("name", "problem"),
+    [
+        ("CON", NameProblem.RESERVED),
+        ("nul", NameProblem.RESERVED),
+        ("Aux", NameProblem.RESERVED),
+        ("PRN", NameProblem.RESERVED),
+        ("COM1", NameProblem.RESERVED),
+        ("lpt9", NameProblem.RESERVED),
+        ("nul.oficina", NameProblem.RESERVED),
+        ("CON .txt", NameProblem.RESERVED),
+        (" CON ", NameProblem.RESERVED),
+        ("Oficina.", NameProblem.ENDS_IN_PERIOD),
+        ("Oficina. ", NameProblem.ENDS_IN_PERIOD),
+        ("Oficina:", NameProblem.CHARACTERS),
+        ("CON:", NameProblem.CHARACTERS),
+    ],
+)
+def test_a_name_cannot_be_what_windows_does_not_allow(presets: Presets, name: str, problem: NameProblem) -> None:
+    assert name_problem(name) is problem
+    assert not is_valid_name(name)
+    with pytest.raises(ValueError, match="name"):
+        presets.save(name, Preset())
+
+
+@pytest.mark.parametrize(
+    "name", ["CONTABILIDAD", "Consultas", "COM10", "COM0", "LPT", "Oficina.2", "Mi CON", "Nul y más"]
+)
+def test_names_like_those_of_devices_are_allowed(presets: Presets, name: str) -> None:
+    assert name_problem(name) is None
+    presets.save(name, Preset())
+    assert presets.names() == [name]
+
+
+def test_an_empty_name_has_no_problem_but_is_not_valid() -> None:
+    assert name_problem("  ") is None
+    assert not is_valid_name("  ")
+
+
+def test_one_kept_with_a_name_windows_does_not_allow_still_loads(presets: Presets) -> None:
+    write(presets, "CON", {"format": 1})
+    assert presets.names() == ["CON"]
+    assert presets.load("CON") == Preset()
 
 
 def test_a_preset_is_kept_only_with_its_passwords_known(presets: Presets) -> None:

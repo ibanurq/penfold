@@ -118,6 +118,30 @@ def test_saving_asks_for_the_name_and_warns_of_the_passwords(
     assert loaded(dialog) == "Clientes"  # What the blocks show now.
 
 
+def test_the_line_in_red_says_why_windows_does_not_allow_a_name(window: "PenfoldWindow", tmp_path: Path) -> None:
+    dialog = open_dialog(window, make_pdf(tmp_path / "plain.pdf"))
+    dialog.save_row.emit("activated")
+    asked = question(window)
+    entry, why_not = name_entry(asked)
+    for typed, line in [
+        ("C", None),
+        ("CO", None),
+        ("CON", "Windows does not allow this name"),
+        ("CONT", None),
+        ("CONTABILIDAD", None),
+        ("nul.oficina", "Windows does not allow this name"),
+        ("Oficina.", "The name cannot end in a period"),
+        ("Oficina.2", None),
+        ("", None),
+    ]:
+        entry.set_text(typed)
+        assert why_not.get_visible() == (line is not None), typed
+        if line is not None:
+            assert why_not.get_label() == line
+        assert asked.get_response_enabled("save") == (typed != "" and line is None), typed
+    respond(asked, "cancel")
+
+
 def test_without_passwords_saving_does_not_warn(window: "PenfoldWindow", tmp_path: Path) -> None:
     dialog = open_dialog(window, make_pdf(tmp_path / "plain.pdf"))
     dialog.save_row.emit("activated")
