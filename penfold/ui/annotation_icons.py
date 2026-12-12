@@ -88,6 +88,16 @@ def shown_file(annotation: Annotation) -> Attachment | None:
     return replace(file, name=kind_names()[annotation.kind] + file.made)
 
 
+def only_downloaded(annotation: Annotation) -> bool:
+    """Whether the file of an annotation is only downloaded, never opened: a 3D object in PRC (.prc).
+
+    The system takes .prc files for e-books and gives them to an e-book reader, which fails. A U3D file is opened as
+    any other: with no application for it, the system says so and offers to look for one.
+    """
+    file = shown_file(annotation)
+    return annotation.kind is Kind.OBJECT_3D and file is not None and file.name.lower().endswith(".prc")
+
+
 def shown_file_name(annotation: Annotation) -> str:
     """What the interface calls the file of an annotation: its name; one Penfold makes, by its type alone ("Sound")."""
     file = annotation.file

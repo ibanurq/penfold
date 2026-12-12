@@ -165,15 +165,24 @@ def test_a_sound_without_a_file_name_is_named_after_its_type(
     close_menu(window)
 
 
+def file_dialog_shown() -> FakeFileDialog | None:
+    """The file chooser shown last, if any since it was forgotten (FakeFileDialog.opened = None)."""
+    return FakeFileDialog.opened
+
+
 @dataclass(frozen=True)
 class Case:
-    """A type of multimedia, as a sample makes it: its PDF, its type, its icon, its name, and its file's name."""
+    """A type of multimedia, as a sample makes it: its PDF, its type, its icon, its name, and its file's name.
+
+    A file not opened (a 3D object in PRC) is only downloaded: Open is greyed out, and a double click downloads it.
+    """
 
     make: Callable[[Path], Path]
     kind: Kind
     icon: str
     name: str
     file_name: str
+    opened: bool = True
 
 
 SOUND_ICON, MODEL_ICON = "audio-x-generic-symbolic", "penfold-type-3d-object-symbolic"
@@ -196,8 +205,17 @@ EACH_TYPE = [
         MODEL_ICON,
         "3D Object",
         "part.prc",
+        opened=False,
     ),
     Case(make_pdf_with_3d, Kind.OBJECT_3D, MODEL_ICON, "3D Object", "3D Object.u3d"),
+    Case(
+        lambda path: make_pdf_with_3d(path, b"PRC model", file_format="PRC"),
+        Kind.OBJECT_3D,
+        MODEL_ICON,
+        "3D Object",
+        "3D Object.prc",
+        opened=False,
+    ),
     Case(
         lambda path: make_pdf_with_video(path, "intro.swf", content="Flash"),
         Kind.FLASH,
@@ -226,8 +244,17 @@ def test_every_type_has_its_row_its_menu_and_its_double_click(
     wait_until(lambda: row.body.get_text() == f"{shown}\nThe experiment")
     assert open_menu(window, case.kind) == ["_Open", "_Download…", "_Lock", "_Delete"]
     enabled = menu_enabled(window)
-    assert all(enabled[action] for action in ("open-annotation-file", "download-annotation-file", "lock-annotation"))
+    assert enabled["open-annotation-file"] is case.opened
+    assert all(enabled[action] for action in ("download-annotation-file", "lock-annotation"))
     close_menu(window)
+    FakeFileDialog.opened = None
     window.document_view._on_pressed(None, 2, *widget_point(window, 0, *INSIDE))  # type: ignore[arg-type]
     process_pending_events()
-    assert [path.name for path in opened] == [case.file_name]
+    dialog = file_dialog_shown()
+    if case.opened:
+        assert [path.name for path in opened] == [case.file_name]
+        assert dialog is None
+    else:  # Downloaded instead.
+        assert opened == []
+        assert dialog is not None
+        assert (dialog.title, dialog.initial_name) == ("Download Attachment", case.file_name)

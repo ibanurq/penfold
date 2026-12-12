@@ -72,7 +72,7 @@ from penfold.document.reshaping import can_move, can_resize, turned
 from penfold.document.stamps import STAMPS
 from penfold.rendering.stamp_look import restamped
 from penfold.rendering.text_box import redrawn, with_text, written_frame
-from penfold.ui.annotation_icons import comment_subject, shown_file, stamp_menu, stamp_name
+from penfold.ui.annotation_icons import comment_subject, only_downloaded, shown_file, stamp_menu, stamp_name
 from penfold.ui.context_menu import COLORS, SEPARATOR, color_row, context_menu, custom_item, separator
 from penfold.ui.dialogs.conversation_dialog import ConversationDialog, MessageActions
 from penfold.ui.document_view import AnnotationClick, DocumentView
@@ -195,7 +195,9 @@ class AnnotationEditing:
         self._lock.set_enabled(allowed)
         self._delete.set_enabled(allowed and may_delete(document.annotations, annotation))
         file = shown_file(annotation) if annotation.kind in FILE_KINDS else None
-        self._open_file.set_enabled(file is not None and self._files.why_not_opened(file) is None)
+        self._open_file.set_enabled(
+            file is not None and not only_downloaded(annotation) and self._files.why_not_opened(file) is None
+        )
         self._download_file.set_enabled(file is not None and why_not_downloaded(file) is None)
         self._rename_file.set_enabled(file is not None and self._files.may_change_on_page(annotation))
         model = _menu_model(

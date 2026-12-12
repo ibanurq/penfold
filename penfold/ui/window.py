@@ -22,7 +22,7 @@ from penfold.rendering.renderer import Renderer
 from penfold.rendering.text_search import ContextReader
 from penfold.ui.annotating import Annotating
 from penfold.ui.annotation_editing import AnnotationEditing
-from penfold.ui.annotation_icons import shown_file
+from penfold.ui.annotation_icons import only_downloaded, shown_file
 from penfold.ui.annotation_toolbar import (
     BAR_MARGIN,
     HIDDEN_TOOLS_KEY,
@@ -1643,9 +1643,16 @@ class PenfoldWindow(Adw.ApplicationWindow):
         self._update_zoom_actions()
 
     def _open_file_of(self, annotation: Annotation) -> None:
-        """Open the file of a file attachment or of multimedia, double-clicked on its page."""
+        """Open the file of a file attachment or of multimedia, double-clicked on its page.
+
+        A file that is only downloaded (only_downloaded) is downloaded instead: what is left to do with it.
+        """
         file = shown_file(annotation)
-        if file is not None:
+        if file is None:
+            return
+        if only_downloaded(annotation):
+            self.attachment_editing.download(file)
+        else:
             self.attachment_editing.open(file)
 
     def _on_destination_activated(self, _view: Gtk.Widget, page: int, top: float) -> None:
