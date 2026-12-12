@@ -71,6 +71,11 @@
   <url type="donation">https://ko-fi.com/ibanurq</url>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="1.7-beta.1" date="2026-12-12" type="development">
+      <description>
+        <p>New version: videos can be opened and downloaded, files attached to a page show their name over their icon, and presets refuse the names Windows does not allow.</p>
+      </description>
+    </release>
     <release version="1.7-alpha.3" date="2026-12-11" type="development">
       <description>
         <p>New version: the title and the author can be written in Properties, which also shows the PDF/A conformance, the language and the fonts.</p>

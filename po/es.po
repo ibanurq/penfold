@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: penfold\n"
 "Report-Msgid-Bugs-To: https://github.com/ibanurq/penfold/issues\n"
-"POT-Creation-Date: 2026-12-12 06:06+0100\n"
+"POT-Creation-Date: 2026-12-12 06:39+0100\n"
 "PO-Revision-Date: 2026-11-18 16:00+0100\n"
 "Last-Translator: ibanurq\n"
 "Language-Team: Spanish\n"
@@ -145,13 +145,23 @@ msgstr "Combinar PDF"
 
 #: data/io.github.ibanurq.Penfold.metainfo.xml.in:76
 msgid ""
+"New version: videos can be opened and downloaded, files attached to a page "
+"show their name over their icon, and presets refuse the names Windows does "
+"not allow."
+msgstr ""
+"Nueva versión: los vídeos se pueden abrir y descargar, los adjuntos de una "
+"página enseñan su nombre sobre su icono y las configuraciones no admiten los "
+"nombres que Windows no admite."
+
+#: data/io.github.ibanurq.Penfold.metainfo.xml.in:81
+msgid ""
 "New version: the title and the author can be written in Properties, which "
 "also shows the PDF/A conformance, the language and the fonts."
 msgstr ""
 "Nueva versión: en Propiedades se pueden escribir el título y el autor, y se "
 "ven el PDF/A, el idioma y las fuentes."
 
-#: data/io.github.ibanurq.Penfold.metainfo.xml.in:81
+#: data/io.github.ibanurq.Penfold.metainfo.xml.in:86
 msgid ""
 "New version: Penfold shows what the signatures of a signed PDF say, without "
 "checking them."
@@ -159,14 +169,14 @@ msgstr ""
 "Nueva versión: Penfold enseña lo que dicen las firmas de un PDF firmado, sin "
 "comprobarlas."
 
-#: data/io.github.ibanurq.Penfold.metainfo.xml.in:86
+#: data/io.github.ibanurq.Penfold.metainfo.xml.in:91
 msgid ""
 "New version: the signatures of a signed PDF are no longer broken when it is "
 "saved."
 msgstr ""
 "Nueva versión: ya no se rompen las firmas de un PDF firmado al guardarlo."
 
-#: data/io.github.ibanurq.Penfold.metainfo.xml.in:91
+#: data/io.github.ibanurq.Penfold.metainfo.xml.in:96
 msgid ""
 "New version: files attached to the document and to its pages, one or two "
 "pages at a time, full screen, slides, and Respect Initial View to open each "
@@ -176,7 +186,7 @@ msgstr ""
 "páginas cada vez, pantalla completa, diapositivas, y «Respetar la vista "
 "inicial» para abrir cada PDF como pide."
 
-#: data/io.github.ibanurq.Penfold.metainfo.xml.in:96
+#: data/io.github.ibanurq.Penfold.metainfo.xml.in:101
 msgid ""
 "New version: Protection and Initial View, to set the passwords, permissions "
 "and initial view of a PDF, and keep them as presets to give them to other "
@@ -186,7 +196,7 @@ msgstr ""
 "permisos y la vista inicial de un PDF, y guardarlos como configuraciones "
 "para dárselos a otros documentos."
 
-#: data/io.github.ibanurq.Penfold.metainfo.xml.in:101
+#: data/io.github.ibanurq.Penfold.metainfo.xml.in:106
 msgid ""
 "New version: comments with replies, read while the pointer rests on them and "
 "answered in a dialog, and locks respected in every annotation, with Lock and "
@@ -196,7 +206,7 @@ msgstr ""
 "encima y se responden en un diálogo, y los candados respetados en todas las "
 "anotaciones, con Bloquear y Desbloquear en sus menús."
 
-#: data/io.github.ibanurq.Penfold.metainfo.xml.in:106
+#: data/io.github.ibanurq.Penfold.metainfo.xml.in:111
 msgid ""
 "New version: a list of the recent documents, a History group in Preferences, "
 "and a document already open comes to the front instead of opening twice."
@@ -205,7 +215,7 @@ msgstr ""
 "en Preferencias, y un documento ya abierto pasa delante en lugar de abrirse "
 "dos veces."
 
-#: data/io.github.ibanurq.Penfold.metainfo.xml.in:111
+#: data/io.github.ibanurq.Penfold.metainfo.xml.in:116
 msgid ""
 "New version: a night mode for reading in the dark, clouds and cloudy lines, "
 "and a choice of the tools shown in the annotation bar."
@@ -213,7 +223,7 @@ msgstr ""
 "Nueva versión: un modo nocturno para leer a oscuras, nubes y líneas de nube, "
 "y elegir qué herramientas salen en la barra de anotaciones."
 
-#: data/io.github.ibanurq.Penfold.metainfo.xml.in:116
+#: data/io.github.ibanurq.Penfold.metainfo.xml.in:121
 msgid ""
 "Fixes and small improvements: long bookmark titles are shown whole, a gray "
 "open lock for ignored permissions, clearer icons for highlights and "
@@ -224,7 +234,7 @@ msgstr ""
 "resaltar y polígonos, y una pregunta más sencilla sobre los cambios sin "
 "guardar."
 
-#: data/io.github.ibanurq.Penfold.metainfo.xml.in:121
+#: data/io.github.ibanurq.Penfold.metainfo.xml.in:126
 msgid ""
 "Second stable version: squiggly underlines, freehand drawings, images, "
 "stamps, polylines, polygons and callouts, and annotations made in other "
@@ -234,7 +244,7 @@ msgstr ""
 "imágenes, sellos, polilíneas, polígonos y globos, y las anotaciones hechas "
 "con otros programas se cambian sin avisos."
 
-#: data/io.github.ibanurq.Penfold.metainfo.xml.in:126
+#: data/io.github.ibanurq.Penfold.metainfo.xml.in:131
 msgid ""
 "First stable version: read, annotate and organize PDFs, merge files, extract "
 "pages and fill in forms."
@@ -741,7 +751,7 @@ msgstr "No se pudo abrir la imagen"
 msgid "Could not read “{name}”"
 msgstr "No se pudo leer «{name}»"
 
-#: penfold/ui/annotation_editing.py:602
+#: penfold/ui/annotation_editing.py:604
 #, python-brace-format
 msgid "Annotation deleted"
 msgid_plural "{count} annotations deleted"
@@ -749,102 +759,102 @@ msgstr[0] "Anotación eliminada"
 msgstr[1] "{count} anotaciones eliminadas"
 
 #. Translators: what follows the annotations deleted, as in "2 annotations deleted; 1 locked one was not".
-#: penfold/ui/annotation_editing.py:607 penfold/ui/attachment_editing.py:412
+#: penfold/ui/annotation_editing.py:609 penfold/ui/attachment_editing.py:412
 #, python-brace-format
 msgid "{deleted}; {count} locked one was not"
 msgid_plural "{deleted}; {count} locked ones were not"
 msgstr[0] "{deleted}; {count} bloqueada no"
 msgstr[1] "{deleted}; {count} bloqueadas no"
 
-#: penfold/ui/annotation_editing.py:614
+#: penfold/ui/annotation_editing.py:616
 msgid "Reply deleted"
 msgstr "Respuesta eliminada"
 
-#: penfold/ui/annotation_editing.py:614
+#: penfold/ui/annotation_editing.py:616
 msgid "Comment deleted"
 msgstr "Comentario eliminado"
 
-#: penfold/ui/annotation_editing.py:621
+#: penfold/ui/annotation_editing.py:623
 #, python-brace-format
 msgid "{deleted}, with {count} reply"
 msgid_plural "{deleted}, with {count} replies"
 msgstr[0] "{deleted}, con {count} respuesta"
 msgstr[1] "{deleted}, con {count} respuestas"
 
-#: penfold/ui/annotation_editing.py:628
+#: penfold/ui/annotation_editing.py:630
 #, python-brace-format
 msgid "Locked annotation: not deleted"
 msgid_plural "{count} locked annotations: not deleted"
 msgstr[0] "Anotación bloqueada: no se ha eliminado"
 msgstr[1] "{count} anotaciones bloqueadas: no se han eliminado"
 
-#: penfold/ui/annotation_editing.py:650
+#: penfold/ui/annotation_editing.py:652
 msgid "_Adjust Ends"
 msgstr "_Ajustar extremos"
 
-#: penfold/ui/annotation_editing.py:651
+#: penfold/ui/annotation_editing.py:653
 msgid "_Move and Reshape"
 msgstr "_Mover y cambiar forma"
 
-#: penfold/ui/annotation_editing.py:651
+#: penfold/ui/annotation_editing.py:653
 msgid "_Move and Resize"
 msgstr "_Mover y cambiar tamaño"
 
-#: penfold/ui/annotation_editing.py:652
+#: penfold/ui/annotation_editing.py:654
 msgid "_Move"
 msgstr "_Mover"
 
-#: penfold/ui/annotation_editing.py:678 penfold/ui/attachment_editing.py:420
+#: penfold/ui/annotation_editing.py:681 penfold/ui/attachment_editing.py:420
 #: penfold/ui/dialogs/password_question.py:25
 msgid "_Open"
 msgstr "_Abrir"
 
-#: penfold/ui/annotation_editing.py:679 penfold/ui/attachment_editing.py:421
+#: penfold/ui/annotation_editing.py:682 penfold/ui/attachment_editing.py:421
 msgid "_Download…"
 msgstr "_Descargar…"
 
-#: penfold/ui/annotation_editing.py:680 penfold/ui/attachment_editing.py:422
+#: penfold/ui/annotation_editing.py:684 penfold/ui/attachment_editing.py:422
 #: penfold/ui/sidebar/bookmarks_view.py:126
 msgid "_Rename…"
 msgstr "Ca_mbiar nombre…"
 
-#: penfold/ui/annotation_editing.py:682
+#: penfold/ui/annotation_editing.py:686
 msgid "_Open Comment…"
 msgstr "_Abrir comentario…"
 
-#: penfold/ui/annotation_editing.py:684
+#: penfold/ui/annotation_editing.py:688
 msgid "_Edit Text…"
 msgstr "E_ditar texto…"
 
-#: penfold/ui/annotation_editing.py:686
+#: penfold/ui/annotation_editing.py:690
 msgid "_Format…"
 msgstr "_Formato…"
 
-#: penfold/ui/annotation_editing.py:688
+#: penfold/ui/annotation_editing.py:692
 msgid "Change _Stamp"
 msgstr "Cambiar _sello"
 
-#: penfold/ui/annotation_editing.py:692 penfold/ui/sidebar/pages_view.py:86
+#: penfold/ui/annotation_editing.py:696 penfold/ui/sidebar/pages_view.py:86
 msgid "Rotate _Left"
 msgstr "Girar a la _izquierda"
 
-#: penfold/ui/annotation_editing.py:693 penfold/ui/sidebar/pages_view.py:87
+#: penfold/ui/annotation_editing.py:697 penfold/ui/sidebar/pages_view.py:87
 msgid "Rotate _Right"
 msgstr "Girar a la _derecha"
 
-#: penfold/ui/annotation_editing.py:694
+#: penfold/ui/annotation_editing.py:698
 #: penfold/ui/dialogs/conversation_dialog.py:304
 #: penfold/ui/dialogs/password_question.py:34
 #: penfold/ui/dialogs/protection_dialog.py:109
 msgid "_Unlock"
 msgstr "Des_bloquear"
 
-#: penfold/ui/annotation_editing.py:694
+#: penfold/ui/annotation_editing.py:698
 #: penfold/ui/dialogs/conversation_dialog.py:304
 msgid "_Lock"
 msgstr "_Bloquear"
 
-#: penfold/ui/annotation_editing.py:696 penfold/ui/attachment_editing.py:424
+#: penfold/ui/annotation_editing.py:700 penfold/ui/attachment_editing.py:424
 #: penfold/ui/dialogs/conversation_dialog.py:307
 #: penfold/ui/sidebar/bookmarks_view.py:133 penfold/ui/sidebar/pages_view.py:92
 msgid "_Delete"
