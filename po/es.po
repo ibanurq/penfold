@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: penfold\n"
 "Report-Msgid-Bugs-To: https://github.com/ibanurq/penfold/issues\n"
-"POT-Creation-Date: 2026-12-12 12:21+0100\n"
+"POT-Creation-Date: 2026-12-12 17:36+0100\n"
 "PO-Revision-Date: 2026-11-18 16:00+0100\n"
 "Last-Translator: ibanurq\n"
 "Language-Team: Spanish\n"
@@ -273,7 +273,7 @@ msgstr "Añadir páginas"
 #: penfold/ui/dialogs/preset_questions.py:31
 #: penfold/ui/dialogs/preset_questions.py:75
 #: penfold/ui/dialogs/protection_dialog.py:133
-#: penfold/ui/dialogs/text_question.py:72 penfold/ui/extraction.py:88
+#: penfold/ui/dialogs/text_question.py:72 penfold/ui/extraction.py:86
 #: penfold/ui/preferences_dialog.py:155 penfold/ui/window.py:1697
 msgid "_Cancel"
 msgstr "_Cancelar"
@@ -1183,7 +1183,7 @@ msgstr ""
 msgid "Drag PDFs here or click “Add PDFs…”"
 msgstr "Arrastra aquí los PDF o pulsa «Añadir PDF…»"
 
-#: penfold/ui/dialogs/merge_dialog.py:141 penfold/ui/extraction.py:126
+#: penfold/ui/dialogs/merge_dialog.py:141 penfold/ui/extraction.py:124
 #: penfold/ui/window.py:1542
 msgid "_OK"
 msgstr "_Aceptar"
@@ -1514,7 +1514,7 @@ msgstr "Ninguna"
 msgid "“{name}” could not be loaded"
 msgstr "No se ha podido cargar «{name}»"
 
-#: penfold/ui/dialogs/protection_dialog.py:414 penfold/ui/extraction.py:124
+#: penfold/ui/dialogs/protection_dialog.py:414 penfold/ui/extraction.py:122
 #: penfold/ui/window.py:699
 #, python-brace-format
 msgid "Could not save “{name}”"
@@ -1923,43 +1923,31 @@ msgstr "No se puede copiar su texto"
 msgid "Its form cannot be flattened"
 msgstr "No se puede aplanar su formulario"
 
-#: penfold/ui/extraction.py:52
+#: penfold/ui/extraction.py:50
 msgid "Choose a Folder"
 msgstr "Elegir una carpeta"
 
-#: penfold/ui/extraction.py:69
-msgid "extracted"
-msgstr "extraido"
-
-#: penfold/ui/extraction.py:81
-#, python-brace-format
-msgid "…and {count} more"
-msgid_plural "…and {count} more"
-msgstr[0] "…y {count} más"
-msgstr[1] "…y {count} más"
-
-#: penfold/ui/extraction.py:83
-msgid "Files Already in the Folder"
-msgstr "Archivos que ya están en la carpeta"
-
-#: penfold/ui/extraction.py:84
-#, python-brace-format
+#: penfold/ui/extraction.py:80
 msgid ""
-"{names}\n"
-"\n"
-"Do you want to overwrite them or rename the new ones?"
+"There are already files with the same name in the destination folder. Do you "
+"want to overwrite them or rename the new ones?"
 msgstr ""
-"{names}\n"
-"\n"
-"¿Quieres sobrescribirlos o renombrar los nuevos?"
+"En la carpeta de destino ya hay archivos con el mismo nombre. ¿Quieres "
+"sobrescribirlos o renombrar los nuevos?"
 
-#: penfold/ui/extraction.py:89
+#: penfold/ui/extraction.py:87
 msgid "_Rename"
 msgstr "_Renombrar"
 
-#: penfold/ui/extraction.py:90
+#: penfold/ui/extraction.py:88
 msgid "_Overwrite"
 msgstr "_Sobrescribir"
+
+#. Translators: the name of the files of pages extracted; {name} is the document's file name without ".pdf".
+#: penfold/ui/extraction.py:136
+#, python-brace-format
+msgid "{name}_extracted"
+msgstr "{name}_extraído"
 
 #: penfold/ui/file_dialogs.py:14
 msgid "PDF Documents"

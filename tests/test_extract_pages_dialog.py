@@ -114,13 +114,14 @@ def test_files_are_written_in_the_folder(window: "PenfoldWindow", tmp_path: Path
     job.extract_into(folder)  # type: ignore[attr-defined]
     wait_until(lambda: bool(finished))
     assert finished == [True]
-    assert sorted(path.name for path in folder.iterdir()) == ["extracted_01.pdf", "extracted_02.pdf"]
-    with pikepdf.open(folder / "extracted_02.pdf") as extracted:
+    assert sorted(path.name for path in folder.iterdir()) == ["five_extracted_01.pdf", "five_extracted_02.pdf"]
+    with pikepdf.open(folder / "five_extracted_02.pdf") as extracted:
         assert len(extracted.pages) == 1
 
 
 @pytest.mark.parametrize(
-    ("response", "names"), [("rename", ["extracted (2).pdf", "extracted.pdf"]), ("cancel", ["extracted.pdf"])]
+    ("response", "names"),
+    [("rename", ["five_extracted (2).pdf", "five_extracted.pdf"]), ("cancel", ["five_extracted.pdf"])],
 )
 def test_names_taken_are_asked_about(window: "PenfoldWindow", tmp_path: Path, response: str, names: list[str]) -> None:
     from penfold.ui.dialogs.extract_pages_dialog import PagesToExtract
@@ -128,24 +129,28 @@ def test_names_taken_are_asked_about(window: "PenfoldWindow", tmp_path: Path, re
     open_and_wait(window, make_pdf(tmp_path / "five.pdf", page_count=5))
     folder = tmp_path / "out"
     folder.mkdir()
-    (folder / "extracted.pdf").write_bytes(b"there before")
+    (folder / "five_extracted.pdf").write_bytes(b"there before")
     job, finished = extraction(window, PagesToExtract([0, 1], separate=False, delete_after=False))
     job.extract_into(folder)  # type: ignore[attr-defined]
     question = window.get_visible_dialog()
     assert isinstance(question, Adw.AlertDialog)
-    assert "extracted.pdf" in question.get_body()
+    assert (question.get_heading(), question.get_body()) == (
+        "",
+        "There are already files with the same name in the destination folder. Do you want to overwrite them or "
+        "rename the new ones?",
+    )
     question.emit("response", response)
     question.close()
     wait_until(lambda: bool(finished))
     assert sorted(path.name for path in folder.iterdir()) == names
-    assert (folder / "extracted.pdf").read_bytes() == b"there before"
+    assert (folder / "five_extracted.pdf").read_bytes() == b"there before"
 
 
 def test_overwriting_replaces_the_file(window: "PenfoldWindow", tmp_path: Path) -> None:
     from penfold.ui.dialogs.extract_pages_dialog import PagesToExtract
 
     open_and_wait(window, make_pdf(tmp_path / "five.pdf", page_count=5))
-    (tmp_path / "extracted.pdf").write_bytes(b"there before")
+    (tmp_path / "five_extracted.pdf").write_bytes(b"there before")
     job, finished = extraction(window, PagesToExtract([0], separate=False, delete_after=False))
     job.extract_into(tmp_path)  # type: ignore[attr-defined]
     question = window.get_visible_dialog()
@@ -153,8 +158,15 @@ def test_overwriting_replaces_the_file(window: "PenfoldWindow", tmp_path: Path) 
     question.emit("response", "overwrite")
     question.close()
     wait_until(lambda: bool(finished))
-    with pikepdf.open(tmp_path / "extracted.pdf") as extracted:
+    with pikepdf.open(tmp_path / "five_extracted.pdf") as extracted:
         assert len(extracted.pages) == 1
+
+
+def test_files_are_named_after_the_document_without_its_last_extension() -> None:
+    from penfold.ui.extraction import extracted_name
+
+    assert extracted_name(Path("/a/SC25015.01 DCS Oiartzun PENFOLD.pdf")) == "SC25015.01 DCS Oiartzun PENFOLD_extracted"
+    assert extracted_name(Path("/a/minutes.PDF")) == "minutes_extracted"
 
 
 def test_pages_extracted_are_deleted_after_if_asked(window: "PenfoldWindow", tmp_path: Path) -> None:

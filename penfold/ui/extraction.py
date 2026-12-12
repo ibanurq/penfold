@@ -1,14 +1,14 @@
 """Extracting pages from the window: choosing the folder, asking about names taken and writing the files.
 
-The files are written in a worker thread, as saving is, so the window keeps responding. If a file name is already in the
-folder, the user chooses to overwrite it, to give the new file a free name, or to stop.
+The files are named after the document: "report_extracted.pdf", or "report_extracted_01.pdf" and so on. They are written
+in a worker thread, as saving is, so the window keeps responding. If a file name is already in the folder, the user
+chooses to overwrite the files, to give the new ones free names, or to stop.
 """
 
 import logging
 import threading
 from collections.abc import Callable
 from gettext import gettext as _
-from gettext import ngettext
 from pathlib import Path
 
 from gi.repository import Adw, Gio, GLib, Gtk
@@ -25,8 +25,6 @@ logger = logging.getLogger(__name__)
 RESPONSE_CANCEL = "cancel"
 RESPONSE_RENAME = "rename"
 RESPONSE_OVERWRITE = "overwrite"
-# Names listed in the question about names taken; the rest are counted.
-LISTED_NAMES = 6
 
 
 class PageExtraction:
@@ -66,22 +64,22 @@ class PageExtraction:
 
     def extract_into(self, folder: Path) -> None:
         """Write the files in a folder, asking first if some of their names are taken."""
-        names = file_names(_("extracted"), len(self._groups), separate=self._request.separate)
-        taken = [name for name in names if (folder / name).exists()]
-        if taken:
-            self._ask_about_taken(folder, names, taken)
+        names = file_names(extracted_name(self._document.path), len(self._groups), separate=self._request.separate)
+        if any((folder / name).exists() for name in names):
+            self._ask_about_taken(folder, names)
         else:
             self._write(folder, names)
 
-    def _ask_about_taken(self, folder: Path, names: list[str], taken: list[str]) -> None:
-        """Ask whether to overwrite the files already in the folder or to give the new ones free names."""
-        listed = "\n".join(f"• {name}" for name in taken[:LISTED_NAMES])
-        more = len(taken) - LISTED_NAMES
-        if more > 0:
-            listed += "\n" + ngettext("…and {count} more", "…and {count} more", more).format(count=more)
+    def _ask_about_taken(self, folder: Path, names: list[str]) -> None:
+        """Ask whether to overwrite the files already in the folder or to give the new ones free names.
+
+        Only the question, without a heading or the names taken: a short question reads better than a list.
+        """
         dialog = Adw.AlertDialog(
-            heading=_("Files Already in the Folder"),
-            body=_("{names}\n\nDo you want to overwrite them or rename the new ones?").format(names=listed),
+            body=_(
+                "There are already files with the same name in the destination folder. Do you want to overwrite them "
+                "or rename the new ones?"
+            ),
             close_response=RESPONSE_CANCEL,
             default_response=RESPONSE_RENAME,
         )
@@ -127,6 +125,15 @@ class PageExtraction:
             dialog.present(self._parent)
         self._on_finished(failed_name is None)
         return GLib.SOURCE_REMOVE
+
+
+def extracted_name(path: Path) -> str:
+    """The name of the files extracted from a document, before their number and extension: "report_extracted".
+
+    Only the last extension of the document's name is left out: "minutes 2.1.pdf" gives "minutes 2.1_extracted".
+    """
+    # Translators: the name of the files of pages extracted; {name} is the document's file name without ".pdf".
+    return _("{name}_extracted").format(name=path.stem)
 
 
 def free_names(names: list[str], taken: set[str]) -> list[str]:
