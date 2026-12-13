@@ -20,10 +20,12 @@ files on my personal computer over quite a few years.
 - **Pages**: reorder, rotate, extract and delete.
 - **Bookmarks**: add, edit and delete.
 - Access **permissions**, **opening password** and setting the **initial view**.
-- **Text highlights**: add, edit and delete highlights, underlines (also squiggly) and strikethroughs.
-- **Geometric shapes**: add, edit and delete rectangles, circles, polygons, arrows, polylines, clouds and freehand drawings.
-- **Elements with text**: add, edit and delete text boxes, callouts, and comments (with the option to reply).
-- **Other types**: images, stamps and files attached to the document.
+- **Annotations** (add, edit, delete):
+    - Highlights, underlines (also squiggly) and strikethroughs.
+    - Rectangles, circles, polygons, arrows, polylines, clouds and freehand drawings.
+    - Text boxes, callouts, and comments (with the option to reply).
+    - Images, stamps and files attached to the document.
+    - Videos, sounds and 3D objects (open with an external program, download and delete; not add or edit).
 - Fill in **forms**.
 
 ## Screenshots
@@ -79,6 +81,8 @@ files on my personal computer over quite a few years.
 - Full screen and presentation views.
 - Forms can be saved to keep editing them later, or flattened to send them to others.
 - When printing, you can choose which kinds of annotations are printed.
+- Every document with a digital signature opens as read-only.
+- Digital signatures are not validated.
 - Keyboard shortcuts (the list opens with `Ctrl + ?`).
 - Configurable document history, which can be cleared all at once or document by document.
 - Whether to respect the document's permissions is up to the user (ISO 32000).
@@ -95,14 +99,8 @@ Or from the terminal:
 
 Penfold does not update itself. To get a new version, download it and install it with the same command.
 
-## Permissions
-
-Penfold has access to your home folder to remember its history (recent documents, where you left them, etc.) after
-you restart your computer.
-
-If you would rather it did not have this permission, you can remove it with
-[Flatseal](https://flathub.org/apps/com.github.tchx84.Flatseal) (for example). Penfold will keep working the same,
-except for the history.
+Penfold has access to your home folder. Why, how to remove it (if you want to) and what that changes are described in
+[docs/flatpak-permissions.md](docs/flatpak-permissions.md).
 
 ## Languages
 

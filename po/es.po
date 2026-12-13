@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: penfold\n"
 "Report-Msgid-Bugs-To: https://github.com/ibanurq/penfold/issues\n"
-"POT-Creation-Date: 2026-12-12 18:52+0100\n"
+"POT-Creation-Date: 2026-12-13 07:16+0100\n"
 "PO-Revision-Date: 2026-11-18 16:00+0100\n"
 "Last-Translator: ibanurq\n"
 "Language-Team: Spanish\n"
@@ -94,10 +94,18 @@ msgid "Other types: images, stamps and files attached to the document"
 msgstr "Otros tipos: imágenes, sellos y adjuntos al documento"
 
 #: data/io.github.ibanurq.Penfold.metainfo.xml.in:25
+msgid ""
+"Videos, sounds and 3D objects: open with an external program, download and "
+"delete (not add or edit)"
+msgstr ""
+"Vídeos, sonidos y objetos 3D: abrir con programa externo, descargar y "
+"eliminar (no añadir ni editar)"
+
+#: data/io.github.ibanurq.Penfold.metainfo.xml.in:26
 msgid "Fill in forms"
 msgstr "Rellenar formularios"
 
-#: data/io.github.ibanurq.Penfold.metainfo.xml.in:27
+#: data/io.github.ibanurq.Penfold.metainfo.xml.in:28
 msgid ""
 "Annotations are saved with their own drawing, so they look the same in other "
 "PDF viewers. Penfold never runs the code (JavaScript) that a PDF may contain."
@@ -106,95 +114,56 @@ msgstr ""
 "otros visores de PDF. Penfold nunca ejecuta el código (JavaScript) que pueda "
 "llevar un PDF."
 
-#: data/io.github.ibanurq.Penfold.metainfo.xml.in:35
+#: data/io.github.ibanurq.Penfold.metainfo.xml.in:36
 msgid "annotate"
 msgstr "anotar"
 
-#: data/io.github.ibanurq.Penfold.metainfo.xml.in:36
+#: data/io.github.ibanurq.Penfold.metainfo.xml.in:37
 msgid "highlight"
 msgstr "resaltar"
 
-#: data/io.github.ibanurq.Penfold.metainfo.xml.in:37
+#: data/io.github.ibanurq.Penfold.metainfo.xml.in:38
 msgid "merge"
 msgstr "combinar"
 
-#: data/io.github.ibanurq.Penfold.metainfo.xml.in:45
+#: data/io.github.ibanurq.Penfold.metainfo.xml.in:46
 msgid "Bookmarks panel"
 msgstr "Panel de marcadores"
 
-#: data/io.github.ibanurq.Penfold.metainfo.xml.in:49
+#: data/io.github.ibanurq.Penfold.metainfo.xml.in:50
 msgid "Thumbnail view"
 msgstr "Vista de miniaturas"
 
-#: data/io.github.ibanurq.Penfold.metainfo.xml.in:53
+#: data/io.github.ibanurq.Penfold.metainfo.xml.in:54
 msgid "Annotations panel"
 msgstr "Panel de anotaciones"
 
-#: data/io.github.ibanurq.Penfold.metainfo.xml.in:57
+#: data/io.github.ibanurq.Penfold.metainfo.xml.in:58
 msgid "Choosing the tools of the annotation bar"
 msgstr "Elegir las herramientas de la barra de anotaciones"
 
-#: data/io.github.ibanurq.Penfold.metainfo.xml.in:61
+#: data/io.github.ibanurq.Penfold.metainfo.xml.in:62
 #: penfold/ui/shortcuts_dialog.py:88
 msgid "Night mode"
 msgstr "Modo nocturno"
 
-#: data/io.github.ibanurq.Penfold.metainfo.xml.in:65
+#: data/io.github.ibanurq.Penfold.metainfo.xml.in:66
 msgid "Merging PDFs"
 msgstr "Combinar PDF"
 
-#: data/io.github.ibanurq.Penfold.metainfo.xml.in:76
+#: data/io.github.ibanurq.Penfold.metainfo.xml.in:77
 msgid ""
-"New version: extracted pages are named after the document, the padlock names "
-"permissions as the Protection window does, and broken metadata is no longer "
-"emptied when saving."
+"New version: what the digital signatures of a PDF say, and signed PDFs kept "
+"as they are; the title and the author written in Properties, which also "
+"shows the PDF/A conformance, the language and the fonts; and videos, sounds "
+"and 3D objects opened and downloaded."
 msgstr ""
-"Nueva versión: las páginas extraídas llevan el nombre del documento, el "
-"candado nombra los permisos como la ventana de Protección y los metadatos "
-"rotos ya no se vacían al guardar."
+"Nueva versión: lo que dicen las firmas digitales de un PDF, y los PDF "
+"firmados se conservan tal cual; el título y el autor se escriben en "
+"Propiedades, que enseña también el PDF/A, el idioma y las fuentes; y los "
+"vídeos, sonidos y objetos 3D se abren y se descargan."
 
-#: data/io.github.ibanurq.Penfold.metainfo.xml.in:81
-msgid ""
-"New version: sounds, 3D objects and Flash animations can be opened and "
-"downloaded, as videos."
-msgstr ""
-"Nueva versión: los sonidos, los objetos 3D y las animaciones Flash se pueden "
-"abrir y descargar, como los vídeos."
-
-#: data/io.github.ibanurq.Penfold.metainfo.xml.in:86
-msgid ""
-"New version: videos can be opened and downloaded, files attached to a page "
-"show their name over their icon, and presets refuse the names Windows does "
-"not allow."
-msgstr ""
-"Nueva versión: los vídeos se pueden abrir y descargar, los adjuntos de una "
-"página enseñan su nombre sobre su icono y las configuraciones no admiten los "
-"nombres que Windows no admite."
-
-#: data/io.github.ibanurq.Penfold.metainfo.xml.in:91
-msgid ""
-"New version: the title and the author can be written in Properties, which "
-"also shows the PDF/A conformance, the language and the fonts."
-msgstr ""
-"Nueva versión: en Propiedades se pueden escribir el título y el autor, y se "
-"ven el PDF/A, el idioma y las fuentes."
-
-#: data/io.github.ibanurq.Penfold.metainfo.xml.in:96
-msgid ""
-"New version: Penfold shows what the signatures of a signed PDF say, without "
-"checking them."
-msgstr ""
-"Nueva versión: Penfold enseña lo que dicen las firmas de un PDF firmado, sin "
-"comprobarlas."
-
-#: data/io.github.ibanurq.Penfold.metainfo.xml.in:101
-msgid ""
-"New version: the signatures of a signed PDF are no longer broken when it is "
-"saved."
-msgstr ""
-"Nueva versión: ya no se rompen las firmas de un PDF firmado al guardarlo."
-
-#: data/io.github.ibanurq.Penfold.metainfo.xml.in:106
+#: data/io.github.ibanurq.Penfold.metainfo.xml.in:82
 msgid ""
 "New version: files attached to the document and to its pages, one or two "
 "pages at a time, full screen, slides, and Respect Initial View to open each "
@@ -204,7 +173,7 @@ msgstr ""
 "páginas cada vez, pantalla completa, diapositivas, y «Respetar la vista "
 "inicial» para abrir cada PDF como pide."
 
-#: data/io.github.ibanurq.Penfold.metainfo.xml.in:111
+#: data/io.github.ibanurq.Penfold.metainfo.xml.in:87
 msgid ""
 "New version: Protection and Initial View, to set the passwords, permissions "
 "and initial view of a PDF, and keep them as presets to give them to other "
@@ -214,7 +183,7 @@ msgstr ""
 "permisos y la vista inicial de un PDF, y guardarlos como configuraciones "
 "para dárselos a otros documentos."
 
-#: data/io.github.ibanurq.Penfold.metainfo.xml.in:116
+#: data/io.github.ibanurq.Penfold.metainfo.xml.in:92
 msgid ""
 "New version: comments with replies, read while the pointer rests on them and "
 "answered in a dialog, and locks respected in every annotation, with Lock and "
@@ -224,7 +193,7 @@ msgstr ""
 "encima y se responden en un diálogo, y los candados respetados en todas las "
 "anotaciones, con Bloquear y Desbloquear en sus menús."
 
-#: data/io.github.ibanurq.Penfold.metainfo.xml.in:121
+#: data/io.github.ibanurq.Penfold.metainfo.xml.in:97
 msgid ""
 "New version: a list of the recent documents, a History group in Preferences, "
 "and a document already open comes to the front instead of opening twice."
@@ -233,7 +202,7 @@ msgstr ""
 "en Preferencias, y un documento ya abierto pasa delante en lugar de abrirse "
 "dos veces."
 
-#: data/io.github.ibanurq.Penfold.metainfo.xml.in:126
+#: data/io.github.ibanurq.Penfold.metainfo.xml.in:102
 msgid ""
 "New version: a night mode for reading in the dark, clouds and cloudy lines, "
 "and a choice of the tools shown in the annotation bar."
@@ -241,7 +210,7 @@ msgstr ""
 "Nueva versión: un modo nocturno para leer a oscuras, nubes y líneas de nube, "
 "y elegir qué herramientas salen en la barra de anotaciones."
 
-#: data/io.github.ibanurq.Penfold.metainfo.xml.in:131
+#: data/io.github.ibanurq.Penfold.metainfo.xml.in:107
 msgid ""
 "Fixes and small improvements: long bookmark titles are shown whole, a gray "
 "open lock for ignored permissions, clearer icons for highlights and "
@@ -252,7 +221,7 @@ msgstr ""
 "resaltar y polígonos, y una pregunta más sencilla sobre los cambios sin "
 "guardar."
 
-#: data/io.github.ibanurq.Penfold.metainfo.xml.in:136
+#: data/io.github.ibanurq.Penfold.metainfo.xml.in:112
 msgid ""
 "Second stable version: squiggly underlines, freehand drawings, images, "
 "stamps, polylines, polygons and callouts, and annotations made in other "
@@ -262,7 +231,7 @@ msgstr ""
 "imágenes, sellos, polilíneas, polígonos y globos, y las anotaciones hechas "
 "con otros programas se cambian sin avisos."
 
-#: data/io.github.ibanurq.Penfold.metainfo.xml.in:141
+#: data/io.github.ibanurq.Penfold.metainfo.xml.in:117
 msgid ""
 "First stable version: read, annotate and organize PDFs, merge files, extract "
 "pages and fill in forms."
@@ -2499,3 +2468,4 @@ msgstr ""
 #: penfold/ui/window.py:1705
 msgid "_Discard"
 msgstr "_Descartar"
+

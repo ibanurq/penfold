@@ -22,6 +22,7 @@
       <li>Geometric shapes: add, edit and delete rectangles, circles, polygons, arrows, polylines, clouds and freehand drawings</li>
       <li>Elements with text: add, edit and delete text boxes, callouts, and comments (with the option to reply)</li>
       <li>Other types: images, stamps and files attached to the document</li>
+      <li>Videos, sounds and 3D objects: open with an external program, download and delete (not add or edit)</li>
       <li>Fill in forms</li>
     </ul>
     <p>Annotations are saved with their own drawing, so they look the same in other PDF viewers. Penfold never runs the
@@ -71,34 +72,9 @@
   <url type="donation">https://ko-fi.com/ibanurq</url>
   <content_rating type="oars-1.1"/>
   <releases>
-    <release version="1.7-beta.3" date="2026-12-12" type="development">
+    <release version="1.7" date="2026-12-13" type="stable">
       <description>
-        <p>New version: extracted pages are named after the document, the padlock names permissions as the Protection window does, and broken metadata is no longer emptied when saving.</p>
-      </description>
-    </release>
-    <release version="1.7-beta.2" date="2026-12-12" type="development">
-      <description>
-        <p>New version: sounds, 3D objects and Flash animations can be opened and downloaded, as videos.</p>
-      </description>
-    </release>
-    <release version="1.7-beta.1" date="2026-12-12" type="development">
-      <description>
-        <p>New version: videos can be opened and downloaded, files attached to a page show their name over their icon, and presets refuse the names Windows does not allow.</p>
-      </description>
-    </release>
-    <release version="1.7-alpha.3" date="2026-12-11" type="development">
-      <description>
-        <p>New version: the title and the author can be written in Properties, which also shows the PDF/A conformance, the language and the fonts.</p>
-      </description>
-    </release>
-    <release version="1.7-alpha.2" date="2026-12-11" type="development">
-      <description>
-        <p>New version: Penfold shows what the signatures of a signed PDF say, without checking them.</p>
-      </description>
-    </release>
-    <release version="1.7-alpha.1" date="2026-12-11" type="development">
-      <description>
-        <p>New version: the signatures of a signed PDF are no longer broken when it is saved.</p>
+        <p>New version: what the digital signatures of a PDF say, and signed PDFs kept as they are; the title and the author written in Properties, which also shows the PDF/A conformance, the language and the fonts; and videos, sounds and 3D objects opened and downloaded.</p>
       </description>
     </release>
     <release version="1.6" date="2026-12-11" type="stable">

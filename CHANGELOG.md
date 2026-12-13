@@ -5,6 +5,43 @@ All notable changes to Penfold are listed here. The format follows [Keep a Chang
 Version numbers: the second number goes up when features are added (0.5 → 0.6); the third one (0.6.1, 0.6.2…) only
 for visual polish, translations and bug fixes.
 
+## 1.7 — 2026-12-13
+
+### Added
+- Digitally signed PDFs: a banner at the top says “Document with digital signatures. Changes are not allowed”.
+  Everything that changes the document is grayed out, as with permissions, even with Respect Permissions off; printing,
+  copying, Properties, extracting pages and opening and downloading attachments still work. Pages extracted from a
+  signed PDF, or added to another document, come out without signatures.
+- Signatures, a new view of the side panel, only in signed PDFs (and opened with View Signatures from the banner): one
+  row per signature, in the order they were made. A click opens a window with what the signature says, under “This
+  signature has not been checked”: who signs and when, the timestamp, the reason and the place, and the certificate
+  details. Penfold does not check signatures.
+- Properties: the title and the author can be written, and the subject and keywords if the PDF has them. They are
+  applied when Properties closes, in one step of Undo, both in the document information and in its XMP metadata. They
+  need Modify Content, and are grayed out in signed PDFs.
+- Properties also shows the PDF/A conformance, the language and the fonts of the pages.
+- Multimedia on the pages, as PDF 2.0 makes it: videos, sounds, 3D objects and Flash animations. They are listed in
+  the Annotations view, in Other Types, with their icon and the name of their file, and are opened with the program
+  the system uses for them (also with a double click), downloaded, locked and deleted from their menu. A sound is
+  opened as a WAV file; 3D objects in PRC are only downloaded; those whose file is not inside the PDF cannot be opened
+  or downloaded. Penfold neither plays nor makes them.
+
+### Changed
+- The name of a file attached to a page shows when the pointer rests on its icon.
+- Saving updates the document's Modified date.
+- Extracted pages are named after the document: “NAME_extracted.pdf”, and “NAME_extracted_01.pdf”… as separate pages.
+- Extracting into a folder that already has files with the same names asks without a title or a list of names.
+- The padlock and the permissions of Properties list what the document does not allow (“This document does not
+  allow:”) with the names of the Protection and Initial View window, in its order.
+- Preset names that Windows does not allow (CON, NUL, COM1…, or ending in a dot) are refused.
+
+### Fixed
+- Saving a signed PDF no longer breaks its signatures: it can no longer be changed, and Save As copies it as it is.
+- XMP metadata that cannot be read is no longer emptied when saving: it is kept as it is, or written again from the
+  document information if the document changed.
+- A deleted annotation of a type the page renderer does not know (rich media, the way videos are made today) is no
+  longer drawn until the document is opened again.
+
 ## 1.7-beta.3 — 2026-12-12
 
 ### Changed
