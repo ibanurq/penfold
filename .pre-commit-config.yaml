@@ -19,9 +19,11 @@ repos:
         language: system
         pass_filenames: false
         types: [python]
+      # Always on the virtual display (Xwayland :97, started beforehand), never on the user's screen: without it,
+      # the windows of the tests cannot open and the commit stops.
       - id: pytest
         name: pytest
-        entry: .venv/bin/pytest -q
+        entry: env DISPLAY=:97 GDK_BACKEND=x11 WAYLAND_DISPLAY= GSK_RENDERER=cairo .venv/bin/pytest -q
         language: system
         pass_filenames: false
         always_run: true
