@@ -72,6 +72,11 @@
   <url type="donation">https://ko-fi.com/ibanurq</url>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="1.8-alpha.1" date="2026-12-14" type="development">
+      <description>
+        <p>New version: Recognize Text reads the text of scanned pages, so that it can be selected, copied and searched.</p>
+      </description>
+    </release>
     <release version="1.7" date="2026-12-13" type="stable">
       <description>
         <p>New version: what the digital signatures of a PDF say, and signed PDFs kept as they are; the title and the author written in Properties, which also shows the PDF/A conformance, the language and the fonts; and videos, sounds and 3D objects opened and downloaded.</p>
