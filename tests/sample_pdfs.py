@@ -554,3 +554,28 @@ def make_text_only_pdf(path: Path, size: tuple[float, float], text: str, at: tup
         assert width > 0
         pdf.save(path)
     return path
+
+
+SCAN_FONT = Path("/usr/share/fonts/truetype/liberation/LiberationSerif-Regular.ttf")
+
+
+def make_scanned_pdf(
+    path: Path, pages: list[list[str]], *, resolution: int = 150, turn: int = 0, size: tuple[int, int] = (874, 620)
+) -> Path:
+    """Write a PDF of scanned pages: on each, a greyscale picture of its lines of text, filling the page.
+
+    A picture has some pixels across and down (by default, half an A5 page at 150 pixels per inch) and is as sharp as
+    the resolution says; with a turn, its text is turned clockwise (a page scanned on its side).
+    """
+    from PIL import Image, ImageDraw, ImageFont
+
+    font = ImageFont.truetype(str(SCAN_FONT), resolution * 20 // 72)  # 20 points.
+    pictures = []
+    for lines in pages:
+        picture = Image.new("L", size, 255)
+        draw = ImageDraw.Draw(picture)
+        for number, line in enumerate(lines):
+            draw.text((resolution // 2, resolution // 2 + number * resolution // 2), line, fill=0, font=font)
+        pictures.append(picture.rotate(-turn, expand=True) if turn else picture)
+    pictures[0].save(path, "PDF", resolution=resolution, save_all=True, append_images=pictures[1:])
+    return path

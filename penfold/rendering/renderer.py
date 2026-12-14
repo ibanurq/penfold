@@ -326,19 +326,10 @@ def grid(page_size: Size, scale: float) -> TileGrid:
 
 def draw_tile(page: Poppler.Page, key: TileKey) -> Gdk.Texture:
     """Draw one tile of a page, turned, on a white background and return it as a texture (in any thread)."""
-    source_size = page.get_size()
-    tile_grid = grid(turned_size(source_size, key.rotation), key.scale)
+    tile_grid = grid(turned_size(page.get_size(), key.rotation), key.scale)
     x, y, width, height = tile_grid.tile_rectangle(key.column, key.row)
     surface = cairo.ImageSurface(cairo.FORMAT_ARGB32, width, height)
-    context = cairo.Context(surface)
-    context.set_source_rgb(1, 1, 1)
-    context.paint()
-    context.translate(-x, -y)
-    context.scale(key.scale, key.scale)
-    _turn(context, source_size, key.rotation)
-    with POPPLER_DRAWING:
-        page.render_full(context, False, SHOWN_ANNOTATIONS)  # type: ignore[attr-defined]  # False: not printing
-    surface.flush()
+    _draw(page, surface, (x, y), scale=key.scale, rotation=key.rotation, annotations=SHOWN_ANNOTATIONS)
     return Gdk.MemoryTexture.new(
         width,
         height,
@@ -346,6 +337,40 @@ def draw_tile(page: Poppler.Page, key: TileKey) -> Gdk.Texture:
         GLib.Bytes.new(bytes(surface.get_data())),
         surface.get_stride(),
     )
+
+
+def draw_page(page: Poppler.Page, rotation: int, scale: float) -> cairo.ImageSurface:
+    """Draw a whole page, turned, on a white background, without its annotations or form fields (in any thread).
+
+    The scale is in pixels per PDF point; the picture has the page's size at that scale, rounded to whole pixels.
+    """
+    width, height = turned_size(page.get_size(), rotation)
+    surface = cairo.ImageSurface(cairo.FORMAT_RGB24, max(1, round(width * scale)), max(1, round(height * scale)))
+    none = Poppler.RenderAnnotsFlags.NONE  # type: ignore[attr-defined]
+    _draw(page, surface, (0, 0), scale=scale, rotation=rotation, annotations=none)
+    return surface
+
+
+def _draw(  # noqa: PLR0913 (where the piece of the page is, and how it is drawn)
+    page: Poppler.Page,
+    surface: cairo.ImageSurface,
+    corner: tuple[int, int],
+    *,
+    scale: float,
+    rotation: int,
+    annotations: Poppler.RenderAnnotsFlags,  # type: ignore[name-defined]
+) -> None:
+    """Draw the piece of a page that starts at a corner (in pixels of the page turned and scaled) on a white surface."""
+    source_size = page.get_size()
+    context = cairo.Context(surface)
+    context.set_source_rgb(1, 1, 1)
+    context.paint()
+    context.translate(-corner[0], -corner[1])
+    context.scale(scale, scale)
+    _turn(context, source_size, rotation)
+    with POPPLER_DRAWING:
+        page.render_full(context, False, annotations)  # type: ignore[attr-defined]  # False: not printing
+    surface.flush()
 
 
 def _turn(context: cairo.Context, source_size: Size, rotation: int) -> None:

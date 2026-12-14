@@ -25,5 +25,6 @@ install_data(
 )
 
 subdir('document')
+subdir('recognition')
 subdir('rendering')
 subdir('ui')

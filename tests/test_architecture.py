@@ -10,7 +10,8 @@ PACKAGE_DIRECTORY = Path(__file__).parent.parent / "penfold"
 
 FORBIDDEN_IMPORTS = {
     "document": ("gi", "cairo", "penfold.rendering", "penfold.ui", "penfold.application"),
-    "rendering": ("penfold.ui", "penfold.application"),
+    "rendering": ("penfold.ui", "penfold.application", "penfold.recognition"),
+    "recognition": ("penfold.ui", "penfold.application"),
 }
 
 

@@ -1,0 +1,6 @@
+install_data(
+  '__init__.py',
+  'recognition.py',
+  'tesseract.py',
+  install_dir: pkgdatadir / 'penfold' / 'recognition',
+)
