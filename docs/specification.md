@@ -53,6 +53,8 @@ shortcuts window, `AdwShortcutsDialog`, needs libadwaita 1.8; with 1.7, `GtkShor
 | pikepdf (on qpdf 12) | 9.5 | `python3-pikepdf` | Reading the PDF’s objects and writing PDFs |
 | Pillow | 11.1 | `python3-pil` (comes with pikepdf) | Reading the images to insert |
 | PyCairo | 1.27 | `python3-cairo`, `python3-gi-cairo` | Drawing annotations |
+| Tesseract | 5.5 | `tesseract-ocr`, `tesseract-ocr-spa` (English comes with it) | Recognizing the text of scanned pages |
+| iso-codes | 4.18 | `iso-codes` | The names of languages, in the language of the interface |
 | Meson | 1.7 | `meson` | Building and installing |
 | Blueprint | 0.16 | `blueprint-compiler` | Describing the interface |
 
@@ -83,9 +85,11 @@ penfold/
 │   ├── signatures.py         What the digital signatures of a PDF say, unchecked: all their reading, on its own.
 │   ├── multimedia.py         The multimedia on the pages (videos, sounds, 3D, Flash): what each plays, and its file.
 │   ├── sounds.py             The samples of a sound annotation as a WAV file.
+│   ├── text_layers.py        Putting recognized text on top of pages, in new versions of their source PDFs.
 │   ├── history.py, commands/ Undo and redo, and one command class per kind of change.
-│   └── saving.py, extracting.py, names.py
+│   └── saving.py, extracting.py, names.py, page_images.py
 ├── rendering/                Drawing with Poppler and cairo: pages in worker threads, annotations, images, text boxes, stamps, search.
+├── recognition/              Recognizing the text of pages with Tesseract, a program run apart, in a thread of its own.
 └── ui/                       The interface: window, headers, document view, side panel, dialogs. GTK 4 + libadwaita.
 data/
 ├── ui/                       The interface in Blueprint (.blp), one file per piece of ui/.
@@ -97,9 +101,9 @@ tests/                        The tests, and a real form PDF they use (fixtures/
 build-aux/                    The Flatpak manifest and scripts to set up the tools and run from source.
 ```
 
-- **Layers.** `ui` uses `rendering` and `document`; `rendering` uses `document`; **`document` uses neither** (a test,
-  `tests/test_architecture.py`, checks it). So the logic of the PDF, where data can be lost, is tested without
-  windows, and could be reused elsewhere.
+- **Layers.** `ui` uses `recognition`, `rendering` and `document`; `recognition` uses `rendering` and `document`;
+  `rendering` uses `document`; **`document` uses none of them** (a test, `tests/test_architecture.py`, checks it). So
+  the logic of the PDF, where data can be lost, is tested without windows, and could be reused elsewhere.
 - **Interface in Blueprint.** Windows and dialogs are described in `.blp` files, compiled to GtkBuilder when building,
   and bound to Python classes with `@Gtk.Template`.
 - **Actions.** Every command (open, save, undo, turn pages, delete…) is a `Gio.SimpleAction` (`app.open`, `win.undo`),
@@ -181,9 +185,10 @@ be typed; Enter goes to that page; Ctrl+L puts the focus in the box.
 ### Menus
 
 **Document menu ⋮:** Print… (Ctrl+P) · Save (Ctrl+S), Save As… (Shift+Ctrl+S) · Continuous, Two Pages, First Page
-Alone (three ticks; see “Document and zoom”) · Full Screen (F11, with a tick), Present as Slides (F5) · Protection and
-Initial View…, Properties. Save, Save As… and Print are grayed out when they cannot be used, for example Print for a
-PDF that does not allow printing, or Save and Protection and Initial View… for a signed PDF.
+Alone (three ticks; see “Document and zoom”) · Full Screen (F11, with a tick), Present as Slides (F5) · Recognize
+Text… · Protection and Initial View…, Properties. Save, Save As…, Print and Recognize Text… are grayed out when they
+cannot be used, for example Print for a PDF that does not allow printing, or Save, Recognize Text… and Protection and
+Initial View… for a signed PDF.
 
 **Main menu ☰:** Open… (Ctrl+O), Recent (the recent documents; see “History”), Merge PDFs…, New Window · Night
 Mode (Ctrl+I), with a tick while it is on · Preferences (Ctrl+,), Keyboard Shortcuts (Ctrl+?), Donate (opens the Ko-fi
@@ -317,8 +322,8 @@ What the four list views share:
 - The thumbnail of the page being read is marked, and a soft frame shows the part visible in the document.
 - **Drag to reorder:** pages can be dropped anywhere in the list and go next to the nearest thumbnail (before it on its
   left half, after it on its right half); a blue line shows where, and the list scrolls by itself near its edges.
-- Right-click menu: Rotate Left, Rotate Right, Rotate 180°, Extract… · Delete. Not every page can be deleted: with all
-  of them selected, Delete is grayed out.
+- Right-click menu: Rotate Left, Rotate Right, Rotate 180°, Extract…, Recognize Text… · Delete. Not every page can be
+  deleted: with all of them selected, Delete is grayed out.
 
 **Bookmarks**
 
@@ -422,7 +427,7 @@ What the four list views share:
 | Short messages and “Undo” | `AdwToast` at the bottom |
 | What a whole document is (signed) | `AdwBanner` under the document header |
 | Open, Save As, choosing a folder, choosing a PDF to add | The system’s file chooser (`GtkFileDialog`) |
-| Merge PDFs, Extract Pages, Add Pages, Print | `AdwDialog` with Cancel at the top left and the main button at the top right |
+| Merge PDFs, Extract Pages, Add Pages, Print, Recognize Text | `AdwDialog` with Cancel at the top left and the main button at the top right |
 | Preferences, Properties | `AdwPreferencesDialog`, one page (Properties: and a subpage for the fonts), 460 pixels wide |
 | What a signature says | `AdwPreferencesDialog`, one page, 520 pixels wide (issuers have long names), closed with its X |
 | Protection and Initial View | `AdwDialog` with an `AdwNavigationSplitView`: the blocks on the left under Cancel, the one chosen on the right under its title and Apply |
@@ -893,6 +898,39 @@ Delete
 - **Signatures when extracting:** the pages of a signed PDF can be extracted, merged and added to another document,
   but the new file leaves out its signatures (see “Signed PDFs”).
 
+### Recognizing text (OCR)
+
+Scanned pages are pictures: their text cannot be selected, copied or found. **Recognize Text…** reads it with
+Tesseract and puts it on each page as invisible text, so the page looks the same and its words can be selected,
+copied, searched and highlighted.
+
+- **Where:** in the document menu ⋮, starting with the whole document, and in the right-click menu of the thumbnails,
+  starting with the pages selected (written in the field as ranges). Grayed out for a PDF that does not allow changing
+  its content (Modify Content, while permissions are respected) and for a signed PDF; in the thumbnails, also without
+  pages selected.
+- **The dialog** (“Recognize Text”, 440 pixels wide, Cancel · Recognize):
+  - **Pages to Recognize:** Whole Document, or Pages with a field for ranges, as in Extract Pages (the same help under
+    it, the line about page labels, and a wrong list explained in red until it is corrected). Opened from ⋮, a line
+    adds “You can also select them in the thumbnails panel and choose “Recognize Text…” with the right mouse button.”
+  - **Language of the Text:** Spanish or English, named in the language of the interface (iso-codes) and in
+    alphabetical order. It starts with the language the PDF says it is in (`/Lang`), if it is one of them; else with
+    the language of the interface, if it is one of them; else with English.
+- **Reading:** Recognize first makes sure Tesseract and the language are installed (if not, a message says so: “Could
+  not recognize the text”). Pages that already have text are left as they are. The others are read one after another
+  in a thread of their own: each is drawn as it is shown (with the turn given in Penfold, without annotations or form
+  fields), as sharp as its scan, at most 300 pixels per inch (a page that is not a scan, at 300; a very large one, with
+  at most 40 million pixels), and Tesseract, run as a program apart, writes its text as a PDF of invisible text.
+  Meanwhile the dialog shows its title, “Page 3 of 5”, a bar, “If you cancel, the pages already recognized are kept.”
+  and a Cancel button; Esc cancels too, and so does closing the document. Cancelling stops Tesseract at once.
+- **The result**, when it ends or is cancelled, is one change, undone at once (Ctrl+Z or the notice’s Undo): “The text
+  of 5 pages was recognized”, or “7 of 20 pages were recognized” if cancelled. If every page had text: “The pages
+  already had text”. If a page cannot be read, the pages read before it are kept (“3 of 5 pages were recognized; the
+  rest could not be”), or, if none was, a message says the text could not be recognized.
+- **How it is kept:** the source PDFs are never changed while open; each source PDF with pages read gets a new private
+  copy with the invisible text on top of those pages (on their crop box, turned as Penfold turns them), and the
+  document reads it from then on; undoing goes back to the previous copy. Annotations, bookmarks, forms, passwords and
+  permissions are kept, and saving writes the pages as usual.
+
 ### Forms (AcroForm)
 
 - **Filled in on the page:** text fields (single or multiple lines, with their maximum length, alignment and font
@@ -941,10 +979,11 @@ Delete
 
 ### Unsaved changes and undo
 
-- **Everything can be undone.** Every change to the document (annotations, pages, bookmarks, form values) is a command
-  with `apply()` and `revert()`, kept in the history: Undo and Redo in the header, Ctrl+Z and Shift+Ctrl+Z. An action
-  that does several things (extracting and deleting) is one command. Commands keep only what they need to revert, never
-  copies of the PDF. The history is emptied when another document is opened.
+- **Everything can be undone.** Every change to the document (annotations, pages, bookmarks, form values, recognized
+  text) is a command with `apply()` and `revert()`, kept in the history: Undo and Redo in the header, Ctrl+Z and
+  Shift+Ctrl+Z. An action that does several things (extracting and deleting) is one command. Commands keep only what
+  they need to revert, never copies of the PDF; the one exception is recognized text, which keeps the private copies
+  it replaced (see “Recognizing text”). The history is emptied when another document is opened.
 - **Unsaved changes:** the history remembers the point where the document was saved; undoing back to it leaves nothing
   to save. A merged document is unsaved until it is saved.
 - **Before the document is replaced** (opening another one, merging) **or the window is closed** (also when quitting),
@@ -1331,9 +1370,11 @@ the credits for the icons, and the libraries and font used with their licenses.
 - **Tests:** pytest. The `document` layer is tested in depth (opening, changing, undoing, saving and opening again,
   checking the result with pikepdf), because that is where data can be lost. The interface tests run the real windows
   on a display without a screen. Test PDFs are made by the tests themselves, plus a real form
-  (`tests/fixtures/form.pdf`).
+  (`tests/fixtures/form.pdf`); the scans for recognizing text are pictures of lines of text, which Tesseract itself
+  reads in the tests.
 - **Before every commit** (a pre-commit hook) and **on GitHub Actions** for every push: `ruff check`, `ruff format
-  --check`, `mypy` and `pytest` on Debian 13, and the Flatpak build on the GNOME runtime. The Flatpak built there
+  --check`, `mypy` and `pytest` on Debian 13 (with Tesseract and its Spanish), and the Flatpak build on the GNOME
+  runtime. The Flatpak built there
   (`penfold.flatpak`) is the one attached to each release.
 - **Development:** `build-aux/set-up-dev-environment.sh` creates the virtual environment with the tools and installs
   the hook; `build-aux/run-from-source.sh` builds Penfold with Meson into `_build/` and runs it, without installing
