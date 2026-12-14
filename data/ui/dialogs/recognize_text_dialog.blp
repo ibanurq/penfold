@@ -1,0 +1,214 @@
+using Gtk 4.0;
+using Adw 1;
+
+translation-domain "penfold";
+
+// "Recognize Text": which pages and in what language; then, while they are read, the progress and Cancel.
+template $PenfoldRecognizeTextDialog: Adw.Dialog {
+  title: _("Recognize Text");
+  // The height follows the view shown: the progress is shorter than the options.
+  follows-content-size: true;
+  default-widget: recognize_button;
+  close-attempt => $_on_close_attempt();
+
+  // As wide as Extract Pages: follows-content-size leaves content-width out, and a clamp keeps the long lines from
+  // widening it.
+  child: Adw.Clamp {
+    maximum-size: 440;
+    tightening-threshold: 440;
+
+    child: Stack views {
+      width-request: 440;
+      vhomogeneous: false;
+      transition-type: crossfade;
+
+      StackPage {
+        name: "options";
+
+        child: Adw.ToolbarView {
+          [top]
+          Adw.HeaderBar {
+            show-start-title-buttons: false;
+            show-end-title-buttons: false;
+
+            [start]
+            Button {
+              label: _("_Cancel");
+              use-underline: true;
+              clicked => $_on_cancel_clicked();
+            }
+
+            [end]
+            Button recognize_button {
+              label: _("_Recognize");
+              use-underline: true;
+              clicked => $_on_recognize_clicked();
+
+              styles [
+                "suggested-action",
+              ]
+            }
+          }
+
+          content: Adw.PreferencesPage {
+            Adw.PreferencesGroup {
+              title: _("Pages to Recognize");
+
+              Adw.ActionRow {
+                title: _("Whole Document");
+                activatable-widget: whole_check;
+
+                [prefix]
+                CheckButton whole_check {
+                  active: true;
+                  toggled => $_on_choice_toggled();
+                }
+              }
+
+              Adw.ActionRow {
+                title: _("Pages");
+                activatable-widget: pages_check;
+
+                [prefix]
+                CheckButton pages_check {
+                  group: whole_check;
+                  toggled => $_on_choice_toggled();
+                }
+
+                [suffix]
+                Entry pages_entry {
+                  valign: center;
+                  sensitive: false;
+                  activates-default: true;
+                  changed => $_on_pages_changed();
+
+                  accessibility {
+                    label: _("Pages");
+                  }
+                }
+              }
+
+              Label {
+                // Hyphens and spaces that do not break, so that a range never splits at the end of a line and the example stays
+                // whole.
+                label: _("Separate single pages with commas and group ranges with a dash (with no last number, it runs to the last page). Example: 1, 4, 7‑10, 15, 22‑");
+                wrap: true;
+                xalign: 0;
+                margin-top: 12;
+
+                styles [
+                  "dim-label",
+                  "caption",
+                ]
+              }
+
+              // Only when the dialogue is opened from the document menu: from the thumbnails, it is known.
+              Label thumbnails_note {
+                label: _("You can also select them in the thumbnails panel and choose “Recognize Text…” with the right mouse button.");
+                wrap: true;
+                xalign: 0;
+                margin-top: 6;
+
+                styles [
+                  "dim-label",
+                  "caption",
+                ]
+              }
+
+              // Only for a PDF with page labels.
+              Label positions_note {
+                label: _("The numbers are the position of each page, not its label.");
+                visible: false;
+                wrap: true;
+                xalign: 0;
+                margin-top: 6;
+
+                styles [
+                  "dim-label",
+                  "caption",
+                ]
+              }
+
+              Label error_label {
+                visible: false;
+                wrap: true;
+                xalign: 0;
+                margin-top: 6;
+
+                styles [
+                  "error",
+                  "caption",
+                ]
+              }
+            }
+
+            Adw.PreferencesGroup {
+              title: _("Language of the Text");
+
+              Adw.ComboRow language_row {
+                title: _("Language");
+              }
+            }
+          };
+        };
+      }
+
+      StackPage {
+        name: "progress";
+
+        child: Adw.ToolbarView {
+          [top]
+          Adw.HeaderBar {
+            show-start-title-buttons: false;
+            show-end-title-buttons: false;
+          }
+
+          // Half the usual space under the title, which has no buttons beside it (chosen by the user).
+          content: Box {
+            orientation: vertical;
+            margin-top: 12;
+            margin-bottom: 24;
+            margin-start: 24;
+            margin-end: 24;
+
+            Label page_label {
+              xalign: 0;
+
+              styles [
+                "heading",
+              ]
+            }
+
+            ProgressBar progress_bar {
+              margin-top: 12;
+            }
+
+            Label {
+              label: _("If you cancel, the pages already recognized are kept.");
+              wrap: true;
+              xalign: 0;
+              margin-top: 12;
+
+              styles [
+                "dim-label",
+                "caption",
+              ]
+            }
+
+            Button cancel_button {
+              label: _("_Cancel");
+              use-underline: true;
+              halign: center;
+              margin-top: 24;
+              clicked => $_on_cancel_clicked();
+
+              styles [
+                "pill",
+              ]
+            }
+          };
+        };
+      }
+    };
+  };
+}

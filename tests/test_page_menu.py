@@ -54,10 +54,17 @@ def labels(model: object) -> list[str]:
     return found
 
 
-def test_the_menu_has_the_three_turns_extract_and_delete() -> None:
+def test_the_menu_has_the_three_turns_extract_recognize_and_delete() -> None:
     from penfold.ui.sidebar.pages_view import pages_menu_model
 
-    assert labels(pages_menu_model()) == ["Rotate _Left", "Rotate _Right", "Rotate _180°", "_Extract…", "_Delete"]
+    assert labels(pages_menu_model()) == [
+        "Rotate _Left",
+        "Rotate _Right",
+        "Rotate _180°",
+        "_Extract…",
+        "Recognize _Text…",
+        "_Delete",
+    ]
 
 
 def test_a_right_click_on_a_page_not_selected_selects_it_alone(window: "PenfoldWindow") -> None:

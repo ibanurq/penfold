@@ -443,10 +443,15 @@ class OpenDocument:
             page_size=common_size([self._shown_size(page) for page in self.pages]),
             pdf_version=None if self._merged else opened.pdf_version,
             pdf_a=None if self._merged else read_pdf_a(opened),
-            language=None if self._merged else read_language(opened),
+            language=self.language,
             has_password=bool(self.sources.spans[0].password),
             denied=self.access_permissions.denied,
         )
+
+    @property
+    def language(self) -> str | None:
+        """The language the PDF says its text is in, as a language tag ("es-ES"); None if it does not say."""
+        return None if self._merged else read_language(self.sources.pdf(0))
 
     def font_sources(self) -> list[FontSource]:
         """Where to read the fonts of the document's pages as they are now (fonts.read_fonts, in any thread)."""

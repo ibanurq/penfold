@@ -10,6 +10,7 @@ install_data(
   'properties_dialog.py',
   'protection_dialog.py',
   'protection_pages.py',
+  'recognize_text_dialog.py',
   'save_as_dialog.py',
   'signature_dialog.py',
   'text_question.py',

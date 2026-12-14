@@ -1,0 +1,354 @@
+"""The "Recognize Text" dialogue and recognizing text from the window, with Tesseract."""
+
+import gettext
+from collections.abc import Iterator
+from pathlib import Path
+from typing import TYPE_CHECKING
+
+import pytest
+from gi.repository import Adw, Gtk
+
+from penfold import config
+from penfold.recognition import tesseract
+from tests.gtk_helpers import process_pending_events, wait_until
+from tests.sample_pdfs import (
+    make_pdf,
+    make_pdf_with_permissions,
+    make_scanned_pdf,
+    make_signed_pdf,
+    make_text_only_pdf,
+)
+from tests.test_document_window import action_enabled, open_and_wait
+from tests.test_open_windows import toasts_of
+from tests.test_page_editing import select
+from tests.test_recognition import LINES, text_of
+
+if TYPE_CHECKING:
+    from penfold.application import PenfoldApplication
+    from penfold.ui.dialogs.recognize_text_dialog import PenfoldRecognizeTextDialog, TextToRecognize
+    from penfold.ui.window import PenfoldWindow
+
+# Tesseract reads a page in a couple of seconds; the first time, it loads its language first.
+READING_TIME = 60
+
+
+@pytest.fixture
+def window(application: "PenfoldApplication") -> Iterator["PenfoldWindow"]:
+    from penfold.ui.window import PenfoldWindow
+
+    new_window = PenfoldWindow(application)
+    new_window.set_default_size(1100, 750)
+    new_window.present()
+    yield new_window
+    dialog = new_window.get_visible_dialog()
+    if dialog is not None:
+        dialog.force_close()
+    new_window.destroy()
+    process_pending_events()
+
+
+def make_dialog(page_count: int, selected: list[int] | None, language: str = "spa") -> "PenfoldRecognizeTextDialog":
+    from penfold.ui.dialogs.recognize_text_dialog import PenfoldRecognizeTextDialog
+
+    return PenfoldRecognizeTextDialog(page_count, selected, ["eng", "spa"], language)
+
+
+def requests_of(dialog: "PenfoldRecognizeTextDialog") -> list["TextToRecognize"]:
+    requests: list[TextToRecognize] = []
+    dialog.connect("recognize-requested", lambda _dialog, request: requests.append(request))
+    return requests
+
+
+def languages_shown(dialog: "PenfoldRecognizeTextDialog") -> list[str]:
+    model = dialog.language_row.get_model()
+    assert isinstance(model, Gtk.StringList)
+    return [model.get_string(index) or "" for index in range(model.get_n_items())]
+
+
+def test_from_the_document_menu_it_starts_with_the_whole_document(application: "PenfoldApplication") -> None:  # noqa: ARG001
+    dialog = make_dialog(5, None)
+    assert dialog.whole_check.get_active()
+    assert not dialog.pages_entry.get_sensitive()
+    assert dialog.thumbnails_note.get_visible()  # it says the pages can be chosen in the thumbnails
+    requests = requests_of(dialog)
+    dialog.recognize_button.emit("clicked")
+    [request] = requests
+    assert (request.positions, request.language) == ([0, 1, 2, 3, 4], "spa")
+
+
+def test_from_the_thumbnails_it_starts_with_the_selected_pages(application: "PenfoldApplication") -> None:  # noqa: ARG001
+    dialog = make_dialog(20, [0, 4, 9, 10, 11], language="eng")
+    assert dialog.pages_check.get_active()
+    assert dialog.pages_entry.get_sensitive()
+    assert dialog.pages_entry.get_text() == "1, 5, 10-12"
+    assert not dialog.thumbnails_note.get_visible()
+    requests = requests_of(dialog)
+    dialog.recognize_button.emit("clicked")
+    [request] = requests
+    assert (request.positions, request.language) == ([0, 4, 9, 10, 11], "eng")
+
+
+def test_a_wrong_list_is_explained_and_nothing_is_recognized(application: "PenfoldApplication") -> None:  # noqa: ARG001
+    dialog = make_dialog(20, [])
+    requests = requests_of(dialog)
+    dialog.pages_entry.set_text("4-30")
+    dialog.recognize_button.emit("clicked")
+    assert requests == []
+    assert dialog.error_label.get_visible()
+    assert dialog.error_label.get_label() == "Page 30 does not exist (the document has 20)."
+    assert dialog.recognize_button.get_sensitive()  # it can be corrected and tried again
+    dialog.pages_entry.set_text("4")
+    assert not dialog.error_label.get_visible()
+    dialog.whole_check.set_active(True)
+    assert not dialog.pages_entry.get_sensitive()
+
+
+@pytest.mark.parametrize(("language", "names"), [("en", ["English", "Spanish"]), ("es", ["Español", "Inglés"])])
+def test_the_languages_are_named_in_the_language_of_the_interface(
+    application: "PenfoldApplication",  # noqa: ARG001
+    monkeypatch: pytest.MonkeyPatch,
+    language: str,
+    names: list[str],
+) -> None:
+    monkeypatch.setenv("LANGUAGE", language)
+    dialog = make_dialog(1, None, language="spa")
+    assert languages_shown(dialog) == names
+    assert dialog.language_row.get_selected() == names.index("Spanish" if language == "en" else "Español")
+
+
+@pytest.mark.parametrize(
+    ("document_language", "interface", "expected"),
+    [
+        ("es-ES", "en", "spa"),  # the document's, first
+        ("en-GB", "es", "eng"),
+        ("fr", "es", "spa"),  # Penfold does not read French: the interface's
+        (None, "es", "spa"),
+        ("fr", "de", "eng"),  # neither: English
+        (None, "en", "eng"),
+    ],
+)
+def test_the_first_language_is_the_documents_then_the_interfaces_then_english(
+    monkeypatch: pytest.MonkeyPatch, document_language: str | None, interface: str, expected: str
+) -> None:
+    from penfold.ui import text_recognizing
+
+    monkeypatch.setattr(text_recognizing, "interface_language", lambda: interface)
+    assert text_recognizing.first_language(document_language, ["eng", "spa"]) == expected
+
+
+@pytest.fixture
+def translations(tmp_path: Path) -> Iterator[Path]:
+    """A folder of translations with Penfold's in Spanish, bound for the tests' time."""
+    catalogue = tmp_path / "es" / "LC_MESSAGES" / f"{config.GETTEXT_DOMAIN}.mo"
+    catalogue.parent.mkdir(parents=True)
+    catalogue.write_bytes(b"")
+    previous = gettext.bindtextdomain(config.GETTEXT_DOMAIN)
+    gettext.bindtextdomain(config.GETTEXT_DOMAIN, str(tmp_path))
+    yield tmp_path
+    gettext.bindtextdomain(config.GETTEXT_DOMAIN, previous)
+
+
+@pytest.mark.parametrize(
+    ("environment", "expected"),
+    [
+        ({"LANGUAGE": "es"}, "es"),
+        ({"LANGUAGE": "fr:es"}, "es"),  # the first with a translation
+        ({"LANGUAGE": "", "LC_ALL": "", "LC_MESSAGES": "", "LANG": "es_ES.UTF-8"}, "es"),
+        ({"LANGUAGE": "de"}, "en"),  # no translation: Penfold's own texts, in English
+    ],
+)
+def test_the_interface_language_is_that_of_the_translation_in_use(
+    translations: Path,  # noqa: ARG001
+    monkeypatch: pytest.MonkeyPatch,
+    environment: dict[str, str],
+    expected: str,
+) -> None:
+    from penfold.ui.languages import interface_language
+
+    for name, value in environment.items():
+        monkeypatch.setenv(name, value)
+    assert interface_language() == expected
+
+
+def test_while_reading_cancel_and_esc_ask_to_stop_once(window: "PenfoldWindow") -> None:
+    dialog = make_dialog(5, None)
+    dialog.present(window)
+    cancels: list[bool] = []
+    dialog.connect("cancel-requested", lambda _dialog: cancels.append(True))
+    dialog.recognize_button.emit("clicked")
+    assert not dialog.recognize_button.get_sensitive()  # it cannot start twice
+    dialog.show_progress(3, 5)
+    assert dialog.views.get_visible_child_name() == "progress"
+    assert dialog.page_label.get_label() == "Page 3 of 5"
+    assert dialog.progress_bar.get_fraction() == pytest.approx(0.4)
+    dialog.close()  # as Esc does
+    assert cancels == [True]
+    assert window.get_visible_dialog() is dialog  # it stays until the reading stops
+    dialog.cancel_button.emit("clicked")
+    assert cancels == [True]
+    assert not dialog.cancel_button.get_sensitive()
+    dialog.finish()
+    assert window.get_visible_dialog() is None
+
+
+# From the window, with Tesseract.
+
+
+def page_text(window: "PenfoldWindow", position: int) -> str:
+    """The text of a page of the document shown, read from its source as it is now."""
+    assert window.document is not None
+    source_index = window.document.pages[position].source_index
+    [span] = [
+        span for span in window.document.sources.spans if span.start <= source_index < span.start + span.page_count
+    ]
+    return text_of(span.path, source_index - span.start)
+
+
+def recognize_dialog(window: "PenfoldWindow", action: str = "recognize-text") -> "PenfoldRecognizeTextDialog":
+    from penfold.ui.dialogs.recognize_text_dialog import PenfoldRecognizeTextDialog
+
+    window.activate_action(f"win.{action}")
+    dialog = window.get_visible_dialog()
+    assert isinstance(dialog, PenfoldRecognizeTextDialog)
+    return dialog
+
+
+def recognize(window: "PenfoldWindow", action: str = "recognize-text") -> None:
+    """Recognize with what the dialogue starts with, and wait until it closes."""
+    recognize_dialog(window, action).recognize_button.emit("clicked")
+    wait_until(lambda: window.get_visible_dialog() is None, timeout=READING_TIME)
+
+
+def message_shown(window: "PenfoldWindow") -> tuple[str, str]:
+    dialog = window.get_visible_dialog()
+    assert isinstance(dialog, Adw.AlertDialog)
+    return dialog.get_heading() or "", dialog.get_body()
+
+
+def test_the_text_of_scanned_pages_is_recognized_and_undone_at_once(
+    window: "PenfoldWindow", tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    open_and_wait(window, make_scanned_pdf(tmp_path / "scan.pdf", [LINES, ["A second page"]]))
+    toasts = toasts_of(monkeypatch, window)
+    recognize(window)
+    assert "Penfold reads scanned pages" in page_text(window, 0)
+    assert "second page" in page_text(window, 1)
+    [toast] = toasts
+    assert (toast.get_title(), toast.get_button_label()) == ("The text of 2 pages was recognized", "_Undo")
+    assert window.document is not None
+    assert window.document.is_modified
+    toast.emit("button-clicked")  # Undo: both pages at once
+    assert page_text(window, 0).strip() == ""
+    assert page_text(window, 1).strip() == ""
+    assert not window.document.is_modified
+
+
+def test_from_the_thumbnails_only_the_selected_pages_are_recognized(
+    window: "PenfoldWindow", tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    open_and_wait(window, make_scanned_pdf(tmp_path / "scan.pdf", [["First page"], LINES, ["Third page"]]))
+    select(window, 1)
+    toasts = toasts_of(monkeypatch, window)
+    dialog = recognize_dialog(window, "recognize-pages-text")
+    assert dialog.pages_entry.get_text() == "2"
+    dialog.recognize_button.emit("clicked")
+    wait_until(lambda: window.get_visible_dialog() is None, timeout=READING_TIME)
+    assert "Penfold reads scanned pages" in page_text(window, 1)
+    assert page_text(window, 0).strip() == page_text(window, 2).strip() == ""
+    assert [toast.get_title() for toast in toasts] == ["The text of 1 page was recognized"]
+
+
+def test_pages_with_text_are_left_as_they_are(
+    window: "PenfoldWindow", tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    open_and_wait(window, make_text_only_pdf(tmp_path / "typed.pdf", (595, 842), "Typed", (72, 72)))
+    toasts = toasts_of(monkeypatch, window)
+    recognize(window)
+    [toast] = toasts
+    assert (toast.get_title(), toast.get_button_label()) == ("The page already had text", None)
+    assert window.document is not None
+    assert not window.document.is_modified
+
+
+def slow_tesseract(tmp_path: Path, slow_page: int) -> Path:
+    """Tesseract, but it never ends reading a page (counted from 1): to cancel while it reads."""
+    program = tmp_path / "slow-tesseract"
+    program.write_text(f'#!/bin/sh\ncase "$1" in *page-{slow_page}.ppm) exec sleep 30;; esac\nexec tesseract "$@"\n')
+    program.chmod(0o755)
+    return program
+
+
+def test_cancelling_keeps_the_pages_read(
+    window: "PenfoldWindow", tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(tesseract, "PROGRAM", str(slow_tesseract(tmp_path, slow_page=2)))
+    open_and_wait(window, make_scanned_pdf(tmp_path / "scan.pdf", [LINES, ["A second page"], ["A third page"]]))
+    toasts = toasts_of(monkeypatch, window)
+    dialog = recognize_dialog(window)
+    dialog.recognize_button.emit("clicked")
+    wait_until(lambda: dialog.page_label.get_label() == "Page 2 of 3", timeout=READING_TIME)
+    dialog.cancel_button.emit("clicked")
+    wait_until(lambda: window.get_visible_dialog() is None)
+    assert "Penfold reads scanned pages" in page_text(window, 0)
+    assert page_text(window, 1).strip() == ""
+    [toast] = toasts
+    assert (toast.get_title(), toast.get_button_label()) == ("1 of 3 pages was recognized", "_Undo")
+
+
+def test_closing_the_document_while_reading_stops_it(
+    window: "PenfoldWindow", tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(tesseract, "PROGRAM", str(slow_tesseract(tmp_path, slow_page=1)))
+    open_and_wait(window, make_scanned_pdf(tmp_path / "scan.pdf", [LINES]))
+    dialog = recognize_dialog(window)
+    recognizing = window._text_recognizing
+    assert recognizing is not None
+    toasts = toasts_of(monkeypatch, window)
+    dialog.recognize_button.emit("clicked")
+    wait_until(lambda: dialog.page_label.get_label() == "Page 1 of 1", timeout=READING_TIME)
+    open_and_wait(window, make_pdf(tmp_path / "other.pdf"))  # the scan is closed
+    wait_until(lambda: recognizing._recognition is None)
+    process_pending_events()
+    assert toasts == []
+    assert window.document is not None
+    assert not window.document.is_modified
+
+
+def test_without_tesseract_a_message_says_so(
+    window: "PenfoldWindow", tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(tesseract.shutil, "which", lambda _name: None)
+    open_and_wait(window, make_scanned_pdf(tmp_path / "scan.pdf", [LINES]))
+    recognize_dialog(window).recognize_button.emit("clicked")
+    assert message_shown(window) == (
+        "Could not recognize the text",
+        "Tesseract, the program that recognizes text, is not installed.",
+    )
+
+
+def test_without_the_language_a_message_says_so(
+    window: "PenfoldWindow", tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(tesseract, "installed_languages", lambda _program: {"eng"})
+    monkeypatch.setenv("LANGUAGE", "en")  # the names of the languages, in English
+    open_and_wait(window, make_scanned_pdf(tmp_path / "scan.pdf", [LINES]))
+    dialog = recognize_dialog(window)
+    dialog.language_row.set_selected(languages_shown(dialog).index("Spanish"))
+    dialog.recognize_button.emit("clicked")
+    assert message_shown(window) == (
+        "Could not recognize the text",
+        "Tesseract does not have the language “Spanish” installed.",
+    )
+
+
+def test_recognizing_is_off_where_the_pages_cannot_be_changed(window: "PenfoldWindow", tmp_path: Path) -> None:
+    open_and_wait(window, make_scanned_pdf(tmp_path / "scan.pdf", [LINES]))
+    assert action_enabled(window, "recognize-text")
+    assert not action_enabled(window, "recognize-pages-text")  # no page selected in the thumbnails
+    select(window, 0)
+    assert action_enabled(window, "recognize-pages-text")
+    open_and_wait(window, make_pdf_with_permissions(tmp_path / "locked.pdf", "extract", "modify_annotation"))
+    assert not action_enabled(window, "recognize-text")
+    assert not action_enabled(window, "recognize-pages-text")
+    open_and_wait(window, make_signed_pdf(tmp_path / "signed.pdf"))
+    assert not action_enabled(window, "recognize-text")

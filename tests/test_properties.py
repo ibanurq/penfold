@@ -356,7 +356,7 @@ def test_metadata_that_cannot_be_read_declares_no_pdf_a(tmp_path: Path) -> None:
 def test_languages_are_named_in_the_language_of_the_interface(
     monkeypatch: pytest.MonkeyPatch, language: str, tag: str, expected: str
 ) -> None:
-    from penfold.ui.dialogs.properties_dialog import language_name
+    from penfold.ui.languages import language_name
 
     monkeypatch.setenv("LANGUAGE", language)
     assert language_name(tag) == expected

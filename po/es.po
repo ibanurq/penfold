@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: penfold\n"
 "Report-Msgid-Bugs-To: https://github.com/ibanurq/penfold/issues\n"
-"POT-Creation-Date: 2026-12-13 07:16+0100\n"
+"POT-Creation-Date: 2026-12-14 18:03+0100\n"
 "PO-Revision-Date: 2026-11-18 16:00+0100\n"
 "Last-Translator: ibanurq\n"
 "Language-Team: Spanish\n"
@@ -246,6 +246,8 @@ msgstr "Añadir páginas"
 #: data/ui/dialogs/add_pages_dialog.blp:20
 #: data/ui/dialogs/extract_pages_dialog.blp:21
 #: data/ui/dialogs/merge_dialog.blp:22 data/ui/dialogs/print_dialog.blp:20
+#: data/ui/dialogs/recognize_text_dialog.blp:36
+#: data/ui/dialogs/recognize_text_dialog.blp:199
 #: data/ui/dialogs/save_as_dialog.blp:22 penfold/ui/comment_popover.py:37
 #: penfold/ui/dialogs/conversation_dialog.py:90
 #: penfold/ui/dialogs/password_question.py:64
@@ -253,23 +255,25 @@ msgstr "Añadir páginas"
 #: penfold/ui/dialogs/preset_questions.py:75
 #: penfold/ui/dialogs/protection_dialog.py:133
 #: penfold/ui/dialogs/text_question.py:72 penfold/ui/extraction.py:86
-#: penfold/ui/preferences_dialog.py:155 penfold/ui/window.py:1704
+#: penfold/ui/preferences_dialog.py:155 penfold/ui/window.py:1724
 msgid "_Cancel"
 msgstr "_Cancelar"
 
 #: data/ui/dialogs/add_pages_dialog.blp:27 penfold/ui/bookmark_editing.py:126
 #: penfold/ui/sidebar/attachments_view.py:127
 #: penfold/ui/sidebar/bookmarks_view.py:195
-#: penfold/ui/sidebar/pages_view.py:297
+#: penfold/ui/sidebar/pages_view.py:298
 msgid "_Add"
 msgstr "_Añadir"
 
 #: data/ui/dialogs/add_pages_dialog.blp:39
 #: data/ui/dialogs/extract_pages_dialog.blp:43
+#: data/ui/dialogs/recognize_text_dialog.blp:69
+#: data/ui/dialogs/recognize_text_dialog.blp:86
 #: data/ui/preferences_dialog.blp:81 data/ui/sidebar/sidebar.blp:47
-#: penfold/ui/dialogs/properties_dialog.py:246
+#: penfold/ui/dialogs/properties_dialog.py:241
 #: penfold/ui/dialogs/protection_dialog.py:499
-#: penfold/ui/sidebar/pages_view.py:296
+#: penfold/ui/sidebar/pages_view.py:297
 msgid "Pages"
 msgstr "Páginas"
 
@@ -290,7 +294,7 @@ msgid "Blank Page"
 msgstr "Página en blanco"
 
 #: data/ui/dialogs/add_pages_dialog.blp:77
-#: penfold/ui/dialogs/properties_dialog.py:240
+#: penfold/ui/dialogs/properties_dialog.py:235
 msgid "Size"
 msgstr "Tamaño"
 
@@ -320,7 +324,7 @@ msgid "Extract Pages"
 msgstr "Extraer páginas"
 
 #: data/ui/dialogs/extract_pages_dialog.blp:28
-#: penfold/ui/sidebar/pages_view.py:298
+#: penfold/ui/sidebar/pages_view.py:299
 msgid "_Extract"
 msgstr "_Extraer"
 
@@ -331,6 +335,7 @@ msgstr "Páginas a extraer"
 #. Hyphens and spaces that do not break, so that a range never splits at the end of a line and the example stays
 #. whole.
 #: data/ui/dialogs/extract_pages_dialog.blp:51
+#: data/ui/dialogs/recognize_text_dialog.blp:94
 msgid ""
 "Separate single pages with commas and group ranges with a dash (with no last "
 "number, it runs to the last page). Example: 1, 4, 7‑10, 15, 22‑"
@@ -340,6 +345,7 @@ msgstr ""
 "Ejemplo: 1, 4, 7‑10, 15, 22‑"
 
 #: data/ui/dialogs/extract_pages_dialog.blp:64
+#: data/ui/dialogs/recognize_text_dialog.blp:120
 msgid "The numbers are the position of each page, not its label."
 msgstr "Los números son la posición de cada página, no su etiqueta."
 
@@ -444,7 +450,44 @@ msgstr "Otros tipos"
 msgid "Attachments, sounds, etc."
 msgstr "Archivos adjuntos, sonidos, etc."
 
-#: data/ui/dialogs/save_as_dialog.blp:8 penfold/ui/window.py:604
+#: data/ui/dialogs/recognize_text_dialog.blp:8
+msgid "Recognize Text"
+msgstr "Reconocer texto"
+
+#: data/ui/dialogs/recognize_text_dialog.blp:43
+msgid "_Recognize"
+msgstr "_Reconocer"
+
+#: data/ui/dialogs/recognize_text_dialog.blp:55
+msgid "Pages to Recognize"
+msgstr "Páginas a reconocer"
+
+#: data/ui/dialogs/recognize_text_dialog.blp:58
+msgid "Whole Document"
+msgstr "Todo el documento"
+
+#: data/ui/dialogs/recognize_text_dialog.blp:107
+msgid ""
+"You can also select them in the thumbnails panel and choose “Recognize "
+"Text…” with the right mouse button."
+msgstr ""
+"También puedes seleccionarlas en el panel de miniaturas y elegir «Reconocer "
+"texto…» con el botón derecho."
+
+#: data/ui/dialogs/recognize_text_dialog.blp:146
+msgid "Language of the Text"
+msgstr "Idioma del texto"
+
+#: data/ui/dialogs/recognize_text_dialog.blp:149
+#: penfold/ui/dialogs/properties_dialog.py:245
+msgid "Language"
+msgstr "Idioma"
+
+#: data/ui/dialogs/recognize_text_dialog.blp:187
+msgid "If you cancel, the pages already recognized are kept."
+msgstr "Si cancelas, se conservan las páginas ya reconocidas."
+
+#: data/ui/dialogs/save_as_dialog.blp:8 penfold/ui/window.py:621
 msgid "Save As"
 msgstr "Guardar como"
 
@@ -491,7 +534,7 @@ msgstr "_Imprimir…"
 
 #: data/ui/document_header.blp:82 penfold/ui/attachment_editing.py:310
 #: penfold/ui/attachment_editing.py:329 penfold/ui/bookmark_editing.py:173
-#: penfold/ui/dialogs/preset_questions.py:32 penfold/ui/window.py:1706
+#: penfold/ui/dialogs/preset_questions.py:32 penfold/ui/window.py:1726
 msgid "_Save"
 msgstr "_Guardar"
 
@@ -520,10 +563,14 @@ msgid "Present as Sli_des"
 msgstr "Presentar como dia_positivas"
 
 #: data/ui/document_header.blp:123
+msgid "_Recognize Text…"
+msgstr "_Reconocer texto…"
+
+#: data/ui/document_header.blp:130
 msgid "Protection and _Initial View…"
 msgstr "Protección y vista _inicial…"
 
-#: data/ui/document_header.blp:128
+#: data/ui/document_header.blp:135
 msgid "_Properties"
 msgstr "_Propiedades"
 
@@ -573,7 +620,7 @@ msgid "Annotations"
 msgstr "Anotaciones"
 
 #: data/ui/preferences_dialog.blp:26
-#: penfold/ui/dialogs/properties_dialog.py:207
+#: penfold/ui/dialogs/properties_dialog.py:202
 msgid "Author"
 msgstr "Autor"
 
@@ -843,7 +890,7 @@ msgstr "_Bloquear"
 
 #: penfold/ui/annotation_editing.py:703 penfold/ui/attachment_editing.py:424
 #: penfold/ui/dialogs/conversation_dialog.py:307
-#: penfold/ui/sidebar/bookmarks_view.py:133 penfold/ui/sidebar/pages_view.py:92
+#: penfold/ui/sidebar/bookmarks_view.py:133 penfold/ui/sidebar/pages_view.py:93
 msgid "_Delete"
 msgstr "_Eliminar"
 
@@ -1028,8 +1075,8 @@ msgid "Programs and scripts can only be downloaded"
 msgstr "Los programas y los scripts solo se pueden descargar"
 
 #: penfold/ui/attachment_editing.py:200 penfold/ui/dialogs/merge_dialog.py:138
-#: penfold/ui/window.py:476 penfold/ui/window.py:1116 penfold/ui/window.py:1305
-#: penfold/ui/window.py:1354
+#: penfold/ui/window.py:486 penfold/ui/window.py:1133 penfold/ui/window.py:1322
+#: penfold/ui/window.py:1371
 #, python-brace-format
 msgid "Could not open “{name}”"
 msgstr "No se pudo abrir «{name}»"
@@ -1074,7 +1121,7 @@ msgstr[1] "{count} adjuntos eliminados"
 #: penfold/ui/sidebar/annotations_view.py:195
 #: penfold/ui/sidebar/attachments_view.py:129
 #: penfold/ui/sidebar/bookmarks_view.py:655
-#: penfold/ui/sidebar/pages_view.py:275 penfold/ui/sidebar/search_view.py:108
+#: penfold/ui/sidebar/pages_view.py:276 penfold/ui/sidebar/search_view.py:108
 #, python-brace-format
 msgid "Page {label}"
 msgstr "Página {label}"
@@ -1163,7 +1210,7 @@ msgid "Drag PDFs here or click “Add PDFs…”"
 msgstr "Arrastra aquí los PDF o pulsa «Añadir PDF…»"
 
 #: penfold/ui/dialogs/merge_dialog.py:141 penfold/ui/extraction.py:124
-#: penfold/ui/window.py:1542
+#: penfold/ui/window.py:1562
 msgid "_OK"
 msgstr "_Aceptar"
 
@@ -1221,7 +1268,7 @@ msgid "Permissions Password"
 msgstr "Contraseña de permisos"
 
 #: penfold/ui/dialogs/password_question.py:51
-#: penfold/ui/dialogs/properties_dialog.py:265
+#: penfold/ui/dialogs/properties_dialog.py:260
 #: penfold/ui/dialogs/protection_pages.py:236
 msgid "Password"
 msgstr "Contraseña"
@@ -1231,7 +1278,7 @@ msgid "Incorrect password"
 msgstr "Contraseña incorrecta"
 
 #: penfold/ui/dialogs/preset_questions.py:23
-#: penfold/ui/dialogs/properties_dialog.py:238
+#: penfold/ui/dialogs/properties_dialog.py:233
 #: penfold/ui/dialogs/signature_dialog.py:63
 msgid "Name"
 msgstr "Nombre"
@@ -1273,27 +1320,27 @@ msgstr "Ya hay una configuración con ese nombre."
 msgid "_Replace"
 msgstr "_Sustituir"
 
-#: penfold/ui/dialogs/properties_dialog.py:58
+#: penfold/ui/dialogs/properties_dialog.py:53
 msgid "Properties"
 msgstr "Propiedades"
 
-#: penfold/ui/dialogs/properties_dialog.py:72
-#: penfold/ui/dialogs/properties_dialog.py:244
+#: penfold/ui/dialogs/properties_dialog.py:67
+#: penfold/ui/dialogs/properties_dialog.py:239
 msgid "Content"
 msgstr "Contenido"
 
-#: penfold/ui/dialogs/properties_dialog.py:117
-#: penfold/ui/dialogs/properties_dialog.py:184
+#: penfold/ui/dialogs/properties_dialog.py:112
+#: penfold/ui/dialogs/properties_dialog.py:179
 msgid "Fonts"
 msgstr "Fuentes"
 
 #. Translators: there are no fonts in the document.
-#: penfold/ui/dialogs/properties_dialog.py:155
+#: penfold/ui/dialogs/properties_dialog.py:150
 msgctxt "fonts"
 msgid "None"
 msgstr "Ninguna"
 
-#: penfold/ui/dialogs/properties_dialog.py:170
+#: penfold/ui/dialogs/properties_dialog.py:165
 msgid ""
 "Fonts that are not embedded are replaced by similar ones from the computer "
 "that opens the PDF."
@@ -1301,134 +1348,130 @@ msgstr ""
 "Las fuentes no incrustadas se cambian por otras parecidas del ordenador que "
 "abre el PDF."
 
-#: penfold/ui/dialogs/properties_dialog.py:175
+#: penfold/ui/dialogs/properties_dialog.py:170
 msgid "Unnamed"
 msgstr "Sin nombre"
 
-#: penfold/ui/dialogs/properties_dialog.py:176
+#: penfold/ui/dialogs/properties_dialog.py:171
 #, python-brace-format
 msgid "{kind} · {embedding}"
 msgstr "{kind} · {embedding}"
 
-#: penfold/ui/dialogs/properties_dialog.py:190
+#: penfold/ui/dialogs/properties_dialog.py:185
 msgid "Embedded"
 msgstr "Incrustada"
 
-#: penfold/ui/dialogs/properties_dialog.py:191
+#: penfold/ui/dialogs/properties_dialog.py:186
 msgid "Partly embedded"
 msgstr "Incrustada en parte"
 
-#: penfold/ui/dialogs/properties_dialog.py:192
+#: penfold/ui/dialogs/properties_dialog.py:187
 msgid "Not embedded"
 msgstr "No incrustada"
 
-#: penfold/ui/dialogs/properties_dialog.py:203
+#: penfold/ui/dialogs/properties_dialog.py:198
 msgid "Document"
 msgstr "Documento"
 
-#: penfold/ui/dialogs/properties_dialog.py:206
+#: penfold/ui/dialogs/properties_dialog.py:201
 msgid "Title"
 msgstr "Título"
 
 #. Not offered to be filled in; but what the PDF has is shown, and can be corrected.
-#: penfold/ui/dialogs/properties_dialog.py:209
+#: penfold/ui/dialogs/properties_dialog.py:204
 msgid "Subject"
 msgstr "Asunto"
 
-#: penfold/ui/dialogs/properties_dialog.py:210
+#: penfold/ui/dialogs/properties_dialog.py:205
 msgid "Keywords"
 msgstr "Palabras clave"
 
-#: penfold/ui/dialogs/properties_dialog.py:236
+#: penfold/ui/dialogs/properties_dialog.py:231
 msgid "File"
 msgstr "Archivo"
 
-#: penfold/ui/dialogs/properties_dialog.py:239
+#: penfold/ui/dialogs/properties_dialog.py:234
 msgid "Folder"
 msgstr "Carpeta"
 
-#: penfold/ui/dialogs/properties_dialog.py:247
+#: penfold/ui/dialogs/properties_dialog.py:242
 msgid "Page Size"
 msgstr "Tamaño de página"
 
-#: penfold/ui/dialogs/properties_dialog.py:248
+#: penfold/ui/dialogs/properties_dialog.py:243
 msgid "PDF Version"
 msgstr "Versión de PDF"
 
-#: penfold/ui/dialogs/properties_dialog.py:250
-msgid "Language"
-msgstr "Idioma"
-
-#: penfold/ui/dialogs/properties_dialog.py:254
+#: penfold/ui/dialogs/properties_dialog.py:249
 msgid "History"
 msgstr "Historia"
 
-#: penfold/ui/dialogs/properties_dialog.py:256
+#: penfold/ui/dialogs/properties_dialog.py:251
 msgid "Created"
 msgstr "Creado"
 
-#: penfold/ui/dialogs/properties_dialog.py:257
+#: penfold/ui/dialogs/properties_dialog.py:252
 msgid "Modified"
 msgstr "Modificado"
 
-#: penfold/ui/dialogs/properties_dialog.py:258
+#: penfold/ui/dialogs/properties_dialog.py:253
 msgid "Creator"
 msgstr "Programa de creación"
 
-#: penfold/ui/dialogs/properties_dialog.py:259
+#: penfold/ui/dialogs/properties_dialog.py:254
 msgid "Producer"
 msgstr "Productor"
 
-#: penfold/ui/dialogs/properties_dialog.py:263
+#: penfold/ui/dialogs/properties_dialog.py:258
 msgid "Security"
 msgstr "Seguridad"
 
-#: penfold/ui/dialogs/properties_dialog.py:265
+#: penfold/ui/dialogs/properties_dialog.py:260
 #: penfold/ui/dialogs/protection_dialog.py:641
 msgid "Yes"
 msgstr "Sí"
 
-#: penfold/ui/dialogs/properties_dialog.py:265
+#: penfold/ui/dialogs/properties_dialog.py:260
 #: penfold/ui/dialogs/protection_dialog.py:641
 msgid "No"
 msgstr "No"
 
-#: penfold/ui/dialogs/properties_dialog.py:266
+#: penfold/ui/dialogs/properties_dialog.py:261
 #: penfold/ui/dialogs/protection_dialog.py:436
 msgid "Permissions"
 msgstr "Permisos"
 
-#: penfold/ui/dialogs/properties_dialog.py:275
+#: penfold/ui/dialogs/properties_dialog.py:270
 #: penfold/ui/dialogs/protection_dialog.py:437
 msgid "Unrestricted"
 msgstr "Sin restricciones"
 
-#: penfold/ui/dialogs/properties_dialog.py:276
+#: penfold/ui/dialogs/properties_dialog.py:271
 msgid "Does not allow:"
 msgstr "No permite:"
 
-#: penfold/ui/dialogs/properties_dialog.py:290
+#: penfold/ui/dialogs/properties_dialog.py:285
 msgid "Various"
 msgstr "Varios"
 
 #. The real multiplication sign, as GNOME writes sizes.
-#: penfold/ui/dialogs/properties_dialog.py:293
+#: penfold/ui/dialogs/properties_dialog.py:288
 #, python-brace-format
 msgid "{width} × {height} mm"
 msgstr "{width} × {height} mm"
 
-#: penfold/ui/dialogs/properties_dialog.py:299
+#: penfold/ui/dialogs/properties_dialog.py:294
 #, python-brace-format
 msgid "{paper}, {size}"
 msgstr "{paper}, {size}"
 
 #. Translators: how a date and time is written (GLib's format, such as "November 5, 2023, 12:00").
-#: penfold/ui/dialogs/properties_dialog.py:310
+#: penfold/ui/dialogs/properties_dialog.py:305
 msgid "%B %-d, %Y, %H:%M"
 msgstr "%-d de %B de %Y, %H:%M"
 
 #. Translators: how a day is written (GLib's format, such as "November 5, 2023").
-#: penfold/ui/dialogs/properties_dialog.py:321
+#: penfold/ui/dialogs/properties_dialog.py:316
 msgid "%B %-d, %Y"
 msgstr "%-d de %B de %Y"
 
@@ -1498,7 +1541,7 @@ msgid "“{name}” could not be loaded"
 msgstr "No se ha podido cargar «{name}»"
 
 #: penfold/ui/dialogs/protection_dialog.py:414 penfold/ui/extraction.py:122
-#: penfold/ui/window.py:699
+#: penfold/ui/window.py:716
 #, python-brace-format
 msgid "Could not save “{name}”"
 msgstr "No se pudo guardar «{name}»"
@@ -1794,6 +1837,11 @@ msgstr ""
 #: penfold/ui/dialogs/protection_pages.py:236
 msgid "Repeat Password"
 msgstr "Repetir la contraseña"
+
+#: penfold/ui/dialogs/recognize_text_dialog.py:106
+#, python-brace-format
+msgid "Page {number} of {count}"
+msgstr "Página {number} de {count}"
 
 #: penfold/ui/dialogs/signature_dialog.py:46
 #, python-brace-format
@@ -2318,12 +2366,16 @@ msgstr[1] "{count} seleccionados"
 msgid "Rotate _180°"
 msgstr "Girar _180°"
 
-#. The Extract Pages dialogue starts with the pages selected.
+#. The Extract Pages and Recognize Text dialogues start with the pages selected.
 #: penfold/ui/sidebar/pages_view.py:90
 msgid "_Extract…"
 msgstr "_Extraer…"
 
-#: penfold/ui/sidebar/pages_view.py:472
+#: penfold/ui/sidebar/pages_view.py:91
+msgid "Recognize _Text…"
+msgstr "_Reconocer texto…"
+
+#: penfold/ui/sidebar/pages_view.py:473
 #, python-brace-format
 msgctxt "pages"
 msgid "{count} selected"
@@ -2351,64 +2403,107 @@ msgstr[1] "{count} resultados"
 msgid "Signature without a name"
 msgstr "Firma sin nombre"
 
-#: penfold/ui/window.py:443
+#: penfold/ui/text_recognizing.py:99
+msgid "Tesseract, the program that recognizes text, is not installed."
+msgstr "Tesseract, el programa que reconoce el texto, no está instalado."
+
+#: penfold/ui/text_recognizing.py:100 penfold/ui/text_recognizing.py:106
+#: penfold/ui/text_recognizing.py:111 penfold/ui/text_recognizing.py:148
+msgid "Could not recognize the text"
+msgstr "No se pudo reconocer el texto"
+
+#: penfold/ui/text_recognizing.py:105
+#, python-brace-format
+msgid "Tesseract does not have the language “{language}” installed."
+msgstr "Tesseract no tiene instalado el idioma «{language}»."
+
+#: penfold/ui/text_recognizing.py:151
+msgid "The page already had text"
+msgid_plural "The pages already had text"
+msgstr[0] "La página ya tenía texto"
+msgstr[1] "Las páginas ya tenían texto"
+
+#: penfold/ui/text_recognizing.py:161
+#, python-brace-format
+msgid "{done} of {count} pages was recognized"
+msgid_plural "{done} of {count} pages were recognized"
+msgstr[0] "Se reconoció {done} de {count} páginas"
+msgstr[1] "Se reconocieron {done} de {count} páginas"
+
+#: penfold/ui/text_recognizing.py:163
+#, python-brace-format
+msgid "The text of {done} page was recognized"
+msgid_plural "The text of {done} pages was recognized"
+msgstr[0] "Se reconoció el texto de {done} página"
+msgstr[1] "Se reconoció el texto de {done} páginas"
+
+#: penfold/ui/text_recognizing.py:172
+#, python-brace-format
+msgid "{done} of {count} pages was recognized; the rest could not be"
+msgid_plural "{done} of {count} pages were recognized; the rest could not be"
+msgstr[0] ""
+"Se reconoció {done} de {count} páginas; las demás no se pudieron reconocer"
+msgstr[1] ""
+"Se reconocieron {done} de {count} páginas; las demás no se pudieron reconocer"
+
+#: penfold/ui/window.py:453
 #, python-brace-format
 msgid "Page deleted"
 msgid_plural "{count} pages deleted"
 msgstr[0] "Página eliminada"
 msgstr[1] "{count} páginas eliminadas"
 
-#: penfold/ui/window.py:472
+#: penfold/ui/window.py:482
 #, python-brace-format
 msgid "The user access permissions of “{name}” do not allow adding its pages"
 msgstr ""
 "Los permisos de acceso del usuario de «{name}» no permiten añadir sus páginas"
 
-#: penfold/ui/window.py:483
+#: penfold/ui/window.py:493
 msgid "Blank page added"
 msgstr "Página en blanco añadida"
 
-#: penfold/ui/window.py:485
+#: penfold/ui/window.py:495
 #, python-brace-format
 msgid "{count} page added"
 msgid_plural "{count} pages added"
 msgstr[0] "{count} página añadida"
 msgstr[1] "{count} páginas añadidas"
 
-#: penfold/ui/window.py:519
+#: penfold/ui/window.py:536
 #, python-brace-format
 msgid "{count} page extracted into its own file"
 msgid_plural "{count} pages extracted, one file each"
 msgstr[0] "{count} página extraída en su propio archivo"
 msgstr[1] "{count} páginas extraídas, cada una en su archivo"
 
-#: penfold/ui/window.py:522
+#: penfold/ui/window.py:539
 #, python-brace-format
 msgid "{count} page extracted"
 msgid_plural "{count} pages extracted"
 msgstr[0] "{count} página extraída"
 msgstr[1] "{count} páginas extraídas"
 
-#: penfold/ui/window.py:529
+#: penfold/ui/window.py:546
 #, python-brace-format
 msgid "{count} page extracted and deleted"
 msgid_plural "{count} pages extracted and deleted"
 msgstr[0] "{count} página extraída y eliminada"
 msgstr[1] "{count} páginas extraídas y eliminadas"
 
-#: penfold/ui/window.py:541
+#: penfold/ui/window.py:558
 msgid "_Undo"
 msgstr "_Deshacer"
 
-#: penfold/ui/window.py:603
+#: penfold/ui/window.py:620
 msgid "_flattened.pdf"
 msgstr "_aplanado.pdf"
 
-#: penfold/ui/window.py:628
+#: penfold/ui/window.py:645
 msgid "This PDF does not allow printing"
 msgstr "Este PDF no permite imprimir"
 
-#: penfold/ui/window.py:686
+#: penfold/ui/window.py:703
 #, python-brace-format
 msgid "The value of {count} form field could not be saved"
 msgid_plural "The values of {count} form fields could not be saved"
@@ -2416,48 +2511,48 @@ msgstr[0] "No se pudo guardar el valor de {count} campo del formulario"
 msgstr[1] "No se pudieron guardar los valores de {count} campos del formulario"
 
 #. An exported copy: the document keeps its file and its changes.
-#: penfold/ui/window.py:694
+#: penfold/ui/window.py:711
 #, python-brace-format
 msgid "Flattened copy saved as “{name}”"
 msgstr "Copia aplanada guardada como «{name}»"
 
-#: penfold/ui/window.py:730
+#: penfold/ui/window.py:747
 #, python-brace-format
 msgid "{file_name} — Penfold"
 msgstr "{file_name} — Penfold"
 
-#: penfold/ui/window.py:1146
+#: penfold/ui/window.py:1163
 msgid "This document no longer exists or has been moved"
 msgstr "Este documento ya no existe o se ha movido"
 
-#: penfold/ui/window.py:1207
+#: penfold/ui/window.py:1224
 msgid "This document is already open in another window"
 msgstr "Este documento ya está abierto en otra ventana"
 
-#: penfold/ui/window.py:1207
+#: penfold/ui/window.py:1224
 msgid "_Show"
 msgstr "_Mostrar"
 
-#: penfold/ui/window.py:1322
+#: penfold/ui/window.py:1339
 msgid "merged.pdf"
 msgstr "combinado.pdf"
 
-#: penfold/ui/window.py:1333
+#: penfold/ui/window.py:1350
 msgid "Could not merge the PDFs"
 msgstr "No se pudieron combinar los PDF"
 
-#: penfold/ui/window.py:1340
+#: penfold/ui/window.py:1357
 #, python-brace-format
 msgid "PDFs merged: {count} page"
 msgid_plural "PDFs merged: {count} pages"
 msgstr[0] "PDF combinados: {count} página"
 msgstr[1] "PDF combinados: {count} páginas"
 
-#: penfold/ui/window.py:1699
+#: penfold/ui/window.py:1719
 msgid "Save Changes?"
 msgstr "¿Guardar los cambios?"
 
-#: penfold/ui/window.py:1700
+#: penfold/ui/window.py:1720
 msgid ""
 "The document contains unsaved changes. If you don’t save them, they will be "
 "permanently lost."
@@ -2465,7 +2560,6 @@ msgstr ""
 "El documento contiene cambios sin guardar. Si no los guardas, se perderán "
 "permanentemente."
 
-#: penfold/ui/window.py:1705
+#: penfold/ui/window.py:1725
 msgid "_Discard"
 msgstr "_Descartar"
-

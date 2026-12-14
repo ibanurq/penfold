@@ -72,6 +72,7 @@ from penfold.ui.sidebar.search_view import SearchView
 from penfold.ui.sidebar.sidebar import PenfoldSidebar, clamp_width
 from penfold.ui.sidebar.signatures_view import SignaturesView
 from penfold.ui.slideshow import Slideshow
+from penfold.ui.text_recognizing import TextRecognizing
 from penfold.ui.welcome_page import PenfoldWelcomePage  # noqa: F401
 from penfold.ui.zoom_controls import PenfoldZoomControls
 
@@ -166,6 +167,8 @@ class PenfoldWindow(Adw.ApplicationWindow):
         self._saving = False
         self._close_confirmed = False
         self._edit_toast: tuple[Adw.Toast, Command] | None = None
+        # Recognizing text, from its dialogue to the edit at the end; it stops if the document is closed meanwhile.
+        self._text_recognizing: TextRecognizing | None = None
         # Whether Find showed the hidden panel, so that Esc hides it again.
         self._find_showed_sidebar = False
         self._settings = Gio.Settings(schema_id=config.APP_ID)
@@ -241,6 +244,8 @@ class PenfoldWindow(Adw.ApplicationWindow):
             "delete-pages": self._delete_selected_pages,
             "add-pages": self._open_add_pages_dialog,
             "extract-pages": self._open_extract_pages_dialog,
+            "recognize-text": lambda: self._open_recognize_text_dialog(selected=False),
+            "recognize-pages-text": lambda: self._open_recognize_text_dialog(selected=True),
             "save": self.save,
             "save-as": self.save_as,
             "print": self._open_print_dialog,
@@ -400,12 +405,15 @@ class PenfoldWindow(Adw.ApplicationWindow):
     def _update_page_actions(self) -> None:
         """Turning needs pages selected; deleting, too, and never all of them.
 
-        A PDF that does not allow assembling it has all of them off. A signed PDF too, but for extracting.
+        A PDF that does not allow assembling it has all of them off. A signed PDF too, but for extracting. Recognizing
+        text changes the content of the pages: a PDF that does not allow it (and a signed one) has it off; from the
+        thumbnails, it needs pages selected.
         """
         document = self.document
         assemble = document is not None and document.permissions.assemble
         selected = len(self.pages_view.selected_pages()) if assemble else 0
         page_count = document.page_count if document is not None else 0
+        modify = document is not None and document.permissions.modify
         for name, enabled in (
             ("rotate-pages-left", selected > 0),
             ("rotate-pages-right", selected > 0),
@@ -413,6 +421,8 @@ class PenfoldWindow(Adw.ApplicationWindow):
             ("delete-pages", 0 < selected < page_count),
             ("add-pages", assemble),
             ("extract-pages", document is not None and document.can_extract),
+            ("recognize-text", modify),
+            ("recognize-pages-text", modify and bool(self.pages_view.selected_pages())),
         ):
             self._enable_action(name, enabled)
 
@@ -497,6 +507,13 @@ class PenfoldWindow(Adw.ApplicationWindow):
         )
         dialog.connect("extract-requested", lambda _dialog, request: self.extract_pages(request))
         dialog.present(self)
+
+    def _open_recognize_text_dialog(self, *, selected: bool) -> None:
+        """Ask which pages to recognize: from the thumbnails, the selected ones; from the document menu, all."""
+        if self.document is None:
+            return
+        self._text_recognizing = TextRecognizing(self, self.document, self._show_message, self._show_toast)
+        self._text_recognizing.open_dialog(self.pages_view.selected_pages() if selected else None)
 
     def extract_pages(self, request: PagesToExtract) -> None:
         """Extract the pages chosen into a folder; then say so, and delete them if asked, with Undo."""
@@ -1529,6 +1546,9 @@ class PenfoldWindow(Adw.ApplicationWindow):
         self._history.remember(document.path, position)
 
     def _close_document(self) -> None:
+        if self._text_recognizing is not None:
+            self._text_recognizing.stop()
+            self._text_recognizing = None
         self._remember_document(with_position=True)
         if self.renderer is not None:
             self.renderer.close()
