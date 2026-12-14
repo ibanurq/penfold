@@ -26,7 +26,7 @@ def test_languages_are_listed() -> None:
 
 
 def test_every_file_with_translatable_texts_is_listed() -> None:
-    candidates = [*PROJECT_DIRECTORY.glob("penfold/**/*.py"), *PROJECT_DIRECTORY.glob("data/ui/*.blp")]
+    candidates = [*PROJECT_DIRECTORY.glob("penfold/**/*.py"), *PROJECT_DIRECTORY.glob("data/ui/**/*.blp")]
     files_with_texts = {
         str(path.relative_to(PROJECT_DIRECTORY))
         for path in candidates
