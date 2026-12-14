@@ -20,7 +20,7 @@ import shutil
 import tempfile
 import weakref
 from collections.abc import Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 
 import pikepdf
@@ -41,8 +41,10 @@ class SourceFile:
     memory, never written anywhere.
     """
 
-    def __init__(self, path: Path, password: str = "") -> None:
+    def __init__(self, path: Path, password: str = "", *, moved: bool = False) -> None:
         """Copy a PDF and open the copy, with its password if it needs one.
+
+        A PDF that Penfold wrote for the document (a new version of a source, text_layers.py) is moved in instead.
 
         Raises:
             PasswordRequiredError: the PDF needs a password to be opened, and this one is missing or wrong.
@@ -53,7 +55,10 @@ class SourceFile:
         self.path = folder / COPY_NAME
         self.password = password
         try:
-            shutil.copyfile(path, self.path)
+            if moved:
+                shutil.move(path, self.path)
+            else:
+                shutil.copyfile(path, self.path)
             self.pdf = open_source(self.path, password)
             # Whether one of its fields holds a signature (forms.signed_fields).
             self.signed = bool(signed_fields(self.pdf))
@@ -153,12 +158,16 @@ def locate(spans: Sequence[SourceSpan], source_index: int) -> tuple[int, int]:
 class Sources:
     """The source PDFs of a document: the opened one first, then the ones added, never removed while it is open.
 
-    Undoing an addition takes its pages out of the document, but its source stays, so redoing it finds them.
+    Undoing an addition takes its pages out of the document, but its source stays, so redoing it finds them. A source
+    may be read from another version of its PDF, with the same pages (with text recognized on them); the versions it had
+    stay too, so undoing goes back to them.
     """
 
     def __init__(self, opened: SourceFile) -> None:
         """Start with the PDF that was opened."""
         self._files = [opened]
+        # Every file a source has been read from, to close them all at the end.
+        self._every_file = [opened]
         self.spans: Spans = (SourceSpan(opened.path, 0, len(opened.pdf.pages), opened.password),)
 
     def add(self, added: SourceFile) -> SourceSpan:
@@ -166,8 +175,26 @@ class Sources:
         last = self.spans[-1]
         span = SourceSpan(added.path, last.start + last.page_count, len(added.pdf.pages), added.password)
         self._files.append(added)
+        self._every_file.append(added)
         self.spans = (*self.spans, span)
         return span
+
+    def replace(self, source: int, version: SourceFile) -> SourceFile:
+        """Read a source, by its position, from another version of its PDF; return the version it was read from.
+
+        Raises:
+            ValueError: the version does not have the same number of pages.
+        """
+        span = self.spans[source]
+        if len(version.pdf.pages) != span.page_count:
+            message = f"a version of a source of {span.page_count} pages has {len(version.pdf.pages)}"
+            raise ValueError(message)
+        before = self._files[source]
+        self._files[source] = version
+        if all(version is not known for known in self._every_file):
+            self._every_file.append(version)
+        self.spans = (*self.spans[:source], replace(span, path=version.path), *self.spans[source + 1 :])
+        return before
 
     def pdf(self, source: int) -> pikepdf.Pdf:
         """The PDF of a source, by its position."""
@@ -175,7 +202,7 @@ class Sources:
 
     def close(self) -> None:
         """Release every PDF and remove their copies."""
-        for source in self._files:
+        for source in self._every_file:
             source.close()
 
 

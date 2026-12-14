@@ -536,3 +536,21 @@ def make_pdf_with_encrypted_attachment(path: Path, name: str, data: bytes, passw
     out += b"startxref\n%d\n%%%%EOF\n" % table
     path.write_bytes(bytes(out))
     return path
+
+
+def make_text_only_pdf(path: Path, size: tuple[float, float], text: str, at: tuple[float, float]) -> Path:
+    """Write a PDF of one page with invisible text, as Tesseract's text-only PDF has it; at is from the top left corner.
+
+    The text is in Helvetica at 12 points, its baseline 12 points below at.
+    """
+    width, height = size
+    x, y = at
+    with pikepdf.new() as pdf:
+        pdf.add_blank_page(page_size=size)
+        page = pdf.pages[0]
+        font = pikepdf.Dictionary(Type=pikepdf.Name.Font, Subtype=pikepdf.Name.Type1, BaseFont=pikepdf.Name.Helvetica)
+        page.Resources = pikepdf.Dictionary(Font=pikepdf.Dictionary(F1=font))
+        page.Contents = pdf.make_stream(f"BT /F1 12 Tf 3 Tr {x} {height - y - 12} Td ({text}) Tj ET".encode())
+        assert width > 0
+        pdf.save(path)
+    return path

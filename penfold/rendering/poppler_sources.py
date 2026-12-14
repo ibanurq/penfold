@@ -27,13 +27,15 @@ class DrawnAnnotation(NamedTuple):
 class PopplerSources:
     """Poppler's copies of the source PDFs, for one thread, each opened when one of its pages is first needed.
 
-    A Poppler document must not be shared between threads, so every thread that reads pages has its own.
+    A Poppler document must not be shared between threads, so every thread that reads pages has its own. A source read
+    from a new version of its PDF (with text recognized on it) is opened again, and the copy before is let go.
     """
 
     def __init__(self, spans: Callable[[], Spans]) -> None:
         """Read the sources that a function gives; they may grow as PDFs are added to the document."""
         self._spans = spans
-        self._documents: dict[str, Poppler.Document] = {}
+        # Each source's PDF, by the source index of its first page, with the address it was opened from.
+        self._documents: dict[int, tuple[str, Poppler.Document]] = {}
         # The annotations hidden on each page, by source index, with their flags before.
         self._hidden: dict[int, dict[DrawnAnnotation, tuple[Poppler.Annot, Poppler.AnnotFlag]]] = {}
 
@@ -55,12 +57,20 @@ class PopplerSources:
         spans = self._spans()
         span = spans[locate(spans, source_index)[0]]
         uri = GLib.filename_to_uri(str(span.path.resolve()), None)
-        if uri not in self._documents:
-            self._documents[uri] = Poppler.Document.new_from_file(uri, span.password or None)
-        return self._documents[uri], span.start
+        opened = self._documents.get(span.start)
+        if opened is None or opened[0] != uri:
+            document = Poppler.Document.new_from_file(uri, span.password or None)
+            self._documents[span.start] = (uri, document)
+            if opened is not None:
+                # The annotations left out were those of the copy let go.
+                for index in range(span.start, span.start + span.page_count):
+                    self._hidden.pop(index, None)
+            return document, span.start
+        return opened[1], span.start
 
     def hide_annotations(self, source_index: int, hidden: Collection[DrawnAnnotation]) -> None:
         """Leave out these annotations of a page when it is drawn, and show again those left out before."""
+        self.document(source_index)  # Opened again from a new version of its PDF, nothing is left out yet.
         before = self._hidden.get(source_index, {})
         if not hidden and not before:
             return

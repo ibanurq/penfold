@@ -35,6 +35,7 @@ install_data(
   'sounds.py',
   'sources.py',
   'stamps.py',
+  'text_layers.py',
   install_dir: pkgdatadir / 'penfold' / 'document',
 )
 

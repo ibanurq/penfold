@@ -21,13 +21,12 @@ from penfold import config
 from penfold.document.annotations import Annotation
 from penfold.document.document import OpenDocument
 from penfold.document.geometry import Rectangle, Size
+from penfold.document.page_images import SCANNED_SHARE
 from penfold.rendering.layout import ShownPage
 
 NIGHT_MODE_KEY = "night-mode"
 PAGES_KEY = "dark-pages"
 IMAGES_KEY = "dark-images"
-# An image that covers this share of its page or more is taken as the page itself, so that a scanned page darkens.
-WHOLE_PAGE_SHARE = 0.9
 # How bright dimmed images are.
 DIMMED_BRIGHTNESS = 0.62
 
@@ -178,12 +177,15 @@ def filtered(snapshot: Gtk.Snapshot, color_filter: ColorFilter | None) -> Iterat
 
 
 def photos(areas: Iterable[Rectangle], page_size: Size) -> list[Rectangle]:
-    """The images of a page that keep their own look: all but those that cover almost all of it (a scanned page)."""
+    """The images of a page that keep their own look: all but those that cover almost all of it (a scanned page).
+
+    The image of a scanned page is taken as the page itself, so that it darkens.
+    """
     width, height = page_size
     return [
         (left, top, right, bottom)
         for left, top, right, bottom in areas
-        if (right - left) * (bottom - top) < WHOLE_PAGE_SHARE * width * height
+        if (right - left) * (bottom - top) < SCANNED_SHARE * width * height
     ]
 
 

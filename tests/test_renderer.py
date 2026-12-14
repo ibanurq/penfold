@@ -324,3 +324,44 @@ def test_annotations_are_found_by_name_then_rectangle_then_place(
     found = hidden[0].get_color()
     assert found is not None
     assert (found.red / 65535, found.green / 65535, found.blue / 65535) == pytest.approx(color, abs=0.01)
+
+
+def test_a_source_read_from_a_new_version_is_drawn_again(tmp_path: Path) -> None:
+    blank = source_spans(make_pdf(tmp_path / "blank.pdf", page_count=1))
+    square = source_spans(make_black_square_pdf(tmp_path / "square.pdf"))
+    page_renderer = Renderer(blank, worker_count=1)
+    key = TileKey(0, 0, 0.25)
+    try:
+        assert not brightness_at_corners(page_renderer, key)["top left"]
+        page_renderer.set_pages([Page(0)], square)
+        assert page_renderer.sources == square
+        assert page_renderer.texture(key) is None
+        assert page_renderer.closest_textures(0, 0.25)  # The old drawing stands in meanwhile.
+        assert brightness_at_corners(page_renderer, key)["top left"]
+    finally:
+        page_renderer.close()
+
+
+def test_poppler_opens_a_new_version_and_leaves_out_its_annotations_again(tmp_path: Path) -> None:
+    first = make_annotated_pdf(tmp_path / "first.pdf")
+    second = make_annotated_pdf(tmp_path / "second.pdf")
+    spans = source_spans(first)
+    sources = PopplerSources(lambda: spans)
+    document = OpenDocument.open(first)
+    try:
+        square = next(annotation for annotation in document.annotations if annotation.kind is Kind.RECTANGLE)
+        drawn = DrawnAnnotation(square.subtype, 0, square.name, square.pdf_rect)
+        sources.hide_annotations(0, [drawn])
+        before = sources.document(0)[0]
+        spans = source_spans(second)
+        sources.hide_annotations(0, [drawn])
+        after = sources.document(0)[0]
+        assert after is not before
+        hidden = [
+            mapping.annot
+            for mapping in after.get_page(0).get_annot_mapping()
+            if mapping.annot.get_flags() & Poppler.AnnotFlag.HIDDEN
+        ]
+        assert len(hidden) == 1
+    finally:
+        document.close()

@@ -7,5 +7,6 @@ install_data(
   'information.py',
   'pages.py',
   'protection.py',
+  'text.py',
   install_dir: pkgdatadir / 'penfold' / 'document' / 'commands',
 )

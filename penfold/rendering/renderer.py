@@ -11,7 +11,7 @@ The interface asks for pages by their position in the document; the layout says 
 source index) and its turn. Drawn tiles are kept by source index and turn, so moving pages does not draw them again.
 
 Poppler leaves out the annotations of the PDFs that Penfold draws instead (changed) or that were deleted; when they
-change, the pages they are on are drawn again.
+change, the pages they are on are drawn again. So are the pages of a source read from a new version of its PDF.
 """
 
 import math
@@ -117,9 +117,9 @@ class Renderer(GObject.Object):
         self._wanted: dict[str, dict[TileKey, int]] = {}
         self._in_progress: set[TileKey] = set()
         # The annotations Poppler leaves out, by source index: by their subtype and drawn place, with their name; and
-        # how many times those of each page changed, so that a tile drawn before a change is not kept.
+        # how many times what each page shows changed (those, or its PDF), so that a tile drawn before is not kept.
         self._hidden: dict[int, frozenset[DrawnAnnotation]] = {}
-        self._hidden_changes: dict[int, int] = {}
+        self._page_changes: dict[int, int] = {}
         self._condition = threading.Condition()
         self._closed = False
         self._threads = [
@@ -147,11 +147,22 @@ class Renderer(GObject.Object):
     def set_pages(self, pages: Iterable[Page], sources: Spans) -> None:
         """Show the pages of the document in their new order and turn (after an edit), with any source added.
 
+        The pages of a source read from another version of its PDF are drawn again.
+
         Raises:
             GLib.Error: Poppler cannot open a source added.
         """
-        self._add_sources(sources[len(self._spans) :])
+        known = len(self._spans)
+        replaced = {
+            source_index
+            for before, span in zip(self._spans, sources[:known], strict=True)
+            if span.path != before.path
+            for source_index in range(span.start, span.start + span.page_count)
+        }
+        self._spans = (*sources[:known],)
+        self._add_sources(sources[known:])
         self.layout = PageLayout(self._source_sizes, pages)
+        self._draw_again(replaced)
 
     def _add_sources(self, added: Spans) -> None:
         """Take sources added after the known ones, reading the size of their pages."""
@@ -213,8 +224,15 @@ class Renderer(GObject.Object):
             return
         with self._condition:
             self._hidden = dict(hidden)
+        self._draw_again(changed)
+
+    def _draw_again(self, changed: set[int]) -> None:
+        """Draw again the pages whose look changed, by source index; the old tiles are shown until then."""
+        if not changed:
+            return
+        with self._condition:
             for source in changed:
-                self._hidden_changes[source] = self._hidden_changes.get(source, 0) + 1
+                self._page_changes[source] = self._page_changes.get(source, 0) + 1
         for key in [key for key in self._cache if key.source in changed]:
             self._stale[key] = self._cache.pop(key)
         for source in changed:
@@ -253,7 +271,7 @@ class Renderer(GObject.Object):
                     if pending:
                         key = min(pending, key=lambda candidate: (wanted[candidate], candidate))
                         self._in_progress.add(key)
-                        return key, self._hidden.get(key.source, frozenset()), self._hidden_changes.get(key.source, 0)
+                        return key, self._hidden.get(key.source, frozenset()), self._page_changes.get(key.source, 0)
                 self._condition.wait()
             return None
 
@@ -270,13 +288,14 @@ class Renderer(GObject.Object):
     def _deliver(self, key: TileKey, texture: Gdk.Texture, changes: int) -> bool:
         """Store a drawn tile and announce it, in the main thread.
 
-        One drawn before the hidden annotations of its page changed is dropped, and drawn again when it is asked for.
+        One drawn before what its page shows changed (its hidden annotations, its PDF) is dropped, and drawn again
+        when it is asked for.
         """
         with self._condition:
             self._in_progress.discard(key)
             if self._closed:
                 return GLib.SOURCE_REMOVE
-            outdated = changes != self._hidden_changes.get(key.source, 0)
+            outdated = changes != self._page_changes.get(key.source, 0)
             if not outdated:
                 for wanted in self._wanted.values():
                     wanted.pop(key, None)

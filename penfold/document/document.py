@@ -467,6 +467,18 @@ class OpenDocument:
             self._pictures[source] = picture_areas(self.sources.pdf(found).pages[index])
         return self._pictures[source]
 
+    def read_from(self, source: int, version: SourceFile) -> SourceFile:
+        """Read the pages of a source, by its position, from another version of its PDF; return the version before.
+
+        Only for commands (commands/text.py), which make it an edit that can be undone. The version has the same pages
+        and annotations, with text recognized on some of them (text_layers.py).
+        """
+        before = self.sources.replace(source, version)
+        span = self.sources.spans[source]
+        for source_index in range(span.start, span.start + span.page_count):
+            self._pictures.pop(source_index, None)
+        return before
+
     def own_rotation(self, source: int) -> int:
         """The turn a page's own PDF gives it (/Rotate), by its source index, in degrees clockwise."""
         found, index = locate(self.sources.spans, source)

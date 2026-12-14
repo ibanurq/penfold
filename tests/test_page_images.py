@@ -7,7 +7,7 @@ import pikepdf
 import pytest
 from gi.repository import Poppler
 
-from penfold.document.page_images import picture_areas
+from penfold.document.page_images import picture_areas, scan_resolution
 
 RED = b"\xff\x00\x00"
 
@@ -153,3 +153,43 @@ def test_a_page_with_several_contents_and_no_image_is_not_read(tmp_path: Path) -
         assert picture_areas(page) == [pytest.approx((150, 240, 270, 300))]
         del page.Resources.XObject.Red
         assert picture_areas(page) == []
+
+
+INCH = (0, 0, 72, 72)
+
+
+def resolution(path: Path) -> float | None:
+    with pikepdf.open(path) as pdf:
+        return scan_resolution(pdf.pages[0])
+
+
+@pytest.mark.parametrize(
+    ("content", "expected"),
+    [
+        (b"q 72 0 0 72 0 0 cm /Red Do Q", 300),  # The whole page.
+        (b"q 70 0 0 70 1 1 cm /Red Do Q", 300 * 72 / 70),  # Almost all of it.
+        (b"q 0 72 -72 0 72 0 cm /Red Do Q", 300),  # Turned.
+        (b"q 36 0 0 72 0 0 cm /Red Do Q", None),  # Half of it: not a scanned page.
+        (b"0 0 1 rg 0 0 72 72 re f", None),  # A drawing.
+    ],
+)
+def test_a_scanned_page_is_as_sharp_as_its_picture(tmp_path: Path, content: bytes, expected: float | None) -> None:
+    path = make_page(tmp_path / "page.pdf", content, media_box=INCH, image=(300, 300))
+    assert resolution(path) == (None if expected is None else pytest.approx(expected))
+
+
+def test_the_sharper_side_of_a_scan_counts(tmp_path: Path) -> None:
+    path = make_page(tmp_path / "page.pdf", b"q 72 0 0 72 0 0 cm /Red Do Q", media_box=INCH, image=(150, 300))
+    assert resolution(path) == pytest.approx(300)
+
+
+def test_an_inline_scan_is_as_sharp_as_its_picture(tmp_path: Path) -> None:
+    inline = b"q 72 0 0 72 0 0 cm BI /W 2 /H 2 /BPC 8 /CS /RGB ID " + RED * 4 + b" EI Q"
+    assert resolution(make_page(tmp_path / "page.pdf", inline, media_box=INCH)) == pytest.approx(2)
+
+
+def test_a_scan_without_a_size_in_pixels_has_no_resolution(tmp_path: Path) -> None:
+    path = make_page(tmp_path / "page.pdf", b"q 72 0 0 72 0 0 cm /Red Do Q", media_box=INCH)
+    with pikepdf.open(path) as pdf:
+        pdf.pages[0].Resources.XObject.Red.Width = 2.5
+        assert scan_resolution(pdf.pages[0]) is None
