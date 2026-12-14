@@ -36,7 +36,7 @@ class TextLayer:
     Attributes:
         path: a PDF of one page with the text, the size of the page as it was read: its crop box, turned.
         turn: the turn Penfold gives the page (pages.Page.rotation), in degrees clockwise, on top of its own: the page
-            is read as it is shown.
+            is read as it is shown. In the new version, the page has it as its own too (write_with_text_layers).
     """
 
     path: Path
@@ -88,7 +88,10 @@ def write_with_text_layers(span: SourceSpan, layers: Mapping[int, TextLayer], ta
     """Write a source PDF to another file with a text layer on top of some of its pages, by their index in it.
 
     Each layer covers the crop box of its page, turned back from the way the page was read (its own turn and Penfold's).
-    The file keeps the encryption of the PDF, with its passwords and permissions, and its metadata as it is.
+    A page read with a turn of Penfold's keeps it as its own (/Rotate), so that it shows as it was read, its text
+    upright: Poppler selects badly text that is turned within its page. The edit then takes the turn away from Penfold's
+    (commands/text.py), and the page looks the same. The file keeps the encryption of the PDF, with its passwords and
+    permissions, and its metadata as it is.
 
     Raises:
         TextLayerError: the PDF or a text-only PDF cannot be read, or the file cannot be written.
@@ -108,8 +111,12 @@ def _put_layer(page: pikepdf.Page, text: pikepdf.Pdf, turn: int) -> None:
     """Put the text of a page's text-only PDF on top of it, like tracing paper.
 
     The text-only page shows the page as it was read: turned by its own turn, which placing it undoes (qpdf takes it
-    into account), and then by Penfold's, which the text-only page undoes with a turn of its own the other way.
+    into account), and then by Penfold's, which the text-only page undoes with a turn of its own the other way. The
+    page then adds Penfold's turn to its own.
     """
+    frame = PageFrame.of(page)
     text_page = text.pages[0]
     text_page.obj.Rotate = (FULL_TURN - turn) % FULL_TURN
-    page.add_overlay(text_page, pikepdf.Rectangle(*PageFrame.of(page).crop_box))
+    page.add_overlay(text_page, pikepdf.Rectangle(*frame.crop_box))
+    if turn:
+        page.obj.Rotate = (frame.rotation + turn) % FULL_TURN

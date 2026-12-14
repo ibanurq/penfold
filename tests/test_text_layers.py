@@ -6,10 +6,13 @@ import pikepdf
 import pytest
 from gi.repository import GLib, Poppler
 
+from penfold.document.commands.pages import RotatePages
 from penfold.document.commands.text import AddTextLayers
 from penfold.document.document import OpenDocument
-from penfold.document.geometry import turn_point, turned_size
+from penfold.document.geometry import turned_size
 from penfold.document.history import Change
+from penfold.document.page_frame import PageFrame
+from penfold.document.pages import FULL_TURN
 from penfold.document.saving import save
 from penfold.document.sources import SourceFile, Sources, SourceSpan
 from penfold.document.text_layers import TextLayer, TextLayerError, new_versions, write_with_text_layers
@@ -47,17 +50,38 @@ def make_rotated_pdf(path: Path, own_turn: int) -> Path:
 @pytest.mark.parametrize("turn", [0, 90, 180, 270])
 def test_the_text_goes_where_it_was_read(tmp_path: Path, own_turn: int, turn: int) -> None:
     source = make_rotated_pdf(tmp_path / "page.pdf", own_turn)
-    shown = turned_size(A4, own_turn)  # As Poppler shows the page.
-    read = turned_size(shown, turn)  # As it was read, with Penfold's turn too.
+    read = turned_size(A4, own_turn + turn)  # As it was read: with its own turn and Penfold's.
     layer = TextLayer(make_text_only_pdf(tmp_path / "text.pdf", read, WORD, WORD_AT), turn)
     target = tmp_path / "version.pdf"
     write_with_text_layers(source_spans(source)[0], {0: layer}, target)
+    with pikepdf.open(target) as pdf:
+        assert PageFrame.of(pdf.pages[0]).rotation == (own_turn + turn) % FULL_TURN
     page = poppler_page(target)
     assert WORD in page.get_text()
-    # The first letter, turned as it was read, is where the text-only PDF has it.
-    x, y = turn_point(*first_letter(page), shown, turn)
+    # The page shows as it was read, with Penfold's turn as its own: its first letter is where the text-only PDF has it.
+    x, y = first_letter(page)
     assert WORD_AT[0] <= x <= WORD_AT[0] + 12
     assert WORD_AT[1] <= y <= WORD_AT[1] + 12
+
+
+@pytest.mark.parametrize("turn", [0, 90, 180, 270])
+def test_the_text_of_a_page_read_turned_can_be_selected(tmp_path: Path, turn: int) -> None:
+    # Poppler selects badly text that is turned within its page (the selection skips lines and letters): the page keeps
+    # Penfold's turn as its own, so that its text is upright, as on a page read without a turn.
+    source = make_pdf(tmp_path / "page.pdf", page_count=1)
+    lines = f"{WORD} reads scanned pages\nand finds their words\nuntil the last one"
+    layer = TextLayer(make_text_only_pdf(tmp_path / "text.pdf", turned_size(A4, turn), lines, WORD_AT), turn)
+    target = tmp_path / "version.pdf"
+    write_with_text_layers(source_spans(source)[0], {0: layer}, target)
+    page = poppler_page(target)
+    text = page.get_text()
+    found, boxes = page.get_text_layout()
+    assert found
+    first, last = boxes[text.index(WORD)], boxes[text.index("one") + 2]
+    selection = Poppler.Rectangle()
+    selection.x1, selection.y1 = (first.x1 + first.x2) / 2, (first.y1 + first.y2) / 2
+    selection.x2, selection.y2 = (last.x1 + last.x2) / 2, (last.y1 + last.y2) / 2
+    assert page.get_selected_text(Poppler.SelectionStyle.GLYPH, selection).split() == lines.split()
 
 
 def test_the_page_looks_the_same_and_keeps_its_annotations(tmp_path: Path) -> None:
@@ -160,6 +184,27 @@ def test_the_edit_reads_the_pages_from_the_new_version_and_undoes_it(tmp_path: P
         document.close()
     assert not opened.exists()
     assert not version.exists()
+
+
+def test_a_page_read_turned_has_the_turn_as_its_own_and_looks_the_same(tmp_path: Path) -> None:
+    document = OpenDocument.open(make_pdf(tmp_path / "scan.pdf", page_count=2))
+    try:
+        document.execute(RotatePages(document, [1], 90))
+        layer = TextLayer(make_text_only_pdf(tmp_path / "text.pdf", turned_size(A4, 90), WORD, WORD_AT), 90)
+        command = AddTextLayers(document, new_versions(document.sources.spans, {1: layer}), 1)
+
+        def turns() -> list[tuple[int, int]]:
+            """The turn of each page of its own and Penfold's."""
+            return [(document.own_rotation(page.source_index), page.rotation) for page in document.pages]
+
+        document.execute(command)
+        assert turns() == [(0, 0), (90, 0)]
+        document.undo()
+        assert turns() == [(0, 0), (0, 90)]
+        document.redo()
+        assert turns() == [(0, 0), (90, 0)]
+    finally:
+        document.close()
 
 
 def test_the_text_is_saved_and_undoing_leaves_it_out(tmp_path: Path) -> None:

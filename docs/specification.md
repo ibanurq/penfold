@@ -928,8 +928,10 @@ copied, searched and highlighted.
   rest could not be”), or, if none was, a message says the text could not be recognized.
 - **How it is kept:** the source PDFs are never changed while open; each source PDF with pages read gets a new private
   copy with the invisible text on top of those pages (on their crop box, turned as Penfold turns them), and the
-  document reads it from then on; undoing goes back to the previous copy. Annotations, bookmarks, forms, passwords and
-  permissions are kept, and saving writes the pages as usual.
+  document reads it from then on; undoing goes back to the previous copy. A page read with a turn given in Penfold has
+  that turn as its own in the copy (`/Rotate`, as saving would write it), and no longer from Penfold: it looks the
+  same, and its text is upright, which Poppler needs to select it well (it selects text turned within its page
+  badly). Annotations, bookmarks, forms, passwords and permissions are kept, and saving writes the pages as usual.
 
 ### Forms (AcroForm)
 

@@ -6,7 +6,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 import pytest
-from gi.repository import Adw, Gtk
+from gi.repository import Adw, GLib, Gtk, Poppler
 
 from penfold import config
 from penfold.recognition import tesseract
@@ -22,6 +22,7 @@ from tests.test_document_window import action_enabled, open_and_wait
 from tests.test_open_windows import toasts_of
 from tests.test_page_editing import select
 from tests.test_recognition import LINES, text_of
+from tests.test_shape_drawing import FakeDrag, widget_point
 
 if TYPE_CHECKING:
     from penfold.application import PenfoldApplication
@@ -256,6 +257,54 @@ def test_from_the_thumbnails_only_the_selected_pages_are_recognized(
     assert "Penfold reads scanned pages" in page_text(window, 1)
     assert page_text(window, 0).strip() == page_text(window, 2).strip() == ""
     assert [toast.get_title() for toast in toasts] == ["The text of 1 page was recognized"]
+
+
+def test_a_page_turned_upright_to_be_read_has_its_text_selected_in_order(
+    window: "PenfoldWindow", tmp_path: Path
+) -> None:
+    # Scanned on its side and turned upright in Penfold. Poppler selects badly text that is turned within its page: once
+    # read, the page has the turn as its own, and a drag from the first word to the last selects all the text.
+    open_and_wait(window, make_scanned_pdf(tmp_path / "scan.pdf", [LINES], turn=270))
+    select(window, 0)
+    window.activate_action("win.rotate-pages-right")
+    document, view = window.document, window.document_view
+    assert document is not None
+    assert view.renderer is not None
+    size = view.renderer.page_sizes[0]
+    recognize(window)
+    assert (document.own_rotation(0), document.pages[0].rotation) == (90, 0)
+    assert view.renderer.page_sizes[0] == size  # It looks the same.
+    [span] = document.sources.spans
+    page = Poppler.Document.new_from_file(GLib.filename_to_uri(str(span.path), None), None).get_page(0)
+    text = page.get_text()
+    found, boxes = page.get_text_layout()
+    assert found
+    shown = view.renderer.layout[0]
+    first = shown.from_source(box_of(boxes[text.index("Penfold")]))
+    last = shown.from_source(box_of(boxes[text.index("words") + 4]))
+    drag_to_select(window, middle_of(first), middle_of(last))
+    selected = view.selected_text()
+    assert selected is not None
+    assert selected[0].split() == " ".join(LINES).split()
+
+
+def drag_to_select(window: "PenfoldWindow", start: tuple[float, float], end: tuple[float, float]) -> None:
+    """Drag from a point of the first page as shown to another, selecting text, as the mouse does."""
+    view = window.document_view
+    start_x, start_y = widget_point(window, 0, *start)
+    end_x, end_y = widget_point(window, 0, *end)
+    gesture = FakeDrag(start_x, start_y)
+    view._on_pressed(None, 1, start_x, start_y)  # type: ignore[arg-type]
+    view._on_drag_update(gesture, end_x - start_x, end_y - start_y)  # type: ignore[arg-type]
+    view._on_drag_end(gesture, end_x - start_x, end_y - start_y)  # type: ignore[arg-type]
+
+
+def box_of(box: Poppler.Rectangle) -> tuple[float, float, float, float]:
+    return box.x1, box.y1, box.x2, box.y2
+
+
+def middle_of(box: tuple[float, float, float, float]) -> tuple[float, float]:
+    return (box[0] + box[2]) / 2, (box[1] + box[3]) / 2
 
 
 def test_pages_with_text_are_left_as_they_are(

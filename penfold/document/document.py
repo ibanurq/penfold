@@ -476,7 +476,8 @@ class OpenDocument:
         """Read the pages of a source, by its position, from another version of its PDF; return the version before.
 
         Only for commands (commands/text.py), which make it an edit that can be undone. The version has the same pages
-        and annotations, with text recognized on some of them (text_layers.py).
+        and annotations, with text recognized on some of them (text_layers.py); one read with a turn of Penfold's has
+        it as its own.
         """
         before = self.sources.replace(source, version)
         span = self.sources.spans[source]

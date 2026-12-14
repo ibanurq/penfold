@@ -342,6 +342,22 @@ def test_a_source_read_from_a_new_version_is_drawn_again(tmp_path: Path) -> None
         page_renderer.close()
 
 
+def test_the_pages_of_a_new_version_are_measured_again(tmp_path: Path) -> None:
+    # A page read turned has the turn as its own in its new version (text_layers.py): it is shown wider than it was.
+    turned = make_pdf(tmp_path / "turned.pdf", page_count=1)
+    with pikepdf.open(turned, allow_overwriting_input=True) as pdf:
+        pdf.pages[0].Rotate = 90
+        pdf.save(turned)
+    page_renderer = Renderer(source_spans(make_pdf(tmp_path / "page.pdf", page_count=1)), worker_count=1)
+    try:
+        width, height = page_renderer.page_sizes[0]
+        page_renderer.set_pages([Page(0)], source_spans(turned))
+        assert page_renderer.page_sizes == [(height, width)]
+        assert page_renderer.key_grid(TileKey(0, 0, 1.0)) == grid((height, width), 1.0)
+    finally:
+        page_renderer.close()
+
+
 def test_poppler_opens_a_new_version_and_leaves_out_its_annotations_again(tmp_path: Path) -> None:
     first = make_annotated_pdf(tmp_path / "first.pdf")
     second = make_annotated_pdf(tmp_path / "second.pdf")

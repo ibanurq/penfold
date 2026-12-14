@@ -27,7 +27,7 @@ from gi.repository import Gdk, GLib, GObject, Poppler
 from penfold.document.annotations import Annotation
 from penfold.document.geometry import Size, turned_size
 from penfold.document.pages import Page
-from penfold.document.sources import Spans
+from penfold.document.sources import SourceSpan, Spans
 from penfold.rendering.layout import PageLayout
 from penfold.rendering.poppler_sources import DrawnAnnotation, PopplerSources
 
@@ -147,31 +147,33 @@ class Renderer(GObject.Object):
     def set_pages(self, pages: Iterable[Page], sources: Spans) -> None:
         """Show the pages of the document in their new order and turn (after an edit), with any source added.
 
-        The pages of a source read from another version of its PDF are drawn again.
+        The pages of a source read from another version of its PDF are measured and drawn again: a page may have
+        another turn of its own there (text_layers.py).
 
         Raises:
-            GLib.Error: Poppler cannot open a source added.
+            GLib.Error: Poppler cannot open a source added, or the new version of one.
         """
         known = len(self._spans)
-        replaced = {
-            source_index
-            for before, span in zip(self._spans, sources[:known], strict=True)
-            if span.path != before.path
-            for source_index in range(span.start, span.start + span.page_count)
-        }
+        replaced = [span for before, span in zip(self._spans, sources[:known], strict=True) if span.path != before.path]
         self._spans = (*sources[:known],)
+        for span in replaced:
+            self._source_sizes[span.start : span.start + span.page_count] = self._page_sizes(span)
         self._add_sources(sources[known:])
         self.layout = PageLayout(self._source_sizes, pages)
-        self._draw_again(replaced)
+        self._draw_again({index for span in replaced for index in range(span.start, span.start + span.page_count)})
 
     def _add_sources(self, added: Spans) -> None:
         """Take sources added after the known ones, reading the size of their pages."""
         self._spans = (*self._spans, *added)
         for span in added:
-            if not span.page_count:
-                continue  # The PDF without pages a merged document is built on.
-            document, _start = self._main_sources.document(span.start)
-            self._source_sizes.extend(document.get_page(index).get_size() for index in range(span.page_count))
+            self._source_sizes.extend(self._page_sizes(span))
+
+    def _page_sizes(self, span: SourceSpan) -> list[Size]:
+        """The size of each page of a source, as Poppler shows it (with its own turn), in points."""
+        if not span.page_count:
+            return []  # The PDF without pages a merged document is built on.
+        document, _start = self._main_sources.document(span.start)
+        return [document.get_page(index).get_size() for index in range(span.page_count)]
 
     def tile_key(self, position: int, scale: float, column: int = 0, row: int = 0) -> TileKey:
         """The key of a tile of the page shown at a position of the document."""
