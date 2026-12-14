@@ -326,7 +326,7 @@ msgstr "_Extraer"
 
 #: data/ui/dialogs/extract_pages_dialog.blp:40
 msgid "Pages to Extract"
-msgstr "Páginas que extraer"
+msgstr "Páginas a extraer"
 
 #. Hyphens and spaces that do not break, so that a range never splits at the end of a line and the example stays
 #. whole.
