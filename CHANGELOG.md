@@ -5,6 +5,12 @@ All notable changes to Penfold are listed here. The format follows [Keep a Chang
 Version numbers: the second number goes up when features are added (0.5 → 0.6); the third one (0.6.1, 0.6.2…) only
 for visual polish, translations and bug fixes.
 
+## 1.8-alpha.3 — 2026-12-15
+
+### Added
+- Recognize Text downloads more languages (123 in all) and reads with high accuracy, for poor quality scans. Penfold
+  connects to the internet only to download them, when asked to.
+
 ## 1.8-alpha.2 — 2026-12-15
 
 ### Added
