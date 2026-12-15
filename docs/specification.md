@@ -25,7 +25,9 @@ Two principles guide what it does:
   appearance stream (`/AP`)** and every entry the standard asks for, so other viewers show them exactly as Penfold
   does. Text written into the PDF is UTF-16, so emoji and any other character are kept.
 
-Penfold never uses the network. It does not create annotation types beyond those listed below, or recognize text in scanned pages.
+Penfold connects to the internet only when the user asks it to download a file for recognizing text (a language, or
+the file for high accuracy; see “Recognizing text”), never on its own. It does not create annotation types beyond
+those listed below.
 
 ## Name, version and license
 
@@ -54,7 +56,7 @@ shortcuts window, `AdwShortcutsDialog`, needs libadwaita 1.8; with 1.7, `GtkShor
 | Pillow | 11.1 | `python3-pil` (comes with pikepdf) | Reading the images to insert |
 | PyCairo | 1.27 | `python3-cairo`, `python3-gi-cairo` | Drawing annotations |
 | Tesseract | 5.5 | `tesseract-ocr`, `tesseract-ocr-spa` (English comes with it) | Recognizing the text of scanned pages |
-| iso-codes | 4.18 | `iso-codes` | The names of languages, in the language of the interface |
+| iso-codes | 4.18 | `iso-codes` | The names of languages in Properties, in the language of the interface (those Tesseract reads have names of Penfold’s own) |
 | Meson | 1.7 | `meson` | Building and installing |
 | Blueprint | 0.16 | `blueprint-compiler` | Describing the interface |
 
@@ -89,7 +91,9 @@ penfold/
 │   ├── history.py, commands/ Undo and redo, and one command class per kind of change.
 │   └── saving.py, extracting.py, names.py, page_images.py
 ├── rendering/                Drawing with Poppler and cairo: pages in worker threads, annotations, images, text boxes, stamps, search.
-├── recognition/              Recognizing the text of pages with Tesseract, a program run apart, in a thread of its own.
+├── recognition/              Recognizing the text of pages with Tesseract, a program run apart, in a thread of its own;
+│                             the files of its languages (models.json: each with its size and fingerprint).
+├── network/                  All that connects to the internet (downloading a file), and whether the Flatpak may.
 └── ui/                       The interface: window, headers, document view, side panel, dialogs. GTK 4 + libadwaita.
 data/
 ├── ui/                       The interface in Blueprint (.blp), one file per piece of ui/.
@@ -98,12 +102,17 @@ data/
 └── *.desktop.in, *.metainfo.xml.in, *.gschema.xml, penfold.gresource.xml
 po/                           Translations (gettext).
 tests/                        The tests, and a real form PDF they use (fixtures/form.pdf).
-build-aux/                    The Flatpak manifest and scripts to set up the tools and run from source.
+build-aux/                    The Flatpak manifest, scripts to set up the tools and run from source, and the one that
+                              writes the list of Tesseract's languages from GitHub (make-model-list.py).
 ```
 
-- **Layers.** `ui` uses `recognition`, `rendering` and `document`; `recognition` uses `rendering` and `document`;
-  `rendering` uses `document`; **`document` uses none of them** (a test, `tests/test_architecture.py`, checks it). So
-  the logic of the PDF, where data can be lost, is tested without windows, and could be reused elsewhere.
+- **Layers.** `ui` uses `network`, `recognition`, `rendering` and `document`; `recognition` uses `rendering` and
+  `document`; `rendering` uses `document`; **`document` uses none of them**, and neither does `network` (a test,
+  `tests/test_architecture.py`, checks it). So the logic of the PDF, where data can be lost, is tested without
+  windows, and could be reused elsewhere.
+- **The internet, only in `network/`.** No other file uses anything that connects (a test,
+  `tests/test_network_use.py`, reads every file to check it), and the tests never connect: they download from a server
+  of their own on the computer, or not at all.
 - **Interface in Blueprint.** Windows and dialogs are described in `.blp` files, compiled to GtkBuilder when building,
   and bound to Python classes with `@Gtk.Template`.
 - **Actions.** Every command (open, save, undo, turn pages, delete…) is a `Gio.SimpleAction` (`app.open`, `win.undo`),
@@ -912,14 +921,52 @@ copied, searched and highlighted.
   - **Pages to Recognize:** Whole Document, or Pages with a field for ranges, as in Extract Pages (the same help under
     it, the line about page labels, and a wrong list explained in red until it is corrected). Opened from ⋮, a line
     adds “You can also select them in the thumbnails panel and choose “Recognize Text…” with the right mouse button.”
-  - **Language of the Text:** Spanish or English, named in the language of the interface (iso-codes) and in
-    alphabetical order. It starts with the language the PDF says it is in (`/Lang`), if it is one of them; else with
-    the language of the interface, if it is one of them; else with English.
-- **Reading:** Recognize first makes sure Tesseract and the language are installed (if not, a message says so: “Could
-  not recognize the text”). Pages that already have text are left as they are. The others are read one after another
-  in a thread of their own: each is drawn as it is shown (with the turn given in Penfold, without annotations or form
-  fields), as sharp as its scan, at most 300 pixels per inch (a page that is not a scan, at 300; a very large one, with
-  at most 40 million pixels), and Tesseract, run as a program apart, writes its text as a PDF of invisible text.
+  - **Language of the Text:** English and Spanish, which Penfold includes, and those downloaded, named in the
+    language of the interface and in alphabetical order. It starts with the language the PDF says it is in (`/Lang`),
+    if it is one of them; else with the language of the interface, if it is one of them; else with English. A button
+    beside it, with the download icon (“Download More Languages”), opens “More Languages”.
+  - **Accuracy:** Normal (“Fast; enough with good scans”) and High (“For poor quality scans; takes almost twice as
+    long”), which reads with a file of its own for each language. While that file is not downloaded for the language
+    chosen, a line under the group, in blue, says “The file needed will be downloaded when recognition starts
+    (15.4 MB).”, with its size.
+- **More Languages** is a page over the options, with an arrow to go back (the dialog keeps a size of its own, 440 by
+  640 pixels or less, while it shows it):
+  - a search at the top, which shows the languages whose names have what is written (without minding accents or
+    capitals), or “No Results Found”;
+  - **Downloaded:** English and Spanish (“Included”; with the file for high accuracy downloaded, “Included · High
+    accuracy, 13.6 MB” and a bin that removes only that file) and the others downloaded, with their size and a bin that
+    removes them at once, with their file for high accuracy;
+  - **Available:** the rest, with how many there are (“120 languages.”), each with its size and a download button.
+    While a language downloads, its row shows a small bar and a button to cancel; if it fails, the row says “Could not
+    download. Check the internet connection.” in red, and the download button comes back. Several can download at
+    once; going back does not stop them, and closing the dialog cancels them (what came is thrown away). A language
+    downloaded can be chosen at once.
+  - **The 123 languages** are those of Tesseract but its orientation detection (`osd`), mathematics (`equ`), the
+    models by script (`script/`) and `frk` (the same as `deu_latf`). They come from Tesseract’s official repositories
+    on GitHub (`tessdata_fast` for each language, `tessdata_best` for high accuracy), at a fixed commit of each.
+    Penfold carries their list, with the size and the Git fingerprint (SHA-1) of each file, so that opening the page
+    connects to nothing and every file downloaded is checked: what comes goes to a hidden file in the same folder and
+    is put in place only if its size and fingerprint are right. A download that receives nothing for 30 seconds fails.
+    The files go in Penfold’s data folder (`~/.local/share/penfold/tessdata/fast` and `…/best`), and Tesseract reads
+    them from there (`--tessdata-dir`). Hidden files left half downloaded (by a power cut, say) are thrown away when
+    the dialog opens, if they are more than an hour old.
+  - **Their names are Penfold’s own,** in English and translated (those of iso-codes had some wrong or untranslated);
+    Properties uses them too for those languages, so that a language is called the same in both places.
+- **Without permission to connect** (only in the Flatpak, which may be given no network, with Flatseal for example;
+  read once at start from `/.flatpak-info`, as for the home folder): High is grayed out for the languages without its
+  file, with “Penfold does not have permission to connect to the internet and download the file needed for high
+  accuracy.” under the group, and in More Languages those available are grayed out, with “Penfold does not have
+  permission to connect to the internet.” under their title (those downloaded can still be removed). Having the
+  permission is not having a connection: that is only known when a download fails, and it says so.
+- **Reading:** with High chosen and its file not downloaded, Recognize first downloads it: the dialog shows
+  “Downloading the file needed”, a bar, how much came (“6.2 of 15.4 MB”) and a Cancel button, which stops it and
+  recognizes nothing (Esc too). If the download fails, the dialog goes back to its options with “Could not download.
+  Check the internet connection.” in red under Accuracy. Then Recognize makes sure Tesseract and the language are
+  installed (if not, a message says so: “Could not recognize the text”). Pages that already have text are left as they
+  are. The others are read one after another in a thread of their own: each is drawn as it is shown (with the turn
+  given in Penfold, without annotations or form fields), as sharp as its scan, at most 300 pixels per inch (a page that
+  is not a scan, at 300; a very large one, with at most 40 million pixels), and Tesseract, run as a program apart,
+  writes its text as a PDF of invisible text.
 - **Turned upright and straightened first,** always, with no option, so that the page looks right and its lines of
   text are read whole (read crooked, they came out in pieces, with words cut, and search missed them):
   - **Upside down or on its side:** Tesseract tells how the page is turned from its text (orientation and script
@@ -1245,10 +1292,11 @@ the value under it, selectable to copy it. Groups:
 - **File:** name, full folder, size in the format of the language.
 - **Content:** pages; page size as shown, with its paper when known, “A4, 210 × 297 mm”, or “Various”; PDF version;
   **PDF/A** (1.7, the conformance the PDF declares in its XMP metadata, such as “PDF/A-2b”, not checked); **Language**
-  (1.7, `/Lang`, named in the language of the interface from the system’s iso-codes, such as “Spanish” for `es-ES`; the
-  tag itself if it is unknown); and **Fonts** (1.7), last: how many fonts the pages use, with an arrow. It opens a
-  subpage of the dialogue (with the arrow back) that lists them in alphabetical order, each with its name (without a
-  subset’s `ABCDEF+` prefix; “Unnamed” if it has none) and, under it, its kind and “Embedded”, “Partly embedded” or
+  (1.7, `/Lang`, named in the language of the interface, such as “Spanish” for `es-ES`: with Penfold’s own name if
+  Tesseract reads it, as in Recognize Text, else from the system’s iso-codes; the tag itself if it is unknown); and
+  **Fonts** (1.7), last: how many fonts the pages use, with an arrow. It opens a subpage of the dialogue (with the
+  arrow back) that lists them in alphabetical order, each with its name (without a subset’s `ABCDEF+` prefix;
+  “Unnamed” if it has none) and, under it, its kind and “Embedded”, “Partly embedded” or
   “Not embedded”, under “Fonts that are not embedded are replaced by similar ones from the computer that opens the
   PDF.” The fonts are those of the pages as they are now (also those added from other PDFs) and of the forms they
   draw, not those of the annotations; they are read in a worker thread, from files opened on their own, with a
