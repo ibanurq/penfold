@@ -105,14 +105,19 @@ class TextRecognition:
         pages: Sequence[PageToRead],
         language: str,
         *,
+        data_folder: Path | None = None,
         progress: Callable[[int, int], None],
         finished: Callable[[Outcome], None],
     ) -> None:
-        """Prepare reading some pages of the sources (spans, as they are now) in a language, with Tesseract."""
+        """Prepare reading some pages of the sources (spans, as they are now) in a language, with Tesseract.
+
+        data_folder is where the file of the language is, if not in Tesseract's own folder (a file downloaded).
+        """
         self._program = program
         self._spans = spans
         self._pages = list(pages)
         self._language = language
+        self._data_folder = data_folder
         self._progress = progress
         self._finished = finished
         self._cancelled = threading.Event()
@@ -194,7 +199,7 @@ class TextRecognition:
             angle = straightening_angle(drawn) if pages.is_scanned(index) else 0.0
             if angle:
                 pages.draw(index, turn, resolution, image, straighten=angle)
-            pdf = self._run(Reading(self._program, image, self._language, resolution))
+            pdf = self._run(Reading(self._program, image, self._language, resolution, self._data_folder))
             return None if pdf is None else TextLayer(pdf, turn, angle)
         finally:
             image.unlink(missing_ok=True)

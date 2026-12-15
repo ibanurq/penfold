@@ -1,5 +1,6 @@
 """Shared fixtures: a Meson build of the project, and the application running from it."""
 
+import gettext
 import os
 import subprocess
 from collections.abc import Iterator
@@ -67,12 +68,37 @@ def presets_folder(tmp_path_factory: pytest.TempPathFactory, monkeypatch: pytest
     return path
 
 
+@pytest.fixture(autouse=True)
+def models_folder(tmp_path_factory: pytest.TempPathFactory, monkeypatch: pytest.MonkeyPatch) -> Path:
+    """Keep the languages downloaded in an empty folder of each test's, never in the user's data folder."""
+    from penfold.recognition import models
+
+    path = tmp_path_factory.mktemp("tessdata")
+    monkeypatch.setattr(models, "default_folder", lambda: path)
+    return path
+
+
 @pytest.fixture
 def without_home_access(monkeypatch: pytest.MonkeyPatch) -> None:
     """As in the Flatpak without access to the home folder: for what is made afterwards (windows, Preferences)."""
     from penfold.ui import recent_documents
 
     monkeypatch.setattr(recent_documents, "can_reopen_documents", lambda: False)
+
+
+@pytest.fixture
+def penfold_translations(build_directory: Path) -> Iterator[Path]:
+    """Penfold's translations, from the build, for the texts of its Python code, as it sets them up when it starts.
+
+    The tests choose the language with LANGUAGE. Returns the folder of the translations.
+    """
+    folder = build_directory / "po"
+    previous_folder, previous_domain = gettext.bindtextdomain(config.GETTEXT_DOMAIN), gettext.textdomain()
+    gettext.bindtextdomain(config.GETTEXT_DOMAIN, str(folder))
+    gettext.textdomain(config.GETTEXT_DOMAIN)
+    yield folder
+    gettext.textdomain(previous_domain)
+    gettext.bindtextdomain(config.GETTEXT_DOMAIN, previous_folder)
 
 
 @pytest.fixture(scope="session")

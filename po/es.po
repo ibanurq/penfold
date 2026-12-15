@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: penfold\n"
 "Report-Msgid-Bugs-To: https://github.com/ibanurq/penfold/issues\n"
-"POT-Creation-Date: 2026-12-15 14:46+0100\n"
+"POT-Creation-Date: 2026-12-15 15:50+0100\n"
 "PO-Revision-Date: 2026-11-18 16:00+0100\n"
 "Last-Translator: ibanurq\n"
 "Language-Team: Spanish\n"
@@ -2093,6 +2093,499 @@ msgstr "{percent} %"
 msgid "Opacity"
 msgstr "Opacidad"
 
+#. Translators: the names of the languages whose text Penfold can recognize, as they are called in your language.
+#: penfold/ui/language_names.py:15
+msgid "Afrikaans"
+msgstr "Afrikáans"
+
+#: penfold/ui/language_names.py:16
+msgid "Amharic"
+msgstr "Amárico"
+
+#: penfold/ui/language_names.py:17
+msgid "Arabic"
+msgstr "Árabe"
+
+#: penfold/ui/language_names.py:18
+msgid "Assamese"
+msgstr "Asamés"
+
+#: penfold/ui/language_names.py:19
+msgid "Azerbaijani"
+msgstr "Azerbaiyano"
+
+#: penfold/ui/language_names.py:20
+msgid "Azerbaijani (Cyrillic Alphabet)"
+msgstr "Azerbaiyano (alfabeto cirílico)"
+
+#: penfold/ui/language_names.py:21
+msgid "Belarusian"
+msgstr "Bielorruso"
+
+#: penfold/ui/language_names.py:22
+msgid "Bengali"
+msgstr "Bengalí"
+
+#: penfold/ui/language_names.py:23
+msgid "Tibetan"
+msgstr "Tibetano"
+
+#: penfold/ui/language_names.py:24
+msgid "Bosnian"
+msgstr "Bosnio"
+
+#: penfold/ui/language_names.py:25
+msgid "Breton"
+msgstr "Bretón"
+
+#: penfold/ui/language_names.py:26
+msgid "Bulgarian"
+msgstr "Búlgaro"
+
+#: penfold/ui/language_names.py:27
+msgid "Catalan"
+msgstr "Catalán"
+
+#: penfold/ui/language_names.py:28
+msgid "Cebuano"
+msgstr "Cebuano"
+
+#: penfold/ui/language_names.py:29
+msgid "Czech"
+msgstr "Checo"
+
+#: penfold/ui/language_names.py:30
+msgid "Chinese (Simplified)"
+msgstr "Chino (simplificado)"
+
+#: penfold/ui/language_names.py:31
+msgid "Chinese (Simplified, Vertical)"
+msgstr "Chino (simplificado, vertical)"
+
+#: penfold/ui/language_names.py:32
+msgid "Chinese (Traditional)"
+msgstr "Chino (tradicional)"
+
+#: penfold/ui/language_names.py:33
+msgid "Chinese (Traditional, Vertical)"
+msgstr "Chino (tradicional, vertical)"
+
+#: penfold/ui/language_names.py:34
+msgid "Cherokee"
+msgstr "Cheroqui"
+
+#: penfold/ui/language_names.py:35
+msgid "Corsican"
+msgstr "Corso"
+
+#: penfold/ui/language_names.py:36
+msgid "Welsh"
+msgstr "Galés"
+
+#: penfold/ui/language_names.py:37
+msgid "Danish"
+msgstr "Danés"
+
+#: penfold/ui/language_names.py:38
+msgid "German"
+msgstr "Alemán"
+
+#: penfold/ui/language_names.py:39
+msgid "German (Fraktur)"
+msgstr "Alemán (letra gótica)"
+
+#: penfold/ui/language_names.py:40
+msgid "Dhivehi"
+msgstr "Divehi"
+
+#: penfold/ui/language_names.py:41
+msgid "Dzongkha"
+msgstr "Dzongkha"
+
+#: penfold/ui/language_names.py:42
+msgid "Greek"
+msgstr "Griego"
+
+#: penfold/ui/language_names.py:43
+msgid "English"
+msgstr "Inglés"
+
+#: penfold/ui/language_names.py:44
+msgid "Middle English"
+msgstr "Inglés medio"
+
+#: penfold/ui/language_names.py:45
+msgid "Esperanto"
+msgstr "Esperanto"
+
+#: penfold/ui/language_names.py:46
+msgid "Estonian"
+msgstr "Estonio"
+
+#: penfold/ui/language_names.py:47
+msgid "Basque"
+msgstr "Euskera"
+
+#: penfold/ui/language_names.py:48
+msgid "Faroese"
+msgstr "Feroés"
+
+#: penfold/ui/language_names.py:49
+msgid "Persian"
+msgstr "Persa"
+
+#: penfold/ui/language_names.py:50
+msgid "Filipino"
+msgstr "Filipino"
+
+#: penfold/ui/language_names.py:51
+msgid "Finnish"
+msgstr "Finés"
+
+#: penfold/ui/language_names.py:52
+msgid "French"
+msgstr "Francés"
+
+#: penfold/ui/language_names.py:53
+msgid "Middle French"
+msgstr "Francés medio"
+
+#: penfold/ui/language_names.py:54
+msgid "Western Frisian"
+msgstr "Frisón occidental"
+
+#: penfold/ui/language_names.py:55
+msgid "Scottish Gaelic"
+msgstr "Gaélico escocés"
+
+#: penfold/ui/language_names.py:56
+msgid "Irish"
+msgstr "Irlandés"
+
+#: penfold/ui/language_names.py:57
+msgid "Galician"
+msgstr "Gallego"
+
+#: penfold/ui/language_names.py:58
+msgid "Ancient Greek"
+msgstr "Griego antiguo"
+
+#: penfold/ui/language_names.py:59
+msgid "Gujarati"
+msgstr "Guyaratí"
+
+#: penfold/ui/language_names.py:60
+msgid "Haitian Creole"
+msgstr "Criollo haitiano"
+
+#: penfold/ui/language_names.py:61
+msgid "Hebrew"
+msgstr "Hebreo"
+
+#: penfold/ui/language_names.py:62
+msgid "Hindi"
+msgstr "Hindi"
+
+#: penfold/ui/language_names.py:63
+msgid "Croatian"
+msgstr "Croata"
+
+#: penfold/ui/language_names.py:64
+msgid "Hungarian"
+msgstr "Húngaro"
+
+#: penfold/ui/language_names.py:65
+msgid "Armenian"
+msgstr "Armenio"
+
+#: penfold/ui/language_names.py:66
+msgid "Inuktitut"
+msgstr "Inuktitut"
+
+#: penfold/ui/language_names.py:67
+msgid "Indonesian"
+msgstr "Indonesio"
+
+#: penfold/ui/language_names.py:68
+msgid "Icelandic"
+msgstr "Islandés"
+
+#: penfold/ui/language_names.py:69
+msgid "Italian"
+msgstr "Italiano"
+
+#: penfold/ui/language_names.py:70
+msgid "Old Italian"
+msgstr "Italiano antiguo"
+
+#: penfold/ui/language_names.py:71
+msgid "Javanese"
+msgstr "Javanés"
+
+#: penfold/ui/language_names.py:72
+msgid "Japanese"
+msgstr "Japonés"
+
+#: penfold/ui/language_names.py:73
+msgid "Japanese (Vertical)"
+msgstr "Japonés (vertical)"
+
+#: penfold/ui/language_names.py:74
+msgid "Kannada"
+msgstr "Canarés"
+
+#: penfold/ui/language_names.py:75
+msgid "Georgian"
+msgstr "Georgiano"
+
+#: penfold/ui/language_names.py:76
+msgid "Old Georgian"
+msgstr "Georgiano antiguo"
+
+#: penfold/ui/language_names.py:77
+msgid "Kazakh"
+msgstr "Kazajo"
+
+#: penfold/ui/language_names.py:78
+msgid "Khmer"
+msgstr "Jemer"
+
+#: penfold/ui/language_names.py:79
+msgid "Kyrgyz"
+msgstr "Kirguís"
+
+#: penfold/ui/language_names.py:80
+msgid "Northern Kurdish"
+msgstr "Kurdo septentrional"
+
+#: penfold/ui/language_names.py:81
+msgid "Korean"
+msgstr "Coreano"
+
+#: penfold/ui/language_names.py:82
+msgid "Korean (Vertical)"
+msgstr "Coreano (vertical)"
+
+#: penfold/ui/language_names.py:83
+msgid "Lao"
+msgstr "Lao"
+
+#: penfold/ui/language_names.py:84
+msgid "Latin"
+msgstr "Latín"
+
+#: penfold/ui/language_names.py:85
+msgid "Latvian"
+msgstr "Letón"
+
+#: penfold/ui/language_names.py:86
+msgid "Lithuanian"
+msgstr "Lituano"
+
+#: penfold/ui/language_names.py:87
+msgid "Luxembourgish"
+msgstr "Luxemburgués"
+
+#: penfold/ui/language_names.py:88
+msgid "Malayalam"
+msgstr "Malayalam"
+
+#: penfold/ui/language_names.py:89
+msgid "Marathi"
+msgstr "Maratí"
+
+#: penfold/ui/language_names.py:90
+msgid "Macedonian"
+msgstr "Macedonio"
+
+#: penfold/ui/language_names.py:91
+msgid "Maltese"
+msgstr "Maltés"
+
+#: penfold/ui/language_names.py:92
+msgid "Mongolian"
+msgstr "Mongol"
+
+#: penfold/ui/language_names.py:93
+msgid "Maori"
+msgstr "Maorí"
+
+#: penfold/ui/language_names.py:94
+msgid "Malay"
+msgstr "Malayo"
+
+#: penfold/ui/language_names.py:95
+msgid "Burmese"
+msgstr "Birmano"
+
+#: penfold/ui/language_names.py:96
+msgid "Nepali"
+msgstr "Nepalí"
+
+#: penfold/ui/language_names.py:97
+msgid "Dutch"
+msgstr "Neerlandés"
+
+#: penfold/ui/language_names.py:98
+msgid "Norwegian"
+msgstr "Noruego"
+
+#: penfold/ui/language_names.py:99
+msgid "Occitan"
+msgstr "Occitano"
+
+#: penfold/ui/language_names.py:100
+msgid "Odia"
+msgstr "Oriya"
+
+#: penfold/ui/language_names.py:101
+msgid "Punjabi"
+msgstr "Panyabí"
+
+#: penfold/ui/language_names.py:102
+msgid "Polish"
+msgstr "Polaco"
+
+#: penfold/ui/language_names.py:103
+msgid "Portuguese"
+msgstr "Portugués"
+
+#: penfold/ui/language_names.py:104
+msgid "Pashto"
+msgstr "Pastún"
+
+#: penfold/ui/language_names.py:105
+msgid "Quechua"
+msgstr "Quechua"
+
+#: penfold/ui/language_names.py:106
+msgid "Romanian"
+msgstr "Rumano"
+
+#: penfold/ui/language_names.py:107
+msgid "Russian"
+msgstr "Ruso"
+
+#: penfold/ui/language_names.py:108
+msgid "Sanskrit"
+msgstr "Sánscrito"
+
+#: penfold/ui/language_names.py:109
+msgid "Sinhala"
+msgstr "Cingalés"
+
+#: penfold/ui/language_names.py:110
+msgid "Slovak"
+msgstr "Eslovaco"
+
+#: penfold/ui/language_names.py:111
+msgid "Slovenian"
+msgstr "Esloveno"
+
+#: penfold/ui/language_names.py:112
+msgid "Sindhi"
+msgstr "Sindi"
+
+#: penfold/ui/language_names.py:113
+msgid "Spanish"
+msgstr "Español"
+
+#: penfold/ui/language_names.py:114
+msgid "Old Spanish"
+msgstr "Español antiguo"
+
+#: penfold/ui/language_names.py:115
+msgid "Albanian"
+msgstr "Albanés"
+
+#: penfold/ui/language_names.py:116
+msgid "Serbian"
+msgstr "Serbio"
+
+#: penfold/ui/language_names.py:117
+msgid "Serbian (Latin Alphabet)"
+msgstr "Serbio (alfabeto latino)"
+
+#: penfold/ui/language_names.py:118
+msgid "Sundanese"
+msgstr "Sundanés"
+
+#: penfold/ui/language_names.py:119
+msgid "Swahili"
+msgstr "Suajili"
+
+#: penfold/ui/language_names.py:120
+msgid "Swedish"
+msgstr "Sueco"
+
+#: penfold/ui/language_names.py:121
+msgid "Syriac"
+msgstr "Siríaco"
+
+#: penfold/ui/language_names.py:122
+msgid "Tamil"
+msgstr "Tamil"
+
+#: penfold/ui/language_names.py:123
+msgid "Tatar"
+msgstr "Tártaro"
+
+#: penfold/ui/language_names.py:124
+msgid "Telugu"
+msgstr "Telugu"
+
+#: penfold/ui/language_names.py:125
+msgid "Tajik"
+msgstr "Tayiko"
+
+#: penfold/ui/language_names.py:126
+msgid "Thai"
+msgstr "Tailandés"
+
+#: penfold/ui/language_names.py:127
+msgid "Tigrinya"
+msgstr "Tigriña"
+
+#: penfold/ui/language_names.py:128
+msgid "Tongan"
+msgstr "Tongano"
+
+#: penfold/ui/language_names.py:129
+msgid "Turkish"
+msgstr "Turco"
+
+#: penfold/ui/language_names.py:130
+msgid "Uyghur"
+msgstr "Uigur"
+
+#: penfold/ui/language_names.py:131
+msgid "Ukrainian"
+msgstr "Ucraniano"
+
+#: penfold/ui/language_names.py:132
+msgid "Urdu"
+msgstr "Urdu"
+
+#: penfold/ui/language_names.py:133
+msgid "Uzbek"
+msgstr "Uzbeko"
+
+#: penfold/ui/language_names.py:134
+msgid "Uzbek (Cyrillic Alphabet)"
+msgstr "Uzbeko (alfabeto cirílico)"
+
+#: penfold/ui/language_names.py:135
+msgid "Vietnamese"
+msgstr "Vietnamita"
+
+#: penfold/ui/language_names.py:136
+msgid "Yiddish"
+msgstr "Yidis"
+
+#: penfold/ui/language_names.py:137
+msgid "Yoruba"
+msgstr "Yoruba"
+
 #. Translators: position of the current page when the PDF names its pages, as in "ix (11 of 800)".
 #: penfold/ui/page_entry.py:68
 #, python-brace-format
@@ -2419,41 +2912,41 @@ msgstr[1] "{count} resultados"
 msgid "Signature without a name"
 msgstr "Firma sin nombre"
 
-#: penfold/ui/text_recognizing.py:99
+#: penfold/ui/text_recognizing.py:103
 msgid "Tesseract, the program that recognizes text, is not installed."
 msgstr "Tesseract, el programa que reconoce el texto, no está instalado."
 
-#: penfold/ui/text_recognizing.py:100 penfold/ui/text_recognizing.py:106
-#: penfold/ui/text_recognizing.py:111 penfold/ui/text_recognizing.py:148
+#: penfold/ui/text_recognizing.py:104 penfold/ui/text_recognizing.py:110
+#: penfold/ui/text_recognizing.py:115 penfold/ui/text_recognizing.py:153
 msgid "Could not recognize the text"
 msgstr "No se pudo reconocer el texto"
 
-#: penfold/ui/text_recognizing.py:105
+#: penfold/ui/text_recognizing.py:109
 #, python-brace-format
 msgid "Tesseract does not have the language “{language}” installed."
 msgstr "Tesseract no tiene instalado el idioma «{language}»."
 
-#: penfold/ui/text_recognizing.py:151
+#: penfold/ui/text_recognizing.py:156
 msgid "The page already had text"
 msgid_plural "The pages already had text"
 msgstr[0] "La página ya tenía texto"
 msgstr[1] "Las páginas ya tenían texto"
 
-#: penfold/ui/text_recognizing.py:161
+#: penfold/ui/text_recognizing.py:166
 #, python-brace-format
 msgid "{done} of {count} pages was recognized"
 msgid_plural "{done} of {count} pages were recognized"
 msgstr[0] "Se reconoció {done} de {count} páginas"
 msgstr[1] "Se reconocieron {done} de {count} páginas"
 
-#: penfold/ui/text_recognizing.py:163
+#: penfold/ui/text_recognizing.py:168
 #, python-brace-format
 msgid "The text of {done} page was recognized"
 msgid_plural "The text of {done} pages was recognized"
 msgstr[0] "Se reconoció el texto de {done} página"
 msgstr[1] "Se reconoció el texto de {done} páginas"
 
-#: penfold/ui/text_recognizing.py:172
+#: penfold/ui/text_recognizing.py:177
 #, python-brace-format
 msgid "{done} of {count} pages was recognized; the rest could not be"
 msgid_plural "{done} of {count} pages were recognized; the rest could not be"

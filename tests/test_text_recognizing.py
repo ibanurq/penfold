@@ -11,6 +11,7 @@ from gi.repository import Adw, GLib, Gtk, Poppler
 from penfold import config
 from penfold.recognition import tesseract
 from tests.gtk_helpers import process_pending_events, wait_until
+from tests.model_files import english_as
 from tests.sample_pdfs import (
     make_pdf,
     make_pdf_with_permissions,
@@ -104,9 +105,9 @@ def test_a_wrong_list_is_explained_and_nothing_is_recognized(application: "Penfo
     assert not dialog.pages_entry.get_sensitive()
 
 
+@pytest.mark.usefixtures("application", "penfold_translations")
 @pytest.mark.parametrize(("language", "names"), [("en", ["English", "Spanish"]), ("es", ["Español", "Inglés"])])
 def test_the_languages_are_named_in_the_language_of_the_interface(
-    application: "PenfoldApplication",  # noqa: ARG001
     monkeypatch: pytest.MonkeyPatch,
     language: str,
     names: list[str],
@@ -373,6 +374,31 @@ def test_without_tesseract_a_message_says_so(
         "Could not recognize the text",
         "Tesseract, the program that recognizes text, is not installed.",
     )
+
+
+def test_the_languages_downloaded_are_offered_too(
+    window: "PenfoldWindow", tmp_path: Path, models_folder: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("LANGUAGE", "en")
+    (models_folder / "fast").mkdir()
+    (models_folder / "fast" / "chi_sim.traineddata").write_bytes(b"model")
+    (models_folder / "best" / "eus.traineddata").parent.mkdir()
+    (models_folder / "best" / "eus.traineddata").write_bytes(b"model")  # high accuracy alone: not offered
+    open_and_wait(window, make_scanned_pdf(tmp_path / "scan.pdf", [LINES]))
+    assert languages_shown(recognize_dialog(window)) == ["Chinese (Simplified)", "English", "Spanish"]
+
+
+def test_a_language_downloaded_is_read_with_its_file(
+    window: "PenfoldWindow", tmp_path: Path, models_folder: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("LANGUAGE", "en")
+    english_as(models_folder / "fast", "cat")  # read as Catalan, with the file of English
+    open_and_wait(window, make_scanned_pdf(tmp_path / "scan.pdf", [LINES]))
+    dialog = recognize_dialog(window)
+    dialog.language_row.set_selected(languages_shown(dialog).index("Catalan"))
+    dialog.recognize_button.emit("clicked")
+    wait_until(lambda: window.get_visible_dialog() is None, timeout=READING_TIME)
+    assert "Penfold reads scanned pages" in page_text(window, 0)
 
 
 def test_without_the_language_a_message_says_so(

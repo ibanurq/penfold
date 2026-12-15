@@ -37,6 +37,7 @@ from penfold.recognition.tesseract import (
 )
 from penfold.rendering.renderer import draw_page
 from tests.gtk_helpers import wait_until
+from tests.model_files import english_as
 from tests.sample_pdfs import make_pdf, make_scanned_pdf, make_text_only_pdf, source_spans
 
 LINES = ["Penfold reads scanned pages", "and finds their words"]
@@ -104,6 +105,15 @@ def test_the_languages_tesseract_has() -> None:
     assert missing.value.language == "xyz"
 
 
+def test_a_language_downloaded_is_looked_for_in_its_folder(tmp_path: Path) -> None:
+    folder = english_as(tmp_path / "fast", "cat")
+    assert check_language("cat", folder) == find_program()
+    with pytest.raises(LanguageMissingError):
+        check_language("eus", folder)
+    with pytest.raises(LanguageMissingError):
+        check_language("eng", tmp_path)  # not in Tesseract's folder: in the one given
+
+
 def picture_of_scan(tmp_path: Path, turn: int = 0) -> Path:
     """A PNG of a scanned page with LINES, as Penfold draws it to be read."""
     scan = make_scanned_pdf(tmp_path / "scan.pdf", [LINES], turn=turn)
@@ -120,6 +130,14 @@ def test_tesseract_reads_a_picture_into_a_text_only_pdf(tmp_path: Path) -> None:
     with pikepdf.open(pdf) as written:
         box = written.pages[0].mediabox
         assert (float(box[2]), float(box[3])) == pytest.approx((419.52, 297.6), abs=0.5)
+
+
+def test_tesseract_reads_with_a_language_downloaded(tmp_path: Path) -> None:
+    # Only Tesseract's own folder has its "pdf" configuration file: the PDF is asked for without it.
+    folder = english_as(tmp_path / "fast", "cat")
+    pdf = Reading(find_program(), picture_of_scan(tmp_path), "cat", 150, folder).run()
+    assert pdf is not None
+    assert "Penfold reads scanned pages" in text_of(pdf)
 
 
 def test_a_reading_stopped_before_it_starts_reads_nothing(tmp_path: Path) -> None:

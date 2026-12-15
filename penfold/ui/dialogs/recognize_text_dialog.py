@@ -18,7 +18,7 @@ from penfold import config
 from penfold.document.extracting import PageRangeError, format_page_ranges, parse_page_ranges
 from penfold.document.names import plain
 from penfold.ui.dialogs.extract_pages_dialog import describe
-from penfold.ui.languages import language_name
+from penfold.ui.languages import recognized_language_name
 
 PROGRESS = "progress"
 
@@ -78,8 +78,8 @@ class PenfoldRecognizeTextDialog(Adw.Dialog):
         """
         super().__init__()
         self._page_count = page_count
-        self._languages = sorted(languages, key=lambda code: plain(language_name(code)))
-        self.language_row.set_model(Gtk.StringList.new([language_name(code) for code in self._languages]))
+        self._languages = sorted(languages, key=lambda code: plain(recognized_language_name(code)))
+        self.language_row.set_model(Gtk.StringList.new([recognized_language_name(code) for code in self._languages]))
         self.language_row.set_selected(self._languages.index(language))
         self.thumbnails_note.set_visible(selected_pages is None)
         self.positions_note.set_visible(has_page_labels)

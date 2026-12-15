@@ -15,6 +15,8 @@ from penfold.document.pages import FULL_TURN
 from penfold.errors import PenfoldError
 
 PROGRAM = "tesseract"
+# How the file Tesseract reads a language with ends, after the language's code.
+MODEL_SUFFIX = ".traineddata"
 # The language Tesseract has that is not one: the one it uses to tell how a page is turned.
 ORIENTATION_DATA = "osd"
 # What Tesseract says when a page has too little text to tell how it is turned (it ends badly then).
@@ -69,8 +71,10 @@ def installed_languages(program: str) -> set[str]:
     return {code for code in codes if code and code != ORIENTATION_DATA}
 
 
-def check_language(language: str) -> str:
+def check_language(language: str, data_folder: Path | None = None) -> str:
     """Make sure Tesseract is installed and can read a language; return where it is.
+
+    data_folder is where the file of the language is, if not in Tesseract's own folder (a file downloaded).
 
     Raises:
         TesseractMissingError: it is not installed.
@@ -78,7 +82,11 @@ def check_language(language: str) -> str:
         RecognitionError: it does not say what it can read.
     """
     program = find_program()
-    if language not in installed_languages(program):
+    if data_folder is not None:
+        has_it = (data_folder / f"{language}{MODEL_SUFFIX}").is_file()
+    else:
+        has_it = language in installed_languages(program)
+    if not has_it:
         raise LanguageMissingError(language)
     return program
 
@@ -128,13 +136,21 @@ def _failure(ended: subprocess.CompletedProcess[bytes]) -> RecognitionError:
 class Reading(_Run):
     """Tesseract reading one image into a text-only PDF."""
 
-    def __init__(self, program: str, image: Path, language: str, resolution: int) -> None:
-        """Prepare reading an image of some pixels per inch; the PDF goes next to it, with the same name."""
+    def __init__(
+        self, program: str, image: Path, language: str, resolution: int, data_folder: Path | None = None
+    ) -> None:
+        """Prepare reading an image of some pixels per inch; the PDF goes next to it, with the same name.
+
+        data_folder is where the file of the language is, if not in Tesseract's own folder (a file downloaded).
+        """
         self.pdf = image.with_suffix(".pdf")
         output = str(image.with_suffix(""))
-        super().__init__(
-            [program, str(image), output, "-l", language, "--dpi", str(resolution), "-c", "textonly_pdf=1", "pdf"]
-        )
+        # A PDF asked for with its setting, not with Tesseract's "pdf" configuration file, which only sets it: that file
+        # is in Tesseract's own folder, and not in that of the files downloaded.
+        arguments = [program, str(image), output, "-l", language, "--dpi", str(resolution)]
+        if data_folder is not None:
+            arguments += ["--tessdata-dir", str(data_folder)]
+        super().__init__([*arguments, "-c", "textonly_pdf=1", "-c", "tessedit_create_pdf=1"])
 
     def run(self) -> Path | None:
         """Read the image and return the text-only PDF; None if it was stopped (from another thread).

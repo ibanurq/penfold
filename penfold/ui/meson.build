@@ -25,6 +25,7 @@ install_data(
   'form_layer.py',
   'form_text.py',
   'form_toggle.py',
+  'language_names.py',
   'languages.py',
   'menus.py',
   'page_entry.py',

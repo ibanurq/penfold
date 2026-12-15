@@ -1,10 +1,11 @@
 """Recognizing text from the window: the dialogue, the reading in the background and the edit at the end.
 
-The dialogue opens with the language of the document, if the PDF says it and Penfold has it; else that of the interface,
-if Penfold has it; else English. When "Recognize" is pressed, Penfold first makes sure Tesseract and that language are
-there (only Penfold run from its code may lack them), then reads the pages without text while the dialogue shows how far
-it went. When it ends, the text of the pages read is put on the document as one edit, with a notice and Undo; cancelled,
-the pages read are kept all the same. If every page had text already, a notice says so.
+The languages offered are those Penfold has (English and Spanish) and those downloaded. The dialogue opens with the
+language of the document, if the PDF says it and Penfold has it; else that of the interface, if Penfold has it; else
+English. When "Recognize" is pressed, Penfold first makes sure Tesseract and that language are there (only Penfold run
+from its code may lack them), then reads the pages without text while the dialogue shows how far it went. When it ends,
+the text of the pages read is put on the document as one edit, with a notice and Undo; cancelled, the pages read are
+kept all the same. If every page had text already, a notice says so.
 """
 
 import logging
@@ -17,6 +18,7 @@ from gi.repository import Gtk
 from penfold.document.commands.text import AddTextLayers
 from penfold.document.document import OpenDocument
 from penfold.document.history import Command
+from penfold.recognition.models import Accuracy, Models
 from penfold.recognition.recognition import Outcome, PageToRead, TextRecognition
 from penfold.recognition.tesseract import (
     LanguageMissingError,
@@ -25,12 +27,10 @@ from penfold.recognition.tesseract import (
     check_language,
 )
 from penfold.ui.dialogs.recognize_text_dialog import PenfoldRecognizeTextDialog, TextToRecognize
-from penfold.ui.languages import interface_language, language_name, three_letter_code
+from penfold.ui.languages import interface_language, recognized_language_name, three_letter_code
 
 logger = logging.getLogger(__name__)
 
-# The languages Penfold reads (Tesseract's codes): Spanish and English, which it has without downloading anything.
-LANGUAGES = ["eng", "spa"]
 ENGLISH = "eng"
 
 
@@ -57,6 +57,7 @@ class TextRecognizing:
         show_toast: Callable[[str, Command | None], None],
     ) -> None:
         """Prepare to recognize text in a document shown in a window, which shows the messages and notices."""
+        self._models = Models()
         self._window = window
         self._document = document
         self._show_message = show_message
@@ -68,11 +69,13 @@ class TextRecognizing:
 
     def open_dialog(self, selected_pages: list[int] | None) -> None:
         """Ask which pages to recognize: the selected ones (positions), or the whole document if None."""
+        self._models.clear_leftovers()
+        languages = self._models.readable()
         dialog = PenfoldRecognizeTextDialog(
             self._document.page_count,
             selected_pages,
-            LANGUAGES,
-            first_language(self._document.language, LANGUAGES),
+            languages,
+            first_language(self._document.language, languages),
             has_page_labels=self._document.has_page_labels,
         )
         dialog.connect("recognize-requested", self._on_recognize_requested)
@@ -92,8 +95,9 @@ class TextRecognizing:
         self.cancel()
 
     def _on_recognize_requested(self, dialog: PenfoldRecognizeTextDialog, request: TextToRecognize) -> None:
+        data_folder = self._models.data_folder(request.language, Accuracy.NORMAL)
         try:
-            program = check_language(request.language)
+            program = check_language(request.language, data_folder)
         except TesseractMissingError:
             dialog.finish()
             body = _("Tesseract, the program that recognizes text, is not installed.")
@@ -101,7 +105,7 @@ class TextRecognizing:
             return
         except LanguageMissingError:
             dialog.finish()
-            name = language_name(request.language)
+            name = recognized_language_name(request.language)
             body = _("Tesseract does not have the language “{language}” installed.").format(language=name)
             self._show_message(_("Could not recognize the text"), body)
             return
@@ -117,6 +121,7 @@ class TextRecognizing:
             self._document.sources.spans,
             [PageToRead(pages[position].source_index, pages[position].rotation) for position in request.positions],
             request.language,
+            data_folder=data_folder,
             progress=dialog.show_progress,
             finished=self._on_finished,
         )

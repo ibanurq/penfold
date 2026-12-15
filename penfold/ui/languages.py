@@ -1,7 +1,8 @@
-"""Languages: their names in the language of the interface (from iso-codes), and their codes.
+"""Languages: their names in the language of the interface, and their codes.
 
 A PDF says its language with a tag ("es-ES") that starts with a two-letter code (ISO 639-1) or a three-letter one
-(ISO 639-3); Tesseract names the languages it reads with three letters ("spa", "eng").
+(ISO 639-3); Tesseract names the languages it reads with three letters ("spa", "eng"), and their variants with more
+("chi_sim"). The names are Penfold's own for the languages it recognizes, and those of iso-codes for the others.
 """
 
 import functools
@@ -11,6 +12,7 @@ from pathlib import Path
 from typing import NamedTuple
 
 from penfold import config
+from penfold.ui.language_names import recognized_language_names
 
 LANGUAGE_CODES = Path("/usr/share/iso-codes/json/iso_639-3.json")
 LANGUAGE_DOMAIN = "iso_639-3"
@@ -27,10 +29,18 @@ class _Languages(NamedTuple):
 
 def language_name(tag: str) -> str:
     """The name of the language of a language tag ("es-ES": "Spanish"), in the interface's language; else the tag."""
+    own = recognized_language_names().get(three_letter_code(tag) or "")
+    if own is not None:
+        return own
     name = _languages().names.get(_code(tag))
     if name is None:
         return tag
     return gettext.dgettext(LANGUAGE_DOMAIN, name)
+
+
+def recognized_language_name(code: str) -> str:
+    """The name of a language Penfold recognizes, by its Tesseract code ("chi_sim": "Chinese (Simplified)")."""
+    return recognized_language_names().get(code) or language_name(code)
 
 
 def three_letter_code(tag: str) -> str | None:

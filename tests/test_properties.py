@@ -341,7 +341,7 @@ def test_metadata_that_cannot_be_read_declares_no_pdf_a(tmp_path: Path) -> None:
     assert OpenDocument.open(path).properties().pdf_a is None
 
 
-@pytest.mark.usefixtures("application")
+@pytest.mark.usefixtures("application", "penfold_translations")
 @pytest.mark.parametrize(
     ("language", "tag", "expected"),
     [
@@ -351,6 +351,9 @@ def test_metadata_that_cannot_be_read_declares_no_pdf_a(tmp_path: Path) -> None:
         ("en", "xx-YY", "xx-YY"),
         ("es", "es_MX", "Español"),
         ("es", "en", "Inglés"),
+        ("es", "gl", "Gallego"),  # Penfold's own name: iso-codes has it untranslated
+        ("en", "el", "Greek"),  # and not "Modern Greek (1453-)"
+        ("es", "haw", "Hawaiano"),  # not one Penfold recognizes: iso-codes
     ],
 )
 def test_languages_are_named_in_the_language_of_the_interface(
