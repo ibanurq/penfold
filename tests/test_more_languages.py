@@ -3,7 +3,8 @@
 The downloads are fake: the tests never connect (penfold/network/ has its own tests, with a server of their own).
 """
 
-from collections.abc import Callable
+import contextlib
+from collections.abc import Callable, Iterator
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -11,7 +12,7 @@ import pytest
 from gi.repository import Adw, GLib, Gtk
 
 from penfold.recognition.models import Accuracy, Models, model_file
-from tests.gtk_helpers import wait_until
+from tests.gtk_helpers import process_pending_events, wait_until, wait_until_stable
 from tests.model_files import FakeDownload
 
 if TYPE_CHECKING:
@@ -327,3 +328,120 @@ def test_more_languages_has_a_size_of_its_own_and_back_the_options_follow_theirs
     wait_until(dialog.get_follows_content_size)  # once the page went, at the end of its animation
     dialog.force_close()
     window.destroy()
+
+
+@pytest.fixture
+def shown_page(
+    make_dialog: Callable[[], "PenfoldRecognizeTextDialog"],
+) -> Iterator[tuple["PenfoldMoreLanguagesPage", Gtk.Adjustment]]:
+    """The page, shown in a window, scrolled to the middle of the list; and the position of the list."""
+    dialog = make_dialog()
+    window = Gtk.Window()
+    window.set_default_size(1000, 900)
+    window.present()
+    dialog.present(window)
+    page = open_languages(dialog)
+    scrolled = scrolled_window(page)
+    position = scrolled.get_vadjustment()
+    wait_until_stable(position.get_upper)
+    position.set_value(position.get_upper() // 2)  # whole pixels, as GTK leaves it
+    wait_until_stable(position.get_value)
+    yield page, position
+    dialog.force_close()
+    window.destroy()
+    process_pending_events()
+
+
+def scrolled_window(widget: Gtk.Widget) -> Gtk.ScrolledWindow:
+    child = widget.get_first_child()
+    while child is not None:
+        if isinstance(child, Gtk.ScrolledWindow):
+            return child
+        with contextlib.suppress(LookupError):
+            return scrolled_window(child)
+        child = child.get_next_sibling()
+    raise LookupError
+
+
+def row_in_sight(page: "PenfoldMoreLanguagesPage", position: Gtk.Adjustment) -> "_LanguageRow":
+    """An available language whose row is in the middle of what is seen."""
+    middle = position.get_page_size() / 2  # in the scrolled window's view
+    content = scrolled_window(page).get_child()
+    assert content is not None
+    for row in rows_of(page.available_group):
+        found, bounds = row.compute_bounds(content)
+        if found and bounds.get_y() <= middle <= bounds.get_y() + bounds.get_height():
+            return language_row(row)
+    raise LookupError
+
+
+def click(button: Gtk.Button) -> None:
+    """As a click: the button takes the focus, then acts."""
+    button.grab_focus()
+    button.emit("clicked")
+    process_pending_events()
+
+
+@pytest.mark.usefixtures("in_english")
+def test_downloading_leaves_the_list_where_it_was_and_the_focus_in_the_row(
+    shown_page: tuple["PenfoldMoreLanguagesPage", Gtk.Adjustment], fake_downloads: list[FakeDownload]
+) -> None:
+    page, position = shown_page
+    before = position.get_value()
+    row = row_in_sight(page, position)
+    root = page.get_root()
+    assert root is not None
+
+    click(row.download_button)
+    assert root.get_focus() is row.cancel_button
+    fake_downloads[0].fail()
+    process_pending_events()
+    wait_until_stable(position.get_value)
+    assert position.get_value() == before  # the error can be read where it was asked for
+    assert root.get_focus() is row.download_button
+
+    click(row.download_button)
+    click(row.cancel_button)
+    wait_until_stable(position.get_value)
+    assert position.get_value() == before
+    assert root.get_focus() is row.download_button
+
+
+@pytest.mark.usefixtures("in_english")
+def test_a_language_downloaded_leaves_the_list_where_it_was_and_the_focus_on_its_neighbour(
+    shown_page: tuple["PenfoldMoreLanguagesPage", Gtk.Adjustment], fake_downloads: list[FakeDownload]
+) -> None:
+    page, position = shown_page
+    before = position.get_value()
+    row = row_in_sight(page, position)
+    available = rows_of(page.available_group)
+    neighbour = available[available.index(row) + 1]
+    root = page.get_root()
+    assert root is not None
+
+    click(row.download_button)
+    fake_downloads[0].arrive()
+    process_pending_events()
+    wait_until_stable(position.get_value)
+    assert row.get_title() in names(page.downloaded_group)
+    assert position.get_value() == before
+    assert root.get_focus() is neighbour
+
+
+@pytest.mark.usefixtures("in_english")
+def test_removing_the_last_language_shown_gives_the_focus_to_the_one_before(
+    shown_page: tuple["PenfoldMoreLanguagesPage", Gtk.Adjustment], models_folder: Path
+) -> None:
+    page, _position = shown_page
+    place(models_folder, "ukr", Accuracy.NORMAL)
+    place(models_folder, "yid", Accuracy.NORMAL)
+    page._place_rows()
+    search(page, "an")  # English and Yiddish, around them, left out
+    assert names(page.downloaded_group) == ["Spanish", "Ukrainian"]
+    ukrainian = language_row(row_named(page.downloaded_group, "Ukrainian"))
+    root = page.get_root()
+    assert root is not None
+
+    click(ukrainian.remove_button)
+    assert "Ukrainian" in names(page.available_group)
+    assert root.get_focus() is row_named(page.downloaded_group, "Spanish")

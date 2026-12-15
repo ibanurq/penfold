@@ -6,6 +6,10 @@ others, with the size of their file and a button to download it; while it downlo
 it fails, why, in red, and the button again. The search above shows only the languages whose names have what is
 written, accents and case aside. Without permission to connect to the internet, the languages available are greyed
 out and a line says why.
+
+A download that starts, fails or is cancelled leaves the list where it was, and the focus in its row (on the button
+that took the place of the one pressed); a language that changes group moves alone, and the focus goes to the row that
+takes its place. Rebuilding the lists, the focus fell on a whole list and the page scrolled away from the row.
 """
 
 import logging
@@ -58,7 +62,12 @@ class _LanguageRow(Adw.ActionRow):
             self.add_suffix(suffix)
 
     def display(self, subtitle: str, buttons: tuple[Gtk.Widget, ...], *, failed: bool = False) -> None:
-        """Show a subtitle (in red if the download failed) and these of the row's buttons and bar."""
+        """Show a subtitle (in red if the download failed) and these of the row's buttons and bar.
+
+        If a button of the row that goes had the focus, the one shown in its place takes it (or the row, if none).
+        """
+        root = self.get_root()
+        focus = root.get_focus() if root is not None else None
         self.set_subtitle(subtitle)
         for suffix in (self.progress_bar, self.cancel_button, self.download_button, self.remove_button):
             suffix.set_visible(suffix in buttons)
@@ -66,6 +75,15 @@ class _LanguageRow(Adw.ActionRow):
             self.add_css_class(FAILED)
         else:
             self.remove_css_class(FAILED)
+        if focus in (self.cancel_button, self.download_button, self.remove_button) and not focus.get_visible():
+            shown = [button for button in buttons if isinstance(button, Gtk.Button)]
+            (shown[0] if shown else self).grab_focus()
+
+    def has_focus_within(self) -> bool:
+        """Whether the row or one of its buttons has the focus."""
+        root = self.get_root()
+        focus = root.get_focus() if root is not None else None
+        return focus is not None and (focus is self or focus.is_ancestor(self))
 
 
 @Gtk.Template(resource_path=f"{config.RESOURCE_BASE_PATH}/ui/dialogs/more_languages_page.ui")
@@ -82,6 +100,8 @@ class PenfoldMoreLanguagesPage(Adw.NavigationPage):
     views: Gtk.Stack = Gtk.Template.Child()
     downloaded_group: Adw.PreferencesGroup = Gtk.Template.Child()
     available_group: Adw.PreferencesGroup = Gtk.Template.Child()
+    downloaded_list: Gtk.ListBox = Gtk.Template.Child()
+    available_list: Gtk.ListBox = Gtk.Template.Child()
 
     def __init__(self, models: Models, downloads: LanguageDownloads, *, can_download: bool = True) -> None:
         """Show the languages of these models, downloading them with these downloads (if Penfold may connect)."""
@@ -90,7 +110,10 @@ class PenfoldMoreLanguagesPage(Adw.NavigationPage):
         self._downloads = downloads
         self._can_download = can_download
         self._rows = sorted((_LanguageRow(self, language) for language in languages()), key=lambda row: row.sort_key)
-        self._placed: dict[str, Adw.PreferencesGroup] = {}
+        self._group_of = {self.downloaded_list: self.downloaded_group, self.available_list: self.available_group}
+        for listed in self._group_of:
+            listed.set_sort_func(_by_name)
+        self._placed: dict[str, Gtk.ListBox] = {}
         self._place_rows()
         self._downloads.connect("changed", self._on_download_changed)
 
@@ -127,16 +150,32 @@ class PenfoldMoreLanguagesPage(Adw.NavigationPage):
         return next(row for row in self._rows if row.language == language)
 
     def _place_rows(self) -> None:
-        """Put each row, as it is now, in its group (downloaded or available), in alphabetical order."""
+        """Put each row, as it is now, in its group (downloaded or available); only those that change group move."""
         for row in self._rows:
-            if row.language in self._placed:
-                self._placed[row.language].remove(row)
-        for row in self._rows:  # in order
-            group = self.downloaded_group if self._models.has(row.language, Accuracy.NORMAL) else self.available_group
-            group.add(row)
-            self._placed[row.language] = group
+            listed = self.downloaded_list if self._models.has(row.language, Accuracy.NORMAL) else self.available_list
+            placed = self._placed.get(row.language)
+            if placed is not listed:
+                if placed is not None:
+                    if row.has_focus_within():
+                        self._focus_neighbour(row, placed)
+                    placed.remove(row)
+                listed.append(row)  # in its place, by the sort function
+                self._placed[row.language] = listed
             self._show_row(row)
         self._filter()
+
+    def _focus_neighbour(self, row: _LanguageRow, listed: Gtk.ListBox) -> None:
+        """Give the focus to the row shown after this one in its list (or before it), which takes its place."""
+        for step in (1, -1):
+            index = row.get_index() + step
+            neighbour = listed.get_row_at_index(index)
+            while neighbour is not None and not neighbour.get_visible():  # left out by the search
+                index += step
+                neighbour = listed.get_row_at_index(index)
+            if neighbour is not None:
+                neighbour.grab_focus()
+                return
+        self.search_entry.grab_focus()  # the list is left empty
 
     def _show_row(self, row: _LanguageRow) -> None:
         language = row.language
@@ -174,7 +213,7 @@ class PenfoldMoreLanguagesPage(Adw.NavigationPage):
         for row in self._rows:
             visible = searched in row.sort_key
             row.set_visible(visible)
-            shown[self._placed[row.language]] += visible
+            shown[self._group_of[self._placed[row.language]]] += visible
         for group, count in shown.items():
             group.set_visible(count > 0)
         available = shown[self.available_group]
@@ -188,3 +227,10 @@ class PenfoldMoreLanguagesPage(Adw.NavigationPage):
     @Gtk.Template.Callback()
     def _on_search_changed(self, _entry: Gtk.SearchEntry) -> None:
         self._filter()
+
+
+def _by_name(first: Gtk.ListBoxRow, second: Gtk.ListBoxRow) -> int:
+    """The order of two rows of a list: alphabetical, accents and case aside."""
+    assert isinstance(first, _LanguageRow)
+    assert isinstance(second, _LanguageRow)
+    return (first.sort_key > second.sort_key) - (first.sort_key < second.sort_key)
