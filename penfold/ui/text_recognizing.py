@@ -19,6 +19,7 @@ from gi.repository import Gtk
 from penfold.document.commands.text import AddTextLayers
 from penfold.document.document import OpenDocument
 from penfold.document.history import Command
+from penfold.network.permission import may_connect
 from penfold.recognition.models import Models
 from penfold.recognition.recognition import Outcome, PageToRead, TextRecognition
 from penfold.recognition.tesseract import (
@@ -81,6 +82,7 @@ class TextRecognizing:
             self._downloads,
             first_language(self._document.language, self._models.readable()),
             has_page_labels=self._document.has_page_labels,
+            can_download=may_connect(),
         )
         dialog.connect("recognize-requested", self._on_recognize_requested)
         dialog.connect("cancel-requested", lambda _dialog: self.cancel())

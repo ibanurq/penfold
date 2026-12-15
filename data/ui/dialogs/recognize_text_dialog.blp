@@ -214,6 +214,20 @@ template $PenfoldRecognizeTextDialog: Adw.Dialog {
                     ]
                   }
 
+                  // Without permission to connect, when "High" has no file for the language (only in the Flatpak).
+                  Label permission_note {
+                    label: _("Penfold does not have permission to connect to the internet and download the file needed for high accuracy.");
+                    visible: false;
+                    wrap: true;
+                    xalign: 0;
+                    margin-top: 12;
+
+                    styles [
+                      "dim-label",
+                      "caption",
+                    ]
+                  }
+
                   // When that download failed.
                   Label accuracy_error {
                     label: _("Could not download. Check the internet connection.");

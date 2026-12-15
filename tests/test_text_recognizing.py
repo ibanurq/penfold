@@ -50,13 +50,16 @@ def window(application: "PenfoldApplication") -> Iterator["PenfoldWindow"]:
     process_pending_events()
 
 
-def make_dialog(page_count: int, selected: list[int] | None, language: str = "spa") -> "PenfoldRecognizeTextDialog":
+def make_dialog(
+    page_count: int, selected: list[int] | None, language: str = "spa", *, can_download: bool = True
+) -> "PenfoldRecognizeTextDialog":
     from penfold.recognition.models import Models
     from penfold.ui.dialogs.recognize_text_dialog import PenfoldRecognizeTextDialog
     from penfold.ui.language_downloads import LanguageDownloads
 
     models = Models()
-    return PenfoldRecognizeTextDialog(page_count, selected, models, LanguageDownloads(models), language)
+    downloads = LanguageDownloads(models)
+    return PenfoldRecognizeTextDialog(page_count, selected, models, downloads, language, can_download=can_download)
 
 
 def requests_of(dialog: "PenfoldRecognizeTextDialog") -> list["TextToRecognize"]:
@@ -226,6 +229,48 @@ def test_removing_the_file_for_high_accuracy_says_again_it_will_be_downloaded(mo
     assert dialog._more_languages is not None
     dialog._more_languages.remove("spa")
     assert dialog.download_note.get_visible()
+
+
+@pytest.mark.usefixtures("application")
+def test_without_permission_to_connect_high_accuracy_needs_its_file_downloaded(models_folder: Path) -> None:
+    place_high(models_folder, "spa")
+    dialog = make_dialog(1, None, language="spa", can_download=False)
+    assert dialog.high_row.get_sensitive()  # it has the file
+    assert not dialog.permission_note.get_visible()
+    dialog.high_check.set_active(True)
+    assert not dialog.download_note.get_visible()
+
+    choose(dialog, "English")
+    assert not dialog.high_row.get_sensitive()
+    assert dialog.normal_check.get_active()  # chosen instead
+    assert dialog.permission_note.get_visible()
+    assert dialog.permission_note.get_label() == (
+        "Penfold does not have permission to connect to the internet and download the file needed for high accuracy."
+    )
+    assert not dialog.download_note.get_visible()
+
+    choose(dialog, "Spanish")
+    assert dialog.high_row.get_sensitive()
+    assert not dialog.permission_note.get_visible()
+
+
+@pytest.mark.usefixtures("application")
+def test_without_permission_to_connect_more_languages_greys_out_those_available(models_folder: Path) -> None:
+    from penfold.ui.dialogs.more_languages_page import PenfoldMoreLanguagesPage
+
+    (models_folder / "fast").mkdir(parents=True)
+    (models_folder / "fast" / "eus.traineddata").write_bytes(b"model")
+    dialog = make_dialog(1, None, can_download=False)
+    dialog._on_more_languages_clicked(Gtk.Button())
+    page = dialog._more_languages
+    assert isinstance(page, PenfoldMoreLanguagesPage)
+    assert page.available_group.get_description() == "Penfold does not have permission to connect to the internet."
+    assert page.downloaded_group.get_sensitive()
+    rows = page._rows
+    assert all(row.get_sensitive() == (row.language in {"eng", "spa", "eus"}) for row in rows)
+    page.remove("eus")  # what was downloaded can still be removed
+    assert not (models_folder / "fast" / "eus.traineddata").exists()
+    assert not next(row for row in rows if row.language == "eus").get_sensitive()
 
 
 @pytest.mark.usefixtures("application", "penfold_translations")
@@ -582,6 +627,18 @@ def test_with_high_accuracy_the_text_is_read_with_its_file(
     wait_until(lambda: window.get_visible_dialog() is None, timeout=READING_TIME)
     assert folders == [models_folder / "best"]
     assert "Penfold reads scanned pages" in page_text(window, 0)
+
+
+def test_the_dialogue_knows_whether_penfold_may_connect(
+    window: "PenfoldWindow", tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from penfold.ui import text_recognizing
+
+    monkeypatch.setattr(text_recognizing, "may_connect", lambda: False)
+    open_and_wait(window, make_scanned_pdf(tmp_path / "scan.pdf", [LINES]))
+    dialog = recognize_dialog(window)
+    choose(dialog, "English")
+    assert not dialog.high_row.get_sensitive()
 
 
 def test_without_the_language_a_message_says_so(

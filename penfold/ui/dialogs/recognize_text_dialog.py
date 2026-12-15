@@ -9,7 +9,9 @@ at once.
 "Normal" accuracy reads with the files Penfold has or downloaded there; "High", with a file of its own for each
 language, downloaded when "Recognize" is pressed if it is not yet (a blue line under the group says so, with its size).
 That download is shown first in the progress view, with how much came, and Cancel (or Esc) stops it and closes the
-dialogue, recognizing nothing; if it fails, the options come back with the error under the group.
+dialogue, recognizing nothing; if it fails, the options come back with the error under the group. Without permission
+to connect (only in the Flatpak), "High" is greyed out for the languages without its file, and a line says why; "More
+Languages" greys out those available.
 
 While the pages are read it shows the page being read, a bar and Cancel (Esc cancels too). Whoever reads them closes it
 (finish) once they are read or the reading stopped.
@@ -75,6 +77,7 @@ class PenfoldRecognizeTextDialog(Adw.Dialog):
     high_check: Gtk.CheckButton = Gtk.Template.Child()
     high_row: Adw.ActionRow = Gtk.Template.Child()
     download_note: Gtk.Label = Gtk.Template.Child()
+    permission_note: Gtk.Label = Gtk.Template.Child()
     accuracy_error: Gtk.Label = Gtk.Template.Child()
     page_label: Gtk.Label = Gtk.Template.Child()
     progress_bar: Gtk.ProgressBar = Gtk.Template.Child()
@@ -92,6 +95,7 @@ class PenfoldRecognizeTextDialog(Adw.Dialog):
         language: str,
         *,
         has_page_labels: bool = False,
+        can_download: bool = True,
     ) -> None:
         """Prepare the dialogue for a document of page_count pages.
 
@@ -103,12 +107,14 @@ class PenfoldRecognizeTextDialog(Adw.Dialog):
             downloads: to download more of them, and the file for high accuracy.
             language: the one chosen at first (one that can be read), also when the one chosen is removed.
             has_page_labels: whether the PDF has page labels, so a line says the numbers are positions.
+            can_download: whether Penfold may connect to the internet.
         """
         super().__init__()
         self._page_count = page_count
         self._models = models
         self._downloads = downloads
         self._first_language = language
+        self._can_download = can_download
         self._languages: list[str] = []
         self._show_languages(language)
         self._more_languages: PenfoldMoreLanguagesPage | None = None
@@ -157,7 +163,14 @@ class PenfoldRecognizeTextDialog(Adw.Dialog):
     def _show_accuracy(self) -> None:
         """Say, under the group, if the file for high accuracy is to be downloaded, and how big it is."""
         language = self._language()
-        to_download = self.high_check.get_active() and not self._models.has(language, Accuracy.HIGH)
+        has_file = self._models.has(language, Accuracy.HIGH)
+        high_possible = has_file or self._can_download
+        self.high_row.set_sensitive(high_possible)
+        self.permission_note.set_visible(not high_possible)
+        if not high_possible and self.high_check.get_active():
+            self.normal_check.set_active(True)  # which shows it again
+            return
+        to_download = self.high_check.get_active() and not has_file
         if self.accuracy_error.get_visible():
             to_download = False  # the error says it instead, until something changes
         if to_download:
@@ -255,7 +268,9 @@ class PenfoldRecognizeTextDialog(Adw.Dialog):
     @Gtk.Template.Callback()
     def _on_more_languages_clicked(self, _button: Gtk.Button) -> None:
         if self._more_languages is None:
-            self._more_languages = PenfoldMoreLanguagesPage(self._models, self._downloads)
+            self._more_languages = PenfoldMoreLanguagesPage(
+                self._models, self._downloads, can_download=self._can_download
+            )
             self._more_languages.connect("languages-changed", self._on_languages_changed)
             self._more_languages.connect("hidden", self._on_languages_hidden)
         # A size of its own: following the list, it would grow and shrink with every letter searched.

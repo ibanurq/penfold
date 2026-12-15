@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: penfold\n"
 "Report-Msgid-Bugs-To: https://github.com/ibanurq/penfold/issues\n"
-"POT-Creation-Date: 2026-12-15 16:49+0100\n"
+"POT-Creation-Date: 2026-12-15 17:19+0100\n"
 "PO-Revision-Date: 2026-11-18 16:00+0100\n"
 "Last-Translator: ibanurq\n"
 "Language-Team: Spanish\n"
@@ -263,7 +263,7 @@ msgstr "Añadir páginas"
 #: data/ui/dialogs/extract_pages_dialog.blp:21
 #: data/ui/dialogs/merge_dialog.blp:22 data/ui/dialogs/print_dialog.blp:20
 #: data/ui/dialogs/recognize_text_dialog.blp:43
-#: data/ui/dialogs/recognize_text_dialog.blp:292
+#: data/ui/dialogs/recognize_text_dialog.blp:306
 #: data/ui/dialogs/save_as_dialog.blp:22 penfold/ui/comment_popover.py:37
 #: penfold/ui/dialogs/conversation_dialog.py:90
 #: penfold/ui/dialogs/password_question.py:64
@@ -548,11 +548,19 @@ msgid "For poor quality scans; takes almost twice as long"
 msgstr "Para escaneos de poca calidad; tarda casi el doble"
 
 #: data/ui/dialogs/recognize_text_dialog.blp:219
+msgid ""
+"Penfold does not have permission to connect to the internet and download the "
+"file needed for high accuracy."
+msgstr ""
+"Penfold no tiene permiso para conectarse a internet y descargar el archivo "
+"necesario para la exactitud alta."
+
+#: data/ui/dialogs/recognize_text_dialog.blp:233
 #: penfold/ui/dialogs/more_languages_page.py:153
 msgid "Could not download. Check the internet connection."
 msgstr "No se pudo descargar. Comprueba la conexión a internet."
 
-#: data/ui/dialogs/recognize_text_dialog.blp:280
+#: data/ui/dialogs/recognize_text_dialog.blp:294
 msgid "If you cancel, the pages already recognized are kept."
 msgstr "Si cancelas, se conservan las páginas ya reconocidas."
 
@@ -1941,22 +1949,23 @@ msgid "Repeat Password"
 msgstr "Repetir la contraseña"
 
 #. Translators: under "High" accuracy, when the file it needs for the language is not downloaded yet.
-#: penfold/ui/dialogs/recognize_text_dialog.py:166
+#: penfold/ui/dialogs/recognize_text_dialog.py:179
 #, python-brace-format
 msgid "The file needed will be downloaded when recognition starts ({size})."
-msgstr "El archivo necesario se descargará al iniciar el reconocimiento ({size})."
+msgstr ""
+"El archivo necesario se descargará al iniciar el reconocimiento ({size})."
 
-#: penfold/ui/dialogs/recognize_text_dialog.py:173
+#: penfold/ui/dialogs/recognize_text_dialog.py:186
 #, python-brace-format
 msgid "Page {number} of {count}"
 msgstr "Página {number} de {count}"
 
-#: penfold/ui/dialogs/recognize_text_dialog.py:181
+#: penfold/ui/dialogs/recognize_text_dialog.py:194
 msgid "Downloading the file needed"
 msgstr "Descargando el archivo necesario"
 
 #. Translators: while a file is downloaded, how much came of its size: "6.2 of 13.6 MB", or "650.0 kB of 13.6 MB".
-#: penfold/ui/dialogs/recognize_text_dialog.py:299
+#: penfold/ui/dialogs/recognize_text_dialog.py:314
 #, python-brace-format
 msgid "{received} of {size}"
 msgstr "{received} de {size}"
@@ -3010,41 +3019,41 @@ msgstr[1] "{count} resultados"
 msgid "Signature without a name"
 msgstr "Firma sin nombre"
 
-#: penfold/ui/text_recognizing.py:106
+#: penfold/ui/text_recognizing.py:109
 msgid "Tesseract, the program that recognizes text, is not installed."
 msgstr "Tesseract, el programa que reconoce el texto, no está instalado."
 
-#: penfold/ui/text_recognizing.py:107 penfold/ui/text_recognizing.py:113
-#: penfold/ui/text_recognizing.py:118 penfold/ui/text_recognizing.py:157
+#: penfold/ui/text_recognizing.py:110 penfold/ui/text_recognizing.py:116
+#: penfold/ui/text_recognizing.py:121 penfold/ui/text_recognizing.py:160
 msgid "Could not recognize the text"
 msgstr "No se pudo reconocer el texto"
 
-#: penfold/ui/text_recognizing.py:112
+#: penfold/ui/text_recognizing.py:115
 #, python-brace-format
 msgid "Tesseract does not have the language “{language}” installed."
 msgstr "Tesseract no tiene instalado el idioma «{language}»."
 
-#: penfold/ui/text_recognizing.py:160
+#: penfold/ui/text_recognizing.py:163
 msgid "The page already had text"
 msgid_plural "The pages already had text"
 msgstr[0] "La página ya tenía texto"
 msgstr[1] "Las páginas ya tenían texto"
 
-#: penfold/ui/text_recognizing.py:170
+#: penfold/ui/text_recognizing.py:173
 #, python-brace-format
 msgid "{done} of {count} pages was recognized"
 msgid_plural "{done} of {count} pages were recognized"
 msgstr[0] "Se reconoció {done} de {count} páginas"
 msgstr[1] "Se reconocieron {done} de {count} páginas"
 
-#: penfold/ui/text_recognizing.py:172
+#: penfold/ui/text_recognizing.py:175
 #, python-brace-format
 msgid "The text of {done} page was recognized"
 msgid_plural "The text of {done} pages was recognized"
 msgstr[0] "Se reconoció el texto de {done} página"
 msgstr[1] "Se reconoció el texto de {done} páginas"
 
-#: penfold/ui/text_recognizing.py:181
+#: penfold/ui/text_recognizing.py:184
 #, python-brace-format
 msgid "{done} of {count} pages was recognized; the rest could not be"
 msgid_plural "{done} of {count} pages were recognized; the rest could not be"
