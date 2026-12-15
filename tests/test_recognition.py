@@ -22,6 +22,7 @@ from penfold.recognition.recognition import (
     reading_resolution,
     write_picture,
 )
+from penfold.recognition.skew import straightening_angle
 from penfold.recognition.tesseract import (
     SURE_ORIENTATION,
     LanguageMissingError,
@@ -267,6 +268,42 @@ def test_a_page_with_little_text_is_not_turned(tmp_path: Path) -> None:
     outcome, _progress = recognize(spans, [PageToRead(0)])
     try:
         assert (outcome.recognized, outcome.turned, own_turn(outcome.versions[0].path)) == (1, {}, 0)
+    finally:
+        for version in outcome.versions.values():
+            version.close()
+
+
+def crookedness(path: Path, index: int = 0) -> float:
+    """How crooked a page looks, as Penfold measures it to straighten it."""
+    page = Poppler.Document.new_from_file(GLib.filename_to_uri(str(path), None), None).get_page(index)
+    return straightening_angle(draw_page(page, 0, 150 / 72))
+
+
+def test_a_crooked_scanned_page_is_straightened_to_be_read(tmp_path: Path) -> None:
+    scan = make_scanned_pdf(tmp_path / "scan.pdf", [PARAGRAPH], tilt=2, turn=180)
+    assert crookedness(scan) == pytest.approx(-2, abs=0.05)
+    outcome, _progress = recognize(source_spans(scan), [PageToRead(0)])
+    try:
+        read = outcome.versions[0].path
+        assert crookedness(read) == 0
+        assert outcome.turned == {0: 180}
+        assert "and straightening the crooked" in text_of(read)
+    finally:
+        for version in outcome.versions.values():
+            version.close()
+
+
+def test_a_page_that_is_not_scanned_is_not_straightened(tmp_path: Path) -> None:
+    """A picture that does not fill the page may be crooked on purpose."""
+    scan = make_scanned_pdf(tmp_path / "scan.pdf", [PARAGRAPH], tilt=2)
+    with pikepdf.open(scan, allow_overwriting_input=True) as pdf:
+        box = pdf.pages[0].mediabox
+        left, bottom, right, top = (float(box[index]) for index in range(4))
+        pdf.pages[0].MediaBox = [left, bottom - (top - bottom), right, top]
+        pdf.save(scan)
+    outcome, _progress = recognize(source_spans(scan), [PageToRead(0)])
+    try:
+        assert crookedness(outcome.versions[0].path) != 0
     finally:
         for version in outcome.versions.values():
             version.close()

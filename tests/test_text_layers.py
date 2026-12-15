@@ -16,11 +16,15 @@ from penfold.document.pages import FULL_TURN
 from penfold.document.saving import save
 from penfold.document.sources import SourceFile, Sources, SourceSpan
 from penfold.document.text_layers import TextLayer, TextLayerError, new_versions, write_with_text_layers
-from tests.sample_pdfs import A4, make_pdf, make_text_only_pdf, source_spans
+from penfold.recognition.skew import straightening_angle
+from penfold.rendering.renderer import draw_page
+from tests.sample_pdfs import A4, make_pdf, make_scanned_pdf, make_text_only_pdf, source_spans
 
 WORD = "Penfold"
 # Where the word is on the page as it was read, from the top left corner, in points.
 WORD_AT = (100.0, 150.0)
+# An A5 page on its side, in points: the size of the scans made of 1240 by 874 pixels at 150 pixels per inch.
+A5_ACROSS = (595.2, 419.52)
 
 
 def poppler_page(path: Path, index: int = 0, password: str = "") -> Poppler.Page:
@@ -82,6 +86,25 @@ def test_the_text_of_a_page_read_turned_can_be_selected(tmp_path: Path, turn: in
     selection.x1, selection.y1 = (first.x1 + first.x2) / 2, (first.y1 + first.y2) / 2
     selection.x2, selection.y2 = (last.x1 + last.x2) / 2, (last.y1 + last.y2) / 2
     assert page.get_selected_text(Poppler.SelectionStyle.GLYPH, selection).split() == lines.split()
+
+
+def test_a_page_read_straightened_is_straightened_and_keeps_its_picture(tmp_path: Path) -> None:
+    lines = ["Penfold reads scanned pages and finds", "their words, straightening the crooked", "ones first"]
+    source = make_scanned_pdf(tmp_path / "scan.pdf", [lines], tilt=2, size=(1240, 874))
+    angle = straightening_angle(draw_page(poppler_page(source), 0, 150 / 72))
+    assert angle == pytest.approx(-2, abs=0.05)
+    layer = TextLayer(make_text_only_pdf(tmp_path / "text.pdf", A5_ACROSS, WORD, WORD_AT), 0, angle)
+    target = tmp_path / "version.pdf"
+    write_with_text_layers(source_spans(source)[0], {0: layer}, target)
+    page = poppler_page(target)
+    assert straightening_angle(draw_page(page, 0, 150 / 72)) == 0
+    # The text is where it was read, not turned with the picture.
+    x, y = first_letter(page)
+    assert WORD_AT[0] <= x <= WORD_AT[0] + 12
+    assert WORD_AT[1] <= y <= WORD_AT[1] + 12
+    with pikepdf.open(source) as before, pikepdf.open(target) as after:
+        [(name, picture)] = before.pages[0].images.items()
+        assert after.pages[0].images[name].read_raw_bytes() == picture.read_raw_bytes()
 
 
 def test_the_page_looks_the_same_and_keeps_its_annotations(tmp_path: Path) -> None:

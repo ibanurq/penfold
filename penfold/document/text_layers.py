@@ -4,14 +4,16 @@ Tesseract writes the text it reads on a page as a PDF of one page with only that
 on the page (a text-only PDF). Penfold puts that page on top of the page of the document, like tracing paper: what is
 seen stays the same, and the text can be selected, copied, searched and underlined.
 
-A page that was turned upright to be read is turned in the new version too, with its own turn (/Rotate), so that it
-looks as it was read.
+A page that was turned upright or straightened to be read is turned or straightened in the new version too, so that it
+looks as it was read: turned with its own turn (/Rotate), straightened by turning how its content is drawn (its images
+stay as they are, byte for byte).
 
 The source PDFs are not changed while the document is open (sources.py): the text goes into a new version of each source
 PDF, written apart, that the document reads from then on; undoing goes back to the version before.
 """
 
 import contextlib
+import math
 import shutil
 import tempfile
 from collections.abc import Mapping
@@ -41,10 +43,13 @@ class TextLayer:
         turn: how the page was turned to be read, on top of its own turn, in degrees clockwise: the turn Penfold gives
             it (pages.Page.rotation), as it is read as it is shown, and the one that turned it upright, if any. In the
             new version, the page has it as its own too (write_with_text_layers).
+        straighten: how many degrees counterclockwise the page was turned about its centre to be read straight (as
+            draw_page does); in the new version, its content is drawn turned so.
     """
 
     path: Path
     turn: int = 0
+    straighten: float = 0.0
 
 
 def new_versions(spans: Spans, layers: Mapping[int, TextLayer]) -> dict[int, SourceFile]:
@@ -94,8 +99,9 @@ def write_with_text_layers(span: SourceSpan, layers: Mapping[int, TextLayer], ta
     Each layer covers the crop box of its page, turned back from the way the page was read (its own turn and the turn
     of the layer). A page read with a turn keeps it as its own (/Rotate), so that it shows as it was read, its text
     upright: Poppler selects badly text that is turned within its page. The edit then takes Penfold's turn away from it
-    (commands/text.py): the page looks the same, or upright if it was turned upright to be read. The file keeps the
-    encryption of the PDF, with its passwords and permissions, and its metadata as it is.
+    (commands/text.py): the page looks the same, or upright if it was turned upright to be read. A page straightened to
+    be read has its content drawn straightened, under the layer. The file keeps the encryption of the PDF, with its
+    passwords and permissions, and its metadata as it is.
 
     Raises:
         TextLayerError: the PDF or a text-only PDF cannot be read, or the file cannot be written.
@@ -104,7 +110,10 @@ def write_with_text_layers(span: SourceSpan, layers: Mapping[int, TextLayer], ta
         # The text-only PDFs stay open until the file is written: the text is copied from them then.
         with pikepdf.open(span.path, password=span.password) as pdf, contextlib.ExitStack() as texts:
             for index, layer in sorted(layers.items()):
-                _put_layer(pdf.pages[index], texts.enter_context(pikepdf.open(layer.path)), layer.turn)
+                page = pdf.pages[index]
+                if layer.straighten:
+                    _straighten(pdf, page, layer.straighten)
+                _put_layer(page, texts.enter_context(pikepdf.open(layer.path)), layer.turn)
             # The XMP metadata as it is: pikepdf would empty one that cannot be read (properties.settle_metadata).
             pdf.save(target, encryption=pdf.is_encrypted, fix_metadata_version=False)
     except (pikepdf.PdfError, OSError, ValueError, IndexError) as error:
@@ -124,3 +133,20 @@ def _put_layer(page: pikepdf.Page, text: pikepdf.Pdf, turn: int) -> None:
     page.add_overlay(text_page, pikepdf.Rectangle(*frame.crop_box))
     if turn:
         page.obj.Rotate = (frame.rotation + turn) % FULL_TURN
+
+
+def _straighten(pdf: pikepdf.Pdf, page: pikepdf.Page, degrees: float) -> None:
+    """Have the content of a page drawn turned some degrees counterclockwise about the centre of its crop box.
+
+    Turns of the page itself (its own and Penfold's) do not change which way it looks turned: they turn it all.
+    """
+    left, bottom, right, top = PageFrame.of(page).crop_box
+    x, y = (left + right) / 2, (bottom + top) / 2
+    angle = math.radians(degrees)
+    cos, sin = math.cos(angle), math.sin(angle)
+    # Turn about (x, y): move it to the origin, turn, and move it back.
+    matrix = (cos, sin, -sin, cos, x - cos * x + sin * y, y - sin * x - cos * y)
+    page.contents_add(
+        pikepdf.Stream(pdf, b"q " + " ".join(f"{value:.6f}" for value in matrix).encode() + b" cm\n"), prepend=True
+    )
+    page.contents_add(pikepdf.Stream(pdf, b"\nQ\n"))

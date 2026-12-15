@@ -341,15 +341,23 @@ def draw_tile(page: Poppler.Page, key: TileKey) -> Gdk.Texture:
     )
 
 
-def draw_page(page: Poppler.Page, rotation: int, scale: float) -> cairo.ImageSurface:
+def draw_page(page: Poppler.Page, rotation: int, scale: float, *, straighten: float = 0.0) -> cairo.ImageSurface:
     """Draw a whole page, turned, on a white background, without its annotations or form fields (in any thread).
 
-    The scale is in pixels per PDF point; the picture has the page's size at that scale, rounded to whole pixels.
+    The scale is in pixels per PDF point; the picture has the page's size at that scale, rounded to whole pixels. With
+    straighten, the page is drawn turned that many degrees counterclockwise about its centre too (as it will look once
+    straightened: text_layers.py), on the same picture: its corners go out of it, and white comes in.
     """
     width, height = turned_size(page.get_size(), rotation)
     surface = cairo.ImageSurface(cairo.FORMAT_RGB24, max(1, round(width * scale)), max(1, round(height * scale)))
+    context = cairo.Context(surface)
+    if straighten:
+        centre = surface.get_width() / 2, surface.get_height() / 2
+        context.translate(*centre)
+        context.rotate(-math.radians(straighten))  # cairo's y goes down: its angles turn clockwise.
+        context.translate(-centre[0], -centre[1])
     none = Poppler.RenderAnnotsFlags.NONE  # type: ignore[attr-defined]
-    _draw(page, surface, (0, 0), scale=scale, rotation=rotation, annotations=none)
+    _draw(page, surface, (0, 0), scale=scale, rotation=rotation, annotations=none, context=context)
     return surface
 
 
@@ -361,10 +369,15 @@ def _draw(  # noqa: PLR0913 (where the piece of the page is, and how it is drawn
     scale: float,
     rotation: int,
     annotations: Poppler.RenderAnnotsFlags,  # type: ignore[name-defined]
+    context: cairo.Context | None = None,
 ) -> None:
-    """Draw the piece of a page that starts at a corner (in pixels of the page turned and scaled) on a white surface."""
+    """Draw the piece of a page that starts at a corner (in pixels of the page turned and scaled) on a white surface.
+
+    With a context, through it: on top of what it already does to the drawing.
+    """
     source_size = page.get_size()
-    context = cairo.Context(surface)
+    if context is None:
+        context = cairo.Context(surface)
     context.set_source_rgb(1, 1, 1)
     context.paint()
     context.translate(-corner[0], -corner[1])

@@ -2,9 +2,10 @@
 
 Pages that already have text are left out: only the others are read. A scanned page is drawn as sharp as its scan
 (drawing it larger reads worse), at most 300 pixels per inch; any other page, at 300. Before reading a page, it is
-turned upright if it is upside down or on its side and Tesseract is sure of it (tesseract.py): it is read as it will
-look. When it ends, cancelled or not, the text of the pages read goes into new versions of their source PDFs
-(text_layers.py), turned as they were read, for the window to put on the document as one edit (commands/text.py).
+turned upright if it is upside down or on its side and Tesseract is sure of it (tesseract.py), and then, if it is a
+scanned page, straightened if it is crooked (skew.py): it is read as it will look. When it ends, cancelled or not, the
+text of the pages read goes into new versions of their source PDFs (text_layers.py), turned and straightened as they
+were read, for the window to put on the document as one edit (commands/text.py).
 """
 
 import contextlib
@@ -26,6 +27,7 @@ from penfold.document.pages import FULL_TURN
 from penfold.document.sources import SourceFile, Spans, locate
 from penfold.document.text_layers import TextLayer, TextLayerError, new_versions
 from penfold.errors import PenfoldError
+from penfold.recognition.skew import straightening_angle
 from penfold.recognition.tesseract import OrientationCheck, Reading, RecognitionError
 from penfold.rendering.poppler_sources import PopplerSources
 from penfold.rendering.renderer import POPPLER_DRAWING, draw_page
@@ -172,9 +174,9 @@ class TextRecognition:
             return Outcome(versions, turned if versions else {}, len(layers), len(to_read), cancelled, problem)
 
     def _read(self, pages: "_Pages", page: PageToRead, image: Path) -> TextLayer | None:
-        """Draw a page as a picture, turn it upright if need be, and have Tesseract read it.
+        """Draw a page as a picture, turn it upright and straighten it if need be, and have Tesseract read it.
 
-        Returns what was read, with how the page was turned to be read; None if cancelled.
+        Returns what was read, with how the page was turned and straightened to be read; None if cancelled.
 
         Raises:
             RecognitionError: the page cannot be drawn, or Tesseract cannot tell how it is turned or read it.
@@ -182,16 +184,18 @@ class TextRecognition:
         index = page.source_index
         resolution = pages.resolution(index)
         try:
-            turn = page.turn
-            pages.draw(index, turn, resolution, image)
+            turn, drawn = page.turn, pages.draw(index, page.turn, resolution, image)
             orientation = self._run(OrientationCheck(self._program, image, resolution))
             if orientation is None:
                 return None
             if orientation.sure and orientation.turn:
                 turn = (turn + orientation.turn) % FULL_TURN
-                pages.draw(index, turn, resolution, image)
+                drawn = pages.draw(index, turn, resolution, image)
+            angle = straightening_angle(drawn) if pages.is_scanned(index) else 0.0
+            if angle:
+                pages.draw(index, turn, resolution, image, straighten=angle)
             pdf = self._run(Reading(self._program, image, self._language, resolution))
-            return None if pdf is None else TextLayer(pdf, turn)
+            return None if pdf is None else TextLayer(pdf, turn, angle)
         finally:
             image.unlink(missing_ok=True)
 
@@ -235,17 +239,24 @@ class _Pages:
         """
         return reading_resolution(self._scan_resolution(source_index), self._page(source_index).get_size())
 
-    def draw(self, source_index: int, turn: int, resolution: int, image: Path) -> None:
-        """Draw a page, turned on top of its own turn, into a picture file (see write_picture).
+    def draw(
+        self, source_index: int, turn: int, resolution: int, image: Path, *, straighten: float = 0.0
+    ) -> cairo.ImageSurface:
+        """Draw a page, turned on top of its own turn and straightened (see draw_page), into a picture file; return it.
 
         Raises:
             RecognitionError: Poppler cannot read the page, or the file cannot be written.
         """
-        surface = draw_page(self._page(source_index), turn, resolution / POINTS_PER_INCH)
+        surface = draw_page(self._page(source_index), turn, resolution / POINTS_PER_INCH, straighten=straighten)
         try:
             write_picture(surface, image)
         except OSError as error:
             raise RecognitionError(str(image)) from error
+        return surface
+
+    def is_scanned(self, source_index: int) -> bool:
+        """Whether a page is a scanned page: a picture covers almost all of it (page_images.py)."""
+        return self._scan_resolution(source_index) is not None
 
     def _page(self, source_index: int) -> Poppler.Page:
         try:
