@@ -1282,13 +1282,14 @@ the same ones are often given to many PDFs.
 Document menu → Properties: an `AdwPreferencesDialog` with the X to close it. Each row has the name small on top and
 the value under it, selectable to copy it. Groups:
 
-- **Document** (1.7): the **title** and the **author**, always, and the **subject** and the **keywords** only if the PDF
-  has them, each written in place (`AdwEntryRow`, with the pencil). Nothing has the cursor when it opens. What was
-  written is applied **when the dialogue is closed**, all together and as **one edit** that can be undone; the spaces
-  around a value are dropped, and an empty one is removed. The header and the window title follow the new title.
+- **Document** (1.7): the **title**, the **author**, the **subject** and the **keywords**, always, even if the PDF does
+  not have them, each written in place (`AdwEntryRow`, with the pencil); one the PDF lacks is empty, with only its
+  name. The keywords are one text, written as it is: the standard does not say how to separate them, and programs
+  differ. Nothing has the cursor when it opens. What was written is applied **when the dialogue is closed**, all
+  together and as **one edit** that can be undone; the spaces around a value are dropped, and an empty one is removed
+  from the PDF (its entry is still there the next time). The header and the window title follow the new title.
   Grayed out, with nothing more said, in a signed PDF and in one whose permissions, respected, do not allow modifying
-  its content (the standard gives this information no permission of its own; as the initial view). The subject or the
-  keywords emptied are not shown the next time (undo brings them back).
+  its content (the standard gives this information no permission of its own; as the initial view).
 - **File:** name, full folder, size in the format of the language.
 - **Content:** pages; page size as shown, with its paper when known, “A4, 210 × 297 mm”, or “Various”; PDF version;
   **PDF/A** (1.7, the conformance the PDF declares in its XMP metadata, such as “PDF/A-2b”, not checked); **Language**
