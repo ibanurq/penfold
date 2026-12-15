@@ -811,17 +811,23 @@ class DocumentView(Gtk.Widget, Gtk.Scrollable):
             self.queue_allocate()
 
     def do_size_allocate(self, width: int, height: int, _baseline: int) -> None:
-        """Fit the zoom again when the width of the viewer changes, then place the pages, the form fields and menus."""
+        """Fit the zoom again when the width of the viewer changes, then place the pages, the form fields and menus.
+
+        The slides fill the screen, so for them the height of the viewer counts too: when they start, the header slides
+        away apart from the panel, and may end after it.
+        """
         fields_moved, self._fields_moved = self._fields_moved, False
         if fields_moved and (width, height) == (self._allocated_width, self._allocated_height):
             self._allocate_fields()
             self._present_popovers()
             return
+        height_changed = height != self._allocated_height
         self._allocated_height = height
         width_changed = width != self._allocated_width
         if not self._fit_deferred:
             self._allocated_width = width
-        if self.renderer is not None and width_changed and not self._fit_deferred:
+        refit = width_changed or (height_changed and self.presenting)
+        if self.renderer is not None and refit and not self._fit_deferred:
             # A remembered manual zoom is kept while the window settles after opening.
             if self.fit is Fit.MANUAL and self._start_position is None:
                 self.fit = self._default_fit

@@ -94,6 +94,20 @@ def test_the_slides_show_only_the_pages_from_the_page_being_read(
 
 
 @pytest.mark.usefixtures("desktop")
+def test_the_slides_fill_the_screen_again_when_only_its_height_changes(window: "PenfoldWindow", book: Path) -> None:
+    open_and_wait(window, book)
+    view = window.document_view
+    present(window)
+    width = view.get_width()
+    # The header coming back makes the viewer lower, as wide: the slide fits the new height (it is taller than wide).
+    window.document_toolbar_view.set_reveal_top_bars(True)
+    present_height = view.get_height()
+    wait_until_stable(lambda: (view.get_width(), view.get_height(), view.zoom))
+    assert (view.get_width(), view.get_height() < present_height) == (width, True)
+    assert round(view._boxes[0].height) == view.get_height()
+
+
+@pytest.mark.usefixtures("desktop")
 def test_the_keys_turn_the_slides_and_every_other_one_does_nothing(window: "PenfoldWindow", book: Path) -> None:
     open_and_wait(window, book)
     present(window)
