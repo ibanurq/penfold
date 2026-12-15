@@ -920,7 +920,18 @@ copied, searched and highlighted.
   in a thread of their own: each is drawn as it is shown (with the turn given in Penfold, without annotations or form
   fields), as sharp as its scan, at most 300 pixels per inch (a page that is not a scan, at 300; a very large one, with
   at most 40 million pixels), and Tesseract, run as a program apart, writes its text as a PDF of invisible text.
-  Meanwhile the dialog shows its title, “Page 3 of 5”, a bar, “If you cancel, the pages already recognized are kept.”
+- **Turned upright and straightened first,** always, with no option, so that the page looks right and its lines of
+  text are read whole (read crooked, they came out in pieces, with words cut, and search missed them):
+  - **Upside down or on its side:** Tesseract tells how the page is turned from its text (orientation and script
+    detection), and the page is turned upright, but only when it is sure (at least 5, about three lines of text): a
+    page with little text, or a photo, stays as it is.
+  - **Crooked:** a scanned page (a picture that covers almost all of it) is measured once upright: its ink is turned
+    by small angles, up to 15° either way, and the one that leaves its lines of text level is kept, to a few
+    hundredths of a degree. A page crooked by at least 0.1° is straightened. A page without clear lines of text (blank,
+    a word or two, a photo, a page on its side that stayed so) is not; neither is a page that is not a scan, whose
+    pictures may be crooked on purpose.
+  - The page is then read as it will look.
+- **Meanwhile** the dialog shows its title, “Page 3 of 5”, a bar, “If you cancel, the pages already recognized are kept.”
   and a Cancel button; Esc cancels too, and so does closing the document. Cancelling stops Tesseract at once.
 - **The result**, when it ends or is cancelled, is one change, undone at once (Ctrl+Z or the notice’s Undo): “The text
   of 5 pages was recognized”, or “7 of 20 pages were recognized” if cancelled. If every page had text: “The pages
@@ -931,7 +942,10 @@ copied, searched and highlighted.
   document reads it from then on; undoing goes back to the previous copy. A page read with a turn given in Penfold has
   that turn as its own in the copy (`/Rotate`, as saving would write it), and no longer from Penfold: it looks the
   same, and its text is upright, which Poppler needs to select it well (it selects text turned within its page
-  badly). Annotations, bookmarks, forms, passwords and permissions are kept, and saving writes the pages as usual.
+  badly). A page turned upright has that turn as its own too, and keeps it: it shows upright. A page straightened has
+  its content drawn turned about the centre of its crop box, under the text: its pictures stay as they are, byte for
+  byte, and the corners that come in show the colour of the paper. Undoing brings back the page as it was, turn and
+  all. Annotations, bookmarks, forms, passwords and permissions are kept, and saving writes the pages as usual.
 
 ### Forms (AcroForm)
 
