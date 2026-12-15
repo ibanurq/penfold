@@ -5,6 +5,11 @@ All notable changes to Penfold are listed here. The format follows [Keep a Chang
 Version numbers: the second number goes up when features are added (0.5 → 0.6); the third one (0.6.1, 0.6.2…) only
 for visual polish, translations and bug fixes.
 
+## 1.8-alpha.4 — 2026-12-15
+
+### Added
+- Properties lets the subject and the keywords be written even if the PDF does not have them.
+
 ## 1.8-alpha.3 — 2026-12-15
 
 ### Added
