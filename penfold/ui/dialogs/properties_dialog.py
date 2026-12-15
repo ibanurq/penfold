@@ -1,9 +1,9 @@
 """The "Properties" dialogue: what is known about the document, to read and copy, and its information to change.
 
-Rows are grouped as Document, File, Content, History and Security. Document has the title and the author, always, and
-the subject and the keywords if the PDF has them, written in place; what was written is applied when the dialogue is
-closed, as one edit. Elsewhere a row without a value is left out, and so is a group left empty. Values can be
-selected, and dates and sizes follow the language.
+Rows are grouped as Document, File, Content, History and Security. Document has the title, the author, the subject and
+the keywords, always, written in place; what was written is applied when the dialogue is closed, as one edit. Elsewhere
+a row without a value is left out, and so is a group left empty. Values can be selected, and dates and sizes follow the
+language.
 """
 
 import logging
@@ -189,7 +189,10 @@ def describe_embedding(embedding: Embedding) -> str:
 
 
 class _InformationGroup:
-    """The Document group: the title and the author, and the subject and the keywords the PDF has, to write in place."""
+    """The Document group: the title, the author, the subject and the keywords, always, to write in place.
+
+    The keywords are one text, written as it is: the standard does not say how to separate them, and programs differ.
+    """
 
     def __init__(self, information: PdfInformation, *, editable: bool) -> None:
         """Make the entries with the information as it is now; grayed out if it may not be changed."""
@@ -197,17 +200,15 @@ class _InformationGroup:
         self._editable = editable
         self.group = Adw.PreferencesGroup(title=_("Document"))
         self._entries: dict[str, Adw.EntryRow] = {}
-        for name, title, shown in (
-            ("title", _("Title"), True),
-            ("author", _("Author"), True),
-            # Not offered to be filled in; but what the PDF has is shown, and can be corrected.
-            ("subject", _("Subject"), information.subject is not None),
-            ("keywords", _("Keywords"), information.keywords is not None),
+        for name, title in (
+            ("title", _("Title")),
+            ("author", _("Author")),
+            ("subject", _("Subject")),
+            ("keywords", _("Keywords")),
         ):
-            if shown:
-                entry = Adw.EntryRow(title=title, text=getattr(information, name) or "", sensitive=editable)
-                self._entries[name] = entry
-                self.group.add(entry)
+            entry = Adw.EntryRow(title=title, text=getattr(information, name) or "", sensitive=editable)
+            self._entries[name] = entry
+            self.group.add(entry)
 
     def select_nothing(self) -> None:
         """Leave no text selected in the entries."""

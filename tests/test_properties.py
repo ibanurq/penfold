@@ -12,6 +12,7 @@ from penfold.document.commands.pages import RotatePages
 from penfold.document.document import OpenDocument, PdfToMerge
 from penfold.document.pages import PaperSize
 from penfold.document.properties import common_size, paper_size, pdf_date
+from penfold.document.saving import save
 from tests.gtk_helpers import process_pending_events, wait_until
 from tests.sample_pdfs import (
     USER_PASSWORD,
@@ -235,28 +236,53 @@ def open_properties(window: "PenfoldWindow", path: Path) -> "PenfoldPropertiesDi
     return dialog
 
 
-def test_the_title_and_the_author_are_always_written_in_place(window: "PenfoldWindow", tmp_path: Path) -> None:
+def test_the_information_is_always_written_in_place(window: "PenfoldWindow", tmp_path: Path) -> None:
     dialog = open_properties(window, make_pdf(tmp_path / "plain.pdf"))
     entries = information_entries(dialog)
-    assert [(title, entry.get_text()) for title, entry in entries.items()] == [("Title", ""), ("Author", "")]
+    assert [(title, entry.get_text()) for title, entry in entries.items()] == [
+        ("Title", ""),
+        ("Author", ""),
+        ("Subject", ""),
+        ("Keywords", ""),
+    ]
     assert all(entry.get_sensitive() for entry in entries.values())
     assert dialog.get_focus() is None  # Nothing is typed over by mistake.
     assert not any(Gtk.Editable.get_selection_bounds(entry) for entry in entries.values())  # Nor selected.
     dialog.force_close()
 
 
-def test_the_subject_and_the_keywords_only_if_the_pdf_has_them(window: "PenfoldWindow", described_pdf: Path) -> None:
+def test_the_entries_show_what_the_pdf_has(window: "PenfoldWindow", described_pdf: Path) -> None:
     dialog = open_properties(window, described_pdf)
     entries = information_entries(dialog)
     assert {title: entry.get_text() for title, entry in entries.items()} == {
         "Title": "Annual Report",
         "Author": "Ana Pérez",
+        "Subject": "",  # Only spaces.
         "Keywords": "budget, 2026",
     }
     dialog.force_close()
 
 
+def test_a_subject_and_keywords_can_be_added_to_a_pdf_without_them(window: "PenfoldWindow", tmp_path: Path) -> None:
+    path = make_pdf(tmp_path / "plain.pdf", title="Annual Report")
+    dialog = open_properties(window, path)
+    entries = information_entries(dialog)
+    entries["Subject"].set_text("Money")
+    entries["Keywords"].set_text("budget; 2026")  # Written as they are.
+    dialog.close()
+    process_pending_events()
+    document = window.document
+    assert document is not None
+    assert (document.information.subject, document.information.keywords) == ("Money", "budget; 2026")
+    target = tmp_path / "saved.pdf"
+    save(document.save_plan(target))
+    with pikepdf.open(target) as pdf:
+        assert (str(pdf.docinfo["/Subject"]), str(pdf.docinfo["/Keywords"])) == ("Money", "budget; 2026")
+
+
 def test_what_was_written_is_applied_on_closing_as_one_edit(window: "PenfoldWindow", described_pdf: Path) -> None:
+    from penfold.ui.dialogs.properties_dialog import PenfoldPropertiesDialog
+
     dialog = open_properties(window, described_pdf)
     entries = information_entries(dialog)
     entries["Title"].set_text("  Report 2026 ")
@@ -272,6 +298,12 @@ def test_what_was_written_is_applied_on_closing_as_one_edit(window: "PenfoldWind
         None,
     )
     assert window.document_header.title_widget.get_title() == "• Report 2026"
+    window.activate_action("win.properties", None)
+    process_pending_events()
+    again = window.get_visible_dialog()
+    assert isinstance(again, PenfoldPropertiesDialog)
+    assert information_entries(again)["Keywords"].get_text() == ""  # Emptied, but still offered.
+    again.force_close()
     document.undo()
     assert (document.title, document.information.keywords) == ("Annual Report", "budget, 2026")
     assert not document.can_undo
