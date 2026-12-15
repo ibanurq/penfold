@@ -10,6 +10,7 @@ from gi.repository import Adw, GLib, Gtk, Poppler
 
 from penfold import config
 from penfold.recognition import tesseract
+from penfold.recognition.models import Accuracy, model_file
 from tests.gtk_helpers import process_pending_events, wait_until
 from tests.model_files import FakeDownload, english_as
 from tests.sample_pdfs import (
@@ -106,6 +107,125 @@ def test_a_wrong_list_is_explained_and_nothing_is_recognized(application: "Penfo
     assert not dialog.error_label.get_visible()
     dialog.whole_check.set_active(True)
     assert not dialog.pages_entry.get_sensitive()
+
+
+def place_high(models_folder: Path, language: str) -> None:
+    """The file for high accuracy of a language, as if downloaded."""
+    (models_folder / "best").mkdir(parents=True, exist_ok=True)
+    (models_folder / "best" / f"{language}.traineddata").write_bytes(b"model")
+
+
+def choose(dialog: "PenfoldRecognizeTextDialog", name: str) -> None:
+    dialog.language_row.set_selected(languages_shown(dialog).index(name))
+
+
+@pytest.mark.usefixtures("application")
+def test_high_accuracy_says_its_file_will_be_downloaded_and_how_big_it_is(models_folder: Path) -> None:
+    place_high(models_folder, "spa")
+    dialog = make_dialog(1, None, language="eng")
+    assert dialog.normal_check.get_active()
+    assert not dialog.download_note.get_visible()
+    dialog.high_check.set_active(True)
+    assert dialog.download_note.get_visible()
+    size = GLib.format_size(model_file("eng", Accuracy.HIGH).size)
+    assert dialog.download_note.get_label() == f"The file needed will be downloaded when recognition starts ({size})."
+    choose(dialog, "Spanish")  # downloaded already
+    assert not dialog.download_note.get_visible()
+    choose(dialog, "English")
+    assert dialog.download_note.get_visible()
+    dialog.normal_check.set_active(True)
+    assert not dialog.download_note.get_visible()
+
+
+@pytest.mark.usefixtures("application")
+def test_with_high_accuracy_downloaded_it_is_recognized_at_once(models_folder: Path) -> None:
+    place_high(models_folder, "spa")
+    dialog = make_dialog(2, None, language="spa")
+    requests = requests_of(dialog)
+    dialog.high_check.set_active(True)
+    dialog.recognize_button.emit("clicked")
+    [request] = requests
+    assert (request.positions, request.language, request.accuracy) == ([0, 1], "spa", Accuracy.HIGH)
+
+
+@pytest.mark.usefixtures("application")
+def test_the_file_for_high_accuracy_is_downloaded_first_showing_how_much_came(
+    fake_downloads: list[FakeDownload], models_folder: Path
+) -> None:
+    dialog = make_dialog(3, None, language="eng")
+    requests = requests_of(dialog)
+    dialog.high_check.set_active(True)
+    dialog.recognize_button.emit("clicked")
+
+    [download] = fake_downloads
+    assert download.destination == models_folder / "best" / "eng.traineddata"
+    assert requests == []
+    assert dialog.views.get_visible_child_name() == "progress"
+    assert dialog.page_label.get_label() == "Downloading the file needed"
+    assert dialog.size_label.get_visible()
+    assert not dialog.kept_note.get_visible()  # nothing is recognized yet
+    size = download.remote.size
+    download.go_on(size // 2)
+    assert dialog.progress_bar.get_fraction() == pytest.approx(0.5, abs=0.01)
+    assert dialog.size_label.get_label() == received_of(size // 2, size)
+
+    download.arrive()
+    [request] = requests
+    assert (request.positions, request.language, request.accuracy) == ([0, 1, 2], "eng", Accuracy.HIGH)
+    dialog.show_progress(1, 3)
+    assert not dialog.size_label.get_visible()
+    assert dialog.kept_note.get_visible()
+
+
+def received_of(received: int, size: int) -> str:
+    """How much came of how much, as the dialogue says it: the unit once, if both are in the same one."""
+    received_text, size_text = GLib.format_size(received), GLib.format_size(size)
+    unit = size_text.split("\xa0")[1]
+    return f"{received_text.removesuffix(chr(0xA0) + unit)} of {size_text}"
+
+
+@pytest.mark.usefixtures("application")
+@pytest.mark.parametrize("received", [6_200_000, 650_000, 0])
+def test_how_much_came_says_the_unit_once_if_both_are_in_the_same_one(received: int) -> None:
+    from penfold.ui.dialogs.recognize_text_dialog import _received_of
+
+    assert _received_of(received, 13_600_000) == received_of(received, 13_600_000)
+    assert _received_of(6_200_000, 13_600_000).count("MB") == 1
+    assert _received_of(650_000, 13_600_000).count("B") == 2  # kB and MB
+
+
+@pytest.mark.usefixtures("application")
+def test_a_download_that_fails_brings_back_the_options_with_the_error(fake_downloads: list[FakeDownload]) -> None:
+    dialog = make_dialog(1, None, language="eng")
+    requests = requests_of(dialog)
+    dialog.high_check.set_active(True)
+    dialog.recognize_button.emit("clicked")
+    fake_downloads[0].fail()
+
+    assert requests == []
+    assert dialog.views.get_visible_child_name() == "options"
+    assert dialog.accuracy_error.get_visible()
+    assert dialog.accuracy_error.get_label() == "Could not download. Check the internet connection."
+    assert not dialog.download_note.get_visible()  # the error says it instead
+    assert dialog.recognize_button.get_sensitive()
+    assert dialog.get_can_close()
+
+    dialog.normal_check.set_active(True)
+    assert not dialog.accuracy_error.get_visible()
+    dialog.high_check.set_active(True)
+    assert dialog.download_note.get_visible()
+
+
+@pytest.mark.usefixtures("application")
+def test_removing_the_file_for_high_accuracy_says_again_it_will_be_downloaded(models_folder: Path) -> None:
+    place_high(models_folder, "spa")
+    dialog = make_dialog(1, None, language="spa")
+    dialog.high_check.set_active(True)
+    assert not dialog.download_note.get_visible()
+    dialog._on_more_languages_clicked(Gtk.Button())
+    assert dialog._more_languages is not None
+    dialog._more_languages.remove("spa")
+    assert dialog.download_note.get_visible()
 
 
 @pytest.mark.usefixtures("application", "penfold_translations")
@@ -417,6 +537,51 @@ def test_closing_the_dialogue_cancels_the_downloads(
     process_pending_events()
     assert window.get_visible_dialog() is None
     assert [download.cancelled for download in fake_downloads] == [True, True]
+
+
+def test_cancelling_the_download_for_high_accuracy_recognizes_nothing(
+    window: "PenfoldWindow", tmp_path: Path, fake_downloads: list[FakeDownload]
+) -> None:
+    open_and_wait(window, make_scanned_pdf(tmp_path / "scan.pdf", [LINES]))
+    dialog = recognize_dialog(window)
+    choose(dialog, "English")
+    dialog.high_check.set_active(True)
+    dialog.recognize_button.emit("clicked")
+    assert not dialog.get_can_close()
+    dialog.cancel_button.emit("clicked")
+    process_pending_events()
+    assert window.get_visible_dialog() is None
+    assert fake_downloads[0].cancelled
+    assert page_text(window, 0) == ""
+
+
+def test_with_high_accuracy_the_text_is_read_with_its_file(
+    window: "PenfoldWindow",
+    tmp_path: Path,
+    models_folder: Path,
+    fake_downloads: list[FakeDownload],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from penfold.ui import text_recognizing
+
+    folders: list[Path | None] = []
+    recognition = text_recognizing.TextRecognition
+
+    def spied(*arguments: object, **keywords: object) -> object:
+        folders.append(keywords["data_folder"])  # type: ignore[arg-type]
+        return recognition(*arguments, **keywords)  # type: ignore[arg-type]
+
+    monkeypatch.setattr(text_recognizing, "TextRecognition", spied)
+    english = english_as(tmp_path / "tesseract", "eng") / "eng.traineddata"
+    open_and_wait(window, make_scanned_pdf(tmp_path / "scan.pdf", [LINES]))
+    dialog = recognize_dialog(window)
+    choose(dialog, "English")
+    dialog.high_check.set_active(True)
+    dialog.recognize_button.emit("clicked")
+    fake_downloads[0].arrive(english.read_bytes())  # Tesseract's own, as if it were that of high accuracy
+    wait_until(lambda: window.get_visible_dialog() is None, timeout=READING_TIME)
+    assert folders == [models_folder / "best"]
+    assert "Penfold reads scanned pages" in page_text(window, 0)
 
 
 def test_without_the_language_a_message_says_so(

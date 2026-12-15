@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: penfold\n"
 "Report-Msgid-Bugs-To: https://github.com/ibanurq/penfold/issues\n"
-"POT-Creation-Date: 2026-12-15 16:04+0100\n"
+"POT-Creation-Date: 2026-12-15 16:49+0100\n"
 "PO-Revision-Date: 2026-11-18 16:00+0100\n"
 "Last-Translator: ibanurq\n"
 "Language-Team: Spanish\n"
@@ -262,8 +262,8 @@ msgstr "Añadir páginas"
 #: data/ui/dialogs/add_pages_dialog.blp:20
 #: data/ui/dialogs/extract_pages_dialog.blp:21
 #: data/ui/dialogs/merge_dialog.blp:22 data/ui/dialogs/print_dialog.blp:20
-#: data/ui/dialogs/recognize_text_dialog.blp:42
-#: data/ui/dialogs/recognize_text_dialog.blp:223
+#: data/ui/dialogs/recognize_text_dialog.blp:43
+#: data/ui/dialogs/recognize_text_dialog.blp:292
 #: data/ui/dialogs/save_as_dialog.blp:22 penfold/ui/comment_popover.py:37
 #: penfold/ui/dialogs/conversation_dialog.py:90
 #: penfold/ui/dialogs/password_question.py:64
@@ -284,8 +284,8 @@ msgstr "_Añadir"
 
 #: data/ui/dialogs/add_pages_dialog.blp:39
 #: data/ui/dialogs/extract_pages_dialog.blp:43
-#: data/ui/dialogs/recognize_text_dialog.blp:75
-#: data/ui/dialogs/recognize_text_dialog.blp:92
+#: data/ui/dialogs/recognize_text_dialog.blp:76
+#: data/ui/dialogs/recognize_text_dialog.blp:93
 #: data/ui/preferences_dialog.blp:81 data/ui/sidebar/sidebar.blp:47
 #: penfold/ui/dialogs/properties_dialog.py:241
 #: penfold/ui/dialogs/protection_dialog.py:499
@@ -351,7 +351,7 @@ msgstr "Páginas a extraer"
 #. Hyphens and spaces that do not break, so that a range never splits at the end of a line and the example stays
 #. whole.
 #: data/ui/dialogs/extract_pages_dialog.blp:51
-#: data/ui/dialogs/recognize_text_dialog.blp:100
+#: data/ui/dialogs/recognize_text_dialog.blp:101
 msgid ""
 "Separate single pages with commas and group ranges with a dash (with no last "
 "number, it runs to the last page). Example: 1, 4, 7‑10, 15, 22‑"
@@ -361,7 +361,7 @@ msgstr ""
 "Ejemplo: 1, 4, 7‑10, 15, 22‑"
 
 #: data/ui/dialogs/extract_pages_dialog.blp:64
-#: data/ui/dialogs/recognize_text_dialog.blp:126
+#: data/ui/dialogs/recognize_text_dialog.blp:127
 msgid "The numbers are the position of each page, not its label."
 msgstr "Los números son la posición de cada página, no su etiqueta."
 
@@ -487,24 +487,24 @@ msgstr "Otros tipos"
 msgid "Attachments, sounds, etc."
 msgstr "Archivos adjuntos, sonidos, etc."
 
-#: data/ui/dialogs/recognize_text_dialog.blp:8
-#: data/ui/dialogs/recognize_text_dialog.blp:31
+#: data/ui/dialogs/recognize_text_dialog.blp:9
+#: data/ui/dialogs/recognize_text_dialog.blp:32
 msgid "Recognize Text"
 msgstr "Reconocer texto"
 
-#: data/ui/dialogs/recognize_text_dialog.blp:49
+#: data/ui/dialogs/recognize_text_dialog.blp:50
 msgid "_Recognize"
 msgstr "_Reconocer"
 
-#: data/ui/dialogs/recognize_text_dialog.blp:61
+#: data/ui/dialogs/recognize_text_dialog.blp:62
 msgid "Pages to Recognize"
 msgstr "Páginas a reconocer"
 
-#: data/ui/dialogs/recognize_text_dialog.blp:64
+#: data/ui/dialogs/recognize_text_dialog.blp:65
 msgid "Whole Document"
 msgstr "Todo el documento"
 
-#: data/ui/dialogs/recognize_text_dialog.blp:113
+#: data/ui/dialogs/recognize_text_dialog.blp:114
 msgid ""
 "You can also select them in the thumbnails panel and choose “Recognize "
 "Text…” with the right mouse button."
@@ -512,21 +512,47 @@ msgstr ""
 "También puedes seleccionarlas en el panel de miniaturas y elegir «Reconocer "
 "texto…» con el botón derecho."
 
-#: data/ui/dialogs/recognize_text_dialog.blp:152
+#: data/ui/dialogs/recognize_text_dialog.blp:153
 msgid "Language of the Text"
 msgstr "Idioma del texto"
 
-#: data/ui/dialogs/recognize_text_dialog.blp:155
+#: data/ui/dialogs/recognize_text_dialog.blp:156
 #: penfold/ui/dialogs/properties_dialog.py:245
 msgid "Language"
 msgstr "Idioma"
 
-#: data/ui/dialogs/recognize_text_dialog.blp:160
-#: data/ui/dialogs/recognize_text_dialog.blp:165
+#: data/ui/dialogs/recognize_text_dialog.blp:161
+#: data/ui/dialogs/recognize_text_dialog.blp:166
 msgid "Download More Languages"
 msgstr "Descargar más idiomas"
 
-#: data/ui/dialogs/recognize_text_dialog.blp:211
+#: data/ui/dialogs/recognize_text_dialog.blp:177
+msgid "Accuracy"
+msgstr "Exactitud"
+
+#: data/ui/dialogs/recognize_text_dialog.blp:180
+#: penfold/ui/format_popover.py:150
+msgid "Normal"
+msgstr "Normal"
+
+#: data/ui/dialogs/recognize_text_dialog.blp:181
+msgid "Fast; enough with good scans"
+msgstr "Rápida; suficiente con escaneos buenos"
+
+#: data/ui/dialogs/recognize_text_dialog.blp:192
+msgid "High"
+msgstr "Alta"
+
+#: data/ui/dialogs/recognize_text_dialog.blp:193
+msgid "For poor quality scans; takes almost twice as long"
+msgstr "Para escaneos de poca calidad; tarda casi el doble"
+
+#: data/ui/dialogs/recognize_text_dialog.blp:219
+#: penfold/ui/dialogs/more_languages_page.py:153
+msgid "Could not download. Check the internet connection."
+msgstr "No se pudo descargar. Comprueba la conexión a internet."
+
+#: data/ui/dialogs/recognize_text_dialog.blp:280
 msgid "If you cancel, the pages already recognized are kept."
 msgstr "Si cancelas, se conservan las páginas ya reconocidas."
 
@@ -1302,28 +1328,24 @@ msgstr "Cancelar la descarga"
 msgid "Remove"
 msgstr "Quitar"
 
-#: penfold/ui/dialogs/more_languages_page.py:158
-msgid "Could not download. Check the internet connection."
-msgstr "No se pudo descargar. Comprueba la conexión a internet."
-
 #. Translators: a language Penfold includes, with the file for high accuracy downloaded and its size.
-#: penfold/ui/dialogs/more_languages_page.py:170
+#: penfold/ui/dialogs/more_languages_page.py:165
 #, python-brace-format
 msgid "Included · High accuracy, {size}"
 msgstr "De serie · Exactitud alta, {size}"
 
-#: penfold/ui/dialogs/more_languages_page.py:173
+#: penfold/ui/dialogs/more_languages_page.py:168
 msgid "Included"
 msgstr "De serie"
 
-#: penfold/ui/dialogs/more_languages_page.py:187
+#: penfold/ui/dialogs/more_languages_page.py:182
 #, python-brace-format
 msgid "{count} language."
 msgid_plural "{count} languages."
 msgstr[0] "{count} idioma."
 msgstr[1] "{count} idiomas."
 
-#: penfold/ui/dialogs/more_languages_page.py:189
+#: penfold/ui/dialogs/more_languages_page.py:184
 msgid "Penfold does not have permission to connect to the internet."
 msgstr "Penfold no tiene permiso para conectarse a internet."
 
@@ -1918,10 +1940,26 @@ msgstr ""
 msgid "Repeat Password"
 msgstr "Repetir la contraseña"
 
-#: penfold/ui/dialogs/recognize_text_dialog.py:130
+#. Translators: under "High" accuracy, when the file it needs for the language is not downloaded yet.
+#: penfold/ui/dialogs/recognize_text_dialog.py:166
+#, python-brace-format
+msgid "The file needed will be downloaded when recognition starts ({size})."
+msgstr "El archivo necesario se descargará al iniciar el reconocimiento ({size})."
+
+#: penfold/ui/dialogs/recognize_text_dialog.py:173
 #, python-brace-format
 msgid "Page {number} of {count}"
 msgstr "Página {number} de {count}"
+
+#: penfold/ui/dialogs/recognize_text_dialog.py:181
+msgid "Downloading the file needed"
+msgstr "Descargando el archivo necesario"
+
+#. Translators: while a file is downloaded, how much came of its size: "6.2 of 13.6 MB", or "650.0 kB of 13.6 MB".
+#: penfold/ui/dialogs/recognize_text_dialog.py:299
+#, python-brace-format
+msgid "{received} of {size}"
+msgstr "{received} de {size}"
 
 #: penfold/ui/dialogs/signature_dialog.py:46
 #, python-brace-format
@@ -2067,10 +2105,6 @@ msgstr "Grosor"
 #: penfold/ui/format_popover.py:150
 msgid "Small"
 msgstr "Pequeña"
-
-#: penfold/ui/format_popover.py:150
-msgid "Normal"
-msgstr "Normal"
 
 #: penfold/ui/format_popover.py:150
 msgid "Large"

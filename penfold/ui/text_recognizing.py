@@ -3,7 +3,8 @@
 The languages offered are those Penfold has (English and Spanish) and those downloaded. The dialogue opens with the
 language of the document, if the PDF says it and Penfold has it; else that of the interface, if Penfold has it; else
 English. When "Recognize" is pressed, Penfold first makes sure Tesseract and that language are there (only Penfold run
-from its code may lack them), then reads the pages without text while the dialogue shows how far it went. When it ends,
+from its code may lack them), then reads the pages without text while the dialogue shows how far it went (with high
+accuracy, with the file for it, which the dialogue downloads first if need be). When it ends,
 the text of the pages read is put on the document as one edit, with a notice and Undo; cancelled, the pages read are
 kept all the same. If every page had text already, a notice says so.
 """
@@ -18,7 +19,7 @@ from gi.repository import Gtk
 from penfold.document.commands.text import AddTextLayers
 from penfold.document.document import OpenDocument
 from penfold.document.history import Command
-from penfold.recognition.models import Accuracy, Models
+from penfold.recognition.models import Models
 from penfold.recognition.recognition import Outcome, PageToRead, TextRecognition
 from penfold.recognition.tesseract import (
     LanguageMissingError,
@@ -98,7 +99,7 @@ class TextRecognizing:
         self.cancel()
 
     def _on_recognize_requested(self, dialog: PenfoldRecognizeTextDialog, request: TextToRecognize) -> None:
-        data_folder = self._models.data_folder(request.language, Accuracy.NORMAL)
+        data_folder = self._models.data_folder(request.language, request.accuracy)
         try:
             program = check_language(request.language, data_folder)
         except TesseractMissingError:

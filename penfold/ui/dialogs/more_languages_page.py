@@ -113,6 +113,7 @@ class PenfoldMoreLanguagesPage(Adw.NavigationPage):
 
     def _on_download_changed(self, _downloads: LanguageDownloads, language: str, accuracy: str) -> None:
         if accuracy != Accuracy.NORMAL.value:
+            self._show_row(self._row(language))  # the file for high accuracy of a language Penfold includes
             return
         if self._downloads.progress(language, Accuracy.NORMAL) is not None:
             self._show_row(self._row(language))  # how far it went

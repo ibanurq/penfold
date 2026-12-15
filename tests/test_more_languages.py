@@ -11,7 +11,7 @@ import pytest
 from gi.repository import Adw, GLib, Gtk
 
 from penfold.recognition.models import Accuracy, Models, model_file
-from tests.gtk_helpers import process_pending_events, wait_until
+from tests.gtk_helpers import wait_until
 from tests.model_files import FakeDownload
 
 if TYPE_CHECKING:
@@ -261,6 +261,17 @@ def test_a_download_that_fails_says_so_in_red_and_can_be_tried_again(
 
 
 @pytest.mark.usefixtures("in_english")
+def test_the_file_for_high_accuracy_of_an_included_language_appears_in_its_row_once_downloaded(
+    make_dialog: Callable[[], "PenfoldRecognizeTextDialog"], fake_downloads: list[FakeDownload]
+) -> None:
+    dialog = make_dialog()
+    page = open_languages(dialog)
+    dialog._downloads.start("spa", Accuracy.HIGH)
+    fake_downloads[0].arrive(b"model")
+    assert row_named(page.downloaded_group, "Spanish").get_subtitle() == "Included · High accuracy, 5 bytes"
+
+
+@pytest.mark.usefixtures("in_english")
 def test_a_download_cancelled_leaves_the_language_available(
     make_dialog: Callable[[], "PenfoldRecognizeTextDialog"], fake_downloads: list[FakeDownload]
 ) -> None:
@@ -313,7 +324,6 @@ def test_more_languages_has_a_size_of_its_own_and_back_the_options_follow_theirs
     assert not dialog.get_follows_content_size()
     assert (dialog.get_content_width(), dialog.get_content_height()) == (440, 640)
     dialog.navigation.pop()
-    process_pending_events()
-    assert dialog.get_follows_content_size()
+    wait_until(dialog.get_follows_content_size)  # once the page went, at the end of its animation
     dialog.force_close()
     window.destroy()

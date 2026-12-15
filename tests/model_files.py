@@ -51,10 +51,10 @@ class FakeDownload:
         """Say that so many bytes were received."""
         self._progress(received, self.remote.size)
 
-    def arrive(self) -> None:
-        """Put the file in place and say so."""
+    def arrive(self, content: bytes = b"model") -> None:
+        """Put the file in place, with this content, and say so."""
         self.destination.parent.mkdir(parents=True, exist_ok=True)
-        self.destination.write_bytes(b"model")
+        self.destination.write_bytes(content)
         self._finished(None)
 
     def fail(self) -> None:

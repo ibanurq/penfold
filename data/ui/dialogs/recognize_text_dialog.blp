@@ -3,7 +3,8 @@ using Adw 1;
 
 translation-domain "penfold";
 
-// "Recognize Text": which pages and in what language; then, while they are read, the progress and Cancel.
+// "Recognize Text": which pages, in what language and with what accuracy; then, while they are read (or while the
+// file for high accuracy is downloaded), the progress and Cancel.
 template $PenfoldRecognizeTextDialog: Adw.Dialog {
   title: _("Recognize Text");
   // The height follows the view shown: the progress is shorter than the options.
@@ -171,6 +172,62 @@ template $PenfoldRecognizeTextDialog: Adw.Dialog {
                     }
                   }
                 }
+
+                Adw.PreferencesGroup {
+                  title: _("Accuracy");
+
+                  Adw.ActionRow {
+                    title: _("Normal");
+                    subtitle: _("Fast; enough with good scans");
+                    activatable-widget: normal_check;
+
+                    [prefix]
+                    CheckButton normal_check {
+                      active: true;
+                      toggled => $_on_accuracy_toggled();
+                    }
+                  }
+
+                  Adw.ActionRow high_row {
+                    title: _("High");
+                    subtitle: _("For poor quality scans; takes almost twice as long");
+                    activatable-widget: high_check;
+
+                    [prefix]
+                    CheckButton high_check {
+                      group: normal_check;
+                      toggled => $_on_accuracy_toggled();
+                    }
+                  }
+
+                  // Only with "High", if its file for the language is not downloaded: in the colour of Recognize, which
+                  // does not alarm.
+                  Label download_note {
+                    visible: false;
+                    wrap: true;
+                    xalign: 0;
+                    margin-top: 12;
+
+                    styles [
+                      "accent",
+                      "caption",
+                    ]
+                  }
+
+                  // When that download failed.
+                  Label accuracy_error {
+                    label: _("Could not download. Check the internet connection.");
+                    visible: false;
+                    wrap: true;
+                    xalign: 0;
+                    margin-top: 12;
+
+                    styles [
+                      "error",
+                      "caption",
+                    ]
+                  }
+                }
               };
             };
           }
@@ -207,7 +264,19 @@ template $PenfoldRecognizeTextDialog: Adw.Dialog {
               margin-top: 12;
             }
 
-            Label {
+            // While the file for high accuracy is downloaded: how much came of how much.
+            Label size_label {
+              visible: false;
+              xalign: 0;
+              margin-top: 12;
+
+              styles [
+                "dim-label",
+                "caption",
+              ]
+            }
+
+            Label kept_note {
               label: _("If you cancel, the pages already recognized are kept.");
               wrap: true;
               xalign: 0;
