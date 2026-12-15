@@ -6,9 +6,9 @@ import pikepdf
 import pytest
 from gi.repository import GLib, Poppler
 
-from penfold.recognition.skew import LIMIT, straightening_angle
+from penfold.recognition.skew import LIMIT, _ink, straightening_angle
 from penfold.rendering.renderer import draw_page
-from tests.sample_pdfs import make_scanned_pdf
+from tests.sample_pdfs import SCAN_FONT, make_scanned_pdf
 
 LINES = [
     "Penfold reads scanned pages and finds their words,",
@@ -26,6 +26,51 @@ def first_page(path: Path) -> Poppler.Page:
 def test_it_tells_how_much_to_turn_a_crooked_page(tmp_path: Path, tilt: float) -> None:
     page = first_page(make_scanned_pdf(tmp_path / "scan.pdf", [LINES], tilt=tilt))
     assert straightening_angle(draw_page(page, 0, 150 / 72)) == pytest.approx(-tilt, abs=0.05)
+
+
+def make_book_scan(path: Path, tilt: float) -> Path:
+    """A PDF of a page of a book scanned open on a dark lid: the paper, crooked, on dark grey, a shadow by its spine.
+
+    Half an A5 page down at 150 pixels per inch: 874 by 1240 pixels.
+    """
+    from PIL import Image, ImageDraw, ImageFont
+
+    font = ImageFont.truetype(str(SCAN_FONT), 150 * 12 // 72)  # 12 points.
+    picture = Image.new("L", (874, 1240), 60)
+    draw = ImageDraw.Draw(picture)
+    draw.rectangle((90, 70, 830, 1180), fill=235)
+    for column in range(40):  # The shadow by the spine, from dark to the paper.
+        draw.line((90 + column, 70, 90 + column, 1180), fill=60 + column * 4)
+    for number in range(36):
+        draw.text((160, 110 + number * 29), LINES[number % len(LINES)], fill=20, font=font)
+    picture.rotate(tilt, resample=Image.Resampling.BICUBIC, fillcolor=60).save(path, "PDF", resolution=150)
+    return path
+
+
+@pytest.mark.parametrize("tilt", [-7.6, 3])
+def test_a_page_on_a_dark_background_is_straightened(tmp_path: Path, tilt: float) -> None:
+    """The dark around the paper is not ink: only what is darker than its surroundings, like letters, is."""
+    page = first_page(make_book_scan(tmp_path / "book.pdf", tilt))
+    assert straightening_angle(draw_page(page, 0, 150 / 72)) == pytest.approx(-tilt, abs=0.05)
+
+
+def test_only_what_is_darker_than_its_surroundings_is_ink() -> None:
+    """Letters are ink; the dark around the paper of a scan, its shadows and its greys are not, however dark."""
+    from PIL import Image, ImageDraw, ImageFont
+
+    picture = Image.new("L", (1000, 600), 235)
+    draw = ImageDraw.Draw(picture)
+    draw.rectangle((0, 0, 499, 599), fill=50)  # The lid of the scanner, dark.
+    for column in range(150):  # A shadow, from dark to the paper.
+        draw.line((500 + column, 0, 500 + column, 599), fill=50 + column)
+    font = ImageFont.truetype(str(SCAN_FONT), 40)
+    for number in range(5):
+        draw.text((680, 100 + number * 80), "Penfold", fill=20, font=font)
+    ink = _ink(picture, 1000)
+    letters = ink.crop((680, 100, 830, 500)).histogram()[255]
+    elsewhere = ink.histogram()[255] - letters
+    assert letters > 1000
+    assert elsewhere < 0.01 * 1000 * 600
 
 
 def test_a_page_hardly_crooked_is_left_as_it_is(tmp_path: Path) -> None:

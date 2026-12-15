@@ -2,7 +2,8 @@
 
 The page is drawn as it will be read and its ink is turned by small angles, one after another: the angle that leaves the
 lines of text level is the one whose rows of pixels are most unlike their neighbours (full of ink along a line, empty
-between two). First roughly, on a small picture, and then more finely, on a larger one.
+between two). First roughly, on a small picture, and then more finely, on a larger one. Ink is what is darker than
+around it, like letters: not the dark around the paper of a scan, its shadows or its greys, which would hide the lines.
 
 A page without clear lines of text (a photo, a blank page, a page with a word or two, a page on its side) is not
 straightened: turning it would only make it crooked.
@@ -12,7 +13,7 @@ import itertools
 import statistics
 
 import cairo
-from PIL import Image, ImageOps
+from PIL import Image, ImageChops, ImageFilter, ImageOps
 
 # How crooked a page may be, at most, in degrees either way (a page of a book scanned open was 7.6°).
 LIMIT = 15.0
@@ -26,10 +27,14 @@ FINE_SIDE = 1200
 FINE_STEPS = (0.1, 0.02)
 STEPS_EITHER_WAY = 5
 # How much better the best rough angle has to be than most for the page to have clear lines of text. Measured
-# 2026-12-15: pages of text, 30 to 130; a page on its side, 2.9; two words, 4.1; a photo, 1.3.
+# 2026-12-15: pages of text, 88 to 163; a page of a book scanned open, on a dark lid, 36; a page on its side, 2.7; two
+# words, 3.2; a photo, 1.2.
 CLEAR_LINES = 10.0
-# The grey below which a pixel is ink, once the picture spans from black to white.
-INK = 128
+# What is around a pixel, to tell whether it is darker: a square this many times smaller than the picture's longer side
+# (on a page, a few lines of text).
+AROUND = 60
+# How much darker than around it a pixel is, at least, to be ink, in greys from 0 to 255.
+INK = 20
 
 
 def straightening_angle(surface: cairo.ImageSurface) -> float:
@@ -51,10 +56,12 @@ def straightening_angle(surface: cairo.ImageSurface) -> float:
 
 
 def _ink(grey: Image.Image, side: int) -> Image.Image:
-    """The ink of a picture, white on black, made at most side pixels across and down."""
+    """The ink of a picture, white on black, made at most side pixels across and down: what is darker than around it."""
     small = grey.copy()
     small.thumbnail((side, side))
-    return ImageOps.autocontrast(small).point(lambda value: 255 if value < INK else 0)
+    around = small.filter(ImageFilter.BoxBlur(max(1, round(max(small.size) / AROUND))))
+    darker = ImageChops.subtract(around, small)  # How much darker than around it each pixel is; 0 if lighter.
+    return darker.point(lambda value: 255 if value > INK else 0)
 
 
 def _level(ink: Image.Image, angle: float) -> int:
