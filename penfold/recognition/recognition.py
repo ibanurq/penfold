@@ -1,9 +1,10 @@
 """Recognizing the text of some pages, in a thread of its own: each page is drawn as a picture and read by Tesseract.
 
 Pages that already have text are left out: only the others are read. A scanned page is drawn as sharp as its scan
-(drawing it larger reads worse), at most 300 pixels per inch; any other page, at 300. When it ends, cancelled or not,
-the text of the pages read goes into new versions of their source PDFs (text_layers.py), for the window to put on the
-document as one edit (commands/text.py).
+(drawing it larger reads worse), at most 300 pixels per inch; any other page, at 300. Before reading a page, it is
+turned upright if it is upside down or on its side and Tesseract is sure of it (tesseract.py): it is read as it will
+look. When it ends, cancelled or not, the text of the pages read goes into new versions of their source PDFs
+(text_layers.py), turned as they were read, for the window to put on the document as one edit (commands/text.py).
 """
 
 import contextlib
@@ -13,6 +14,7 @@ import threading
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import Protocol
 
 import cairo
 import pikepdf
@@ -20,10 +22,11 @@ from gi.repository import GLib, Poppler
 
 from penfold.document.geometry import Size
 from penfold.document.page_images import scan_resolution
+from penfold.document.pages import FULL_TURN
 from penfold.document.sources import SourceFile, Spans, locate
 from penfold.document.text_layers import TextLayer, TextLayerError, new_versions
 from penfold.errors import PenfoldError
-from penfold.recognition.tesseract import Reading, RecognitionError
+from penfold.recognition.tesseract import OrientationCheck, Reading, RecognitionError
 from penfold.rendering.poppler_sources import PopplerSources
 from penfold.rendering.renderer import POPPLER_DRAWING, draw_page
 
@@ -35,6 +38,14 @@ MIN_RESOLUTION = 72
 # …and with at most this many pixels, for a very large page (an A2 page at 300 pixels per inch has 35 million).
 MAX_PIXELS = 40_000_000
 BYTES_PER_RGB = 3
+
+
+class _Stoppable[T](Protocol):
+    """Tesseract run on a page (tesseract.py): it can be stopped from another thread, and then run returns None."""
+
+    def run(self) -> T | None: ...
+
+    def stop(self) -> None: ...
 
 
 @dataclass(frozen=True)
@@ -52,6 +63,8 @@ class Outcome:
     Attributes:
         versions: the new versions of the source PDFs with the text of the pages read, by the position of their source;
             the one who gets them puts them on the document or closes them.
+        turned: how much the pages turned upright are turned, by their source index, in degrees clockwise: in the new
+            versions, on top of the turn they had (their own and Penfold's).
         recognized: how many pages were read.
         to_read: how many pages had no text and were to be read; 0 if all of them had text.
         cancelled: whether it was stopped before reading them all.
@@ -59,6 +72,7 @@ class Outcome:
     """
 
     versions: dict[int, SourceFile] = field(default_factory=dict)
+    turned: dict[int, int] = field(default_factory=dict)
     recognized: int = 0
     to_read: int = 0
     cancelled: bool = False
@@ -101,7 +115,7 @@ class TextRecognition:
         self._finished = finished
         self._cancelled = threading.Event()
         self._lock = threading.Lock()
-        self._reading: Reading | None = None
+        self._running: _Stoppable[object] | None = None
         self._thread = threading.Thread(target=self._work, name="penfold-recognition", daemon=True)
 
     def start(self) -> None:
@@ -112,8 +126,8 @@ class TextRecognition:
         """Stop reading as soon as possible: the pages read are kept, and finished is called all the same."""
         with self._lock:
             self._cancelled.set()
-            if self._reading is not None:
-                self._reading.stop()
+            if self._running is not None:
+                self._running.stop()
 
     def _work(self) -> None:
         # Whatever happens, finished is called: the window waits for it.
@@ -136,13 +150,18 @@ class TextRecognition:
             for number, page in enumerate(to_read, start=1):
                 GLib.idle_add(_once, self._progress, number, len(to_read))
                 try:
-                    pdf = self._read(pages, page, Path(folder) / f"page-{number}.ppm")
+                    layer = self._read(pages, page, Path(folder) / f"page-{number}.ppm")
                 except RecognitionError as failed:
                     problem = failed
                     break
-                if pdf is None:
+                if layer is None:
                     break  # Cancelled.
-                layers[page.source_index] = TextLayer(pdf, page.turn)
+                layers[page.source_index] = layer
+            turned = {
+                page.source_index: (layers[page.source_index].turn - page.turn) % FULL_TURN
+                for page in to_read
+                if page.source_index in layers and layers[page.source_index].turn != page.turn
+            }
             versions: dict[int, SourceFile] = {}
             if layers:
                 try:
@@ -150,24 +169,43 @@ class TextRecognition:
                 except TextLayerError as not_written:
                     problem, layers = problem or not_written, {}
             cancelled = self._cancelled.is_set() and len(layers) < len(to_read)
-            return Outcome(versions, len(layers), len(to_read), cancelled, problem)
+            return Outcome(versions, turned if versions else {}, len(layers), len(to_read), cancelled, problem)
 
-    def _read(self, pages: "_Pages", page: PageToRead, image: Path) -> Path | None:
-        """Draw a page as a picture and have Tesseract read it; None if cancelled.
+    def _read(self, pages: "_Pages", page: PageToRead, image: Path) -> TextLayer | None:
+        """Draw a page as a picture, turn it upright if need be, and have Tesseract read it.
+
+        Returns what was read, with how the page was turned to be read; None if cancelled.
 
         Raises:
-            RecognitionError: the page cannot be drawn, or Tesseract cannot read it.
+            RecognitionError: the page cannot be drawn, or Tesseract cannot tell how it is turned or read it.
         """
-        resolution = pages.resolution(page.source_index)
+        index = page.source_index
+        resolution = pages.resolution(index)
         try:
-            pages.draw(page, resolution, image)
-            with self._lock:
-                if self._cancelled.is_set():
-                    return None
-                reading = self._reading = Reading(self._program, image, self._language, resolution)
-            return reading.run()
+            turn = page.turn
+            pages.draw(index, turn, resolution, image)
+            orientation = self._run(OrientationCheck(self._program, image, resolution))
+            if orientation is None:
+                return None
+            if orientation.sure and orientation.turn:
+                turn = (turn + orientation.turn) % FULL_TURN
+                pages.draw(index, turn, resolution, image)
+            pdf = self._run(Reading(self._program, image, self._language, resolution))
+            return None if pdf is None else TextLayer(pdf, turn)
         finally:
             image.unlink(missing_ok=True)
+
+    def _run[T](self, run: "_Stoppable[T]") -> T | None:
+        """Run Tesseract, unless cancelled; cancelling stops it. None if cancelled.
+
+        Raises:
+            RecognitionError: Tesseract could not do it.
+        """
+        with self._lock:
+            if self._cancelled.is_set():
+                return None
+            self._running = run
+        return run.run()
 
 
 class _Pages:
@@ -197,13 +235,13 @@ class _Pages:
         """
         return reading_resolution(self._scan_resolution(source_index), self._page(source_index).get_size())
 
-    def draw(self, page: PageToRead, resolution: int, image: Path) -> None:
-        """Draw a page, turned as it is shown, into a picture file (see write_picture).
+    def draw(self, source_index: int, turn: int, resolution: int, image: Path) -> None:
+        """Draw a page, turned on top of its own turn, into a picture file (see write_picture).
 
         Raises:
             RecognitionError: Poppler cannot read the page, or the file cannot be written.
         """
-        surface = draw_page(self._page(page.source_index), page.turn, resolution / POINTS_PER_INCH)
+        surface = draw_page(self._page(source_index), turn, resolution / POINTS_PER_INCH)
         try:
             write_picture(surface, image)
         except OSError as error:

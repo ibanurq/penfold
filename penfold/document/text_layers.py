@@ -4,6 +4,9 @@ Tesseract writes the text it reads on a page as a PDF of one page with only that
 on the page (a text-only PDF). Penfold puts that page on top of the page of the document, like tracing paper: what is
 seen stays the same, and the text can be selected, copied, searched and underlined.
 
+A page that was turned upright to be read is turned in the new version too, with its own turn (/Rotate), so that it
+looks as it was read.
+
 The source PDFs are not changed while the document is open (sources.py): the text goes into a new version of each source
 PDF, written apart, that the document reads from then on; undoing goes back to the version before.
 """
@@ -31,12 +34,13 @@ class TextLayerError(PenfoldError):
 
 @dataclass(frozen=True)
 class TextLayer:
-    """The text recognized on a page: Tesseract's text-only PDF of it, and the turn the page was read with.
+    """The text recognized on a page: Tesseract's text-only PDF of it, and how the page was turned to be read.
 
     Attributes:
         path: a PDF of one page with the text, the size of the page as it was read: its crop box, turned.
-        turn: the turn Penfold gives the page (pages.Page.rotation), in degrees clockwise, on top of its own: the page
-            is read as it is shown. In the new version, the page has it as its own too (write_with_text_layers).
+        turn: how the page was turned to be read, on top of its own turn, in degrees clockwise: the turn Penfold gives
+            it (pages.Page.rotation), as it is read as it is shown, and the one that turned it upright, if any. In the
+            new version, the page has it as its own too (write_with_text_layers).
     """
 
     path: Path
@@ -87,11 +91,11 @@ def _new_version(span: SourceSpan, layers: Mapping[int, TextLayer]) -> SourceFil
 def write_with_text_layers(span: SourceSpan, layers: Mapping[int, TextLayer], target: Path) -> None:
     """Write a source PDF to another file with a text layer on top of some of its pages, by their index in it.
 
-    Each layer covers the crop box of its page, turned back from the way the page was read (its own turn and Penfold's).
-    A page read with a turn of Penfold's keeps it as its own (/Rotate), so that it shows as it was read, its text
-    upright: Poppler selects badly text that is turned within its page. The edit then takes the turn away from Penfold's
-    (commands/text.py), and the page looks the same. The file keeps the encryption of the PDF, with its passwords and
-    permissions, and its metadata as it is.
+    Each layer covers the crop box of its page, turned back from the way the page was read (its own turn and the turn
+    of the layer). A page read with a turn keeps it as its own (/Rotate), so that it shows as it was read, its text
+    upright: Poppler selects badly text that is turned within its page. The edit then takes Penfold's turn away from it
+    (commands/text.py): the page looks the same, or upright if it was turned upright to be read. The file keeps the
+    encryption of the PDF, with its passwords and permissions, and its metadata as it is.
 
     Raises:
         TextLayerError: the PDF or a text-only PDF cannot be read, or the file cannot be written.

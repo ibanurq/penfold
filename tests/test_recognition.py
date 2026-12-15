@@ -9,6 +9,7 @@ import pikepdf
 import pytest
 from gi.repository import GLib, Poppler
 
+from penfold.document.page_frame import PageFrame
 from penfold.document.sources import Spans
 from penfold.recognition import tesseract
 from penfold.recognition.recognition import (
@@ -22,7 +23,10 @@ from penfold.recognition.recognition import (
     write_picture,
 )
 from penfold.recognition.tesseract import (
+    SURE_ORIENTATION,
     LanguageMissingError,
+    Orientation,
+    OrientationCheck,
     Reading,
     RecognitionError,
     TesseractMissingError,
@@ -35,6 +39,14 @@ from tests.gtk_helpers import wait_until
 from tests.sample_pdfs import make_pdf, make_scanned_pdf, make_text_only_pdf, source_spans
 
 LINES = ["Penfold reads scanned pages", "and finds their words"]
+# Enough text for Tesseract to be sure how a page is turned.
+PARAGRAPH = [
+    "Penfold reads scanned pages and finds their words,",
+    "turning upright the pages scanned upside down",
+    "or on their side, and straightening the crooked ones,",
+    "so that their text can be selected, copied",
+    "and searched like the text of any other page.",
+]
 A4 = (595.0, 842.0)
 
 
@@ -139,6 +151,46 @@ def test_a_picture_tesseract_cannot_read_is_an_error(tmp_path: Path) -> None:
         Reading(find_program(), broken, "eng", 150).run()
 
 
+def picture_of(tmp_path: Path, scan: Path) -> Path:
+    """A PNG of the first page of a scan, drawn at 150 pixels per inch as Penfold draws it to be read."""
+    page = Poppler.Document.new_from_file(GLib.filename_to_uri(str(scan), None), None).get_page(0)
+    image = tmp_path / "page.png"
+    draw_page(page, 0, 150 / 72).write_to_png(str(image))
+    return image
+
+
+@pytest.mark.parametrize(("turn", "upright"), [(0, 0), (90, 270), (180, 180), (270, 90)])
+def test_tesseract_tells_how_a_page_is_turned(tmp_path: Path, turn: int, upright: int) -> None:
+    """A page scanned turned clockwise is turned upright the other way."""
+    image = picture_of(tmp_path, make_scanned_pdf(tmp_path / "scan.pdf", [PARAGRAPH], turn=turn))
+    orientation = OrientationCheck(find_program(), image, 150).run()
+    assert orientation is not None
+    assert orientation.turn == upright
+    assert orientation.sure
+
+
+def test_tesseract_is_not_sure_of_a_page_with_little_text(tmp_path: Path) -> None:
+    image = picture_of(tmp_path, make_pdf(tmp_path / "blank.pdf", page_count=1))
+    assert OrientationCheck(find_program(), image, 150).run() == Orientation(0, 0.0)
+    assert not Orientation(180, SURE_ORIENTATION - 0.1).sure
+
+
+def test_a_check_stopped_tells_nothing(tmp_path: Path) -> None:
+    check = OrientationCheck(slow_program(tmp_path), tmp_path / "page.png", 150)
+    threading.Timer(0.3, check.stop).start()
+    assert check.run() is None
+
+
+def test_a_check_tesseract_cannot_do_is_an_error(tmp_path: Path) -> None:
+    with pytest.raises(RecognitionError, match="cannot read"):
+        OrientationCheck(failing_program(tmp_path), tmp_path / "page.png", 150).run()
+    talkative = tmp_path / "talkative-tesseract"
+    talkative.write_text("#!/bin/sh\necho 'Something else'\n")
+    talkative.chmod(0o755)
+    with pytest.raises(RecognitionError, match="Something else"):
+        OrientationCheck(str(talkative), tmp_path / "page.png", 150).run()
+
+
 def recognize(
     spans: Spans, pages: list[PageToRead], program: str | None = None, *, cancel: bool = False
 ) -> tuple[Outcome, list[tuple[int, int]]]:
@@ -181,11 +233,40 @@ def test_the_pages_without_text_are_read_and_written_in_new_versions(tmp_path: P
 
 
 def test_a_page_is_read_as_it_is_shown(tmp_path: Path) -> None:
-    """A page scanned on its side, turned upright in Penfold, is read upright."""
-    spans = source_spans(make_scanned_pdf(tmp_path / "scan.pdf", [LINES], turn=90))
+    """A page scanned on its side, turned upright in Penfold, is read upright, and not turned more."""
+    spans = source_spans(make_scanned_pdf(tmp_path / "scan.pdf", [PARAGRAPH], turn=90))
     outcome, _progress = recognize(spans, [PageToRead(0, turn=270)])
     try:
         assert "Penfold reads scanned pages" in text_of(outcome.versions[0].path)
+        assert outcome.turned == {}
+    finally:
+        for version in outcome.versions.values():
+            version.close()
+
+
+def own_turn(path: Path, index: int = 0) -> int:
+    with pikepdf.open(path) as pdf:
+        return PageFrame.of(pdf.pages[index]).rotation
+
+
+def test_a_page_upside_down_is_turned_upright_to_be_read(tmp_path: Path) -> None:
+    spans = source_spans(make_scanned_pdf(tmp_path / "scan.pdf", [PARAGRAPH, PARAGRAPH], turn=180))
+    outcome, _progress = recognize(spans, [PageToRead(0), PageToRead(1, turn=90)])
+    try:
+        # The second page is shown on its side: it turns a quarter more.
+        assert outcome.turned == {0: 180, 1: 90}
+        assert (own_turn(outcome.versions[0].path, 0), own_turn(outcome.versions[0].path, 1)) == (180, 180)
+        assert "Penfold reads scanned pages" in text_of(outcome.versions[0].path)
+    finally:
+        for version in outcome.versions.values():
+            version.close()
+
+
+def test_a_page_with_little_text_is_not_turned(tmp_path: Path) -> None:
+    spans = source_spans(make_scanned_pdf(tmp_path / "scan.pdf", [["Penfold"]], turn=180))
+    outcome, _progress = recognize(spans, [PageToRead(0)])
+    try:
+        assert (outcome.recognized, outcome.turned, own_turn(outcome.versions[0].path)) == (1, {}, 0)
     finally:
         for version in outcome.versions.values():
             version.close()

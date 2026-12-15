@@ -138,7 +138,7 @@ class TextRecognizing:
             return
         command = None
         if outcome.versions:
-            command = AddTextLayers(self._document, outcome.versions, outcome.recognized)
+            command = AddTextLayers(self._document, outcome.versions, outcome.recognized, outcome.turned)
             self._document.execute(command)
         if outcome.error is not None:
             logger.error("Could not recognize the text: %s", outcome.error)

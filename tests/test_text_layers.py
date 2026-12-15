@@ -207,6 +207,25 @@ def test_a_page_read_turned_has_the_turn_as_its_own_and_looks_the_same(tmp_path:
         document.close()
 
 
+@pytest.mark.parametrize(("turn", "upright", "own"), [(0, 180, 180), (90, 90, 180), (270, 180, 90)])
+def test_a_page_turned_upright_to_be_read_shows_upright(tmp_path: Path, turn: int, upright: int, own: int) -> None:
+    """A page turned upright has its turn as its own, and Penfold's goes, as for a page read turned; but it shows it."""
+    document = OpenDocument.open(make_pdf(tmp_path / "scan.pdf", page_count=1))
+    try:
+        if turn:
+            document.execute(RotatePages(document, [0], turn))
+        read = (turn + upright) % FULL_TURN
+        layer = TextLayer(make_text_only_pdf(tmp_path / "text.pdf", turned_size(A4, read), WORD, WORD_AT), read)
+        command = AddTextLayers(document, new_versions(document.sources.spans, {0: layer}), 1, {0: upright})
+        page = document.pages[0]
+        document.execute(command)
+        assert (document.own_rotation(page.source_index), document.pages[0].rotation) == (own, 0)
+        document.undo()
+        assert (document.own_rotation(page.source_index), document.pages[0].rotation) == (0, turn)
+    finally:
+        document.close()
+
+
 def test_the_text_is_saved_and_undoing_leaves_it_out(tmp_path: Path) -> None:
     document, command = document_with_text(tmp_path)
     try:
