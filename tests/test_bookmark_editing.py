@@ -8,7 +8,7 @@ import pikepdf
 import pytest
 from gi.repository import Gtk
 
-from tests.gtk_helpers import process_pending_events, wait_until_stable
+from tests.gtk_helpers import process_pending_events, wait_until, wait_until_stable
 from tests.sample_pdfs import make_pdf
 from tests.test_bookmarks import add_outline
 from tests.test_page_editing import enabled
@@ -401,8 +401,9 @@ def test_editing_bookmarks_in_sight_leaves_the_list_where_it_was(
         assert vadjustment.get_value() == 0
         select(window, 35)
         window.activate_action("win.bookmark-color", GLib.Variant.new_string("#2c873e"))
-        wait_until_stable(vadjustment.get_value)
-        assert vadjustment.get_value() > 0  # Chapter 36 was out of sight.
+        # Chapter 36 was out of sight. Waiting only for the value to settle, a busy computer could rebuild the list
+        # after that, with the value still 0.
+        wait_until(lambda: vadjustment.get_value() > 0)
     finally:
         window.destroy()
         process_pending_events()
