@@ -4,6 +4,7 @@ blueprints = custom_target(
     'ui/dialogs/add_pages_dialog.blp',
     'ui/dialogs/extract_pages_dialog.blp',
     'ui/dialogs/merge_dialog.blp',
+    'ui/dialogs/more_languages_page.blp',
     'ui/dialogs/print_dialog.blp',
     'ui/dialogs/recognize_text_dialog.blp',
     'ui/dialogs/save_as_dialog.blp',

@@ -4,6 +4,7 @@ install_data(
   'conversation_dialog.py',
   'extract_pages_dialog.py',
   'merge_dialog.py',
+  'more_languages_page.py',
   'password_question.py',
   'preset_questions.py',
   'print_dialog.py',

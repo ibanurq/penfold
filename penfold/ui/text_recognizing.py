@@ -27,6 +27,7 @@ from penfold.recognition.tesseract import (
     check_language,
 )
 from penfold.ui.dialogs.recognize_text_dialog import PenfoldRecognizeTextDialog, TextToRecognize
+from penfold.ui.language_downloads import LanguageDownloads
 from penfold.ui.languages import interface_language, recognized_language_name, three_letter_code
 
 logger = logging.getLogger(__name__)
@@ -58,6 +59,7 @@ class TextRecognizing:
     ) -> None:
         """Prepare to recognize text in a document shown in a window, which shows the messages and notices."""
         self._models = Models()
+        self._downloads = LanguageDownloads(self._models)
         self._window = window
         self._document = document
         self._show_message = show_message
@@ -70,12 +72,13 @@ class TextRecognizing:
     def open_dialog(self, selected_pages: list[int] | None) -> None:
         """Ask which pages to recognize: the selected ones (positions), or the whole document if None."""
         self._models.clear_leftovers()
-        languages = self._models.readable()
+        self._downloads = LanguageDownloads(self._models)
         dialog = PenfoldRecognizeTextDialog(
             self._document.page_count,
             selected_pages,
-            languages,
-            first_language(self._document.language, languages),
+            self._models,
+            self._downloads,
+            first_language(self._document.language, self._models.readable()),
             has_page_labels=self._document.has_page_labels,
         )
         dialog.connect("recognize-requested", self._on_recognize_requested)
@@ -128,8 +131,9 @@ class TextRecognizing:
         self._recognition.start()
 
     def _on_dialog_closed(self, _dialog: PenfoldRecognizeTextDialog) -> None:
-        """The dialogue went (also with the window): stop reading, if it was."""
+        """The dialogue went (also with the window): stop reading and downloading, if it was."""
         self._dialog = None
+        self._downloads.cancel_all()
         self.cancel()
 
     def _on_finished(self, outcome: Outcome) -> None:

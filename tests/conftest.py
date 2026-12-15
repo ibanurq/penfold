@@ -14,6 +14,7 @@ from penfold import config, main
 
 if TYPE_CHECKING:
     from penfold.application import PenfoldApplication
+    from tests.model_files import FakeDownload
 
 PROJECT_DIRECTORY = Path(__file__).parent.parent
 
@@ -76,6 +77,17 @@ def models_folder(tmp_path_factory: pytest.TempPathFactory, monkeypatch: pytest.
     path = tmp_path_factory.mktemp("tessdata")
     monkeypatch.setattr(models, "default_folder", lambda: path)
     return path
+
+
+@pytest.fixture
+def fake_downloads(monkeypatch: pytest.MonkeyPatch) -> list["FakeDownload"]:
+    """Downloads of languages that the test moves on by hand, never connecting; returns those made, in order."""
+    from penfold.ui import language_downloads
+    from tests.model_files import FakeDownload
+
+    FakeDownload.made = []
+    monkeypatch.setattr(language_downloads, "Download", FakeDownload)
+    return FakeDownload.made
 
 
 @pytest.fixture

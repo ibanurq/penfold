@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: penfold\n"
 "Report-Msgid-Bugs-To: https://github.com/ibanurq/penfold/issues\n"
-"POT-Creation-Date: 2026-12-15 15:50+0100\n"
+"POT-Creation-Date: 2026-12-15 16:04+0100\n"
 "PO-Revision-Date: 2026-11-18 16:00+0100\n"
 "Last-Translator: ibanurq\n"
 "Language-Team: Spanish\n"
@@ -262,8 +262,8 @@ msgstr "Añadir páginas"
 #: data/ui/dialogs/add_pages_dialog.blp:20
 #: data/ui/dialogs/extract_pages_dialog.blp:21
 #: data/ui/dialogs/merge_dialog.blp:22 data/ui/dialogs/print_dialog.blp:20
-#: data/ui/dialogs/recognize_text_dialog.blp:36
-#: data/ui/dialogs/recognize_text_dialog.blp:199
+#: data/ui/dialogs/recognize_text_dialog.blp:42
+#: data/ui/dialogs/recognize_text_dialog.blp:223
 #: data/ui/dialogs/save_as_dialog.blp:22 penfold/ui/comment_popover.py:37
 #: penfold/ui/dialogs/conversation_dialog.py:90
 #: penfold/ui/dialogs/password_question.py:64
@@ -284,8 +284,8 @@ msgstr "_Añadir"
 
 #: data/ui/dialogs/add_pages_dialog.blp:39
 #: data/ui/dialogs/extract_pages_dialog.blp:43
-#: data/ui/dialogs/recognize_text_dialog.blp:69
-#: data/ui/dialogs/recognize_text_dialog.blp:86
+#: data/ui/dialogs/recognize_text_dialog.blp:75
+#: data/ui/dialogs/recognize_text_dialog.blp:92
 #: data/ui/preferences_dialog.blp:81 data/ui/sidebar/sidebar.blp:47
 #: penfold/ui/dialogs/properties_dialog.py:241
 #: penfold/ui/dialogs/protection_dialog.py:499
@@ -351,7 +351,7 @@ msgstr "Páginas a extraer"
 #. Hyphens and spaces that do not break, so that a range never splits at the end of a line and the example stays
 #. whole.
 #: data/ui/dialogs/extract_pages_dialog.blp:51
-#: data/ui/dialogs/recognize_text_dialog.blp:94
+#: data/ui/dialogs/recognize_text_dialog.blp:100
 msgid ""
 "Separate single pages with commas and group ranges with a dash (with no last "
 "number, it runs to the last page). Example: 1, 4, 7‑10, 15, 22‑"
@@ -361,7 +361,7 @@ msgstr ""
 "Ejemplo: 1, 4, 7‑10, 15, 22‑"
 
 #: data/ui/dialogs/extract_pages_dialog.blp:64
-#: data/ui/dialogs/recognize_text_dialog.blp:120
+#: data/ui/dialogs/recognize_text_dialog.blp:126
 msgid "The numbers are the position of each page, not its label."
 msgstr "Los números son la posición de cada página, no su etiqueta."
 
@@ -407,6 +407,27 @@ msgstr "Crear un marcador para cada archivo"
 #: data/ui/dialogs/merge_dialog.blp:104
 msgid "Keep the Files’ Bookmarks"
 msgstr "Conservar los marcadores de los archivos"
+
+#: data/ui/dialogs/more_languages_page.blp:9
+msgid "More Languages"
+msgstr "Más idiomas"
+
+#: data/ui/dialogs/more_languages_page.blp:20
+#: data/ui/dialogs/more_languages_page.blp:27
+msgid "Search Languages"
+msgstr "Buscar idiomas"
+
+#: data/ui/dialogs/more_languages_page.blp:37
+msgid "Downloaded"
+msgstr "Descargados"
+
+#: data/ui/dialogs/more_languages_page.blp:41
+msgid "Available"
+msgstr "Disponibles"
+
+#: data/ui/dialogs/more_languages_page.blp:51
+msgid "No Results Found"
+msgstr "No se encontraron resultados"
 
 #: data/ui/dialogs/print_dialog.blp:8 penfold/ui/dialogs/protection_pages.py:19
 #: penfold/ui/shortcuts_dialog.py:59
@@ -467,22 +488,23 @@ msgid "Attachments, sounds, etc."
 msgstr "Archivos adjuntos, sonidos, etc."
 
 #: data/ui/dialogs/recognize_text_dialog.blp:8
+#: data/ui/dialogs/recognize_text_dialog.blp:31
 msgid "Recognize Text"
 msgstr "Reconocer texto"
 
-#: data/ui/dialogs/recognize_text_dialog.blp:43
+#: data/ui/dialogs/recognize_text_dialog.blp:49
 msgid "_Recognize"
 msgstr "_Reconocer"
 
-#: data/ui/dialogs/recognize_text_dialog.blp:55
+#: data/ui/dialogs/recognize_text_dialog.blp:61
 msgid "Pages to Recognize"
 msgstr "Páginas a reconocer"
 
-#: data/ui/dialogs/recognize_text_dialog.blp:58
+#: data/ui/dialogs/recognize_text_dialog.blp:64
 msgid "Whole Document"
 msgstr "Todo el documento"
 
-#: data/ui/dialogs/recognize_text_dialog.blp:107
+#: data/ui/dialogs/recognize_text_dialog.blp:113
 msgid ""
 "You can also select them in the thumbnails panel and choose “Recognize "
 "Text…” with the right mouse button."
@@ -490,16 +512,21 @@ msgstr ""
 "También puedes seleccionarlas en el panel de miniaturas y elegir «Reconocer "
 "texto…» con el botón derecho."
 
-#: data/ui/dialogs/recognize_text_dialog.blp:146
+#: data/ui/dialogs/recognize_text_dialog.blp:152
 msgid "Language of the Text"
 msgstr "Idioma del texto"
 
-#: data/ui/dialogs/recognize_text_dialog.blp:149
+#: data/ui/dialogs/recognize_text_dialog.blp:155
 #: penfold/ui/dialogs/properties_dialog.py:245
 msgid "Language"
 msgstr "Idioma"
 
-#: data/ui/dialogs/recognize_text_dialog.blp:187
+#: data/ui/dialogs/recognize_text_dialog.blp:160
+#: data/ui/dialogs/recognize_text_dialog.blp:165
+msgid "Download More Languages"
+msgstr "Descargar más idiomas"
+
+#: data/ui/dialogs/recognize_text_dialog.blp:211
 msgid "If you cancel, the pages already recognized are kept."
 msgstr "Si cancelas, se conservan las páginas ya reconocidas."
 
@@ -1263,6 +1290,43 @@ msgstr "Quitar de la lista"
 msgid "Add PDFs"
 msgstr "Añadir PDF"
 
+#: penfold/ui/dialogs/more_languages_page.py:53
+msgid "Download"
+msgstr "Descargar"
+
+#: penfold/ui/dialogs/more_languages_page.py:55
+msgid "Cancel Download"
+msgstr "Cancelar la descarga"
+
+#: penfold/ui/dialogs/more_languages_page.py:56
+msgid "Remove"
+msgstr "Quitar"
+
+#: penfold/ui/dialogs/more_languages_page.py:158
+msgid "Could not download. Check the internet connection."
+msgstr "No se pudo descargar. Comprueba la conexión a internet."
+
+#. Translators: a language Penfold includes, with the file for high accuracy downloaded and its size.
+#: penfold/ui/dialogs/more_languages_page.py:170
+#, python-brace-format
+msgid "Included · High accuracy, {size}"
+msgstr "De serie · Exactitud alta, {size}"
+
+#: penfold/ui/dialogs/more_languages_page.py:173
+msgid "Included"
+msgstr "De serie"
+
+#: penfold/ui/dialogs/more_languages_page.py:187
+#, python-brace-format
+msgid "{count} language."
+msgid_plural "{count} languages."
+msgstr[0] "{count} idioma."
+msgstr[1] "{count} idiomas."
+
+#: penfold/ui/dialogs/more_languages_page.py:189
+msgid "Penfold does not have permission to connect to the internet."
+msgstr "Penfold no tiene permiso para conectarse a internet."
+
 #: penfold/ui/dialogs/password_question.py:24
 #, python-brace-format
 msgid "Opening “{name}” requires its password."
@@ -1854,7 +1918,7 @@ msgstr ""
 msgid "Repeat Password"
 msgstr "Repetir la contraseña"
 
-#: penfold/ui/dialogs/recognize_text_dialog.py:106
+#: penfold/ui/dialogs/recognize_text_dialog.py:130
 #, python-brace-format
 msgid "Page {number} of {count}"
 msgstr "Página {number} de {count}"
@@ -2912,41 +2976,41 @@ msgstr[1] "{count} resultados"
 msgid "Signature without a name"
 msgstr "Firma sin nombre"
 
-#: penfold/ui/text_recognizing.py:103
+#: penfold/ui/text_recognizing.py:106
 msgid "Tesseract, the program that recognizes text, is not installed."
 msgstr "Tesseract, el programa que reconoce el texto, no está instalado."
 
-#: penfold/ui/text_recognizing.py:104 penfold/ui/text_recognizing.py:110
-#: penfold/ui/text_recognizing.py:115 penfold/ui/text_recognizing.py:153
+#: penfold/ui/text_recognizing.py:107 penfold/ui/text_recognizing.py:113
+#: penfold/ui/text_recognizing.py:118 penfold/ui/text_recognizing.py:157
 msgid "Could not recognize the text"
 msgstr "No se pudo reconocer el texto"
 
-#: penfold/ui/text_recognizing.py:109
+#: penfold/ui/text_recognizing.py:112
 #, python-brace-format
 msgid "Tesseract does not have the language “{language}” installed."
 msgstr "Tesseract no tiene instalado el idioma «{language}»."
 
-#: penfold/ui/text_recognizing.py:156
+#: penfold/ui/text_recognizing.py:160
 msgid "The page already had text"
 msgid_plural "The pages already had text"
 msgstr[0] "La página ya tenía texto"
 msgstr[1] "Las páginas ya tenían texto"
 
-#: penfold/ui/text_recognizing.py:166
+#: penfold/ui/text_recognizing.py:170
 #, python-brace-format
 msgid "{done} of {count} pages was recognized"
 msgid_plural "{done} of {count} pages were recognized"
 msgstr[0] "Se reconoció {done} de {count} páginas"
 msgstr[1] "Se reconocieron {done} de {count} páginas"
 
-#: penfold/ui/text_recognizing.py:168
+#: penfold/ui/text_recognizing.py:172
 #, python-brace-format
 msgid "The text of {done} page was recognized"
 msgid_plural "The text of {done} pages was recognized"
 msgstr[0] "Se reconoció el texto de {done} página"
 msgstr[1] "Se reconoció el texto de {done} páginas"
 
-#: penfold/ui/text_recognizing.py:177
+#: penfold/ui/text_recognizing.py:181
 #, python-brace-format
 msgid "{done} of {count} pages was recognized; the rest could not be"
 msgid_plural "{done} of {count} pages were recognized; the rest could not be"

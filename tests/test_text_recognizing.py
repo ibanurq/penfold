@@ -11,7 +11,7 @@ from gi.repository import Adw, GLib, Gtk, Poppler
 from penfold import config
 from penfold.recognition import tesseract
 from tests.gtk_helpers import process_pending_events, wait_until
-from tests.model_files import english_as
+from tests.model_files import FakeDownload, english_as
 from tests.sample_pdfs import (
     make_pdf,
     make_pdf_with_permissions,
@@ -50,9 +50,12 @@ def window(application: "PenfoldApplication") -> Iterator["PenfoldWindow"]:
 
 
 def make_dialog(page_count: int, selected: list[int] | None, language: str = "spa") -> "PenfoldRecognizeTextDialog":
+    from penfold.recognition.models import Models
     from penfold.ui.dialogs.recognize_text_dialog import PenfoldRecognizeTextDialog
+    from penfold.ui.language_downloads import LanguageDownloads
 
-    return PenfoldRecognizeTextDialog(page_count, selected, ["eng", "spa"], language)
+    models = Models()
+    return PenfoldRecognizeTextDialog(page_count, selected, models, LanguageDownloads(models), language)
 
 
 def requests_of(dialog: "PenfoldRecognizeTextDialog") -> list["TextToRecognize"]:
@@ -399,6 +402,21 @@ def test_a_language_downloaded_is_read_with_its_file(
     dialog.recognize_button.emit("clicked")
     wait_until(lambda: window.get_visible_dialog() is None, timeout=READING_TIME)
     assert "Penfold reads scanned pages" in page_text(window, 0)
+
+
+def test_closing_the_dialogue_cancels_the_downloads(
+    window: "PenfoldWindow", tmp_path: Path, fake_downloads: list[FakeDownload]
+) -> None:
+    open_and_wait(window, make_scanned_pdf(tmp_path / "scan.pdf", [LINES]))
+    dialog = recognize_dialog(window)
+    dialog._on_more_languages_clicked(Gtk.Button())
+    assert dialog._more_languages is not None
+    dialog._more_languages.download("cat")
+    dialog._more_languages.download("eus")
+    dialog.close()
+    process_pending_events()
+    assert window.get_visible_dialog() is None
+    assert [download.cancelled for download in fake_downloads] == [True, True]
 
 
 def test_without_the_language_a_message_says_so(

@@ -1,0 +1,60 @@
+using Gtk 4.0;
+using Adw 1;
+
+translation-domain "penfold";
+
+// "More Languages", inside "Recognize Text": the languages downloaded, which can be removed, and those that can be
+// downloaded, with a search above.
+template $PenfoldMoreLanguagesPage: Adw.NavigationPage {
+  title: _("More Languages");
+  tag: "languages";
+
+  child: Adw.ToolbarView {
+    [top]
+    Adw.HeaderBar {
+      show-end-title-buttons: false;
+    }
+
+    [top]
+    SearchEntry search_entry {
+      placeholder-text: _("Search Languages");
+      margin-start: 12;
+      margin-end: 12;
+      margin-bottom: 6;
+      search-changed => $_on_search_changed();
+
+      accessibility {
+        label: _("Search Languages");
+      }
+    }
+
+    content: Stack views {
+      StackPage {
+        name: "languages";
+
+        child: Adw.PreferencesPage {
+          Adw.PreferencesGroup downloaded_group {
+            title: _("Downloaded");
+          }
+
+          Adw.PreferencesGroup available_group {
+            title: _("Available");
+          }
+        };
+      }
+
+      StackPage {
+        name: "nothing-found";
+
+        child: Adw.StatusPage {
+          icon-name: "system-search-symbolic";
+          title: _("No Results Found");
+
+          styles [
+            "compact",
+          ]
+        };
+      }
+    };
+  };
+}

@@ -25,131 +25,155 @@ template $PenfoldRecognizeTextDialog: Adw.Dialog {
       StackPage {
         name: "options";
 
-        child: Adw.ToolbarView {
-          [top]
-          Adw.HeaderBar {
-            show-start-title-buttons: false;
-            show-end-title-buttons: false;
+        // The options, and "More Languages" over them.
+        child: Adw.NavigationView navigation {
+          Adw.NavigationPage {
+            title: _("Recognize Text");
+            tag: "options";
 
-            [start]
-            Button {
-              label: _("_Cancel");
-              use-underline: true;
-              clicked => $_on_cancel_clicked();
-            }
+            child: Adw.ToolbarView {
+              [top]
+              Adw.HeaderBar {
+                show-start-title-buttons: false;
+                show-end-title-buttons: false;
 
-            [end]
-            Button recognize_button {
-              label: _("_Recognize");
-              use-underline: true;
-              clicked => $_on_recognize_clicked();
+                [start]
+                Button {
+                  label: _("_Cancel");
+                  use-underline: true;
+                  clicked => $_on_cancel_clicked();
+                }
 
-              styles [
-                "suggested-action",
-              ]
-            }
-          }
+                [end]
+                Button recognize_button {
+                  label: _("_Recognize");
+                  use-underline: true;
+                  clicked => $_on_recognize_clicked();
 
-          content: Adw.PreferencesPage {
-            Adw.PreferencesGroup {
-              title: _("Pages to Recognize");
-
-              Adw.ActionRow {
-                title: _("Whole Document");
-                activatable-widget: whole_check;
-
-                [prefix]
-                CheckButton whole_check {
-                  active: true;
-                  toggled => $_on_choice_toggled();
+                  styles [
+                    "suggested-action",
+                  ]
                 }
               }
 
-              Adw.ActionRow {
-                title: _("Pages");
-                activatable-widget: pages_check;
+              content: Adw.PreferencesPage {
+                Adw.PreferencesGroup {
+                  title: _("Pages to Recognize");
 
-                [prefix]
-                CheckButton pages_check {
-                  group: whole_check;
-                  toggled => $_on_choice_toggled();
-                }
+                  Adw.ActionRow {
+                    title: _("Whole Document");
+                    activatable-widget: whole_check;
 
-                [suffix]
-                Entry pages_entry {
-                  valign: center;
-                  sensitive: false;
-                  activates-default: true;
-                  changed => $_on_pages_changed();
+                    [prefix]
+                    CheckButton whole_check {
+                      active: true;
+                      toggled => $_on_choice_toggled();
+                    }
+                  }
 
-                  accessibility {
-                    label: _("Pages");
+                  Adw.ActionRow {
+                    title: _("Pages");
+                    activatable-widget: pages_check;
+
+                    [prefix]
+                    CheckButton pages_check {
+                      group: whole_check;
+                      toggled => $_on_choice_toggled();
+                    }
+
+                    [suffix]
+                    Entry pages_entry {
+                      valign: center;
+                      sensitive: false;
+                      activates-default: true;
+                      changed => $_on_pages_changed();
+
+                      accessibility {
+                        label: _("Pages");
+                      }
+                    }
+                  }
+
+                  Label {
+                    // Hyphens and spaces that do not break, so that a range never splits at the end of a line and the example stays
+                    // whole.
+                    label: _("Separate single pages with commas and group ranges with a dash (with no last number, it runs to the last page). Example: 1, 4, 7‑10, 15, 22‑");
+                    wrap: true;
+                    xalign: 0;
+                    margin-top: 12;
+
+                    styles [
+                      "dim-label",
+                      "caption",
+                    ]
+                  }
+
+                  // Only when the dialogue is opened from the document menu: from the thumbnails, it is known.
+                  Label thumbnails_note {
+                    label: _("You can also select them in the thumbnails panel and choose “Recognize Text…” with the right mouse button.");
+                    wrap: true;
+                    xalign: 0;
+                    margin-top: 6;
+
+                    styles [
+                      "dim-label",
+                      "caption",
+                    ]
+                  }
+
+                  // Only for a PDF with page labels.
+                  Label positions_note {
+                    label: _("The numbers are the position of each page, not its label.");
+                    visible: false;
+                    wrap: true;
+                    xalign: 0;
+                    margin-top: 6;
+
+                    styles [
+                      "dim-label",
+                      "caption",
+                    ]
+                  }
+
+                  Label error_label {
+                    visible: false;
+                    wrap: true;
+                    xalign: 0;
+                    margin-top: 6;
+
+                    styles [
+                      "error",
+                      "caption",
+                    ]
                   }
                 }
-              }
 
-              Label {
-                // Hyphens and spaces that do not break, so that a range never splits at the end of a line and the example stays
-                // whole.
-                label: _("Separate single pages with commas and group ranges with a dash (with no last number, it runs to the last page). Example: 1, 4, 7‑10, 15, 22‑");
-                wrap: true;
-                xalign: 0;
-                margin-top: 12;
+                Adw.PreferencesGroup {
+                  title: _("Language of the Text");
 
-                styles [
-                  "dim-label",
-                  "caption",
-                ]
-              }
+                  Adw.ComboRow language_row {
+                    title: _("Language");
 
-              // Only when the dialogue is opened from the document menu: from the thumbnails, it is known.
-              Label thumbnails_note {
-                label: _("You can also select them in the thumbnails panel and choose “Recognize Text…” with the right mouse button.");
-                wrap: true;
-                xalign: 0;
-                margin-top: 6;
+                    [suffix]
+                    Button {
+                      icon-name: "folder-download-symbolic";
+                      tooltip-text: _("Download More Languages");
+                      valign: center;
+                      clicked => $_on_more_languages_clicked();
 
-                styles [
-                  "dim-label",
-                  "caption",
-                ]
-              }
+                      accessibility {
+                        label: _("Download More Languages");
+                      }
 
-              // Only for a PDF with page labels.
-              Label positions_note {
-                label: _("The numbers are the position of each page, not its label.");
-                visible: false;
-                wrap: true;
-                xalign: 0;
-                margin-top: 6;
-
-                styles [
-                  "dim-label",
-                  "caption",
-                ]
-              }
-
-              Label error_label {
-                visible: false;
-                wrap: true;
-                xalign: 0;
-                margin-top: 6;
-
-                styles [
-                  "error",
-                  "caption",
-                ]
-              }
-            }
-
-            Adw.PreferencesGroup {
-              title: _("Language of the Text");
-
-              Adw.ComboRow language_row {
-                title: _("Language");
-              }
-            }
-          };
+                      styles [
+                        "flat",
+                      ]
+                    }
+                  }
+                }
+              };
+            };
+          }
         };
       }
 

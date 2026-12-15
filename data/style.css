@@ -302,3 +302,9 @@ row.author-row:focus-within:not(:focus) {
 .presets-none > .header > .title {
   filter: opacity(var(--disabled-opacity));
 }
+
+/* A language whose download failed, in "More Languages": why, in red, under its name. */
+.download-failed .subtitle {
+  color: var(--error-color);
+  opacity: 1;
+}
