@@ -16,7 +16,7 @@ import contextlib
 import math
 import shutil
 import tempfile
-from collections.abc import Mapping
+from collections.abc import Iterator, Mapping
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -28,6 +28,13 @@ from penfold.document.sources import SourceFile, SourceSpan, Spans, locate
 from penfold.errors import DocumentOpenError, PenfoldError
 
 VERSION_NAME = "version.pdf"
+# The invisible font of Tesseract's text-only PDFs says its letters go from the baseline up the whole size of the text
+# (/Ascent 1000, /Descent -1), so the boxes Poppler gives them leave out the tails of g, p or y and reach above the
+# capitals: an underline crossed the tails, and a highlight went too high and left them out. With these, in thousandths
+# of the size, as those of most fonts, the boxes go from the tails up to the capitals (measured on scans, 1.8).
+INVISIBLE_FONT = "/GlyphLessFont"
+LETTER_ASCENT = 900
+LETTER_DESCENT = -200
 
 
 class TextLayerError(PenfoldError):
@@ -129,10 +136,37 @@ def _put_layer(page: pikepdf.Page, text: pikepdf.Pdf, turn: int) -> None:
     """
     frame = PageFrame.of(page)
     text_page = text.pages[0]
+    _fit_letters(text_page)
     text_page.obj.Rotate = (FULL_TURN - turn) % FULL_TURN
     page.add_overlay(text_page, pikepdf.Rectangle(*frame.crop_box))
     if turn:
         page.obj.Rotate = (frame.rotation + turn) % FULL_TURN
+
+
+def _fit_letters(text_page: pikepdf.Page) -> None:
+    """Have the letters of Tesseract's invisible font go as far above and below the baseline as the text it reads.
+
+    Only the font's description changes: the text and where it is stay the same.
+    """
+    for descriptor in _invisible_font_descriptors(text_page.obj.get("/Resources")):
+        descriptor.Ascent = LETTER_ASCENT
+        descriptor.Descent = LETTER_DESCENT
+
+
+def _invisible_font_descriptors(resources: object) -> Iterator[pikepdf.Dictionary]:
+    """The descriptions of Tesseract's invisible font among the fonts of a text-only page's resources."""
+    fonts = resources.get("/Font") if isinstance(resources, pikepdf.Dictionary) else None
+    if not isinstance(fonts, pikepdf.Dictionary):
+        return
+    for _name, font in fonts.items():
+        descendants = font.get("/DescendantFonts") if isinstance(font, pikepdf.Dictionary) else None
+        if not isinstance(descendants, pikepdf.Array):
+            continue
+        for index in range(len(descendants)):  # pikepdf's types do not let an array be walked
+            descendant = descendants[index]
+            descriptor = descendant.get("/FontDescriptor") if isinstance(descendant, pikepdf.Dictionary) else None
+            if isinstance(descriptor, pikepdf.Dictionary) and descriptor.get("/FontName") == INVISIBLE_FONT:
+                yield descriptor
 
 
 def _straighten(pdf: pikepdf.Pdf, page: pikepdf.Page, degrees: float) -> None:

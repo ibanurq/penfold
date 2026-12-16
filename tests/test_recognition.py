@@ -11,6 +11,7 @@ from gi.repository import GLib, Poppler
 
 from penfold.document.page_frame import PageFrame
 from penfold.document.sources import Spans
+from penfold.document.text_layers import TextLayer, write_with_text_layers
 from penfold.recognition import tesseract
 from penfold.recognition.recognition import (
     MAX_PIXELS,
@@ -50,6 +51,10 @@ PARAGRAPH = [
     "and searched like the text of any other page.",
 ]
 A4 = (595.0, 842.0)
+# A pixel darker than this is ink.
+DARK = 128
+# How far, in points, the box of a letter read may stop short of its ink: the scan's edges are soft.
+INK_MARGIN = 0.5
 
 
 def text_of(path: Path, index: int = 0) -> str:
@@ -130,6 +135,40 @@ def test_tesseract_reads_a_picture_into_a_text_only_pdf(tmp_path: Path) -> None:
     with pikepdf.open(pdf) as written:
         box = written.pages[0].mediabox
         assert (float(box[2]), float(box[3])) == pytest.approx((419.52, 297.6), abs=0.5)
+
+
+def ink_from_top_to_bottom(page: Poppler.Page, left: float, right: float) -> tuple[float, float]:
+    """How far down a page its ink goes between two places across: where it starts and ends, in points from the top."""
+    scale = 4.0
+    surface = draw_page(page, 0, scale)
+    data, stride = surface.get_data(), surface.get_stride()
+    columns = range(int(left * scale), int(right * scale))
+    rows = [y for y in range(surface.get_height()) if any(data[y * stride + x * 4] < DARK for x in columns)]
+    return rows[0] / scale, (rows[-1] + 1) / scale
+
+
+def test_the_letters_read_cover_their_ink(tmp_path: Path) -> None:
+    """On the page, the text read goes from the tails of q, p or y up to the capitals, as any other text does.
+
+    So an underline goes under the tails, and a highlight covers them.
+    """
+    scan = make_scanned_pdf(tmp_path / "scan.pdf", [["The quiet typist"]])
+    page = Poppler.Document.new_from_file(GLib.filename_to_uri(str(scan), None), None).get_page(0)
+    image = tmp_path / "page.png"
+    draw_page(page, 0, 150 / 72).write_to_png(str(image))
+    text = Reading(find_program(), image, "eng", 150).run()
+    assert text is not None
+    version = tmp_path / "version.pdf"
+    write_with_text_layers(source_spans(scan)[0], {0: TextLayer(text)}, version)
+    read = Poppler.Document.new_from_file(GLib.filename_to_uri(str(version), None), None).get_page(0)
+    words = read.get_text()
+    _found, boxes = read.get_text_layout()
+    start = words.index("typist")
+    letters = boxes[start : start + len("typist")]
+    top, bottom = min(box.y1 for box in letters), max(box.y2 for box in letters)
+    ink_top, ink_bottom = ink_from_top_to_bottom(page, min(box.x1 for box in letters), max(box.x2 for box in letters))
+    assert top <= ink_top
+    assert bottom >= ink_bottom - INK_MARGIN
 
 
 def test_tesseract_reads_with_a_language_downloaded(tmp_path: Path) -> None:

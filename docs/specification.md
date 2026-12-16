@@ -970,7 +970,9 @@ copied, searched and highlighted.
   are. The others are read one after another in a thread of their own: each is drawn as it is shown (with the turn
   given in Penfold, without annotations or form fields), as sharp as its scan, at most 300 pixels per inch (a page that
   is not a scan, at 300; a very large one, with at most 40 million pixels), and Tesseract, run as a program apart,
-  writes its text as a PDF of invisible text.
+  writes its text as a PDF of invisible text. Its invisible font says its letters go from the baseline up the whole size
+  of the text; put on the page, it says they go from the tails of g, p or y up to the capitals, as most fonts do, so
+  that underlining, highlighting and selecting fit the text read as they fit any other.
 - **Turned upright and straightened first,** always, with no option, so that the page looks right and its lines of
   text are read whole (read crooked, they came out in pieces, with words cut, and search missed them):
   - **Upside down or on its side:** Tesseract tells how the page is turned from its text (orientation and script
