@@ -58,7 +58,8 @@ def test_about_lists_the_libraries_with_their_licenses() -> None:
     from penfold.ui.about import library_licenses
 
     names = [name for name, _license, _text in library_licenses()]
-    # Those the Flatpak brings along, besides those of the GNOME runtime.
-    assert {"Poppler", "poppler-data", "qpdf", "pikepdf", "pybind11", "Pillow", "Deprecated", "wrapt"} <= set(names)
+    # Those the Flatpak brings along, besides those of the GNOME runtime, and the models of Tesseract it includes.
+    brought = {"Poppler", "poppler-data", "qpdf", "pikepdf", "pybind11", "lxml", "Pillow", "Deprecated", "wrapt"}
+    assert brought | {"Tesseract", "Leptonica", "Tesseract’s models"} <= set(names)
     for _name, license_type, text in library_licenses():
         assert (license_type is Gtk.License.CUSTOM) == (text is not None)  # A text only for those GTK cannot name.
