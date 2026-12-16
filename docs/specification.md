@@ -60,12 +60,16 @@ shortcuts window, `AdwShortcutsDialog`, needs libadwaita 1.8; with 1.7, `GtkShor
 | Meson | 1.7 | `meson` | Building and installing |
 | Blueprint | 0.16 | `blueprint-compiler` | Describing the interface |
 
-**Flatpak:** runtime `org.gnome.Platform` 51. The runtime does not include Poppler, qpdf or pikepdf, so the manifest
-(`build-aux/flatpak/io.github.ibanurq.Penfold.json`) builds them from source: poppler-data, Poppler (only its glib
-part), qpdf and pikepdf with its Python dependencies. Permissions: no network; access to the home folder
-(`--filesystem=home`), because otherwise a PDF opened with “Open With” could only be reopened until the next restart,
-and the history could not remember it. Files outside the home folder arrive through GNOME’s portals (file chooser,
-“Open With”, drag and drop), and are not remembered in the history (see “History”).
+**Flatpak:** runtime `org.gnome.Platform` 51. The runtime does not include Poppler, qpdf, pikepdf or Tesseract, so the
+manifest (`build-aux/flatpak/io.github.ibanurq.Penfold.json`) builds them from source: poppler-data, Poppler (only its
+glib part), qpdf, pikepdf with its Python dependencies, Leptonica and Tesseract (without its training tools, and without
+libcurl, so that it never reads addresses on the internet). It includes Tesseract’s models of English and Spanish
+(`tessdata_fast`) and the one that tells how a page is turned (`osd`), at the same version as the languages downloaded.
+Permissions: the network (`--share=network`), only to download, when the user asks, a file for recognizing text (see
+“Recognizing text”); access to the home folder (`--filesystem=home`), because otherwise a PDF opened with “Open With”
+could only be reopened until the next restart, and the history could not remember it. Files outside the home folder
+arrive through GNOME’s portals (file chooser, “Open With”, drag and drop), and are not remembered in the history (see
+“History”).
 
 ## Code organization
 
@@ -1409,7 +1413,7 @@ The keys without Ctrl (H, U, Delete, Esc, Page Down / Page Up) do nothing while 
 ### About
 
 `AdwAboutDialog` with the app’s icon, name and version, the website and issue tracker, the developer, the license,
-the credits for the icons, and the libraries and font used with their licenses.
+the credits for the icons, and the libraries, font and models of Tesseract used with their licenses.
 
 ## Languages
 
@@ -1482,6 +1486,7 @@ the credits for the icons, and the libraries and font used with their licenses.
   and then what the PDF does not ask is still the reader’s choice.
 - **Attachments open without asking, programs never:** asking every time is a notice that ends up accepted unread; the
   risk is in programs and scripts, which are only downloaded.
-- **No network, ever.**
+- **The internet, only when the user asks:** Penfold never connects on its own, only to download a file for
+  recognizing text that the user asks for, and everything that connects is in `network/`, so that it can be checked.
 - **Original code:** everything is written from scratch for Penfold, using libraries only through their API; the
   third-party works included are listed in `THIRD-PARTY-NOTICES.md`.
