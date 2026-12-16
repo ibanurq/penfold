@@ -197,6 +197,12 @@ class PenfoldRecognizeTextDialog(Adw.Dialog):
         self.size_label.set_visible(True)
         self.kept_note.set_visible(False)  # nothing is recognized yet, nothing is kept
 
+    def show_done(self) -> None:
+        """Show the bar full: every page is read, and there is nothing left to cancel."""
+        self.progress_bar.set_fraction(1.0)
+        self._cancelling = True  # Cancel and Esc do nothing now
+        self.cancel_button.set_sensitive(False)
+
     def finish(self) -> None:
         """Close the dialogue: the pages are read, or the reading stopped."""
         self.force_close()

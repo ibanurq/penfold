@@ -985,7 +985,8 @@ copied, searched and highlighted.
     pictures may be crooked on purpose.
   - The page is then read as it will look.
 - **Meanwhile** the dialog shows its title, “Page 3 of 5”, a bar, “If you cancel, the pages already recognized are kept.”
-  and a Cancel button; Esc cancels too, and so does closing the document. Cancelling stops Tesseract at once.
+  and a Cancel button; Esc cancels too, and so does closing the document. Cancelling stops Tesseract at once. Once
+  every page is read, the bar shows full for half a second, with Cancel grayed out, before the dialog closes.
 - **The result**, when it ends or is cancelled, is one change, undone at once (Ctrl+Z or the notice’s Undo): “The text
   of 5 pages was recognized”, or “7 of 20 pages were recognized” if cancelled. If every page had text: “The pages
   already had text”. If a page cannot be read, the pages read before it are kept (“3 of 5 pages were recognized; the

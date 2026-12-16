@@ -14,7 +14,7 @@ from collections.abc import Callable
 from gettext import gettext as _
 from gettext import ngettext
 
-from gi.repository import Gtk
+from gi.repository import GLib, Gtk
 
 from penfold.document.commands.text import AddTextLayers
 from penfold.document.document import OpenDocument
@@ -35,6 +35,9 @@ from penfold.ui.languages import interface_language, recognized_language_name, t
 logger = logging.getLogger(__name__)
 
 ENGLISH = "eng"
+# How long the bar shows full once every page is read, before the dialogue closes: else it never looked full (and
+# with a single page, it never moved).
+FULL_BAR_MILLISECONDS = 500
 
 
 def first_language(document_language: str | None, languages: list[str]) -> str:
@@ -140,14 +143,22 @@ class TextRecognizing:
         self.cancel()
 
     def _on_finished(self, outcome: Outcome) -> None:
-        """Put what was read on the document as one edit, and say how it went."""
+        """Every page read, show the bar full a moment; then put what was read on the document."""
         self._recognition = None
+        if self._dialog is not None and _all_read(outcome):
+            self._dialog.show_done()
+            GLib.timeout_add(FULL_BAR_MILLISECONDS, self._put_on_document, outcome)
+            return
+        self._put_on_document(outcome)
+
+    def _put_on_document(self, outcome: Outcome) -> bool:
+        """Close the dialogue, put what was read on the document as one edit, and say how it went."""
         if self._dialog is not None:
             self._dialog.finish()
         if self._document_closed:
             for version in outcome.versions.values():
                 version.close()
-            return
+            return GLib.SOURCE_REMOVE
         command = None
         if outcome.versions:
             command = AddTextLayers(self._document, outcome.versions, outcome.recognized, outcome.turned)
@@ -164,6 +175,12 @@ class TextRecognizing:
         elif outcome.recognized:
             self._show_toast(_notice(outcome), command)
         # Cancelled before any page was read: nothing to say.
+        return GLib.SOURCE_REMOVE
+
+
+def _all_read(outcome: Outcome) -> bool:
+    """Whether the reading read every page it had to: not cancelled, without an error, with some page to read."""
+    return not outcome.cancelled and outcome.error is None and outcome.to_read > 0
 
 
 def _notice(outcome: Outcome) -> str:

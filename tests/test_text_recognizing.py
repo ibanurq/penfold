@@ -413,6 +413,27 @@ def test_the_text_of_scanned_pages_is_recognized_and_undone_at_once(
     assert not window.document.is_modified
 
 
+def test_once_every_page_is_read_the_bar_shows_full_before_the_dialogue_closes(
+    window: "PenfoldWindow", tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    open_and_wait(window, make_scanned_pdf(tmp_path / "scan.pdf", [LINES]))
+    toasts = toasts_of(monkeypatch, window)
+    dialog = recognize_dialog(window)
+    dialog.recognize_button.emit("clicked")
+    wait_until(lambda: dialog.progress_bar.get_fraction() == 1, timeout=READING_TIME)  # with one page, it moved
+    assert window.get_visible_dialog() is dialog
+    assert not dialog.cancel_button.get_sensitive()
+    cancels: list[bool] = []
+    dialog.connect("cancel-requested", lambda _dialog: cancels.append(True))
+    dialog.close()  # as Esc does: nothing is left to cancel
+    assert cancels == []
+    assert toasts == []  # nothing is on the document yet
+    assert page_text(window, 0).strip() == ""
+    wait_until(lambda: window.get_visible_dialog() is None)
+    assert "Penfold reads scanned pages" in page_text(window, 0)
+    assert [toast.get_title() for toast in toasts] == ["The text of 1 page was recognized"]
+
+
 def test_from_the_thumbnails_only_the_selected_pages_are_recognized(
     window: "PenfoldWindow", tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
