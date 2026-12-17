@@ -5,6 +5,31 @@ All notable changes to Penfold are listed here. The format follows [Keep a Chang
 Version numbers: the second number goes up when features are added (0.5 → 0.6); the third one (0.6.1, 0.6.2…) only
 for visual polish, translations and bug fixes.
 
+## 1.8 — 2026-12-17
+
+### Added
+- Recognize Text (OCR), in the document menu and in the thumbnails’ menu: the whole document or some pages, in the
+  language of the text, with Normal or High accuracy. Tesseract reads the scanned pages, and their text is put on them
+  as invisible text, to select, copy, search and highlight it. Pages that already have text are skipped. A window shows
+  the progress; cancelling keeps the pages already recognized, and Undo removes it all in one step.
+- Before reading a page, Recognize Text turns it upright if it is upside down or on its side, and straightens it if
+  it is a crooked scan, without changing its images.
+- English and Spanish are included; More Languages downloads others (123 in all). High accuracy, for poor quality
+  scans, downloads its file the first time.
+- For these downloads, the Flatpak has network access (the details are in `docs/flatpak-permissions.md`); without it,
+  what downloads is grayed out. Penfold connects to the internet only for these downloads, and only when asked to.
+
+### Changed
+- Properties lets the subject and the keywords be written even if the document does not have them; before, they
+  could be changed but not added.
+- About lists Tesseract, Leptonica and Tesseract’s models.
+- In Spanish, the group of Extract Pages is named “Páginas a extraer”, like “Páginas a reconocer” in Recognize Text.
+- New images in the README and in the software center.
+
+### Fixed
+- The slideshow (F5) could start with the page a little short of the screen.
+- About lists lxml, a library the Flatpak has included since 1.0.
+
 ## 1.8-beta.2 — 2026-12-17
 
 ### Changed

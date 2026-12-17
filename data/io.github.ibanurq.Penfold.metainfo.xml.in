@@ -81,34 +81,9 @@
   <url type="donation">https://ko-fi.com/ibanurq</url>
   <content_rating type="oars-1.1"/>
   <releases>
-    <release version="1.8-beta.2" date="2026-12-17" type="development">
+    <release version="1.8" date="2026-12-17" type="stable">
       <description>
-        <p>New version: the underline of recognized text fits its letters and the progress bar shows full when it finishes.</p>
-      </description>
-    </release>
-    <release version="1.8-beta.1" date="2026-12-16" type="development">
-      <description>
-        <p>New version: Recognize Text works in the Flatpak, which connects to the internet only to download languages, when asked to.</p>
-      </description>
-    </release>
-    <release version="1.8-alpha.4" date="2026-12-15" type="development">
-      <description>
-        <p>New version: the subject and the keywords can be written in Properties even if the PDF does not have them.</p>
-      </description>
-    </release>
-    <release version="1.8-alpha.3" date="2026-12-15" type="development">
-      <description>
-        <p>New version: Recognize Text downloads more languages and reads with high accuracy, for poor quality scans; Penfold connects to the internet only to download them, when asked to.</p>
-      </description>
-    </release>
-    <release version="1.8-alpha.2" date="2026-12-15" type="development">
-      <description>
-        <p>New version: Recognize Text turns upright the pages upside down or on their side, and straightens crooked scans, before reading them.</p>
-      </description>
-    </release>
-    <release version="1.8-alpha.1" date="2026-12-14" type="development">
-      <description>
-        <p>New version: Recognize Text reads the text of scanned pages, so that it can be selected, copied and searched.</p>
+        <p>New version: Recognize Text reads the text of scanned pages, after turning them upright and straightening them, in English, Spanish and other languages that can be downloaded; and Properties lets the subject and the keywords be written.</p>
       </description>
     </release>
     <release version="1.7" date="2026-12-13" type="stable">
