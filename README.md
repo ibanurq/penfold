@@ -19,6 +19,7 @@ files on my personal computer over quite a few years.
 - **Merge files** into a single file.
 - **Pages**: reorder, rotate, extract and delete.
 - **Bookmarks**: add, edit and delete.
+- **Recognize text (OCR)**, with automatic correction of skew and rotation.
 - Access **permissions**, **opening password** and setting the **initial view**.
 - **Annotations** (add, edit, delete):
     - Highlights, underlines (also squiggly) and strikethroughs.
@@ -27,6 +28,7 @@ files on my personal computer over quite a few years.
     - Images, stamps and files attached to the document.
     - Videos, sounds and 3D objects (open with an external program, download and delete; not add or edit).
 - Fill in **forms**.
+- **Night mode**.
 
 ## Screenshots
 
@@ -99,7 +101,10 @@ Or from the terminal:
 
 Penfold does not update itself. To get a new version, download it and install it with the same command.
 
-Penfold has access to your home folder. Why, how to remove it (if you want to) and what that changes are described in
+Penfold has access to your home folder to be able to remember recent files, and to the network to download the
+languages that are not included and the files for the high accuracy of text recognition (OCR).
+
+Why, how to remove them (if you want to) and what changes without them are described in
 [docs/flatpak-permissions.md](docs/flatpak-permissions.md).
 
 ## Languages
