@@ -38,5 +38,13 @@ following third-party works, each under its own license, which is compatible wit
 
 - Project: https://www.debian.org/releases/stable/installmanual — Copyright © 2004–2026 the Debian Installer team.
 - License: GNU General Public License, as the manual states (with the text of version 2 in its Appendix F).
-- Not included in Penfold: it is the document shown in the README screenshots (`docs/images/`), with annotations
-  added.
+- Not included in Penfold: it is the document shown in the README screenshot of the side panels
+  (`docs/images/panels.png`), with annotations added.
+
+## Tux
+
+- Tux, the Linux penguin, by Larry Ewing (lewing@isc.tamu.edu), made with The GIMP.
+- License: its author allows using and changing the image, as long as he and The GIMP are acknowledged if someone
+  asks.
+- Not included in Penfold: it is the image in the README screenshot of the annotations
+  (`docs/images/annotations.png`).

@@ -10,7 +10,7 @@ I made it because I wanted a single, simple, free-licensed tool that lets me do 
 files on my personal computer over quite a few years.
 
 <p align="center">
-  <img src="docs/images/start_screen.png" width="60%" alt="Penfold's start screen">
+  <img src="docs/images/intro_penfold.png" alt="Introducing Penfold">
 </p>
 
 ## Features
@@ -34,38 +34,47 @@ files on my personal computer over quite a few years.
 
 <p align="center">
   <br>
-  <em>The Merge PDFs window. Drag and drop to change the order.</em><br>
-  <img src="docs/images/merge_dialog.png" alt="Merge PDFs window">
+  <em>A combined view of the left panels of pages, bookmarks and annotations. Their width can be changed. The right mouse button opens a menu of actions that depend on the selected item. For annotations in particular, their actions can also be reached from their own drawing on the document.</em>
+<br>
+  <img src="docs/images/panels.png" alt="Pages, bookmarks and annotations panels">
+<br>
 </p>
 
 <p align="center">
   <br>
-  <em>The thumbnails panel, with the window to extract pages. Right-click the selected pages to rotate or delete them, and drag them to move them.</em><br>
-  <img src="docs/images/pages.png" alt="Thumbnail view">
+  <em>With the annotation bar on, you can choose which tools it shows. In the picture, some annotations made with Penfold; the polygon with a cloud line shows its vertices, to change its shape.</em>
+<br>
+  <img src="docs/images/annotations.png" alt="Annotations and the annotation bar">
+<br>
 </p>
 
 <p align="center">
   <br>
-  <em>The bookmarks panel. Right-click one or several to edit them, and drag them to move them.</em><br>
-  <img src="docs/images/bookmarks.png" alt="Bookmarks panel">
+  <em>Two-page view, with the left panel hidden. Other ways of viewing the document are the continuous or page-by-page view, full screen (F11) and the presentation view (F5).</em>
+<br>
+  <sub>The document is “Plant Anatomy and Physiology”, by Sean Bellairs (Charles Darwin University, LibreTexts),
+  licensed under <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>.</sub>
+<br>
+  <img src="docs/images/two_pages_view.png" alt="Two-page view">
+<br>
 </p>
 
 <p align="center">
   <br>
-  <em>The annotations panel, with its filter by type. Right-click, here or on the document itself, to edit them; the options depend on the type of annotation.</em><br>
-  <img src="docs/images/annotations.png" alt="Annotations panel">
+  <em>A picture showing two of Penfold's features. On the left, night mode with a filter for the images (top) and without it (bottom). On the right, at the top, a scanned document without text, to which text recognition (OCR) has been applied. At the bottom, the final result, in which the text can be selected and the skew has been corrected.</em>
+<br>
+  <sub>The scanned page is from the book “The Humble-Bee”, by F. W. L. Sladen (1912, public domain), taken and copied as an image from Internet Archive, inserted and rotated in a word processor from which the PDF was made.</sub>
+<br>
+  <img src="docs/images/night_mode_and_OCR.png" alt="Night mode and Recognize Text (OCR)">
+<br>
 </p>
 
 <p align="center">
   <br>
-  <em>Choose which tools the annotation bar shows. In the picture, some annotations made with Penfold; the polygon with a cloud line shows its vertices, to change its shape.</em><br>
-  <img src="docs/images/annotation_bar.png" alt="Annotation bar">
-</p>
-
-<p align="center">
-  <br>
-  <em>Night mode, with the left panel hidden. Even with the annotation bar off, you can highlight (H) or underline (U) the selected text.</em><br>
-  <img src="docs/images/night_mode.png" alt="Night mode">
+  <em>A selection of Penfold's dialogs: the window where the document's permissions and initial view can be set, text recognition (OCR), merging several files, and extracting pages.</em>
+<br>
+  <img src="docs/images/dialogs.png" width="75%" alt="Some of Penfold's dialogs">
+<br>
 </p>
 
 ## Details
