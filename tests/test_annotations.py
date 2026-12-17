@@ -407,6 +407,30 @@ def test_squiggly_underlines_of_other_programs_can_be_changed(tmp_path: Path) ->
     assert managed_copy(squiggly).managed
 
 
+@pytest.mark.parametrize(
+    ("subtype", "entries"),
+    [
+        ("/Line", {}),
+        ("/Line", {"L": pikepdf.Array([110, 110, 190])}),
+        ("/Highlight", {}),
+        ("/Underline", {"QuadPoints": pikepdf.Array([100, 200, 200, 200])}),
+    ],
+)
+def test_marks_without_their_text_and_arrows_without_their_line_are_other_annotations(
+    tmp_path: Path, subtype: str, entries: dict[str, object]
+) -> None:
+    """As some programs write them: without its marked text (/QuadPoints) or its line (/L), there is nothing to draw."""
+    broken = read_one(tmp_path, subtype, C=pikepdf.Array([1, 0, 0]), **entries)
+    assert (broken.kind, broken.subtype, broken.group, broken.drawable) == (
+        Kind.OTHER,
+        subtype[1:],
+        group_of(annotation(subtype, [0, 0, 1, 1])),
+        False,
+    )
+    with pytest.raises(ValueError, match="cannot draw"):
+        managed_copy(broken)  # Nor is it given another colour, which would have Penfold draw it.
+
+
 def test_freehand_drawings_of_other_programs_can_be_changed(tmp_path: Path) -> None:
     strokes = pikepdf.Array([pikepdf.Array([110, 190, 150, 150, 190, 170]), pikepdf.Array([120, 120]), pikepdf.Array()])
     freehand = read_one(tmp_path, "/Ink", InkList=strokes, BS=pikepdf.Dictionary(W=3), CA=0.5)

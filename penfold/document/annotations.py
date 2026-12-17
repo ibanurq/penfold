@@ -751,6 +751,9 @@ def _read_annotation(
     strokes = _strokes(annotation.get("/InkList"), frame) if kind is Kind.FREEHAND else ()
     if kind is Kind.FREEHAND and not strokes:
         kind = Kind.OTHER  # Without its strokes, Penfold cannot draw it.
+    quads = _quads(annotation.get("/QuadPoints"), frame)
+    if (kind in TEXT_MARKUPS and not quads) or (kind is Kind.ARROW and _ends(annotation) is None):
+        kind = Kind.OTHER  # Nor a mark without the text it marks, or an arrow without its line.
     kind, vertices = _with_vertices(annotation, kind, frame)
     callout = _callout(annotation, frame) if kind is Kind.TEXT_BOX else ()
     if callout:
@@ -780,7 +783,7 @@ def _read_annotation(
         author=text(annotation.get("/T")),
         subject=text(annotation.get("/Subj")),
         color=color,
-        quads=_quads(annotation.get("/QuadPoints"), frame),
+        quads=quads,
         line=look.line(frame) if kind is Kind.ARROW else None,
         vertices=look.in_order(vertices),
         strokes=strokes,
@@ -923,8 +926,8 @@ class _Look:
 
     def line(self, frame: PageFrame) -> tuple[float, float, float, float] | None:
         """The arrow's line on the page as shown, from its start to its end (turned round if its head was first)."""
-        ends = numbers(self._annotation.get("/L"))
-        if ends is None or len(ends) != 4:  # noqa: PLR2004 (two points)
+        ends = _ends(self._annotation)
+        if ends is None:
             return None
         start, end = frame.point(*ends[:2]), frame.point(*ends[2:])
         if self._reversed:
@@ -1043,6 +1046,12 @@ def _ds_font(style: str) -> str:
     return DS_SIZE.sub("", found.group(1)).split(",")[0].strip(" '\"")
 
 
+def _ends(annotation: pikepdf.Dictionary) -> list[float] | None:
+    """The two points of a line (/L: x, y, x, y), as its PDF has them; None if it has not two."""
+    ends = numbers(annotation.get("/L"))
+    return ends if ends is not None and len(ends) == 4 else None  # noqa: PLR2004 (two points)
+
+
 def _quads(value: object, frame: PageFrame) -> tuple[tuple[float, float, float, float], ...]:
     """Turn /QuadPoints (groups of four corners) into the rectangles around each group, on the page as shown."""
     corners = numbers(value)
@@ -1075,9 +1084,9 @@ def _dimension_lines(annotation: pikepdf.Dictionary, frame: PageFrame) -> tuple[
     Its leader lines (ISO 32000-1, 12.5.6.7) go from its points, /LLO away, square to its line (/L), /LL long and then
     /LLE beyond, and the line it draws joins them /LL away: to the left from its start to its end if /LL is positive.
     """
-    ends = numbers(annotation.get("/L"))
+    ends = _ends(annotation)
     length = number(annotation.get("/LL")) or 0.0
-    if ends is None or len(ends) != 4 or not length:  # noqa: PLR2004 (two points)
+    if ends is None or not length:
         return ()
     start_x, start_y, end_x, end_y = ends
     span = math.hypot(end_x - start_x, end_y - start_y)
