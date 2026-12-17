@@ -53,12 +53,12 @@ def date(value: object) -> datetime | None:
         return None
     year, month, day, hour, minute, second, _z, sign, offset_hours, offset_minutes = found.groups()
     offset = timedelta(hours=int(offset_hours or 0), minutes=int(offset_minutes or 0))
-    zone = timezone(-offset if sign == "-" else offset) if sign else UTC
     try:
+        zone = timezone(-offset if sign == "-" else offset) if sign else UTC
         return datetime(
             int(year), int(month or 1), int(day or 1), int(hour or 0), int(minute or 0), int(second or 0), tzinfo=zone
         )
-    except ValueError:
+    except ValueError:  # Such as a 13th month, or an offset of a day or more.
         return None
 
 

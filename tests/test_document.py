@@ -16,6 +16,7 @@ from tests.sample_pdfs import (
     make_pdf,
     make_pdf_with_broken_texts,
     make_pdf_with_permissions,
+    make_signed_pdf,
 )
 
 
@@ -116,6 +117,24 @@ def test_texts_that_say_they_are_utf_8_and_are_not_all_utf_8_are_read_as_they_ca
     [field] = document.form_fields
     assert (field.name, field.value) == (BROKEN_TEXT_READ, (BROKEN_TEXT_READ,))  # A list: what it has chosen.
     assert field.options == (Option(value=BROKEN_TEXT_READ, label=BROKEN_TEXT_READ),)
+
+
+def test_dates_a_day_or_more_off_utc_are_read_as_not_given(tmp_path: Path) -> None:
+    """No time zone is that far off, though some programs write it: the PDF opens as if they were not there."""
+    path = make_signed_pdf(tmp_path / "signed.pdf")
+    day_off = pikepdf.String("D:20240101120000+24'00'")
+    with pikepdf.open(path, allow_overwriting_input=True) as pdf:
+        pdf.docinfo["/CreationDate"] = pdf.docinfo["/ModDate"] = day_off
+        pdf.Root.AcroForm.Fields[0].V.M = day_off
+        note = pikepdf.Dictionary(Type=pikepdf.Name.Annot, Subtype=pikepdf.Name.Text, Rect=[10, 10, 30, 30])
+        note.CreationDate = note.M = day_off
+        pdf.pages[1].obj.Annots = pdf.make_indirect(pikepdf.Array([pdf.make_indirect(note)]))
+        pdf.save(path)
+    document = OpenDocument.open(path)
+    information = document.properties().information
+    assert (information.created, information.modified) == (None, None)
+    assert [signature.signed_at for signature in document.signatures] == [None]
+    assert [(item.created, item.modified) for item in document.annotations] == [(None, None)]
 
 
 def test_labels_follow_the_pages_when_they_move(labelled_document: OpenDocument) -> None:

@@ -93,6 +93,7 @@ def test_the_pages_are_described_as_they_are_now(described_pdf: Path) -> None:
         ("D:2026", datetime(2026, 1, 1)),
         ("20261118", datetime(2026, 11, 18)),
         ("D:20261318", None),
+        ("D:20261118155021+24'00'", None),  # No time zone is a day or more off UTC.
         ("yesterday", None),
     ],
 )

@@ -557,6 +557,7 @@ def test_pdf_dates() -> None:
     )
     assert date(pikepdf.String("D:2026")) == datetime(2026, 1, 1, tzinfo=UTC)
     assert date(pikepdf.String("D:20261399")) is None
+    assert date(pikepdf.String("D:20261122103015+24'00'")) is None  # No time zone is a day or more off UTC.
     assert date(pikepdf.String("nonsense")) is None
     assert date(None) is None
 

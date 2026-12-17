@@ -239,12 +239,12 @@ def pdf_date(text: str) -> datetime | None:
         return None
     parts = match.groupdict()
     zone = None
-    if parts["utc"]:
-        zone = UTC
-    elif parts["sign"]:
-        offset = timedelta(hours=int(parts["zone_hours"]), minutes=int(parts["zone_minutes"] or 0))
-        zone = timezone(-offset if parts["sign"] == "-" else offset)
     try:
+        if parts["utc"]:
+            zone = UTC
+        elif parts["sign"]:
+            offset = timedelta(hours=int(parts["zone_hours"]), minutes=int(parts["zone_minutes"] or 0))
+            zone = timezone(-offset if parts["sign"] == "-" else offset)
         return datetime(
             int(parts["year"]),
             int(parts["month"] or 1),
@@ -254,7 +254,7 @@ def pdf_date(text: str) -> datetime | None:
             int(parts["second"] or 0),
             tzinfo=zone,
         )
-    except ValueError:  # Such as a 13th month.
+    except ValueError:  # Such as a 13th month, or an offset of a day or more.
         return None
 
 
