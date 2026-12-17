@@ -1367,10 +1367,12 @@ class PenfoldWindow(Adw.ApplicationWindow):
             renderer = Renderer(document.sources.spans)
         except GLib.Error:
             logger.warning("Poppler could not open %s", document.path)
-            if not quiet:
-                self._show_message(_("Could not open “{name}”").format(name=document.file_name))
-            document.close()
-            return False
+            return self._cannot_show(document, quiet=quiet)
+        except Exception:
+            # Preparing its pages to be drawn went wrong for a reason not foreseen: Poppler counted fewer pages than
+            # pikepdf, say (sources.unforeseen_open_error).
+            logger.warning("Could not prepare %s to be drawn, for a reason not foreseen", document.path, exc_info=True)
+            return self._cannot_show(document, quiet=quiet)
         self.slideshow.stop()
         self._close_document()
         # Where it was left (once the document shown is closed, which may be the same file), before it is put first in
@@ -1431,6 +1433,13 @@ class PenfoldWindow(Adw.ApplicationWindow):
     def _show_signatures(self) -> None:
         self.split_view.set_show_sidebar(True)
         self.sidebar.show_view(sidebar_views.SIGNATURES)
+
+    def _cannot_show(self, document: OpenDocument, *, quiet: bool) -> bool:
+        """Close a document that cannot be shown and return False; say so, unless quiet."""
+        if not quiet:
+            self._show_message(_("Could not open “{name}”").format(name=document.file_name))
+        document.close()
+        return False
 
     def _show_document_in_panel(self, document: OpenDocument, renderer: Renderer) -> None:
         """Show a document in every view of the side panel, and offer Signatures only if it is signed; Find is left."""

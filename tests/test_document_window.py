@@ -193,6 +193,24 @@ def test_a_pdf_that_cannot_be_read_for_a_reason_not_foreseen_says_so(
     assert window.document is None
 
 
+def test_a_pdf_whose_pages_cannot_be_prepared_for_drawing_says_so(
+    window: "PenfoldWindow", book: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """As when Poppler counts fewer pages than pikepdf: a page tree whose /Count is smaller than its pages."""
+    from gi.repository import Adw
+
+    from tests.test_sources import failing_with
+
+    error = AttributeError("'NoneType' object has no attribute 'get_size'")
+    monkeypatch.setattr("penfold.rendering.renderer.Renderer._page_sizes", failing_with(error))
+    assert not window.open_file(book)
+    dialog = window.get_visible_dialog()
+    assert isinstance(dialog, Adw.AlertDialog)
+    assert dialog.get_heading() == "Could not open “book.pdf”"
+    dialog.force_close()
+    assert window.document is None
+
+
 def test_window_grows_to_the_remembered_size_with_a_document(window: "PenfoldWindow", book: Path) -> None:
     from gi.repository import Gio
 
