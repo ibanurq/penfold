@@ -32,6 +32,9 @@ NESTING = 3
 # The number of entries of a rectangle and of a matrix.
 RECTANGLE_SIZE = 4
 MATRIX_SIZE = 6
+# The least and the most a page may measure each way, in points (ISO 32000-1, annex C.2).
+SMALLEST_PAGE = 3.0
+LARGEST_PAGE = 14_400.0
 
 # A box in the PDF: left, bottom, right, top.
 Box = tuple[float, float, float, float]
@@ -55,18 +58,40 @@ def stamp_drawing(annotation: pikepdf.Dictionary, rotation: int = 0) -> bytes | 
 
 
 def _kept(appearance: pikepdf.Stream, box: Box, rotation: int) -> bytes:
-    """A drawing as a one-page PDF as big as the box it fills, turned by rotation."""
+    """A drawing as a one-page PDF as big as the box it fills, turned by rotation.
+
+    A box smaller or larger than a page may be is scaled to a page that may (_page_size). As the drawing is painted
+    stretched to the annotation's rectangle, it looks the same.
+    """
     left, bottom, right, top = box
+    width, height = _page_size(right - left, top - bottom)
+    across, down = width / (right - left), height / (top - bottom)
     with pikepdf.new() as pdf:
-        pdf.add_blank_page(page_size=(right - left, top - bottom))
+        pdf.add_blank_page(page_size=(width, height))
         page = pdf.pages[0].obj
         page.Resources = pikepdf.Dictionary(XObject=pikepdf.Dictionary({DRAWING: pdf.copy_foreign(appearance)}))
-        page.Contents = pdf.make_stream(f"q 1 0 0 1 {-left:g} {-bottom:g} cm {DRAWING} Do Q".encode())
+        matrix = f"{across:g} 0 0 {down:g} {-left * across:g} {-bottom * down:g}"
+        page.Contents = pdf.make_stream(f"q {matrix} cm {DRAWING} Do Q".encode())
         if rotation % 360:
             page.Rotate = rotation % 360
         written = io.BytesIO()
         pdf.save(written)
     return written.getvalue()
+
+
+def _page_size(width: float, height: float) -> tuple[float, float]:
+    """The size of the page that keeps a drawing of this size: the same, if a page may measure it.
+
+    A drawing smaller or larger than that is scaled, keeping its proportion if it can (one too thin and too long to
+    fit may not). A common one is made for the unit square, 1 by 1 point, which viewers stretch to the annotation's
+    rectangle, as they do any drawing of an annotation (ISO 32000-1, 12.5.5).
+    """
+    scale = min(max(1.0, SMALLEST_PAGE / min(width, height)), LARGEST_PAGE / max(width, height))
+    return _within_a_page(width * scale), _within_a_page(height * scale)
+
+
+def _within_a_page(side: float) -> float:
+    return min(max(side, SMALLEST_PAGE), LARGEST_PAGE)
 
 
 def _image_appearance(annotation: pikepdf.Dictionary) -> tuple[pikepdf.Stream, Box] | None:

@@ -204,6 +204,33 @@ def test_written_again_it_looks_as_it_did(tmp_path: Path, rotation: int) -> None
     assert again.rectangle == pytest.approx(original.rectangle)
 
 
+@pytest.mark.parametrize("size", [(1, 1), (2.5, 40), (20_000, 100), (1, 20_000)])
+def test_a_drawing_smaller_or_larger_than_a_page_may_be_is_kept(tmp_path: Path, size: tuple[float, float]) -> None:
+    """A page measures 3 to 14 400 points each way. Drawings for the unit square, stretched by viewers, are common."""
+
+    def stretched(pdf: pikepdf.Pdf) -> pikepdf.Dictionary:
+        drawing = form(pdf, f"q {size[0]:g} 0 0 {size[1]:g} 0 0 cm /Im0 Do Q", size, Im0=image(pdf))
+        stamped = pikepdf.Dictionary(Type=pikepdf.Name.Annot, Subtype=pikepdf.Name.Stamp, Rect=[100, 600, 220, 680])
+        stamped.AP = pikepdf.Dictionary(N=drawing)
+        return stamped
+
+    path = tmp_path / "stretched.pdf"
+    with_stamps(path, stretched)
+    document = OpenDocument.open(path)
+    (original,) = document.annotations
+    assert original.kind is Kind.IMAGE
+    left, right = (130, 202), (190, 202)
+    surface = painted(managed_copy(original), ShownPage(0, A4))
+    assert near(pixel(surface, *left), BLUE)
+    assert near(pixel(surface, *right), ORANGE)
+    document.execute(ChangeAnnotation(document, original, managed_copy(original)))
+    target = tmp_path / "saved.pdf"
+    save(document.save_plan(target))
+    before, after = render(path), render(target)
+    for x, y in (left, right):
+        assert pixel(after, x, y) == pixel(before, x, y)
+
+
 def test_its_opacity_goes_in_its_drawing_too(tmp_path: Path) -> None:
     path = annotated(tmp_path / "image.pdf")
     document = OpenDocument.open(path)
