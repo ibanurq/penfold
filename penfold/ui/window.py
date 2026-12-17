@@ -1349,14 +1349,17 @@ class PenfoldWindow(Adw.ApplicationWindow):
             logger.warning("Could not merge (%s)", type(error).__name__)
             self._show_message(_("Could not merge the PDFs"))
             return
-        if self._show_document(document):
-            self.sidebar.show_view(sidebar_views.BOOKMARKS)
-            count = document.page_count
-            self.toast_overlay.add_toast(
-                Adw.Toast(
-                    title=ngettext("PDFs merged: {count} page", "PDFs merged: {count} pages", count).format(count=count)
-                )
+        # Its pages may not be drawable (Poppler counts fewer than pikepdf): its file, not saved yet, is not named.
+        if not self._show_document(document, quiet=True):
+            self._show_message(_("Could not merge the PDFs"))
+            return
+        self.sidebar.show_view(sidebar_views.BOOKMARKS)
+        count = document.page_count
+        self.toast_overlay.add_toast(
+            Adw.Toast(
+                title=ngettext("PDFs merged: {count} page", "PDFs merged: {count} pages", count).format(count=count)
             )
+        )
 
     def _show_document(self, document: OpenDocument, *, quiet: bool = False) -> bool:
         """Show a document in this window, instead of the one shown, and return True; False if it cannot be drawn.

@@ -105,6 +105,25 @@ def test_merging_shows_the_new_document_with_its_bookmarks(
     assert saved_as == [True]  # a new document is saved where the user says
 
 
+def test_pdfs_whose_pages_cannot_be_prepared_for_drawing_are_not_merged(
+    window: "PenfoldWindow", tmp_path: Path
+) -> None:
+    """As when Poppler counts fewer pages than pikepdf: it says they could not be merged, not a file not saved yet."""
+    from penfold.document.document import PdfToMerge
+    from penfold.ui.dialogs.merge_dialog import PdfsToMerge
+    from tests.sample_pdfs import make_miscounted_pdf
+
+    open_and_wait(window, make_pdf(tmp_path / "plain.pdf"))
+    files = [PdfToMerge(make_pdf(tmp_path / "one.pdf")), PdfToMerge(make_miscounted_pdf(tmp_path / "short.pdf"))]
+    window.merge(PdfsToMerge(files, True, True))
+    message = window.get_visible_dialog()
+    assert isinstance(message, Adw.AlertDialog)
+    assert message.get_heading() == "Could not merge the PDFs"
+    message.force_close()
+    assert window.document is not None
+    assert window.document.file_name == "plain.pdf"
+
+
 def test_merge_asks_first_about_unsaved_changes(window: "PenfoldWindow", tmp_path: Path) -> None:
     open_and_wait(window, make_pdf(tmp_path / "plain.pdf"))
     document = window.document
