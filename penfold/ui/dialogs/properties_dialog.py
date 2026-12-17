@@ -26,6 +26,7 @@ from penfold.document.properties import (
     millimetres,
     paper_size,
 )
+from penfold.ui.dates import local_moment
 from penfold.ui.dialogs.add_pages_dialog import size_name
 from penfold.ui.document_header import denied_names
 from penfold.ui.languages import language_name
@@ -296,10 +297,10 @@ def describe_page_size(size: tuple[float, float] | None) -> str:
 
 
 def format_date(date: datetime | None) -> str | None:
-    """A date and time in the language's format, in the local time zone; None without a date."""
+    """A date and time in the language's format, in the local time zone (local_moment); None without a date."""
     if date is None:
         return None
-    shown = GLib.DateTime.new_from_unix_local(int(date.timestamp()))
+    shown = local_moment(date)
     if shown is None:
         return None
     # Translators: how a date and time is written (GLib's format, such as "November 5, 2023, 12:00").
@@ -307,10 +308,10 @@ def format_date(date: datetime | None) -> str | None:
 
 
 def format_day(date: datetime | None) -> str | None:
-    """A day in the language's format, in the local time zone; None without a date."""
+    """A day in the language's format, in the local time zone (local_moment); None without a date."""
     if date is None:
         return None
-    shown = GLib.DateTime.new_from_unix_local(int(date.timestamp()))
+    shown = local_moment(date)
     if shown is None:
         return None
     # Translators: how a day is written (GLib's format, such as "November 5, 2023").

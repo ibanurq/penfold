@@ -8,7 +8,6 @@ not fit in the view is counted in a last line, which says how to read it all: a 
 """
 
 import locale
-import math
 from collections.abc import Callable, Sequence
 from datetime import datetime
 from gettext import ngettext
@@ -17,6 +16,7 @@ from gi.repository import Gdk, GLib, Gtk, Pango
 
 from penfold.document.annotations import Annotation
 from penfold.ui.annotation_icons import lock_image
+from penfold.ui.dates import local_moment
 
 # A message shows at most this many lines and characters, then "…".
 MESSAGE_LINES = 10
@@ -45,9 +45,9 @@ def shortened(text: str) -> str:
 
 
 def written_on(when: datetime) -> str:
-    """The date and time of a message, in the reader's time and the date format of their region, the year whole."""
+    """The date and time of a message, in the reader's time (local_moment) and their region's format, the year whole."""
     pattern = locale.nl_langinfo(locale.D_FMT).replace("%y", "%Y") or "%x"
-    moment = GLib.DateTime.new_from_unix_local(math.floor(when.timestamp()))
+    moment = local_moment(when)
     return (moment.format(f"{pattern} %R") if moment is not None else None) or ""
 
 

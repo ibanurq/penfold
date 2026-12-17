@@ -1,5 +1,6 @@
 """Document properties: what is read from the PDF and how the Properties dialogue shows it."""
 
+from collections.abc import Callable
 from datetime import UTC, datetime, timedelta, timezone
 from pathlib import Path
 from typing import TYPE_CHECKING
@@ -162,6 +163,22 @@ def test_page_sizes_and_dates_are_written_for_people() -> None:
     assert "2026" in written
 
 
+@pytest.mark.usefixtures("application")
+@pytest.mark.parametrize(("zone", "first_time", "last_time"), [("CET-1", "01:00", "23:59"), ("EST5", "00:00", "18:59")])
+def test_dates_that_cannot_be_in_the_local_time_zone_are_written_as_they_are(
+    time_zone: Callable[[str], None], zone: str, first_time: str, last_time: str
+) -> None:
+    """The first moment of the year 1 is in the year 0 west of UTC, the last of 9999 in 10000 east: out of GLib's."""
+    from penfold.ui.dialogs.properties_dialog import format_date, format_day
+
+    time_zone(zone)
+    first, last = datetime(1, 1, 1, tzinfo=UTC), datetime(9999, 12, 31, 23, 59, 59, tzinfo=UTC)
+    assert (format_date(first) or "").endswith(f"1, 1, {first_time}")
+    assert (format_date(last) or "").endswith(f"31, 9999, {last_time}")
+    assert (format_day(first) or "").endswith("1, 1")
+    assert (format_day(last) or "").endswith("31, 9999")
+
+
 def descendants(widget: Gtk.Widget) -> list[Gtk.Widget]:
     """A widget and all the widgets inside it, each before its children."""
     found = [widget]
@@ -280,6 +297,23 @@ def test_a_subject_and_keywords_can_be_added_to_a_pdf_without_them(window: "Penf
     save(document.save_plan(target))
     with pikepdf.open(target) as pdf:
         assert (str(pdf.docinfo["/Subject"]), str(pdf.docinfo["/Keywords"])) == ("Money", "budget; 2026")
+
+
+def test_the_dialogue_opens_with_the_first_and_the_last_moments_there_are(
+    window: "PenfoldWindow", tmp_path: Path, time_zone: Callable[[str], None]
+) -> None:
+    """As some programs write "no date", without a time zone: in local time, they are in the years 0 and 10000 there."""
+    time_zone("CET-1")
+    path = make_pdf(tmp_path / "dates.pdf")
+    with pikepdf.open(path, allow_overwriting_input=True) as pdf:
+        pdf.docinfo["/CreationDate"] = "D:00010101000000"
+        pdf.docinfo["/ModDate"] = "D:99991231235959"
+        pdf.save(path)
+    dialog = open_properties(window, path)
+    history = property_rows(dialog)["History"]
+    assert history["Created"].endswith("1, 1, 00:00")
+    assert history["Modified"].endswith("31, 9999, 23:59")
+    dialog.force_close()
 
 
 def test_what_was_written_is_applied_on_closing_as_one_edit(window: "PenfoldWindow", described_pdf: Path) -> None:

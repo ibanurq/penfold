@@ -1,10 +1,12 @@
 """The Signatures view of the side panel: shown only for a signed PDF, one row per signature."""
 
+from collections.abc import Callable
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import TYPE_CHECKING
 
 import pikepdf
+import pytest
 from gi.repository import Adw
 
 from tests.gtk_helpers import process_pending_events
@@ -159,6 +161,25 @@ def test_a_click_on_a_signature_shows_what_it_says(window: "PenfoldWindow", tmp_
     assert first.endswith(":")
     assert len(first.split(":")) == 17
     assert len(second.split(":")) == 16
+    dialog.force_close()
+
+
+@pytest.mark.parametrize("zone", ["CET-1", "EST5"])
+def test_a_certificate_valid_from_the_first_day_there_is_to_the_last_shows_them(
+    window: "PenfoldWindow", tmp_path: Path, time_zone: Callable[[str], None], zone: str
+) -> None:
+    """As the standard writes "no end" (RFC 5280, 4.1.2.5): either is out of the years 1 to 9999 in some time zone."""
+    time_zone(zone)
+    certificate = SampleCertificate(
+        not_before=generalized_time("00010101000000Z"), not_after=generalized_time("99991231235959Z")
+    )
+    contents = pikepdf.String(simple_signature(certificate))
+    path = make_pdf_with_signatures(tmp_path / "signed.pdf", {"Contents": contents})
+    assert open_and_wait(window, path)
+    dialog = open_signature(window)
+    details = property_rows(dialog)["Certificate Details"]
+    assert details["Valid From"].endswith("1, 1")
+    assert details["Valid Until"].endswith("31, 9999")
     dialog.force_close()
 
 

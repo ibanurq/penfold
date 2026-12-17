@@ -14,6 +14,7 @@ install_data(
   'context_menu.py',
   'conversation_popover.py',
   'dark_pages.py',
+  'dates.py',
   'document_header.py',
   'document_view.py',
   'extraction.py',

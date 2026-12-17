@@ -3,7 +3,8 @@
 import gettext
 import os
 import subprocess
-from collections.abc import Iterator
+import time
+from collections.abc import Callable, Iterator
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -96,6 +97,23 @@ def without_home_access(monkeypatch: pytest.MonkeyPatch) -> None:
     from penfold.ui import recent_documents
 
     monkeypatch.setattr(recent_documents, "can_reopen_documents", lambda: False)
+
+
+@pytest.fixture
+def time_zone() -> Iterator[Callable[[str], None]]:
+    """Set the local time zone, as TZ ("CET-1": an hour east of UTC, all year); the one before again afterwards."""
+    before = os.environ.get("TZ")
+
+    def set_zone(zone: str) -> None:
+        os.environ["TZ"] = zone
+        time.tzset()
+
+    yield set_zone
+    if before is None:
+        os.environ.pop("TZ", None)
+    else:
+        os.environ["TZ"] = before
+    time.tzset()
 
 
 @pytest.fixture

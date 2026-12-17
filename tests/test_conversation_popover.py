@@ -1,8 +1,8 @@
 """The conversation of a comment, in a popover while the pointer rests on its icon."""
 
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from dataclasses import replace
-from datetime import datetime
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -77,6 +77,18 @@ def test_the_date_has_the_whole_year_and_the_time_of_the_reader() -> None:
     written = written_on(datetime(2026, 12, 6, 5, 12).astimezone())
     assert "2026" in written
     assert written.endswith("05:12")
+
+
+@pytest.mark.parametrize(("zone", "first_time", "last_time"), [("CET-1", "01:00", "23:59"), ("EST5", "00:00", "18:59")])
+def test_a_date_that_cannot_be_in_the_reader_s_time_is_written_as_it_is(
+    time_zone: Callable[[str], None], zone: str, first_time: str, last_time: str
+) -> None:
+    """The first moment of the year 1 is in the year 0 west of UTC, the last of 9999 in 10000 east: out of GLib's."""
+    time_zone(zone)
+    assert written_on(datetime(1, 1, 1, tzinfo=UTC)).endswith(first_time)
+    last = written_on(datetime(9999, 12, 31, 23, 59, 59, tzinfo=UTC))
+    assert "9999" in last
+    assert last.endswith(last_time)
 
 
 def test_each_message_has_a_card_and_the_replies_are_indented() -> None:
