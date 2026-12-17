@@ -48,28 +48,32 @@
   </provides>
   <screenshots>
     <screenshot type="default">
-      <caption>Bookmarks panel</caption>
-      <image>https://raw.githubusercontent.com/ibanurq/penfold/main/docs/images/bookmarks.png</image>
+      <caption>Thumbnail view and annotation bar</caption>
+      <image>https://raw.githubusercontent.com/ibanurq/penfold/main/docs/images/intro_penfold.png</image>
     </screenshot>
     <screenshot>
-      <caption>Thumbnail view</caption>
-      <image>https://raw.githubusercontent.com/ibanurq/penfold/main/docs/images/pages.png</image>
+      <caption>Pages, bookmarks and annotations panels</caption>
+      <image>https://raw.githubusercontent.com/ibanurq/penfold/main/docs/images/panels.png</image>
     </screenshot>
     <screenshot>
-      <caption>Annotations panel</caption>
+      <caption>Annotations and annotation bar</caption>
       <image>https://raw.githubusercontent.com/ibanurq/penfold/main/docs/images/annotations.png</image>
     </screenshot>
     <screenshot>
-      <caption>Choosing the tools of the annotation bar</caption>
-      <image>https://raw.githubusercontent.com/ibanurq/penfold/main/docs/images/annotation_bar.png</image>
+      <caption>Two-page view</caption>
+      <image>https://raw.githubusercontent.com/ibanurq/penfold/main/docs/images/two_pages_view.png</image>
     </screenshot>
     <screenshot>
-      <caption>Night mode</caption>
-      <image>https://raw.githubusercontent.com/ibanurq/penfold/main/docs/images/night_mode.png</image>
+      <caption>Night mode and recognize text (OCR)</caption>
+      <image>https://raw.githubusercontent.com/ibanurq/penfold/main/docs/images/night_mode_and_OCR.png</image>
     </screenshot>
     <screenshot>
-      <caption>Merging PDFs</caption>
-      <image>https://raw.githubusercontent.com/ibanurq/penfold/main/docs/images/merge_dialog.png</image>
+      <caption>Recognize text, merge PDFs and extract pages</caption>
+      <image>https://raw.githubusercontent.com/ibanurq/penfold/main/docs/images/dialogs_1.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>Access permissions</caption>
+      <image>https://raw.githubusercontent.com/ibanurq/penfold/main/docs/images/dialogs_2.png</image>
     </screenshot>
   </screenshots>
   <url type="homepage">https://github.com/ibanurq/penfold</url>
