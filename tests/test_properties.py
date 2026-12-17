@@ -21,6 +21,7 @@ from tests.sample_pdfs import (
     make_pdf_with_permissions,
     make_signed_pdf,
 )
+from tests.test_document_information import BROKEN_WAYS, with_broken_metadata
 from tests.test_document_window import action_enabled, open_and_wait, window
 
 if TYPE_CHECKING:
@@ -366,11 +367,9 @@ def test_reads_the_pdf_a_conformance_and_the_language_declared(tmp_path: Path) -
     assert (plain.pdf_a, plain.language) == (None, None)
 
 
-def test_metadata_that_cannot_be_read_declares_no_pdf_a(tmp_path: Path) -> None:
-    path = make_pdf(tmp_path / "broken.pdf")
-    with pikepdf.open(path, allow_overwriting_input=True) as pdf:
-        pdf.Root.Metadata = pikepdf.Stream(pdf, b"<x:xmpmeta><not closed")
-        pdf.save(path, fix_metadata_version=False)
+@pytest.mark.parametrize("way", BROKEN_WAYS)
+def test_metadata_that_cannot_be_read_declares_no_pdf_a(tmp_path: Path, way: str) -> None:
+    path = with_broken_metadata(make_pdf(tmp_path / "broken.pdf"), way)
     assert OpenDocument.open(path).properties().pdf_a is None
 
 

@@ -83,26 +83,39 @@ def test_a_pdf_without_xmp_metadata_does_not_get_it(tmp_path: Path) -> None:
 
 
 BROKEN_METADATA = b"<x:xmpmeta><not closed & more"
+# How XMP metadata that cannot be read is broken: its XML, or, as some programs write it, it is not a stream (a
+# dictionary), or its stream is not compressed as it says.
+BROKEN_WAYS = ["xml", "not a stream", "compression"]
 # The namespaces of the XMP metadata names, as pikepdf gives them.
 DC = "{http://purl.org/dc/elements/1.1/}"
 XMP = "{http://ns.adobe.com/xap/1.0/}"
 
 
-def with_broken_metadata(path: Path) -> Path:
-    """Give a PDF XMP metadata that cannot be read, and return its path."""
+def with_broken_metadata(path: Path, way: str = "xml") -> Path:
+    """Give a PDF XMP metadata that cannot be read, broken in one of BROKEN_WAYS, and return its path."""
     with pikepdf.open(path, allow_overwriting_input=True) as pdf:
-        pdf.Root.Metadata = pikepdf.Stream(pdf, BROKEN_METADATA)
-        pdf.save(path, fix_metadata_version=False)  # pikepdf would replace it with empty metadata.
+        if way == "not a stream":
+            pdf.Root.Metadata = pikepdf.Dictionary(Type=pikepdf.Name.Metadata, Subtype=pikepdf.Name.XML)
+        else:
+            pdf.Root.Metadata = pikepdf.Stream(pdf, BROKEN_METADATA)
+            if way == "compression":
+                pdf.Root.Metadata.Filter = pikepdf.Name.FlateDecode
+        pdf.save(path, fix_metadata_version=False)  # pikepdf would replace it with empty metadata, or fail.
     return path
 
 
-def metadata_bytes(path: Path) -> bytes:
+def metadata_as_written(path: Path) -> bytes:
+    """The XMP metadata of a PDF as it is written in it: the data of its stream, undecoded, or else the object."""
     with pikepdf.open(path) as pdf:
-        return pdf.Root.Metadata.read_bytes()
+        metadata = pdf.Root.Metadata
+        return metadata.read_raw_bytes() if isinstance(metadata, pikepdf.Stream) else metadata.unparse()
 
 
-def test_broken_xmp_metadata_is_made_again_from_the_information_when_the_document_changed(tmp_path: Path) -> None:
-    path = with_broken_metadata(make_pdf(tmp_path / "broken.pdf", title="Old"))
+@pytest.mark.parametrize("way", BROKEN_WAYS)
+def test_broken_xmp_metadata_is_made_again_from_the_information_when_the_document_changed(
+    tmp_path: Path, way: str
+) -> None:
+    path = with_broken_metadata(make_pdf(tmp_path / "broken.pdf", title="Old"), way)
     with pikepdf.open(path, allow_overwriting_input=True) as pdf:
         pdf.docinfo["/Author"] = "Ana & Iñaki"
         pdf.save(path, fix_metadata_version=False)
@@ -117,18 +130,22 @@ def test_broken_xmp_metadata_is_made_again_from_the_information_when_the_documen
     assert xmp[XMP + "ModifyDate"] == xmp[XMP + "MetadataDate"] == plan.modified.isoformat()
 
 
-def test_broken_xmp_metadata_is_kept_as_it_is_without_changes(tmp_path: Path) -> None:
-    path = with_broken_metadata(make_pdf(tmp_path / "broken.pdf", title="Old"))
+@pytest.mark.parametrize("way", BROKEN_WAYS)
+def test_broken_xmp_metadata_is_kept_as_it_is_without_changes(tmp_path: Path, way: str) -> None:
+    path = with_broken_metadata(make_pdf(tmp_path / "broken.pdf", title="Old"), way)
     document = OpenDocument.open(path)
     saved_as, printed = tmp_path / "saved.pdf", tmp_path / "printed.pdf"
     save(document.save_plan(saved_as))
     save(document.print_plan(printed, frozenset()))
-    assert metadata_bytes(saved_as) == metadata_bytes(printed) == BROKEN_METADATA
+    assert metadata_as_written(saved_as) == metadata_as_written(printed) == metadata_as_written(path)
 
 
+@pytest.mark.parametrize("way", BROKEN_WAYS)
 @pytest.mark.parametrize("export", ["extract", "flatten"])
-def test_exported_copies_have_changes_so_their_broken_xmp_metadata_is_made_again(tmp_path: Path, export: str) -> None:
-    document = OpenDocument.open(with_broken_metadata(make_pdf(tmp_path / "broken.pdf", title="Old")))
+def test_exported_copies_have_changes_so_their_broken_xmp_metadata_is_made_again(
+    tmp_path: Path, export: str, way: str
+) -> None:
+    document = OpenDocument.open(with_broken_metadata(make_pdf(tmp_path / "broken.pdf", title="Old"), way))
     target = tmp_path / "copy.pdf"
     plan = document.extract_plan([0], target) if export == "extract" else document.save_plan(target, flatten=True)
     save(plan)

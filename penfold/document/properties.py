@@ -37,6 +37,9 @@ INFORMATION_KEYS = {
     "subject": ("/Subject", "dc:description"),
     "keywords": ("/Keywords", "pdf:Keywords"),
 }
+# What reading XMP metadata that cannot be read raises: XML not well formed (lxml's XMLSyntaxError is a SyntaxError) or
+# not XMP (ValueError); or, as some programs write it, not a stream or one that cannot be decoded (pikepdf.PdfError).
+UNREADABLE_METADATA = (SyntaxError, ValueError, pikepdf.PdfError)
 
 
 @dataclass(frozen=True)
@@ -124,7 +127,7 @@ def read_pdf_a(pdf: pikepdf.Pdf) -> str | None:
         # Not opened to be changed ("with"): it is only read, and left as it is.
         metadata = pdf.open_metadata(set_pikepdf_as_editor=False, update_docinfo=False, strict=True)
         part, level = metadata.get("pdfaid:part"), metadata.get("pdfaid:conformance")
-    except (SyntaxError, ValueError):  # lxml's XMLSyntaxError is a SyntaxError.
+    except UNREADABLE_METADATA:
         return None
     if not isinstance(part, str) or not part.strip():
         return None
@@ -180,7 +183,7 @@ def _write_metadata(pdf: pikepdf.Pdf, changed: dict[str, str | None], modified: 
                 moment = modified.astimezone(UTC).isoformat(timespec="seconds")
                 metadata["xmp:ModifyDate"] = moment
                 metadata["xmp:MetadataDate"] = moment
-    except (SyntaxError, ValueError) as error:  # lxml's XMLSyntaxError is a SyntaxError.
+    except UNREADABLE_METADATA as error:
         log.warning("The XMP metadata could not be read, so it was not changed: %s", error)
 
 
@@ -212,7 +215,7 @@ def _metadata_can_be_read(pdf: pikepdf.Pdf) -> bool:
     try:
         # Not opened to be changed ("with"): it is only read, and left as it is.
         pdf.open_metadata(set_pikepdf_as_editor=False, update_docinfo=False, strict=True).get("dc:title")
-    except (SyntaxError, ValueError):  # lxml's XMLSyntaxError is a SyntaxError.
+    except UNREADABLE_METADATA:
         return False
     return True
 
