@@ -99,6 +99,40 @@ def make_pdf_with_odd_annotations(path: Path) -> Path:
     return path
 
 
+# A text marked as UTF-8 that is not all UTF-8, as some programs write them: "café" in Latin-1 after the mark.
+BROKEN_TEXT = b"\xef\xbb\xbfcaf\xe9"
+# How Penfold reads it: what cannot be read, as U+FFFD.
+BROKEN_TEXT_READ = "caf\ufffd"
+
+
+def make_pdf_with_broken_texts(path: Path) -> Path:
+    """Write a two-page PDF whose every text is BROKEN_TEXT, and return its path.
+
+    Its texts are its title, its language, the prefix of its page labels, a note on its first page, the name, the value
+    and the only choice of its form's field, and the title of its bookmark and the name of the destination it leads to.
+    """
+    make_pdf(path, page_count=2)
+    with pikepdf.open(path, allow_overwriting_input=True) as pdf:
+        text = pikepdf.String(BROKEN_TEXT)
+        pdf.docinfo["/Title"] = text
+        pdf.Root.Lang = text
+        pdf.Root.PageLabels = pikepdf.Dictionary(Nums=pikepdf.Array([0, pikepdf.Dictionary(S=pikepdf.Name.D, P=text)]))
+        page = pdf.pages[0].obj
+        note = pikepdf.Dictionary(
+            Type=pikepdf.Name.Annot, Subtype=pikepdf.Name.Text, Rect=[10, 10, 30, 30], Contents=text
+        )
+        field = pikepdf.Dictionary(Type=pikepdf.Name.Annot, Subtype=pikepdf.Name.Widget, FT=pikepdf.Name.Ch, P=page)
+        field.Rect, field.T, field.V, field.Opt = pikepdf.Array([0, 100, 50, 120]), text, text, pikepdf.Array([text])
+        field = pdf.make_indirect(field)
+        page.Annots = pdf.make_indirect(pikepdf.Array([pdf.make_indirect(note), field]))
+        pdf.Root.AcroForm = pdf.make_indirect(pikepdf.Dictionary(Fields=pikepdf.Array([field])))
+        bookmark = pdf.make_indirect(pikepdf.Dictionary(Title=text, Dest=text))
+        pdf.Root.Outlines = pdf.make_indirect(pikepdf.Dictionary(First=bookmark, Last=bookmark, Count=1))
+        bookmark.Parent = pdf.Root.Outlines
+        pdf.save(path)
+    return path
+
+
 def source_spans(*paths: Path) -> Spans:
     """The sources of a document made of these PDFs, numbered one after another, read from the files themselves."""
     spans: list[SourceSpan] = []

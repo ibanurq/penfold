@@ -13,7 +13,7 @@ from dataclasses import dataclass
 import pikepdf
 
 from penfold.document.page_frame import PageFrame
-from penfold.document.pdf_values import number, text
+from penfold.document.pdf_values import decoded, number, text
 
 # A field tree deeper than this is broken (or circular): the rest of it is ignored.
 MAX_DEPTH = 32
@@ -348,7 +348,7 @@ def _options(value: object) -> tuple[Option, ...]:
         if isinstance(option, pikepdf.Array) and len(option) >= 2:  # noqa: PLR2004 (value and text)
             options.append(Option(value=_string(option[0]), label=_string(option[1])))
         elif isinstance(option, pikepdf.String):
-            options.append(Option(value=str(option), label=str(option)))
+            options.append(Option(value=_string(option), label=_string(option)))
     return tuple(options)
 
 
@@ -367,7 +367,7 @@ def _font_size(appearance: str) -> float:
 
 def _string(value: object) -> str:
     """Return a PDF text string as it is (spaces kept, unlike pdf_values.text), or "" if it is not one."""
-    return str(value) if isinstance(value, pikepdf.String) else ""
+    return decoded(value) if isinstance(value, pikepdf.String) else ""
 
 
 def _integer(value: object) -> int | None:

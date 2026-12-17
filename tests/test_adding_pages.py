@@ -9,9 +9,17 @@ from penfold.document.bookmarks import Bookmark, for_added_pages, read_bookmarks
 from penfold.document.commands.pages import AddPages, DeletePages
 from penfold.document.document import OpenDocument
 from penfold.document.pages import PaperSize
+from penfold.document.pdf_values import text
 from penfold.document.saving import save
 from penfold.errors import AssemblyNotAllowedError, DocumentOpenError
-from tests.sample_pdfs import USER_PASSWORD, make_pdf, make_pdf_with_odd_annotations, make_pdf_with_password
+from tests.sample_pdfs import (
+    BROKEN_TEXT_READ,
+    USER_PASSWORD,
+    make_pdf,
+    make_pdf_with_broken_texts,
+    make_pdf_with_odd_annotations,
+    make_pdf_with_password,
+)
 from tests.test_bookmarks import add_outline
 from tests.test_forms import build_form
 
@@ -137,6 +145,18 @@ def test_some_pages_of_a_pdf_that_lists_more_than_annotations_are_added(document
         annots = pdf.pages[0].obj.Annots
         assert len(annots) == 5
         assert "/AcroForm" not in pdf.Root
+
+
+def test_a_field_whose_name_is_not_all_the_utf_8_it_says_is_renamed_as_it_reads(tmp_path: Path) -> None:
+    """The pages of a PDF added to itself: its field, named in the same way, takes a number to tell it apart."""
+    path = make_pdf_with_broken_texts(tmp_path / "broken.pdf")
+    document = OpenDocument.open(path)
+    document.execute(AddPages(document, document.add_source(path), 2))
+    plan = document.save_plan()
+    save(plan)
+    with pikepdf.open(plan.target) as pdf:
+        fields = pdf.Root.AcroForm.Fields
+        assert [text(fields[index].T) for index in range(len(fields))] == [BROKEN_TEXT_READ, f"{BROKEN_TEXT_READ}_2"]
 
 
 def test_the_pages_of_a_pdf_come_with_a_bookmark_named_after_it(document: OpenDocument, tmp_path: Path) -> None:

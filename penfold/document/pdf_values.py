@@ -5,6 +5,8 @@ from datetime import UTC, datetime, timedelta, timezone
 
 import pikepdf
 
+# What marks a text string as UTF-8 (PDF 2.0; ISO 32000-2, 7.9.2.2.1).
+UTF8_MARK = b"\xef\xbb\xbf"
 # A PDF date (7.9.4): D:YYYYMMDDHHmmSS, then Z or the offset from UTC (+HH'mm'); all but the year may be left out.
 DATE = re.compile(r"(?:D:)?(\d{4})(\d{2})?(\d{2})?(\d{2})?(\d{2})?(\d{2})?(?:(Z)|([+-])(\d{2})'?(\d{2})?'?)?")
 
@@ -29,7 +31,19 @@ def numbers(value: object) -> list[float] | None:
 
 def text(value: object) -> str:
     """Return a PDF text string without the spaces around it, or "" if it is not a string."""
-    return str(value).strip() if isinstance(value, pikepdf.String) else ""
+    return decoded(value).strip() if isinstance(value, pikepdf.String) else ""
+
+
+def decoded(value: pikepdf.String) -> str:
+    """A PDF text string as it reads (7.9.2.2), with what cannot be read in it as U+FFFD, as pikepdf shows it.
+
+    pikepdf fails on one that says it is UTF-8 and is not all UTF-8, as some programs write them: what can be read of
+    it is read.
+    """
+    try:
+        return str(value)
+    except UnicodeDecodeError:
+        return bytes(value).removeprefix(UTF8_MARK).decode("utf-8", errors="replace")
 
 
 def date(value: object) -> datetime | None:

@@ -15,6 +15,7 @@ from typing import Self
 import pikepdf
 
 from penfold.document.pages import PaperSize
+from penfold.document.pdf_values import decoded
 from penfold.document.pdf_values import pdf_date as written_date
 
 log = logging.getLogger(__name__)
@@ -133,7 +134,7 @@ def read_pdf_a(pdf: pikepdf.Pdf) -> str | None:
 def read_language(pdf: pikepdf.Pdf) -> str | None:
     """The language a PDF says its text is in (/Lang), as it says it; None if it says none."""
     value = pdf.Root.get("/Lang")
-    language = str(value).strip() if isinstance(value, pikepdf.String) else ""
+    language = decoded(value).strip() if isinstance(value, pikepdf.String) else ""
     return language or None
 
 
@@ -221,7 +222,7 @@ def info_text(info: pikepdf.Dictionary, key: str) -> str | None:
     value = info.get(key)
     if not isinstance(value, pikepdf.String):
         return None
-    text = str(value).strip()
+    text = decoded(value).strip()
     return text or None
 
 

@@ -5,7 +5,7 @@ Bookmarks lead to them, and a PDF may ask to be opened at one (its initial view)
 
 import pikepdf
 
-from penfold.document.pdf_values import number
+from penfold.document.pdf_values import decoded, number
 
 # Destinations whose arguments give the top of the area to show: [page /XYZ left top zoom], [page /FitH top]…
 TOP_ARGUMENT = {"/XYZ": 1, "/FitH": 0, "/FitBH": 0, "/FitR": 3}
@@ -29,7 +29,7 @@ def _look_up(pdf: pikepdf.Pdf, destination: object) -> object:
         destination = pikepdf.String(str(destination)[1:])
     if not isinstance(destination, pikepdf.String):
         return destination
-    name = str(destination)
+    name = decoded(destination)
     names = pdf.Root.get("/Names")
     if isinstance(names, pikepdf.Dictionary) and isinstance(names.get("/Dests"), pikepdf.Dictionary):
         tree = pikepdf.NameTree(names.Dests)

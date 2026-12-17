@@ -7,9 +7,16 @@ import pytest
 
 from penfold.document.access_permissions import AccessPermissions
 from penfold.document.document import OpenDocument
+from penfold.document.forms import Option
 from penfold.document.history import Change
 from penfold.errors import DocumentOpenError, PasswordRequiredError
-from tests.sample_pdfs import PERMISSIONS, make_pdf, make_pdf_with_permissions
+from tests.sample_pdfs import (
+    BROKEN_TEXT_READ,
+    PERMISSIONS,
+    make_pdf,
+    make_pdf_with_broken_texts,
+    make_pdf_with_permissions,
+)
 
 
 @pytest.fixture
@@ -97,6 +104,18 @@ def test_anything_unexpected_while_reading_is_a_pdf_that_cannot_be_opened(
     assert raised.value.__cause__ is error
     assert copies
     assert not any(folder.exists() for folder in copies)
+
+
+def test_texts_that_say_they_are_utf_8_and_are_not_all_utf_8_are_read_as_they_can_be(tmp_path: Path) -> None:
+    document = OpenDocument.open(make_pdf_with_broken_texts(tmp_path / "broken.pdf"))
+    assert document.title == BROKEN_TEXT_READ
+    assert document.properties().language == BROKEN_TEXT_READ
+    assert document.page_label(0) == f"{BROKEN_TEXT_READ}1"
+    assert [(item.title, item.page) for item in document.bookmarks] == [(BROKEN_TEXT_READ, None)]
+    assert [item.text for item in document.annotations] == [BROKEN_TEXT_READ]
+    [field] = document.form_fields
+    assert (field.name, field.value) == (BROKEN_TEXT_READ, (BROKEN_TEXT_READ,))  # A list: what it has chosen.
+    assert field.options == (Option(value=BROKEN_TEXT_READ, label=BROKEN_TEXT_READ),)
 
 
 def test_labels_follow_the_pages_when_they_move(labelled_document: OpenDocument) -> None:

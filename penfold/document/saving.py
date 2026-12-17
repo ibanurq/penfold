@@ -42,7 +42,7 @@ from penfold.document.names import free_name
 from penfold.document.page_frame import PageFrame
 from penfold.document.page_labels import PageLabel, write_page_labels
 from penfold.document.pages import FULL_TURN, Page
-from penfold.document.pdf_values import number, numbers, pdf_date
+from penfold.document.pdf_values import decoded, number, numbers, pdf_date
 from penfold.document.properties import EditableInformation, settle_metadata, write_information
 from penfold.document.protection import Protection
 from penfold.document.sources import Spans, locate
@@ -552,7 +552,13 @@ def _remove_signatures(pdf: pikepdf.Pdf) -> None:
 def _field_names(form: object) -> list[str]:
     """The names of the top fields of a form."""
     fields = form.get("/Fields") if isinstance(form, pikepdf.Dictionary) else None
-    return [str(field.T) for field in _items(fields) if isinstance(field, pikepdf.Dictionary) and "/T" in field]
+    return [_name_of(field) for field in _items(fields) if isinstance(field, pikepdf.Dictionary) and "/T" in field]
+
+
+def _name_of(field: pikepdf.Dictionary) -> str:
+    """The name a field has of its own (/T), as it reads."""
+    name = field.T
+    return decoded(name) if isinstance(name, pikepdf.String) else str(name)
 
 
 def _form_of(pdf: pikepdf.Pdf) -> pikepdf.Dictionary:
@@ -573,7 +579,7 @@ def _name_uniquely(field: pikepdf.Object, source: int, owners: dict[str, int]) -
     """
     if not isinstance(field, pikepdf.Dictionary) or "/T" not in field:
         return
-    name = str(field.T)
+    name = _name_of(field)
     if owners.get(name, source) == source:
         owners[name] = source
         return

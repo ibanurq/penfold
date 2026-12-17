@@ -14,6 +14,7 @@ from dataclasses import dataclass, field, replace
 import pikepdf
 
 from penfold.document.destinations import destination_top, explicit_destination
+from penfold.document.pdf_values import decoded
 
 # /F flags of an outline item (ISO 32000-1, table 154).
 ITALIC_FLAG = 1
@@ -226,7 +227,7 @@ class _OutlineReader:
         count = _integer(item.get("/Count"))
         page, top, view = self._destination(item)
         return Bookmark(
-            title=str(title) if isinstance(title, pikepdf.String) else "",
+            title=decoded(title) if isinstance(title, pikepdf.String) else "",
             page=page,
             top=top,
             italic=bool(flags & ITALIC_FLAG),

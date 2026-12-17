@@ -9,6 +9,8 @@ from dataclasses import dataclass
 
 import pikepdf
 
+from penfold.document.pdf_values import decoded
+
 ROMAN_NUMERALS = (
     (1000, "m"),
     (900, "cm"),
@@ -108,7 +110,7 @@ def read_label_ranges(pdf: pikepdf.Pdf) -> list[LabelRange]:
             LabelRange(
                 first_page=first_page,
                 style=str(style)[1:] if isinstance(style, pikepdf.Name) else None,
-                prefix=str(prefix) if isinstance(prefix, pikepdf.String) else "",
+                prefix=decoded(prefix) if isinstance(prefix, pikepdf.String) else "",
                 start=_positive_integer(start),
             )
         )
