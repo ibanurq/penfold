@@ -884,6 +884,8 @@ Delete
 - Bookmarks are read as a tree with their title, destination, color, bold, italic and open state.
 - **Destinations are kept as they were.** An untouched bookmark is written back with its original destination
   (`/XYZ`, `/FitH`, `/Fit`…). A new bookmark, or one pointed at the current page, leads to the start of its page.
+  A bookmark read is remembered by its place in the list, not by the PDF's object numbers, which change when the PDF
+  is rewritten (as recognizing text does).
 - A new bookmark takes the selected text as title (or asks for one, “Page N” by default) and is placed in page order.
 - Expanding or collapsing a branch is not a change to save.
 
@@ -1062,8 +1064,11 @@ copied, searched and highlighted.
   names the document. Save saves (or asks where) and then goes ahead; if saving fails or is canceled, nothing is
   replaced. Without unsaved changes nothing is asked. Open… asks before showing the file chooser, so that no one looks
   for a PDF, perhaps far away, only to be asked afterwards; with “Open Them in New Windows” on, it does not ask, as
-  nothing is replaced.
-- Quitting (Ctrl+Q) asks in every window with changes, in turn; Cancel in any of them stops quitting.
+  nothing is replaced. What is being edited on a page (a text box being written, an annotation being moved) is
+  accepted first, as part of the document: it counts as a change, and with Cancel it stays on the page.
+- Quitting (Ctrl+Q) asks in every window with changes, in turn; Cancel in any of them stops quitting. With a dialog
+  open, Ctrl+Q does what closing the window does: it closes the dialog, as Esc does, keeping what was chosen in it,
+  and the window stays; quitting again asks as above.
 
 ### Printing
 
@@ -1439,6 +1444,8 @@ the credits for the icons, and the libraries, font and models of Tesseract used 
   their section (`ISO 32000-1, 12.4.2`).
 - **Errors:** Penfold’s own exceptions (`PenfoldError` and its subclasses) for expected failures (damaged PDF, missing
   password, not allowed); errors that reach the interface are shown with a GNOME dialog or toast, never swallowed.
+  An unforeseen error while opening, adding pages, merging, saving, extracting or printing says the same (“Could not
+  open…”, “Could not save…”) and is logged with its traceback; expected ones are logged in one line.
 - **Tests:** pytest. The `document` layer is tested in depth (opening, changing, undoing, saving and opening again,
   checking the result with pikepdf), because that is where data can be lost. The interface tests run the real windows
   on a display without a screen. Test PDFs are made by the tests themselves, plus a real form
