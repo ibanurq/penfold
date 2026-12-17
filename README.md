@@ -4,7 +4,7 @@
 
 # Penfold
 
-A PDF reader that also organizes their pages and bookmarks, adds annotations and fills in forms.
+A PDF reader that also organizes pages and bookmarks, adds annotations, recognizes text (OCR), fills in forms, and more.
 
 I made it because I wanted a single, simple, free-licensed tool that lets me do everything I have needed to do with PDF
 files on my personal computer over quite a few years.
@@ -36,7 +36,7 @@ files on my personal computer over quite a few years.
   <br>
   <em>A combined view of the left panels of pages, bookmarks and annotations. Their width can be changed. The right mouse button opens a menu of actions that depend on the selected item. For annotations in particular, their actions can also be reached from their own drawing on the document.</em>
 <br>
-  <img src="docs/images/panels.png" alt="Pages, bookmarks and annotations panels">
+  <img src="docs/images/panels.png" width="75%" alt="Pages, bookmarks and annotations panels">
 <br>
 </p>
 
@@ -65,7 +65,7 @@ files on my personal computer over quite a few years.
 <br>
   <sub>The scanned page is from the book “The Humble-Bee”, by F. W. L. Sladen (1912, public domain), taken and copied as an image from Internet Archive, inserted and rotated in a word processor from which the PDF was made.</sub>
 <br>
-  <img src="docs/images/night_mode_and_OCR.png" alt="Night mode and Recognize Text (OCR)">
+  <img src="docs/images/night_mode_and_OCR.png" width="75%" alt="Night mode and Recognize Text (OCR)">
 <br>
 </p>
 
