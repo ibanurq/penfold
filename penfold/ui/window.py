@@ -18,7 +18,7 @@ from penfold.document.initial_view import InitialView
 from penfold.document.pages import PaperSize
 from penfold.document.saving import SavePlan, save
 from penfold.errors import AssemblyNotAllowedError, DocumentOpenError, PasswordRequiredError, PenfoldError, SaveError
-from penfold.rendering.renderer import Renderer
+from penfold.rendering.renderer import Renderer, measure
 from penfold.rendering.text_search import ContextReader
 from penfold.ui.annotating import Annotating
 from penfold.ui.annotation_editing import AnnotationEditing
@@ -476,7 +476,7 @@ class PenfoldWindow(Adw.ApplicationWindow):
             added = (
                 document.add_blank_page(source)
                 if isinstance(source, PaperSize)
-                else document.add_source(source, choice.password)
+                else document.add_source(source, choice.password, check=measure)
             )
         except AssemblyNotAllowedError:
             message = _("The user access permissions of “{name}” do not allow adding its pages")

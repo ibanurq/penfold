@@ -43,7 +43,14 @@ from penfold.document.properties import (
 from penfold.document.protection import Protection, read_protection
 from penfold.document.saving import SavePlan
 from penfold.document.signatures import Signature, read_signatures
-from penfold.document.sources import SourceFile, Sources, check_assembly, locate, unforeseen_open_error
+from penfold.document.sources import (
+    SourceFile,
+    Sources,
+    SourceSpan,
+    check_assembly,
+    locate,
+    unforeseen_open_error,
+)
 from penfold.errors import AssemblyNotAllowedError, PenfoldError
 
 
@@ -300,18 +307,22 @@ class OpenDocument:
     def _index_positions(self) -> dict[int, int]:
         return {page.source_index: position for position, page in enumerate(self.pages)}
 
-    def add_source(self, path: Path, password: str = "") -> AddedPdf:
+    def add_source(
+        self, path: Path, password: str = "", *, check: Callable[[SourceSpan], object] | None = None
+    ) -> AddedPdf:
         """Copy and open a PDF whose pages will be added (by the AddPages command).
 
         A PDF with an open password needs it. Its pages come with a new bookmark, unfolded and named after the file,
         that leads to the first of them and holds the PDF's own bookmarks, and with the files attached to it as a whole.
-        Its annotations are listed from now on, while their pages are in the document.
+        Its annotations are listed from now on, while their pages are in the document. Before it is taken, check is
+        given where its pages would be (the window measures them with Poppler, to know they can be drawn): if it raises,
+        it is not taken.
 
         Raises:
             AssemblyNotAllowedError: the PDF's permissions, respected, do not let its pages be added.
             PasswordRequiredError: the PDF needs a password to be opened.
-            DocumentOpenError: the file is missing, unreadable or not a PDF, or reading it went wrong for a reason not
-                foreseen (sources.unforeseen_open_error); the document is left as it was.
+            DocumentOpenError: the file is missing, unreadable or not a PDF, reading it went wrong for a reason not
+                foreseen (sources.unforeseen_open_error) or check raised; the document is left as it was.
         """
         source = SourceFile(path, password)
         start = self.sources.next_start
@@ -326,6 +337,8 @@ class OpenDocument:
                 tuple(read_attachments(pdf, len(self.sources.spans))),
             )
             annotations, fields = read_annotations(pdf, start), read_form_fields(pdf, start)
+            if check is not None:
+                check(SourceSpan(source.path, start, len(pdf.pages), source.password))
         except AssemblyNotAllowedError:
             source.close()
             raise

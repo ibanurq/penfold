@@ -173,7 +173,7 @@ class Renderer(GObject.Object):
         if not span.page_count:
             return []  # The PDF without pages a merged document is built on.
         document, _start = self._main_sources.document(span.start)
-        return [document.get_page(index).get_size() for index in range(span.page_count)]
+        return _sizes(document, span.page_count)
 
     def tile_key(self, position: int, scale: float, column: int = 0, row: int = 0) -> TileKey:
         """The key of a tile of the page shown at a position of the document."""
@@ -316,6 +316,30 @@ class Renderer(GObject.Object):
         while self._cache_bytes > CACHE_LIMIT_BYTES and len(self._cache) > 1:
             _key, texture = self._cache.popitem(last=False)
             self._cache_bytes -= texture.get_width() * texture.get_height() * BYTES_PER_PIXEL
+
+
+def measure(span: SourceSpan) -> list[Size]:
+    """The size of each page of a source PDF, as Poppler shows it, opened apart: whether its pages can be drawn.
+
+    Raises:
+        GLib.Error: Poppler cannot open the PDF.
+        ValueError: Poppler finds fewer pages than it has (_sizes).
+    """
+    uri = GLib.filename_to_uri(str(span.path.resolve()), None)
+    return _sizes(Poppler.Document.new_from_file(uri, span.password or None), span.page_count)
+
+
+def _sizes(document: Poppler.Document, page_count: int) -> list[Size]:
+    """The size of each of the pages of a PDF read with Poppler, in points.
+
+    Raises:
+        ValueError: Poppler finds fewer: its page tree counts fewer pages (/Count) than it has, which pikepdf finds.
+    """
+    found = document.get_n_pages()
+    if found < page_count:
+        message = f"Poppler finds {found} pages of {page_count}"
+        raise ValueError(message)
+    return [document.get_page(index).get_size() for index in range(page_count)]
 
 
 def grid(page_size: Size, scale: float) -> TileGrid:

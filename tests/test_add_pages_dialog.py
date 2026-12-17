@@ -111,6 +111,24 @@ def test_the_window_says_why_pages_cannot_be_added(window: "PenfoldWindow", tmp_
     assert name in (message.get_heading() or "")
 
 
+def test_a_pdf_whose_pages_cannot_be_prepared_for_drawing_is_not_added(window: "PenfoldWindow", tmp_path: Path) -> None:
+    """As when Poppler counts fewer pages than pikepdf: nothing of it is left behind to fail later."""
+    from penfold.ui.dialogs.add_pages_dialog import PagesToAdd
+    from tests.sample_pdfs import make_miscounted_pdf
+
+    open_and_wait(window, make_pdf(tmp_path / "plain.pdf"))
+    document = window.document
+    assert document is not None
+    window.add_pages(PagesToAdd(make_miscounted_pdf(tmp_path / "short.pdf", 3, counted=2), 0))
+    assert (document.page_count, document.is_modified) == (3, False)
+    message = window.get_visible_dialog()
+    assert isinstance(message, Adw.AlertDialog)
+    assert message.get_heading() == "Could not open “short.pdf”"
+    message.force_close()
+    window.add_pages(PagesToAdd(make_pdf(tmp_path / "two.pdf", page_count=2), 3))
+    assert document.page_count == 5
+
+
 def test_pages_cannot_be_added_to_a_protected_pdf(window: "PenfoldWindow", tmp_path: Path) -> None:
     open_and_wait(window, make_pdf(tmp_path / "locked.pdf", passwords=("owner", "")))
     assert not action_enabled(window, "add-pages")

@@ -53,6 +53,18 @@ def make_pdf(
     return path
 
 
+def make_miscounted_pdf(path: Path, page_count: int = 3, counted: int = 2) -> Path:
+    """Write a PDF of blank pages whose page tree counts another number (/Count), and return its path.
+
+    pikepdf finds every page; Poppler believes the count.
+    """
+    make_pdf(path, page_count)
+    with pikepdf.open(path, allow_overwriting_input=True) as pdf:
+        pdf.Root.Pages.Count = counted
+        pdf.save(path)
+    return path
+
+
 def source_spans(*paths: Path) -> Spans:
     """The sources of a document made of these PDFs, numbered one after another, read from the files themselves."""
     spans: list[SourceSpan] = []
