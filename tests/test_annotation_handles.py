@@ -686,6 +686,51 @@ def test_saving_accepts_a_text_box_being_written(window: "PenfoldWindow", tmp_pa
         assert [str(annotations[index].Subtype) for index in range(len(annotations))] == ["/FreeText"]
 
 
+def write_a_text_box(window: "PenfoldWindow", tmp_path: Path) -> None:
+    """Open a page and write in a new text box, without accepting it: the document has no change yet."""
+    from tests.sample_pdfs import make_pdf
+    from tests.test_shape_drawing import choose
+
+    assert open_and_wait(window, make_pdf(tmp_path / "plain.pdf", page_count=1))
+    choose(window, Tool.TEXT_BOX)
+    drag(window, 0, (100, 100), (300, 120))
+    process_pending_events()
+    editor = window.document_view.text_editor
+    assert editor is not None
+    editor.text_view.get_buffer().set_text("Written, not applied yet")
+    assert window.document is not None
+    assert not window.document.is_modified
+
+
+def test_quitting_accepts_a_text_box_being_written_and_asks_about_it(window: "PenfoldWindow", tmp_path: Path) -> None:
+    """As closing the window does: what is written counts as a change, and is not lost without asking."""
+    from tests.test_page_editing import answer, unsaved_question
+
+    write_a_text_box(window, tmp_path)
+    application = window.get_application()
+    assert application is not None
+    application.activate_action("quit", None)
+    process_pending_events()
+    answer(unsaved_question(window), "cancel")
+    assert window.get_visible()
+    document = window.document
+    assert document is not None
+    assert window.document_view.text_editor is None
+    assert [annotation.kind for annotation in document.annotations] == [Kind.TEXT_BOX]
+    assert document.is_modified
+
+
+def test_opening_another_pdf_asks_about_a_text_box_being_written(window: "PenfoldWindow", tmp_path: Path) -> None:
+    from tests.sample_pdfs import make_pdf
+    from tests.test_page_editing import answer, unsaved_question
+
+    write_a_text_box(window, tmp_path)
+    window.open_chosen(make_pdf(tmp_path / "other.pdf"))
+    answer(unsaved_question(window), "cancel")
+    assert window.document is not None
+    assert window.document.file_name == "plain.pdf"
+
+
 @pytest.fixture
 def mark_window(window: "PenfoldWindow", tmp_path: Path) -> "PenfoldWindow":
     """A page with two lines of text, "Page 1 line 1" and "Page 1 line 2", and the first one highlighted."""

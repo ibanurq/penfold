@@ -1589,8 +1589,10 @@ class PenfoldWindow(Adw.ApplicationWindow):
         """Before the document is replaced or closed, ask what to do with unsaved changes; then says whether to go on.
 
         Without unsaved changes nothing is asked. Save saves (asking where if it has to) and goes on only if it was
-        saved; Discard goes on; Cancel, or closing the question, does not.
+        saved; Discard goes on; Cancel, or closing the question, does not. What is being edited on a page counts: it is
+        accepted first, as closing the window does (a text box being written, with Ctrl+Q or Ctrl+O).
         """
+        self.document_view.finish_editing()
         document = self.document
         if document is None or not document.is_modified:
             then(True)
