@@ -405,6 +405,30 @@ def test_quitting_asks_in_each_window_with_changes_and_cancel_stops(window: "Pen
     assert not other.get_visible()
 
 
+def test_quitting_with_a_dialogue_open_closes_the_dialogue_and_the_window_stays(window: "PenfoldWindow") -> None:
+    """As closing the window does with libadwaita: the dialogue closes as Esc closes it, keeping what was chosen."""
+    from penfold.ui.dialogs.properties_dialog import PenfoldPropertiesDialog
+    from tests.gtk_helpers import wait_until
+
+    application = window.get_application()
+    document = window.document
+    assert application is not None
+    assert document is not None
+    window.activate_action("win.properties", None)
+    process_pending_events()
+    dialog = window.get_visible_dialog()
+    assert isinstance(dialog, PenfoldPropertiesDialog)
+    dialog.document_group._entries["title"].set_text("New title")
+    application.activate_action("quit", None)
+    wait_until(lambda: window.get_visible_dialog() is None)
+    assert window.get_visible()
+    assert (document.title, document.is_modified) == ("New title", True)
+    application.activate_action("quit", None)
+    process_pending_events()
+    answer(unsaved_question(window), "cancel")
+    assert window.get_visible()
+
+
 def test_a_pdf_dropped_on_a_changed_document_asks_first(window: "PenfoldWindow", tmp_path: Path) -> None:
     from gi.repository import Gdk, Gio
 

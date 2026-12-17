@@ -1611,7 +1611,18 @@ class PenfoldWindow(Adw.ApplicationWindow):
             then(response == RESPONSE_DISCARD)
 
     def close_after_asking(self, then: Callable[[bool], object] | None = None) -> None:
-        """Close the window, asking first about unsaved changes; then says whether it closed (Ctrl+Q)."""
+        """Close the window, asking first about unsaved changes; then says whether it closed (Ctrl+Q).
+
+        With a dialogue open (Properties…), it does what closing the window does with libadwaita: it closes the
+        dialogue, as Esc does, keeping what was chosen in it, and the window stays. Waiting for the dialogue to close
+        the window then would close it without asking about what was changed in the dialogue.
+        """
+        dialog = self.get_visible_dialog()
+        if dialog is not None:
+            dialog.close()
+            if then is not None:
+                then(False)
+            return
 
         def close(proceed: bool) -> None:
             if proceed:
