@@ -16,6 +16,7 @@ source index, which never changes, whatever is added, moved or deleted.
 
 import bisect
 import io
+import logging
 import shutil
 import tempfile
 import weakref
@@ -31,6 +32,8 @@ from penfold.errors import AssemblyNotAllowedError, DocumentOpenError, PasswordR
 
 COPY_NAME = "source.pdf"
 UNTOUCHED_NAME = "untouched.pdf"
+
+logger = logging.getLogger(__name__)
 
 
 class SourceFile:
@@ -48,7 +51,8 @@ class SourceFile:
 
         Raises:
             PasswordRequiredError: the PDF needs a password to be opened, and this one is missing or wrong.
-            DocumentOpenError: the file is missing, unreadable or not a PDF.
+            DocumentOpenError: the file is missing, unreadable or not a PDF, or reading it went wrong for a reason not
+                foreseen (unforeseen_open_error).
         """
         folder = Path(tempfile.mkdtemp(prefix="penfold-"))
         self._remove_folder = weakref.finalize(self, shutil.rmtree, folder, ignore_errors=True)
@@ -60,18 +64,25 @@ class SourceFile:
             else:
                 shutil.copyfile(path, self.path)
             self.pdf = open_source(self.path, password)
-            # Whether one of its fields holds a signature (forms.signed_fields).
-            self.signed = bool(signed_fields(self.pdf))
-            # A signed PDF byte for byte as it was opened, to be saved as it is; None for any other.
-            self.untouched: Path | None = self.path if self.signed else None
-            if has_broken_linearization(self.pdf):
-                self.pdf = self._write_again(path)
+            try:
+                # Whether one of its fields holds a signature (forms.signed_fields).
+                self.signed = bool(signed_fields(self.pdf))
+                # A signed PDF byte for byte as it was opened, to be saved as it is; None for any other.
+                self.untouched: Path | None = self.path if self.signed else None
+                if has_broken_linearization(self.pdf):
+                    self.pdf = self._write_again(path)
+            except BaseException:
+                self.pdf.close()
+                raise
         except DocumentOpenError:
             self._remove_folder()
             raise
         except OSError as error:
             self._remove_folder()
             raise DocumentOpenError(str(path)) from error
+        except Exception as error:
+            self._remove_folder()
+            raise unforeseen_open_error(path) from error
 
     def close(self) -> None:
         """Release the PDF and remove the copy."""
@@ -113,6 +124,17 @@ def open_source(path: Path, password: str = "") -> pikepdf.Pdf:
         raise PasswordRequiredError(str(path)) from error
     except (pikepdf.PdfError, OSError, ValueError) as error:
         raise DocumentOpenError(str(path)) from error
+
+
+def unforeseen_open_error(path: Path) -> DocumentOpenError:
+    """The error that says a PDF cannot be opened, made while handling another that reading it raised, not foreseen.
+
+    That one is logged with its traceback, to be looked into: a PDF damaged in a way not tolerated yet, or a mistake of
+    Penfold's. The user is only told that the PDF could not be opened, as for any other (a PDF that cannot be opened for
+    a reason foreseen is logged in one line, without the traceback).
+    """
+    logger.warning("Could not read %s, for a reason not foreseen", path, exc_info=True)
+    return DocumentOpenError(str(path))
 
 
 def has_broken_linearization(pdf: pikepdf.Pdf) -> bool:
@@ -170,10 +192,15 @@ class Sources:
         self._every_file = [opened]
         self.spans: Spans = (SourceSpan(opened.path, 0, len(opened.pdf.pages), opened.password),)
 
+    @property
+    def next_start(self) -> int:
+        """The source index of the first page of the next PDF to be added: the one after the pages of the last."""
+        last = self.spans[-1]
+        return last.start + last.page_count
+
     def add(self, added: SourceFile) -> SourceSpan:
         """Take another PDF, already copied and opened, numbering its pages after those of the last source."""
-        last = self.spans[-1]
-        span = SourceSpan(added.path, last.start + last.page_count, len(added.pdf.pages), added.password)
+        span = SourceSpan(added.path, self.next_start, len(added.pdf.pages), added.password)
         self._files.append(added)
         self._every_file.append(added)
         self.spans = (*self.spans, span)
@@ -212,11 +239,17 @@ def count_pages(path: Path, *, respect_permissions: bool, password: str = "") ->
     Raises:
         AssemblyNotAllowedError: the PDF's permissions, if respected, do not let it be merged.
         PasswordRequiredError: the PDF needs a password to be opened, and this one is missing or wrong.
-        DocumentOpenError: the file is missing, unreadable or not a PDF.
+        DocumentOpenError: the file is missing, unreadable or not a PDF, or reading it went wrong for a reason not
+            foreseen (unforeseen_open_error).
     """
     with open_source(path, password) as pdf:
-        check_assembly(pdf, path, respect_permissions=respect_permissions)
-        return len(pdf.pages)
+        try:
+            check_assembly(pdf, path, respect_permissions=respect_permissions)
+            return len(pdf.pages)
+        except AssemblyNotAllowedError:
+            raise
+        except Exception as error:
+            raise unforeseen_open_error(path) from error
 
 
 def check_assembly(pdf: pikepdf.Pdf, path: Path, *, respect_permissions: bool) -> None:

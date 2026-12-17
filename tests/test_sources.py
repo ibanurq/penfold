@@ -1,6 +1,8 @@
 """Source PDFs: private copies, and every page of every source numbered by its source index."""
 
+import tempfile
 from pathlib import Path
+from typing import Any
 
 import pikepdf
 import pytest
@@ -114,3 +116,64 @@ def test_the_owner_password_lets_any_pdf_be_merged(tmp_path: Path) -> None:
     with pytest.raises(AssemblyNotAllowedError):
         count_pages(locked, respect_permissions=True, password=USER_PASSWORD)
     assert count_pages(locked, respect_permissions=True, password=OWNER_PASSWORD) == 3
+
+
+def record_private_copies(monkeypatch: pytest.MonkeyPatch) -> list[Path]:
+    """The folders of the private copies made from now on (SourceFile), to see that they are removed."""
+    folders: list[Path] = []
+    make_folder = tempfile.mkdtemp
+
+    def recorded(*arguments: Any, **keywords: Any) -> str:
+        folder: str = make_folder(*arguments, **keywords)
+        folders.append(Path(folder))
+        return folder
+
+    monkeypatch.setattr("penfold.document.sources.tempfile.mkdtemp", recorded)
+    return folders
+
+
+def failing_with(error: Exception) -> object:
+    """A function that raises an error, to stand for a step that goes wrong for a reason not foreseen."""
+
+    def fail(*_arguments: object, **_keywords: object) -> None:
+        raise error
+
+    return fail
+
+
+def test_anything_unexpected_while_reading_a_copy_is_a_pdf_that_cannot_be_opened(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    copies = record_private_copies(monkeypatch)
+    error = RuntimeError("unexpected")
+    monkeypatch.setattr("penfold.document.sources.signed_fields", failing_with(error))
+    with pytest.raises(DocumentOpenError) as raised:
+        SourceFile(make_pdf(tmp_path / "plain.pdf"))
+    assert raised.value.__cause__ is error
+    assert copies
+    assert not any(folder.exists() for folder in copies)
+
+
+def test_a_broken_linearization_that_cannot_be_written_again_is_a_pdf_that_cannot_be_opened(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Writing it again fails: pikepdf raises a RuntimeError for a page tree that counts more pages than it has."""
+    web = make_linearized_pdf(tmp_path / "web.pdf", broken=True)
+    copies = record_private_copies(monkeypatch)
+    error = RuntimeError("/Count is wrong after flattening pages tree")
+    monkeypatch.setattr(pikepdf.Pdf, "save", failing_with(error))
+    with pytest.raises(DocumentOpenError) as raised:
+        SourceFile(web)
+    assert raised.value.__cause__ is error
+    assert copies
+    assert not any(folder.exists() for folder in copies)
+
+
+def test_anything_unexpected_while_counting_pages_is_a_pdf_that_cannot_be_opened(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    error = RuntimeError("unexpected")
+    monkeypatch.setattr("penfold.document.sources.check_assembly", failing_with(error))
+    with pytest.raises(DocumentOpenError) as raised:
+        count_pages(make_pdf(tmp_path / "plain.pdf"), respect_permissions=True)
+    assert raised.value.__cause__ is error

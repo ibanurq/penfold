@@ -177,6 +177,22 @@ def test_a_failed_open_keeps_the_document_shown(window: "PenfoldWindow", book: P
     assert window.document.file_name == "book.pdf"
 
 
+def test_a_pdf_that_cannot_be_read_for_a_reason_not_foreseen_says_so(
+    window: "PenfoldWindow", book: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from gi.repository import Adw
+
+    from tests.test_sources import failing_with
+
+    monkeypatch.setattr("penfold.document.document.read_annotations", failing_with(RuntimeError("unexpected")))
+    assert not window.open_file(book)
+    dialog = window.get_visible_dialog()
+    assert isinstance(dialog, Adw.AlertDialog)
+    assert dialog.get_heading() == "Could not open “book.pdf”"
+    dialog.force_close()
+    assert window.document is None
+
+
 def test_window_grows_to_the_remembered_size_with_a_document(window: "PenfoldWindow", book: Path) -> None:
     from gi.repository import Gio
 

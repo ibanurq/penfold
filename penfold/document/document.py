@@ -43,7 +43,7 @@ from penfold.document.properties import (
 from penfold.document.protection import Protection, read_protection
 from penfold.document.saving import SavePlan
 from penfold.document.signatures import Signature, read_signatures
-from penfold.document.sources import SourceFile, Sources, check_assembly, locate
+from penfold.document.sources import SourceFile, Sources, check_assembly, locate, unforeseen_open_error
 from penfold.errors import AssemblyNotAllowedError, PenfoldError
 
 
@@ -129,9 +129,15 @@ class OpenDocument:
 
         Raises:
             PasswordRequiredError: the PDF needs a password to be opened, and this one is missing or wrong.
-            DocumentOpenError: the file is missing, unreadable or not a PDF.
+            DocumentOpenError: the file is missing, unreadable or not a PDF, or reading it went wrong for a reason not
+                foreseen (sources.unforeseen_open_error).
         """
-        return cls(path, SourceFile(path, password))
+        source = SourceFile(path, password)
+        try:
+            return cls(path, source)
+        except Exception as error:
+            source.close()
+            raise unforeseen_open_error(path) from error
 
     @classmethod
     def merge(
@@ -304,44 +310,47 @@ class OpenDocument:
         Raises:
             AssemblyNotAllowedError: the PDF's permissions, respected, do not let its pages be added.
             PasswordRequiredError: the PDF needs a password to be opened.
-            DocumentOpenError: the file is missing, unreadable or not a PDF.
+            DocumentOpenError: the file is missing, unreadable or not a PDF, or reading it went wrong for a reason not
+                foreseen (sources.unforeseen_open_error); the document is left as it was.
         """
-        start, pdf = self._take_source(path, password)
-        own_bookmarks = for_added_pages(read_bookmarks(pdf), start)
-        return AddedPdf(
-            _pages_of(pdf, start),
-            [Bookmark(path.stem, page=start, is_open=True, children=own_bookmarks)],
-            tuple(read_attachments(pdf, len(self.sources.spans) - 1)),
-        )
+        source = SourceFile(path, password)
+        start = self.sources.next_start
+        try:
+            check_assembly(source.pdf, path, respect_permissions=self._respects_permissions)
+            # Everything it brings is read before it is taken, so that nothing changes if reading goes wrong.
+            pdf = source.pdf
+            own_bookmarks = for_added_pages(read_bookmarks(pdf), start)
+            added = AddedPdf(
+                _pages_of(pdf, start),
+                [Bookmark(path.stem, page=start, is_open=True, children=own_bookmarks)],
+                tuple(read_attachments(pdf, len(self.sources.spans))),
+            )
+            annotations, fields = read_annotations(pdf, start), read_form_fields(pdf, start)
+        except AssemblyNotAllowedError:
+            source.close()
+            raise
+        except Exception as error:
+            source.close()
+            raise unforeseen_open_error(path) from error
+        self._take_source(source, annotations, fields)
+        return added
 
     def add_blank_page(self, size: PaperSize) -> AddedPdf:
         """Make a blank page of a size, ready to be added (by the AddPages command) like the pages of a PDF."""
         with tempfile.TemporaryDirectory(prefix="penfold-") as folder:
             path = Path(folder) / "blank.pdf"
             write_blank_pdf(path, size)
-            start, pdf = self._take_source(path)
-            return AddedPdf(_pages_of(pdf, start), [])
+            source = SourceFile(path)
+        start = self.sources.next_start
+        self._take_source(source, [], [])  # A blank page has neither annotations nor form fields.
+        return AddedPdf(_pages_of(source.pdf, start), [])
 
-    def _take_source(self, path: Path, password: str = "") -> tuple[int, pikepdf.Pdf]:
-        """Copy and open a PDF as a new source, listing its annotations and fields; return its first index and the PDF.
-
-        Raises:
-            AssemblyNotAllowedError: the PDF's permissions, respected, do not allow it.
-            PasswordRequiredError: the PDF needs a password to be opened.
-            DocumentOpenError: the file is missing, unreadable or not a PDF.
-        """
-        source = SourceFile(path, password)
-        try:
-            check_assembly(source.pdf, path, respect_permissions=self._respects_permissions)
-        except AssemblyNotAllowedError:
-            source.close()
-            raise
-        start = self.sources.add(source).start
-        read = read_annotations(source.pdf, start)
-        self.annotations = [*self.annotations, *read]
-        self._read_annotations |= _by_origin(read)
-        self.form_fields = [*self.form_fields, *read_form_fields(source.pdf, start)]
-        return start, source.pdf
+    def _take_source(self, source: SourceFile, annotations: list[Annotation], fields: list[FormField]) -> None:
+        """Take a PDF, already copied and read, as a new source; its annotations and fields are listed from now on."""
+        self.sources.add(source)
+        self.annotations = [*self.annotations, *annotations]
+        self._read_annotations |= _by_origin(annotations)
+        self.form_fields = [*self.form_fields, *fields]
 
     @property
     def page_attachments(self) -> list[Annotation]:

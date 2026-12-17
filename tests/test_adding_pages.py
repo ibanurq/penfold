@@ -10,9 +10,10 @@ from penfold.document.commands.pages import AddPages
 from penfold.document.document import OpenDocument
 from penfold.document.pages import PaperSize
 from penfold.document.saving import save
-from penfold.errors import AssemblyNotAllowedError
+from penfold.errors import AssemblyNotAllowedError, DocumentOpenError
 from tests.sample_pdfs import USER_PASSWORD, make_pdf, make_pdf_with_password
 from tests.test_bookmarks import add_outline
+from tests.test_forms import build_form
 
 FORM = Path(__file__).parent / "fixtures" / "form.pdf"
 
@@ -66,6 +67,39 @@ def test_pdfs_that_deny_assembling_cannot_be_added(document: OpenDocument, tmp_p
     with pytest.raises(AssemblyNotAllowedError):
         document.add_source(make_pdf(tmp_path / "locked.pdf", passwords=("owner", "")))
     assert len(document.sources.spans) == 1
+
+
+@pytest.mark.parametrize("step", ["read_bookmarks", "read_attachments", "read_annotations", "read_form_fields"])
+def test_anything_unexpected_while_reading_leaves_the_document_as_it_was(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, step: str
+) -> None:
+    from tests.test_sources import failing_with, record_private_copies
+
+    document = OpenDocument.open(build_form(tmp_path / "form.pdf"))
+    annotations, fields, spans = list(document.annotations), list(document.form_fields), document.sources.spans
+    copies = record_private_copies(monkeypatch)
+    error = RuntimeError("unexpected")
+    monkeypatch.setattr(f"penfold.document.document.{step}", failing_with(error))
+    with pytest.raises(DocumentOpenError) as raised:
+        document.add_source(build_form(tmp_path / "other.pdf"))
+    assert raised.value.__cause__ is error
+    assert (document.annotations, document.form_fields, document.sources.spans) == (annotations, fields, spans)
+    assert copies
+    assert not any(folder.exists() for folder in copies)
+    document.close()
+
+
+def test_a_pdf_that_cannot_be_read_is_not_merged(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    from penfold.document.document import PdfToMerge
+    from tests.test_sources import failing_with
+
+    # Only for the PDFs merged: the merged document is built on an empty PDF of its own, read as any other.
+    monkeypatch.setattr("penfold.document.document.for_added_pages", failing_with(RuntimeError("unexpected")))
+    files = [PdfToMerge(make_pdf(tmp_path / name)) for name in ("a.pdf", "b.pdf")]
+    with pytest.raises(DocumentOpenError):
+        OpenDocument.merge(
+            files, tmp_path / "merged.pdf", bookmark_per_file=True, keep_bookmarks=True, respect_permissions=True
+        )
 
 
 def test_with_permissions_ignored_their_pages_are_added_and_saved_without_them(

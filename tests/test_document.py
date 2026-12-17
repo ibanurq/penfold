@@ -83,6 +83,22 @@ def test_missing_or_damaged_file_is_reported(tmp_path: Path, content: bytes | No
         OpenDocument.open(path)
 
 
+def test_anything_unexpected_while_reading_is_a_pdf_that_cannot_be_opened(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A PDF damaged in a way not tolerated yet, say: whoever opens it says that it could not, and its copy goes."""
+    from tests.test_sources import failing_with, record_private_copies
+
+    copies = record_private_copies(monkeypatch)
+    error = AttributeError("'NoneType' object has no attribute 'is_indirect'")
+    monkeypatch.setattr("penfold.document.document.read_annotations", failing_with(error))
+    with pytest.raises(DocumentOpenError) as raised:
+        OpenDocument.open(make_pdf(tmp_path / "plain.pdf"))
+    assert raised.value.__cause__ is error
+    assert copies
+    assert not any(folder.exists() for folder in copies)
+
+
 def test_labels_follow_the_pages_when_they_move(labelled_document: OpenDocument) -> None:
     labelled_document.pages.reverse()
     assert [labelled_document.page_label(index) for index in range(5)] == ["3", "2", "1", "ii", "i"]
