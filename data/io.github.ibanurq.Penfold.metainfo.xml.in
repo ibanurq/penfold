@@ -81,6 +81,11 @@
   <url type="donation">https://ko-fi.com/ibanurq</url>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="1.8.1-beta.1" date="2026-12-17" type="development">
+      <description>
+        <p>New version: fixes for the bookmarks after recognizing text, for quitting while writing, and for PDFs written wrong in common ways.</p>
+      </description>
+    </release>
     <release version="1.8" date="2026-12-17" type="stable">
       <description>
         <p>New version: Recognize Text reads the text of scanned pages, after turning them upright and straightening them, in English, Spanish and other languages that can be downloaded; and Properties lets the subject and the keywords be written.</p>

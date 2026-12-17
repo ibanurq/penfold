@@ -5,6 +5,13 @@ All notable changes to Penfold are listed here. The format follows [Keep a Chang
 Version numbers: the second number goes up when features are added (0.5 → 0.6); the third one (0.6.1, 0.6.2…) only
 for visual polish, translations and bug fixes.
 
+## 1.8.1-beta.1 — 2026-12-17
+
+### Fixed
+- Saving after recognizing text keeps where the bookmarks lead; unforeseen errors on opening and saving are said; and
+  quitting or opening another PDF no longer loses what is being written, nor closes the window with a dialog open.
+- PDFs written wrong in ways some programs write them open, and can be saved.
+
 ## 1.8 — 2026-12-17
 
 ### Added
