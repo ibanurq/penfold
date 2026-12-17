@@ -1031,8 +1031,8 @@ class _Look:
             self.foreign.append("font")
         if "/RC" in self._annotation:
             self.foreign.append("rich text")
-        size = float(found.group(2)) if found else TEXT_BOX_FONT_SIZE
-        return (size if size > 0 else TEXT_BOX_FONT_SIZE), typeface or Typeface.SANS
+        size = number(found.group(2)) if found else None  # None too for a number written wrong, such as "1.2.3".
+        return (size if size is not None and size > 0 else TEXT_BOX_FONT_SIZE), typeface or Typeface.SANS
 
 
 def _ds_font(style: str) -> str:
@@ -1149,8 +1149,9 @@ def _da_color(annotation: pikepdf.Dictionary) -> tuple[float, float, float] | No
     colour entry (/C).
     """
     found = [
-        (operator, [float(value) for value in [*(first or "").split(), last]])
+        (operator, read)
         for first, last, operator in DA_COLOR.findall(text(annotation.get("/DA")))
+        if (read := _written_numbers(f"{first} {last}")) is not None  # Else one is written wrong, such as "1.2.3".
     ]
     lines = [values for operator, values in found if operator in {"G", "RG"}]
     letters = [values for operator, values in found if operator in {"g", "rg"} and any(values)]
@@ -1158,6 +1159,12 @@ def _da_color(annotation: pikepdf.Dictionary) -> tuple[float, float, float] | No
         return None
     chosen = lines or letters
     return _components(chosen[-1]) if chosen else None
+
+
+def _written_numbers(written: str) -> list[float] | None:
+    """The numbers written in a text, between spaces, as floats; None if one of them is not a number."""
+    read = [number(value) for value in written.split()]
+    return None if None in read else [value or 0.0 for value in read]
 
 
 def _colored_letters(annotation: pikepdf.Dictionary) -> bool:

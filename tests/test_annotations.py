@@ -8,6 +8,7 @@ import pikepdf
 import pytest
 
 from penfold.document.annotations import (
+    TEXT_BOX_FONT_SIZE,
     Annotation,
     AnnotationGroup,
     Background,
@@ -208,6 +209,14 @@ def test_a_text_box_with_coloured_letters_keeps_them_its_letters_colour(tmp_path
     )
     assert red_letters.color == (0.0, 0.0, 1.0)  # Its /C, as before: red is the colour of its letters.
     assert "font" in red_letters.foreign_look  # Red letters, which Penfold does not draw.
+
+
+def test_numbers_written_wrong_in_a_text_box_s_default_appearance_are_left_out(tmp_path: Path) -> None:
+    """As some programs write them ("1.2.3", "."): the letters take the default size, and such a colour is not read."""
+    sized = read_one(tmp_path, "/FreeText", DA=pikepdf.String("/Helv 1.2.3 Tf 0 g"))
+    assert sized.style.font_size == TEXT_BOX_FONT_SIZE
+    colored = read_one(tmp_path, "/FreeText", DA=pikepdf.String("1 0 0 RG 0 0 . RG /Helv 10 Tf"))
+    assert (colored.color, colored.style.font_size) == ((1.0, 0.0, 0.0), 10)  # The red before, not black.
 
 
 @pytest.mark.parametrize(
