@@ -8,7 +8,7 @@ added come with them.
 import bisect
 import itertools
 import re
-from collections.abc import Callable, Iterable, Set
+from collections.abc import Callable, Iterable, Iterator, Set
 from dataclasses import dataclass, field, replace
 
 import pikepdf
@@ -23,6 +23,8 @@ MAX_DEPTH = 64
 MAX_ITEMS = 100_000
 # How a destination shows its page (ISO 32000-1, 12.3.2.2): its type (/XYZ, /FitH…) and its numbers (None for null).
 View = tuple[str, tuple[float | None, ...]]
+# Where an item is in its outline: its position among its siblings at each level, from the top level down.
+OutlinePlace = tuple[int, ...]
 # An outline colour: red, green and blue, from 0 to 1.
 Color = tuple[float, float, float]
 # Gives each bookmark read or made its key.
@@ -35,9 +37,11 @@ MAX_TITLE_FROM_TEXT = 150
 class Bookmark:
     """One bookmark and the ones under it.
 
-    Its page is the source index of the page it leads to (sources.py), and its origin the object number of the outline
-    item it was read from in the opened PDF, whose destination or action is kept on saving. A bookmark of a PDF added
-    has no origin: its view keeps how its destination shows the page, to write it again on saving.
+    Its page is the source index of the page it leads to (sources.py), and its origin the place of the outline item it
+    was read from in the opened PDF (outline_items), whose destination or action is kept on saving. Its place, not its
+    object number: a new version of the PDF numbers its objects anew (text_layers.py). An item that is not an object of
+    its own, against the standard, gives none. A bookmark of a PDF added has no origin: its view keeps how its
+    destination shows the page, to write it again on saving.
 
     Its key stays the same in its copies, which edits make (commands/bookmarks.py), so the view can select it again
     after an edit, an undo or a redo; it is not part of the bookmark, and leaves equality alone.
@@ -51,7 +55,7 @@ class Bookmark:
     color: Color | None = None
     is_open: bool = False
     children: list["Bookmark"] = field(default_factory=list)
-    origin: tuple[int, int] | None = None
+    origin: OutlinePlace | None = None
     view: View | None = None
     key: int = field(default_factory=lambda: next(_keys), compare=False, repr=False)
 
@@ -163,30 +167,60 @@ def read_bookmarks(pdf: pikepdf.Pdf) -> list[Bookmark]:
     outlines = pdf.Root.get("/Outlines")
     if not isinstance(outlines, pikepdf.Dictionary):
         return []
-    reader = _OutlineReader(pdf)
-    return reader.read_siblings(outlines.get("/First"), depth=0)
+    return _OutlineReader(pdf).read_siblings(outlines.get("/First"), ())
+
+
+def outline_items(pdf: pikepdf.Pdf) -> dict[OutlinePlace, pikepdf.Dictionary]:
+    """Return the items of a PDF's outline by their place, as read_bookmarks finds them: the origins of its bookmarks.
+
+    Writing the PDF again, as a new version of it does (text_layers.py), numbers its objects anew but leaves its outline
+    as it is: each item is found at the same place.
+    """
+    outlines = pdf.Root.get("/Outlines")
+    items: dict[OutlinePlace, pikepdf.Dictionary] = {}
+    if not isinstance(outlines, pikepdf.Dictionary):
+        return items
+    walk = _OutlineWalk()
+
+    def add(first: object, parent: OutlinePlace) -> None:
+        for place, item in walk.siblings(first, parent):
+            items[place] = item
+            add(item.get("/First"), place)
+
+    add(outlines.get("/First"), ())
+    return items
+
+
+class _OutlineWalk:
+    """Walks the outline items in reading order, guarding against loops and broken links."""
+
+    def __init__(self) -> None:
+        self._seen: set[tuple[int, int]] = set()
+
+    def siblings(self, first: object, parent: OutlinePlace) -> Iterator[tuple[OutlinePlace, pikepdf.Dictionary]]:
+        """The items of one level, from the first, each with its place; the levels under each are walked in between."""
+        item, position = first, 0
+        while isinstance(item, pikepdf.Dictionary) and len(parent) < MAX_DEPTH and len(self._seen) < MAX_ITEMS:
+            if item.objgen != (0, 0):
+                if item.objgen in self._seen:
+                    return
+                self._seen.add(item.objgen)
+            yield (*parent, position), item
+            item, position = item.get("/Next"), position + 1
 
 
 class _OutlineReader:
-    """Walks the outline items, guarding against loops and broken links."""
+    """Reads the outline items as bookmarks."""
 
     def __init__(self, pdf: pikepdf.Pdf) -> None:
         self._pdf = pdf
         self._pages = {page.obj.objgen: index for index, page in enumerate(pdf.pages)}
-        self._seen: set[tuple[int, int]] = set()
+        self._walk = _OutlineWalk()
 
-    def read_siblings(self, item: object, depth: int) -> list[Bookmark]:
-        bookmarks = []
-        while isinstance(item, pikepdf.Dictionary) and depth < MAX_DEPTH and len(self._seen) < MAX_ITEMS:
-            if item.objgen != (0, 0):
-                if item.objgen in self._seen:
-                    break
-                self._seen.add(item.objgen)
-            bookmarks.append(self._read_item(item, depth))
-            item = item.get("/Next")
-        return bookmarks
+    def read_siblings(self, first: object, parent: OutlinePlace) -> list[Bookmark]:
+        return [self._read_item(item, place) for place, item in self._walk.siblings(first, parent)]
 
-    def _read_item(self, item: pikepdf.Dictionary, depth: int) -> Bookmark:
+    def _read_item(self, item: pikepdf.Dictionary, place: OutlinePlace) -> Bookmark:
         title = item.get("/Title")
         flags = _integer(item.get("/F"))
         count = _integer(item.get("/Count"))
@@ -199,8 +233,8 @@ class _OutlineReader:
             bold=bool(flags & BOLD_FLAG),
             color=_color(item.get("/C")),
             is_open=count > 0,
-            children=self.read_siblings(item.get("/First"), depth + 1),
-            origin=item.objgen if item.is_indirect else None,
+            children=self.read_siblings(item.get("/First"), place),
+            origin=place if item.is_indirect else None,
             view=view,
         )
 

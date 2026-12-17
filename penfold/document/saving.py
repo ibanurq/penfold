@@ -33,7 +33,7 @@ from penfold.document.attachments import (
     specified_name,
     tree_items,
 )
-from penfold.document.bookmarks import BOLD_FLAG, ITALIC_FLAG, Bookmark, View
+from penfold.document.bookmarks import BOLD_FLAG, ITALIC_FLAG, Bookmark, OutlinePlace, View, outline_items
 from penfold.document.form_filling import fill_in, flatten_form
 from penfold.document.forms import FieldValue, FormField, signature_fields, signed_fields, widget_dictionaries
 from penfold.document.history import Command
@@ -705,17 +705,23 @@ def _write_outline(pdf: pikepdf.Pdf, bookmarks: list[Bookmark], placed: dict[int
         if "/Outlines" in pdf.Root:
             del pdf.Root.Outlines
         return
+    # What the items of the PDF had, by their place (as the bookmarks know them), taken before they are replaced.
+    originals = outline_items(pdf)
     root = pdf.make_indirect(pikepdf.Dictionary(Type=pikepdf.Name.Outlines))
-    items = _write_items(pdf, bookmarks, root, placed)
+    items = _write_items(pdf, bookmarks, root, placed, originals)
     root.First, root.Last, root.Count = items[0], items[-1], _visible_count(bookmarks)
     pdf.Root.Outlines = root
 
 
 def _write_items(
-    pdf: pikepdf.Pdf, bookmarks: list[Bookmark], parent: pikepdf.Dictionary, placed: dict[int, pikepdf.Page]
+    pdf: pikepdf.Pdf,
+    bookmarks: list[Bookmark],
+    parent: pikepdf.Dictionary,
+    placed: dict[int, pikepdf.Page],
+    originals: dict[OutlinePlace, pikepdf.Dictionary],
 ) -> list[pikepdf.Dictionary]:
     """Write one level of the outline, linked to its parent and to each other, and the levels under it."""
-    items = [_outline_item(pdf, bookmark, placed) for bookmark in bookmarks]
+    items = [_outline_item(pdf, bookmark, placed, originals) for bookmark in bookmarks]
     for position, (item, bookmark) in enumerate(zip(items, bookmarks, strict=True)):
         item.Parent = parent
         if position > 0:
@@ -723,7 +729,7 @@ def _write_items(
         if position < len(items) - 1:
             item.Next = items[position + 1]
         if bookmark.children:
-            children = _write_items(pdf, bookmark.children, item, placed)
+            children = _write_items(pdf, bookmark.children, item, placed, originals)
             item.First, item.Last = children[0], children[-1]
             count = _visible_count(bookmark.children)
             # ISO 32000-1, 12.3.3: negative when closed, counting what would show if it were opened.
@@ -731,10 +737,15 @@ def _write_items(
     return items
 
 
-def _outline_item(pdf: pikepdf.Pdf, bookmark: Bookmark, placed: dict[int, pikepdf.Page]) -> pikepdf.Dictionary:
+def _outline_item(
+    pdf: pikepdf.Pdf,
+    bookmark: Bookmark,
+    placed: dict[int, pikepdf.Page],
+    originals: dict[OutlinePlace, pikepdf.Dictionary],
+) -> pikepdf.Dictionary:
     """Make the item of one bookmark: what its original item had, with the title and style of the bookmark."""
     item = pikepdf.Dictionary()
-    original = pdf.get_object(bookmark.origin) if bookmark.origin is not None else None
+    original = originals.get(bookmark.origin) if bookmark.origin is not None else None
     if isinstance(original, pikepdf.Dictionary):
         for key, value in original.items():
             if key not in OUTLINE_LINKS:

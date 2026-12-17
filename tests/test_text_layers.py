@@ -1,11 +1,13 @@
 """Recognized text put on top of the pages, in new versions of their source PDFs, and the edit that does it."""
 
+import itertools
 from pathlib import Path
 
 import pikepdf
 import pytest
 from gi.repository import GLib, Poppler
 
+from penfold.document.bookmarks import Bookmark, read_bookmarks
 from penfold.document.commands.pages import RotatePages
 from penfold.document.commands.text import AddTextLayers
 from penfold.document.document import OpenDocument
@@ -260,6 +262,62 @@ def test_the_text_is_saved_and_undoing_leaves_it_out(tmp_path: Path) -> None:
         assert not poppler_page(tmp_path / "without.pdf", 1).get_text()
     finally:
         document.close()
+
+
+def add_chapters(path: Path) -> None:
+    """Give a PDF of six pages an outline of six chapters of two sections each, every one leading somewhere else.
+
+    Chapter n leads to page n, near its top; its sections, lower down the same page, the first through a GoTo action.
+    """
+    with pikepdf.open(path, allow_overwriting_input=True) as pdf:
+
+        def item(
+            title: str, parent: pikepdf.Dictionary, page: pikepdf.Page, height: int, *, action: bool = False
+        ) -> pikepdf.Dictionary:
+            destination = pikepdf.Array([page.obj, pikepdf.Name.XYZ, None, height, None])
+            leads = {"/A": pikepdf.Dictionary(S=pikepdf.Name.GoTo, D=destination)} if action else {"/Dest": destination}
+            return pdf.make_indirect(pikepdf.Dictionary({"/Title": pikepdf.String(title), "/Parent": parent, **leads}))
+
+        outlines = pdf.make_indirect(pikepdf.Dictionary(Type=pikepdf.Name.Outlines))
+        chapters = []
+        for number, page in enumerate(pdf.pages, start=1):
+            chapter = item(f"Chapter {number}", outlines, page, 800)
+            first, second = (
+                item(f"{number}.1", chapter, page, 600, action=True),
+                item(f"{number}.2", chapter, page, 400),
+            )
+            first.Next, second.Prev = second, first
+            chapter.First, chapter.Last, chapter.Count = first, second, -2
+            chapters.append(chapter)
+        for previous, following in itertools.pairwise(chapters):
+            previous.Next, following.Prev = following, previous
+        outlines.First, outlines.Last, outlines.Count = chapters[0], chapters[-1], len(chapters)
+        pdf.Root.Outlines = outlines
+        pdf.save(path)
+
+
+def destinations(path: Path) -> list[tuple[str, int | None, float | None]]:
+    """Where each bookmark of a PDF leads, from the top down: its title, page and height."""
+
+    def flat(bookmarks: list[Bookmark]) -> list[Bookmark]:
+        return [item for bookmark in bookmarks for item in (bookmark, *flat(bookmark.children))]
+
+    with pikepdf.open(path) as pdf:
+        return [(bookmark.title, bookmark.page, bookmark.top) for bookmark in flat(read_bookmarks(pdf))]
+
+
+def test_the_bookmarks_lead_where_they_did_once_text_is_recognized(tmp_path: Path) -> None:
+    """The new version numbers the objects of the PDF anew: the bookmarks keep their destinations all the same."""
+    path = make_pdf(tmp_path / "book.pdf", page_count=6)
+    add_chapters(path)
+    document = OpenDocument.open(path)
+    layer = TextLayer(make_text_only_pdf(tmp_path / "text.pdf", A4, WORD, WORD_AT))
+    try:
+        document.execute(AddTextLayers(document, new_versions(document.sources.spans, {0: layer}), 1))
+        save(document.save_plan(tmp_path / "with text.pdf"))
+    finally:
+        document.close()
+    assert destinations(tmp_path / "with text.pdf") == destinations(path)
 
 
 def test_the_pictures_of_the_pages_are_read_again(tmp_path: Path) -> None:
