@@ -512,6 +512,14 @@ to every window. Only on the screen: saving, printing and extracting never chang
   library that draws the pages trusts that data and would miss a page and shift the others. The file itself is not
   changed.
 - A PDF that needs a password to open asks for it (see “Passwords and user access permissions”).
+- **PDFs written wrong** in ways some programs write them open all the same (1.8.1), and saving them loses nothing
+  of what they had: what is not an annotation in a page’s list of them (`/Annots`: a null, a number, a reference to
+  nothing) is skipped, and kept where it was; a text marked as UTF-8 that is not all UTF-8 is read as far as it can
+  be, the rest as “�”; a date a day or more off UTC counts as not given, as one with a 13th month; a number written
+  wrong in a text box’s default appearance (`/DA`) is left out (its letters take their default size); a tree of named
+  destinations written wrong counts as empty (what names a destination in it leads nowhere), and is saved as it was;
+  XMP metadata that is not a stream, or cannot be decompressed, is XMP metadata that cannot be read (see “Saving”); a
+  stamp whose drawing is smaller or bigger than a page may be (3 to 14,400 points a side) looks the same.
 - **Last document.** With “Start With Last Document” on, Penfold started without files opens the last document shown
   (the first of the history), at its position if it is remembered. If there is none, or it no longer exists or cannot be opened, the welcome page
   is shown, without a notice.
@@ -740,9 +748,10 @@ Preferences as `/T` (`Penfold` if it is empty). Text in `/Contents` is UTF-16.
   When the pointer rests on the icon of a comment (half a second, as a tooltip), the comment and all its replies open
   in a popover pointing at it, only to read: a card for each, with its author (bold), its date and time on the right
   (dimmed: when it was written, else when it was changed; in the reader's time, the date format of their region with
-  the whole year, and hours and minutes), and its text (at most ten lines and about 500 characters; longer, with “…”
-  at the end). Replies go under what they answer, oldest first, indented with a line. A comment without replies shows
-  one card, and a comment that answers another type of annotation shows its own alone. What does not fit in the view
+  the whole year, and hours and minutes; as the PDF writes it if it cannot be in the reader's time, see
+  “Properties”), and its text (at most ten lines and about 500 characters; longer, with “…” at the end). Replies go
+  under what they answer, oldest first, indented with a line. A comment without replies shows one card, and a
+  comment that answers another type of annotation shows its own alone. What does not fit in the view
   leaves a last dimmed line, “and 3 more replies; double-click to open the comment”. It has the look of a menu
   (light, or dark gray with a dark interface), and closes when the pointer leaves the icon, and on a click, a scroll,
   a key or a change of the annotations. Nothing opens while a button is held (a drag), or for a comment without any
@@ -857,8 +866,9 @@ Delete
   could be.
 - **Annotations from other programs** of the sixteen types are edited like Penfold’s, **without asking**, and have
   handles from the start (a freehand drawing without strokes, `/InkList`, a polyline without two vertices,
-  `/Vertices`, or a polygon without three, counts as another type; a polygon that repeats its first vertex at its end
-  has it once; a stamp without its drawing is only moved or changed for one of Penfold’s). What is not touched does
+  `/Vertices`, a polygon without three, an arrow without its line, `/L`, or a mark on text without the text it marks,
+  `/QuadPoints`, counts as another type; a polygon that repeats its first vertex at its end has it once; a stamp
+  without its drawing is only moved or changed for one of Penfold’s). What is not touched does
   not change: a color outside the palette has no circle marked; a value outside the options appears as one more
   option. They are moved **keeping their own drawing**; changing them in any other way draws them again in Penfold’s
   look, and what Penfold does not imitate becomes its own: other arrowheads become open ones; beveled, inset or
@@ -1128,8 +1138,9 @@ rights some forms carry (a signature that lets other readers fill them in).
   - **Certificate Details:** Holder, Issued By (the organization, or else the name), Valid From and Valid Until (days),
     Serial Number (hexadecimal pairs) and Fingerprint (SHA-256), in two lines of sixteen pairs.
 
-  Times are shown in the computer’s time zone, as in Properties. A row without a value is left out, and the certificate
-  group too if there is none that can be read. Nothing goes to the network, and no list of trusted authorities is used.
+  Times are shown in the computer’s time zone, as in Properties, or as written when they cannot be in it. A row
+  without a value is left out, and the certificate group too if there is none that can be read. Nothing goes to the
+  network, and no list of trusted authorities is used.
 - **How signatures are read** (`document/signatures.py`, the only code that reads them, kept apart to be audited): the
   signature dictionary of each field (time, reason, location, name, and the bytes it covers, which give the order), and
   the signature itself, a CMS structure (RFC 5652) in ASN.1, read by a small reader of Penfold’s own that accepts both
@@ -1314,7 +1325,9 @@ the value under it, selectable to copy it. Groups:
   PDF.” The fonts are those of the pages as they are now (also those added from other PDFs) and of the forms they
   draw, not those of the annotations; they are read in a worker thread, from files opened on their own, with a
   spinner in the row meanwhile. Without fonts (a scanned document), the row says “None” and opens nothing.
-- **History:** created and modified, in local time; creator program; producer.
+- **History:** created and modified, in local time; creator program; producer. A date that cannot be in local time,
+  out of the years 1 to 9999 there, is shown as the PDF writes it (1.8.1): some programs write the first or the last
+  moment there is for “no date” or “never” (the last of 9999 in UTC is in 10000 east of UTC).
 - **Security:** Password: Yes or No, the open password; Permissions: “Unrestricted”, or “Does not allow:” and the
   names of what is not allowed, one a line, as the padlock’s tooltip has them.
 
