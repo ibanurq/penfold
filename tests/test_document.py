@@ -9,6 +9,7 @@ from penfold.document.access_permissions import AccessPermissions
 from penfold.document.document import OpenDocument
 from penfold.document.forms import Option
 from penfold.document.history import Change
+from penfold.document.saving import save
 from penfold.errors import DocumentOpenError, PasswordRequiredError
 from tests.sample_pdfs import (
     BROKEN_TEXT_READ,
@@ -135,6 +136,26 @@ def test_dates_a_day_or_more_off_utc_are_read_as_not_given(tmp_path: Path) -> No
     assert (information.created, information.modified) == (None, None)
     assert [signature.signed_at for signature in document.signatures] == [None]
     assert [(item.created, item.modified) for item in document.annotations] == [(None, None)]
+
+
+def test_destinations_named_in_a_tree_written_wrong_lead_nowhere(tmp_path: Path) -> None:
+    """As in a tree whose names and destinations do not pair up: the PDF opens, and is saved with them as they were."""
+    path = make_pdf(tmp_path / "broken.pdf")
+    with pikepdf.open(path, allow_overwriting_input=True) as pdf:
+        names = pikepdf.Array([pikepdf.String("chapter")])  # A destination should follow its name.
+        pdf.Root.Names = pikepdf.Dictionary(Dests=pikepdf.Dictionary(Names=names))
+        bookmark = pdf.make_indirect(pikepdf.Dictionary(Title="Chapter", Dest=pikepdf.String("chapter")))
+        pdf.Root.Outlines = pdf.make_indirect(pikepdf.Dictionary(First=bookmark, Last=bookmark, Count=1))
+        bookmark.Parent = pdf.Root.Outlines
+        pdf.Root.OpenAction = pikepdf.String("chapter")
+        pdf.save(path)
+    document = OpenDocument.open(path)
+    assert [(item.title, item.page) for item in document.bookmarks] == [("Chapter", None)]
+    assert document.requested_opening is None
+    save(document.save_plan())
+    with pikepdf.open(path) as pdf:
+        assert pdf.Root.Names.Dests.Names == names
+        assert pdf.Root.OpenAction == "chapter"
 
 
 def test_labels_follow_the_pages_when_they_move(labelled_document: OpenDocument) -> None:

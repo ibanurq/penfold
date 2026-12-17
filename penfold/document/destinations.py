@@ -32,13 +32,21 @@ def _look_up(pdf: pikepdf.Pdf, destination: object) -> object:
     name = decoded(destination)
     names = pdf.Root.get("/Names")
     if isinstance(names, pikepdf.Dictionary) and isinstance(names.get("/Dests"), pikepdf.Dictionary):
-        tree = pikepdf.NameTree(names.Dests)
-        if name in tree:
-            return tree[name]
+        found = _in_name_tree(names.Dests, name)
+        if found is not None:
+            return found
     old_dests = pdf.Root.get("/Dests")
     if isinstance(old_dests, pikepdf.Dictionary):
         return old_dests.get(f"/{name}")
     return None
+
+
+def _in_name_tree(tree: pikepdf.Object, name: str) -> object:
+    """What a name tree (7.9.6) has under a name; None if it has nothing, or if it is written wrong, as some are."""
+    try:
+        return pikepdf.NameTree(tree).get(name)
+    except pikepdf.PdfError:  # Such as names and values that do not pair up.
+        return None
 
 
 def destination_top(pdf: pikepdf.Pdf, destination: pikepdf.Array, page: int) -> float | None:
