@@ -162,6 +162,27 @@ def test_overwriting_replaces_the_file(window: "PenfoldWindow", tmp_path: Path) 
         assert len(extracted.pages) == 1
 
 
+def test_an_unexpected_error_is_reported(
+    window: "PenfoldWindow", tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from penfold.ui.dialogs.extract_pages_dialog import PagesToExtract
+
+    def broken(*_arguments: object) -> None:
+        raise RuntimeError("unexpected")
+
+    open_and_wait(window, make_pdf(tmp_path / "five.pdf", page_count=5))
+    monkeypatch.setattr("penfold.document.saving._write_labels", broken)
+    job, finished = extraction(window, PagesToExtract([0], separate=False, delete_after=False))
+    job.extract_into(tmp_path)  # type: ignore[attr-defined]
+    wait_until(lambda: bool(finished))
+    assert finished == [False]
+    dialog = window.get_visible_dialog()
+    assert isinstance(dialog, Adw.AlertDialog)
+    assert dialog.get_heading() == "Could not save “five_extracted.pdf”"
+    dialog.force_close()
+    assert not (tmp_path / "five_extracted.pdf").exists()
+
+
 def test_files_are_named_after_the_document_without_its_last_extension() -> None:
     from penfold.ui.extraction import extracted_name
 

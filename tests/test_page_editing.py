@@ -277,6 +277,31 @@ def test_a_failed_save_is_reported_and_keeps_the_changes(window: "PenfoldWindow"
     dialog.force_close()
 
 
+def test_an_unexpected_error_while_saving_is_reported_and_saving_can_be_tried_again(
+    window: "PenfoldWindow", monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from tests.gtk_helpers import wait_until
+
+    def broken(*_arguments: object) -> None:
+        raise RuntimeError("unexpected")
+
+    monkeypatch.setattr("penfold.document.saving._write_labels", broken)
+    document = window.document
+    assert document is not None
+    select(window, 0)
+    window.activate_action("win.rotate-pages-right", None)
+    saved: list[bool] = []
+    window._write(document.save_plan(), saved.append)
+    wait_until(lambda: bool(saved))
+    assert saved == [False]
+    assert document.is_modified
+    assert (enabled(window, "save"), enabled(window, "save-as"), enabled(window, "print")) == (True, True, True)
+    dialog = window.get_visible_dialog()
+    assert isinstance(dialog, Adw.AlertDialog)
+    assert dialog.get_heading() == "Could not save “five.pdf”"
+    dialog.force_close()
+
+
 def test_pdfs_that_deny_assembling_can_be_saved_but_not_rearranged(
     application: "PenfoldApplication", tmp_path: Path
 ) -> None:

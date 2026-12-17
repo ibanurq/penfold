@@ -136,7 +136,8 @@ def save(plan: SavePlan) -> int:
     A field that fails does not stop the save.
 
     Raises:
-        SaveError: the PDF could not be written or the result is not valid; the target is left as it was.
+        SaveError: the PDF could not be written or the result is not valid, or anything else went wrong (its cause
+            says what); the target is left as it was.
     """
     if plan.untouched is not None:
         try:
@@ -180,7 +181,11 @@ def save(plan: SavePlan) -> int:
             else:
                 encryption, password = plan.protection.encryption(), plan.protection.opening_password or ""
             _write_safely(pdf, plan, encryption, password, update_metadata=update_metadata)
-    except (pikepdf.PdfError, OSError) as error:
+    except SaveError:
+        raise
+    except Exception as error:
+        # Whatever else goes wrong (a PDF damaged in a way not foreseen, an error of pikepdf's that is not a PdfError),
+        # whoever saves must hear of it: it says so, and saving can be tried again.
         raise SaveError(str(plan.target)) from error
     return failed
 

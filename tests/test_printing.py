@@ -85,3 +85,25 @@ def test_the_pdf_printed_leaves_out_the_groups_and_has_every_page(
     with pikepdf.open(exported) as pdf:
         assert len(pdf.pages) == document.page_count
     assert not prepared[0].parent.exists()  # The temporary PDF is removed once printed.
+
+
+def test_an_unexpected_error_preparing_the_pdf_is_reported(
+    form_window: "PenfoldWindow", monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from penfold.ui.printing import DocumentPrinting
+
+    def broken(*_arguments: object) -> None:
+        raise RuntimeError("unexpected")
+
+    document = form_window.document
+    assert document is not None
+    monkeypatch.setattr("penfold.document.saving._write_labels", broken)
+    monkeypatch.setattr(DocumentPrinting, "_show_print_dialog", lambda _self, _path: pytest.fail("printed"))
+    failed: list[str] = []
+    printing = DocumentPrinting(form_window, document, failed.append)
+    printing.start(frozenset())
+    folder = printing._folder
+    assert folder is not None
+    wait_until(lambda: bool(failed))
+    assert failed == ["Could not print “form.pdf”"]
+    assert not folder.exists()  # The temporary folder goes too.

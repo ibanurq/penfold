@@ -284,6 +284,32 @@ def test_a_failed_save_leaves_the_file_as_it_was(document: OpenDocument, monkeyp
     assert document.is_modified
 
 
+@pytest.mark.parametrize(
+    ("step", "error"),
+    [
+        ("penfold.document.saving._write_labels", RuntimeError("/Count is wrong after flattening pages tree")),
+        # Not a pikepdf.PdfError in every version of pikepdf.
+        ("penfold.document.saving._check", pikepdf.PasswordError("invalid password")),
+    ],
+)
+def test_anything_unexpected_is_a_failed_save_that_leaves_the_file_as_it_was(
+    document: OpenDocument, monkeypatch: pytest.MonkeyPatch, step: str, error: Exception
+) -> None:
+    """Whoever saves then says that it could not, and can try again."""
+    before = document.path.read_bytes()
+    document.execute(DeletePages(document, [0]))
+
+    def broken(*_arguments: object) -> None:
+        raise error
+
+    monkeypatch.setattr(step, broken)
+    with pytest.raises(SaveError) as raised:
+        save(document.save_plan())
+    assert raised.value.__cause__ is error
+    assert document.path.read_bytes() == before
+    assert [path.name for path in document.path.parent.iterdir()] == [document.path.name]
+
+
 def test_a_folder_that_cannot_be_written_is_reported(document: OpenDocument, tmp_path: Path) -> None:
     with pytest.raises(SaveError):
         save(document.save_plan(tmp_path / "missing" / "copy.pdf"))
