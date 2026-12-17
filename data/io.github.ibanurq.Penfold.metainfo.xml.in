@@ -17,6 +17,7 @@
       <li>Merge files into a single file</li>
       <li>Pages: reorder, rotate, extract and delete</li>
       <li>Bookmarks: add, edit and delete</li>
+      <li>Recognize text (OCR) with automatic correction of skew and rotation</li>
       <li>Set access permissions, opening password and initial view</li>
       <li>Text highlights: add, edit and delete highlights, underlines (also squiggly) and strikethroughs</li>
       <li>Geometric shapes: add, edit and delete rectangles, circles, polygons, arrows, polylines, clouds and freehand drawings</li>
@@ -24,6 +25,7 @@
       <li>Other types: images, stamps and files attached to the document</li>
       <li>Videos, sounds and 3D objects: open with an external program, download and delete (not add or edit)</li>
       <li>Fill in forms</li>
+      <li>Night mode</li>
     </ul>
     <p>Annotations are saved with their own drawing, so they look the same in other PDF viewers. Penfold never runs the
       code (JavaScript) that a PDF may contain.</p>
@@ -36,6 +38,9 @@
     <keyword>annotate</keyword>
     <keyword>highlight</keyword>
     <keyword>merge</keyword>
+    <keyword>extract</keyword>
+    <keyword>recognize text</keyword>
+    <keyword translate="no">OCR</keyword>
   </keywords>
   <provides>
     <mediatype>application/pdf</mediatype>
