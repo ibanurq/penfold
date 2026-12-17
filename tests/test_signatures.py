@@ -195,6 +195,23 @@ def test_pages_extracted_from_a_signed_pdf_come_without_its_signatures(tmp_path:
     document.close()
 
 
+def test_pages_are_extracted_from_a_signed_pdf_whose_page_lists_more_than_annotations(tmp_path: Path) -> None:
+    """Besides the signature's widget, its first page lists null and a number, as other programs may leave."""
+    path = make_signed_pdf(tmp_path / "signed.pdf")
+    with pikepdf.open(path, allow_overwriting_input=True) as pdf:
+        page = pdf.pages[0].obj
+        page.Annots = pdf.make_indirect(pikepdf.Array([page.Annots[0], None, 42]))
+        pdf.save(path)
+    document = OpenDocument.open(path)
+    target = tmp_path / "extracted.pdf"
+    save(document.extract_plan([0], target))
+    with pikepdf.open(target) as pdf:
+        annots = pdf.pages[0].obj.Annots
+        assert [annots[index] for index in range(len(annots))] == [None, 42]
+        assert signed_fields(pdf) == []
+    document.close()
+
+
 def test_a_field_left_to_sign_stays_when_the_signatures_go(tmp_path: Path) -> None:
     path = make_signed_pdf(tmp_path / "signed.pdf")
     with pikepdf.open(path, allow_overwriting_input=True) as pdf:

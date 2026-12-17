@@ -6,12 +6,12 @@ import pikepdf
 import pytest
 
 from penfold.document.bookmarks import Bookmark, for_added_pages, read_bookmarks, with_inserted
-from penfold.document.commands.pages import AddPages
+from penfold.document.commands.pages import AddPages, DeletePages
 from penfold.document.document import OpenDocument
 from penfold.document.pages import PaperSize
 from penfold.document.saving import save
 from penfold.errors import AssemblyNotAllowedError, DocumentOpenError
-from tests.sample_pdfs import USER_PASSWORD, make_pdf, make_pdf_with_password
+from tests.sample_pdfs import USER_PASSWORD, make_pdf, make_pdf_with_odd_annotations, make_pdf_with_password
 from tests.test_bookmarks import add_outline
 from tests.test_forms import build_form
 
@@ -123,6 +123,20 @@ def test_the_annotations_of_the_added_pages_are_listed(document: OpenDocument, t
         pdf.save(path)
     document.add_source(path)
     assert [annotation.page for annotation in document.annotations] == [6]
+
+
+def test_some_pages_of_a_pdf_that_lists_more_than_annotations_are_added(document: OpenDocument, tmp_path: Path) -> None:
+    """Its pages list null, a number, a reference to nothing besides their annotations: the second, a field's widget."""
+    odd = make_pdf_with_odd_annotations(tmp_path / "odd.pdf")
+    document.execute(AddPages(document, document.add_source(odd), 0))
+    document.execute(DeletePages(document, [1]))
+    assert [item.text for item in document.annotations] == ["Hello", "Hi"]
+    plan = document.save_plan()
+    save(plan)
+    with pikepdf.open(plan.target) as pdf:
+        annots = pdf.pages[0].obj.Annots
+        assert len(annots) == 5
+        assert "/AcroForm" not in pdf.Root
 
 
 def test_the_pages_of_a_pdf_come_with_a_bookmark_named_after_it(document: OpenDocument, tmp_path: Path) -> None:

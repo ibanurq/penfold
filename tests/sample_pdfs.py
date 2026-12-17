@@ -65,6 +65,40 @@ def make_miscounted_pdf(path: Path, page_count: int = 3, counted: int = 2) -> Pa
     return path
 
 
+# The objects of make_pdf_with_odd_annotations, from 1: catalog, page tree, two pages, a note on the first page, a
+# reply to it, and the widget of the form's only field on the second page. Besides them, each page lists (/Annots) what
+# other programs may leave there on taking an annotation out: null, a number, a reference to an object that does not
+# exist (99 0 R).
+ODD_ANNOTATIONS_OBJECTS = (
+    "<< /Type /Catalog /Pages 2 0 R /AcroForm << /Fields [7 0 R] >> >>",
+    "<< /Type /Pages /Kids [3 0 R 4 0 R] /Count 2 >>",
+    "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Annots [null 5 0 R 99 0 R 6 0 R 42] >>",
+    "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Annots [7 0 R null 99 0 R] >>",
+    "<< /Type /Annot /Subtype /Text /Rect [10 10 30 30] /Contents (Hello) >>",
+    "<< /Type /Annot /Subtype /Text /Rect [40 10 60 30] /Contents (Hi) /IRT 5 0 R >>",
+    "<< /Type /Annot /Subtype /Widget /FT /Tx /T (name) /Rect [0 100 50 120] >>",
+)
+
+
+def make_pdf_with_odd_annotations(path: Path) -> Path:
+    """Write a two-page A4 PDF whose pages list more than annotations (ODD_ANNOTATIONS_OBJECTS); return its path.
+
+    It is written by hand: pikepdf cannot write a reference to an object that does not exist.
+    """
+    written = b"%PDF-1.7\n"
+    offsets = []
+    for number, text in enumerate(ODD_ANNOTATIONS_OBJECTS, start=1):
+        offsets.append(len(written))
+        written += f"{number} 0 obj\n{text}\nendobj\n".encode()
+    table = len(written)
+    size = len(ODD_ANNOTATIONS_OBJECTS) + 1  # With the object 0, always free.
+    written += f"xref\n0 {size}\n0000000000 65535 f \n".encode()
+    written += b"".join(f"{offset:010d} 00000 n \n".encode() for offset in offsets)
+    written += f"trailer\n<< /Size {size} /Root 1 0 R >>\nstartxref\n{table}\n%%EOF\n".encode()
+    path.write_bytes(written)
+    return path
+
+
 def source_spans(*paths: Path) -> Spans:
     """The sources of a document made of these PDFs, numbered one after another, read from the files themselves."""
     spans: list[SourceSpan] = []

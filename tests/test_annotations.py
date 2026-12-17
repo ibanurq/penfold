@@ -27,7 +27,7 @@ from penfold.document.annotations import (
 )
 from penfold.document.pdf_values import date
 from penfold.document.reshaping import moved
-from tests.sample_pdfs import make_pdf
+from tests.sample_pdfs import make_pdf, make_pdf_with_odd_annotations
 
 
 def annotation(subtype: str, rect: list[float], **entries: object) -> pikepdf.Dictionary:
@@ -690,6 +690,13 @@ def test_a_reply_to_what_is_not_listed_or_in_a_ring_starts_a_conversation(tmp_pa
         "Ring two": "",
         "After the ring": "0:4",  # The ring is broken, but it still answers the first of it.
     }
+
+
+def test_what_a_page_lists_besides_its_annotations_is_skipped(tmp_path: Path) -> None:
+    """Null, a number, a reference to nothing: what other programs may leave in /Annots on taking one out."""
+    with pikepdf.open(make_pdf_with_odd_annotations(tmp_path / "odd.pdf")) as pdf:
+        read = read_annotations(pdf)
+    assert [(item.text, item.origin, item.in_reply_to) for item in read] == [("Hello", 1, ""), ("Hi", 3, "0:1")]
 
 
 def test_flags_are_read(tmp_path: Path) -> None:

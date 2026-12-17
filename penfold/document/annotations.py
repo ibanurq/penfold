@@ -663,7 +663,10 @@ def topmost(annotations: list[Annotation], hits: dict[int, Hit]) -> Annotation |
 def read_annotations(pdf: pikepdf.Pdf, first_page: int = 0) -> list[Annotation]:
     """Return the annotations of every page, sorted by page and position (top to bottom, then left to right).
 
-    The pages are numbered from first_page: their source indexes (sources.py).
+    The pages are numbered from first_page: their source indexes (sources.py). What a page lists that is not an
+    annotation (null, a number, a reference to an object that does not exist, which pikepdf reads as None) is skipped,
+    as other viewers do: some programs leave it on taking an annotation out. It keeps its place, though, so that each
+    annotation is known by its place in the list as it is in the PDF.
     """
     annotations = []
     locked = files_locked(pdf)
@@ -673,7 +676,11 @@ def read_annotations(pdf: pikepdf.Pdf, first_page: int = 0) -> list[Annotation]:
         if not isinstance(annots, pikepdf.Array):
             continue
         items = [annots[position] for position in range(len(annots))]
-        positions = {item.objgen: position for position, item in enumerate(items) if item.is_indirect}
+        positions = {
+            item.objgen: position
+            for position, item in enumerate(items)
+            if isinstance(item, pikepdf.Dictionary) and item.is_indirect
+        }
         of_type: dict[str, int] = {}
         on_page = []
         for position, annotation in enumerate(items):

@@ -7,7 +7,7 @@ from pathlib import Path
 import pikepdf
 import pytest
 
-from penfold.document.annotations import Kind, managed_copy, new_annotation
+from penfold.document.annotations import AnnotationGroup, Kind, managed_copy, new_annotation
 from penfold.document.commands.annotations import AddAnnotations, ChangeAnnotation, DeleteAnnotations
 from penfold.document.commands.pages import DeletePages, MovePages, RotatePages
 from penfold.document.conversations import with_replies
@@ -17,7 +17,7 @@ from penfold.document.pdf_values import numbers
 from penfold.document.saving import save
 from penfold.document.sources import SourceFile
 from penfold.errors import SaveError
-from tests.sample_pdfs import make_pdf, make_pdf_with_permissions
+from tests.sample_pdfs import make_pdf, make_pdf_with_odd_annotations, make_pdf_with_permissions
 
 PAGE_WIDTHS = [100, 101, 102, 103, 104]
 URI = "https://example.org/"
@@ -588,3 +588,50 @@ def test_deleting_a_reply_keeps_the_marks_of_its_message(tmp_path: Path) -> None
     document.execute(DeleteAnnotations(document, with_replies(document.annotations, [reply])))
     with save_over(document) as pdf:
         assert answers(pdf) == {"Shall we check this?": "", "Marked": "Shall we check this?"}
+
+
+def open_odd(tmp_path: Path) -> OpenDocument:
+    """A document whose pages list null, a number and a reference to nothing besides their annotations."""
+    return OpenDocument.open(make_pdf_with_odd_annotations(tmp_path / "odd.pdf"))
+
+
+def listed(pdf: pikepdf.Pdf, index: int) -> list[object]:
+    """What a page lists as its annotations: the text or the name of each annotation, and anything else as it is."""
+    annots = pdf.pages[index].obj.Annots
+    items = [annots[position] for position in range(len(annots))]
+    return [
+        str(item.get("/Contents", item.get("/T"))) if isinstance(item, pikepdf.Dictionary) else item for item in items
+    ]
+
+
+def test_what_a_page_lists_besides_its_annotations_is_saved_as_it_was(tmp_path: Path) -> None:
+    with save_over(open_odd(tmp_path)) as pdf:
+        assert listed(pdf, 0) == [None, "Hello", None, "Hi", 42]
+        assert listed(pdf, 1) == ["name", None, None]
+
+
+def test_annotations_and_pages_are_deleted_beside_what_is_not_an_annotation(tmp_path: Path) -> None:
+    document = open_odd(tmp_path)
+    (reply,) = [item for item in document.annotations if item.text == "Hi"]
+    document.execute(DeleteAnnotations(document, [reply]))
+    document.execute(DeletePages(document, [1]))
+    with save_over(document) as pdf:
+        assert listed(pdf, 0) == [None, "Hello", None, 42]
+        assert len(pdf.Root.AcroForm.Fields) == 0
+
+
+def test_annotations_are_left_out_of_printing_beside_what_is_not_an_annotation(tmp_path: Path) -> None:
+    document = open_odd(tmp_path)
+    plan = document.print_plan(tmp_path / "print.pdf", frozenset({AnnotationGroup.TEXT_ELEMENTS}))
+    save(plan)
+    with pikepdf.open(plan.target) as pdf:
+        assert listed(pdf, 0) == [None, None, 42]
+
+
+def test_pages_are_extracted_beside_what_is_not_an_annotation(tmp_path: Path) -> None:
+    document = open_odd(tmp_path)
+    plan = document.extract_plan([0], tmp_path / "extracted.pdf")
+    save(plan)
+    with pikepdf.open(plan.target) as pdf:
+        assert listed(pdf, 0) == [None, "Hello", None, "Hi", 42]
+        assert len(pdf.Root.AcroForm.Fields) == 0

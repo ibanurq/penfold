@@ -17,7 +17,7 @@ import dataclasses
 import os
 import secrets
 import shutil
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Iterable, Iterator
 from dataclasses import dataclass, replace
 from datetime import datetime
 from pathlib import Path
@@ -374,12 +374,14 @@ def _rename_file(found: pikepdf.Object, name: str) -> pikepdf.Object:
 def _read_objects(placed: dict[int, pikepdf.Page]) -> dict[str, pikepdf.Object]:
     """The annotations of the pages as they were read, by their key (annotations.py): their page and origin.
 
-    It runs right after the pages are placed, while their /Annots are still in the order they were read in.
+    It runs right after the pages are placed, while their /Annots are still in the order they were read in. What they
+    list that is not an annotation (null, a number) is no annotation read.
     """
     return {
         f"{source_index}:{origin}": item
         for source_index, page in placed.items()
         for origin, item in enumerate(_items(page.obj.get("/Annots")))
+        if isinstance(item, pikepdf.Dictionary)
     }
 
 
@@ -483,7 +485,7 @@ def _remove_fields_of_pages(pdf: pikepdf.Pdf, pages: list[pikepdf.Page]) -> None
     fields = form.get("/Fields")
     if not isinstance(fields, pikepdf.Array):
         return
-    widgets = {annotation.objgen for page in pages for annotation in _items(page.obj.get("/Annots"))}
+    widgets = {annotation.objgen for page in pages for annotation in _objects(_items(page.obj.get("/Annots")))}
     form.Fields = pikepdf.Array(_fields_without(fields, widgets))
 
 
@@ -501,7 +503,7 @@ def _bring_in_forms(pdf: pikepdf.Pdf, pages: tuple[Page, ...], others: _OtherSou
         if not isinstance(form, pikepdf.Dictionary) or not isinstance(fields, pikepdf.Array):
             continue
         left_out = [page for index, page in enumerate(foreign.pages) if index not in indexes]
-        widgets = {annotation.objgen for page in left_out for annotation in _items(page.obj.get("/Annots"))}
+        widgets = {annotation.objgen for page in left_out for annotation in _objects(_items(page.obj.get("/Annots")))}
         kept = _fields_without(fields, widgets)
         if not kept:
             continue
@@ -526,7 +528,7 @@ def _remove_signatures(pdf: pikepdf.Pdf) -> None:
     removed = {node.objgen for field in signed for node in (field, *widget_dictionaries(field)) if node.is_indirect}
     for page in pdf.pages:
         items = list(_items(page.obj.get("/Annots")))
-        kept = [item for item in items if not (item.is_indirect and item.objgen in removed)]
+        kept = _without(items, removed)
         if len(kept) != len(items):
             page.obj.Annots = pdf.make_indirect(pikepdf.Array(kept))
     form = pdf.Root.AcroForm
@@ -631,6 +633,20 @@ def _items(array: object) -> Iterator[pikepdf.Object]:
         yield from (array[index] for index in range(len(array)))
 
 
+def _objects(items: Iterable[object]) -> list[pikepdf.Object]:
+    """The items of a PDF array that are objects, not null or a number, which pikepdf reads as Python values.
+
+    A page may list them besides its annotations (/Annots), as a reference to an object that does not exist, read as
+    null, too: other programs leave them on taking an annotation out (annotations.read_annotations).
+    """
+    return [item for item in items if isinstance(item, pikepdf.Object)]
+
+
+def _without(items: Iterable[object], removed: set[tuple[int, int]]) -> list[object]:
+    """The items of a PDF array but the objects removed (by their number and generation); null and numbers stay."""
+    return [item for item in items if not (isinstance(item, pikepdf.Object) and item.objgen in removed)]
+
+
 def _fields_without(fields: pikepdf.Array, widgets: set[tuple[int, int]]) -> list[pikepdf.Object]:
     """Return the fields that still have a widget, with their kids on deleted pages left out."""
     kept = []
@@ -659,7 +675,7 @@ def _leave_out_annotations(pdf: pikepdf.Pdf, groups: frozenset[AnnotationGroup])
             continue
         items = list(_items(annots))
         dropped = {item.objgen for item in items if _print_group(item) in groups}
-        kept = [item for item in items if item.objgen not in dropped and not _popup_of(item, dropped)]
+        kept = [item for item in _without(items, dropped) if not _popup_of(item, dropped)]
         page.obj.Annots = pdf.make_indirect(pikepdf.Array(kept))
 
 
@@ -676,15 +692,15 @@ def _remove_orphan_states(pdf: pikepdf.Pdf, placed: dict[int, pikepdf.Page], rea
     """
     for source_index, page in placed.items():
         items = list(_items(page.obj.get("/Annots")))
-        present = {item.objgen for item in items if item.is_indirect}
+        present = {item.objgen for item in _objects(items) if item.is_indirect}
         deleted = {
             item.objgen
             for key, item in read.items()
             if key.partition(":")[0] == str(source_index) and item.is_indirect and item.objgen not in present
         }
-        orphans = {item.objgen for item in items if item.is_indirect and _answers(item, deleted)}
+        orphans = {item.objgen for item in _objects(items) if item.is_indirect and _answers(item, deleted)}
         if orphans:
-            kept = [item for item in items if item.objgen not in orphans and not _popup_of(item, orphans)]
+            kept = [item for item in _without(items, orphans) if not _popup_of(item, orphans)]
             page.obj.Annots = pdf.make_indirect(pikepdf.Array(kept))
 
 
@@ -696,7 +712,7 @@ def _answers(item: pikepdf.Object, deleted: set[tuple[int, int]]) -> bool:
     return isinstance(answered, pikepdf.Dictionary) and answered.is_indirect and answered.objgen in deleted
 
 
-def _popup_of(annotation: pikepdf.Object, dropped: set[tuple[int, int]]) -> bool:
+def _popup_of(annotation: object, dropped: set[tuple[int, int]]) -> bool:
     parent = annotation.get("/Parent") if isinstance(annotation, pikepdf.Dictionary) else None
     return isinstance(parent, pikepdf.Dictionary) and parent.is_indirect and parent.objgen in dropped
 
