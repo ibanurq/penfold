@@ -52,10 +52,9 @@ files on my personal computer over quite a few years.
   <br>
   <em>Two-page view, with the left panel hidden. Other ways of viewing the document are the continuous or page-by-page view, full screen (F11) and the presentation view (F5).</em>
 <br>
-  <sub>The document is “Plant Anatomy and Physiology”, by Sean Bellairs (Charles Darwin University, LibreTexts),
-  licensed under <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>.</sub>
-<br>
-  <img src="docs/images/two_pages_view.png" alt="Two-page view">
+  <img src="docs/images/two_pages_view.png" alt="Two-page view"><br>
+  <sup>The document is “Plant Anatomy and Physiology”, by Sean Bellairs (Charles Darwin University, LibreTexts),
+  licensed under <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>.</sup>
 <br>
 </p>
 
@@ -63,9 +62,8 @@ files on my personal computer over quite a few years.
   <br>
   <em>A picture showing two of Penfold's features. On the left, night mode with a filter for the images (top) and without it (bottom). On the right, at the top, a scanned document without text, to which text recognition (OCR) has been applied. At the bottom, the final result, in which the text can be selected and the skew has been corrected.</em>
 <br>
-  <sub>The scanned page is from the book “The Humble-Bee”, by F. W. L. Sladen (1912, public domain), taken and copied as an image from Internet Archive, inserted and rotated in a word processor from which the PDF was made.</sub>
-<br>
-  <img src="docs/images/night_mode_and_OCR.png" width="75%" alt="Night mode and Recognize Text (OCR)">
+  <img src="docs/images/night_mode_and_OCR.png" width="75%" alt="Night mode and Recognize Text (OCR)"><br>
+  <sup>The scanned page is from the book “The Humble-Bee”, by F. W. L. Sladen (1912, public domain), taken and copied as an image from Internet Archive, inserted and rotated in a word processor from which the PDF was made.</sup>
 <br>
 </p>
 

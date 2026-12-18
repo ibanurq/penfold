@@ -11,7 +11,8 @@
     <name translate="no">ibanurq</name>
   </developer>
   <description>
-    <p>Penfold is a PDF reader that also organizes their pages and bookmarks, adds annotations and fills in forms.</p>
+    <p>A PDF reader that also organizes pages and bookmarks, adds annotations, recognizes text (OCR), fills in forms,
+      and more.</p>
     <ul>
       <li>Add pages from other PDFs, and blank pages</li>
       <li>Merge files into a single file</li>
@@ -81,7 +82,7 @@
   <url type="donation">https://ko-fi.com/ibanurq</url>
   <content_rating type="oars-1.1"/>
   <releases>
-    <release version="1.8.1-beta.1" date="2026-12-17" type="development">
+    <release version="1.8.1" date="2026-12-18" type="stable">
       <description>
         <p>New version: fixes for the bookmarks after recognizing text, for quitting while writing, and for PDFs written wrong in common ways.</p>
       </description>

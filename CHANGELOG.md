@@ -5,6 +5,27 @@ All notable changes to Penfold are listed here. The format follows [Keep a Chang
 Version numbers: the second number goes up when features are added (0.5 → 0.6); the third one (0.6.1, 0.6.2…) only
 for visual polish, translations and bug fixes.
 
+## 1.8.1 — 2026-12-18
+
+### Fixed
+- Saving after recognizing text broke the bookmarks the PDF already had: they led to another page, or nowhere. So
+  did extracting and printing after it.
+- When an unforeseen error kept a PDF from being opened, saved, extracted or printed, Penfold said nothing, and Save
+  stayed grayed out after a failed save. It now says so (“Could not open…”, “Could not save…”), and it can be tried
+  again.
+- Quitting (Ctrl+Q) or opening another PDF (Ctrl+O, a recent one or one dropped on the window) with a text box being
+  written lost what was written without asking. It now counts as a change, so they ask whether to save it.
+- Ctrl+Q with a dialog open (Properties, for example) closed the window too when the dialog was closed, without
+  asking, and the changes were lost. It now closes only the dialog, as Esc does, and the window stays.
+- PDFs with flaws that some programs leave, which did not open before (and Penfold did not say so), now open: null
+  annotations, stamps whose drawing has an impossible size, texts encoded wrong, dates with an impossible offset from
+  UTC, text boxes with their font described wrong, and bookmarks leading to a broken destination.
+- PDFs that could not be saved now can be: those with metadata that cannot be read (Properties now opens too), and
+  those with a line or an arrow without its points, or a highlight without its text, whose color had been changed
+  (they are now other annotations, whose color is not changed).
+- Properties, the window of a signature and a comment’s conversation open even if the PDF has dates in the year 1 or
+  9999, which some programs use to say “no date” or “never expires”. Such dates are shown as the PDF writes them.
+
 ## 1.8.1-beta.1 — 2026-12-17
 
 ### Fixed
