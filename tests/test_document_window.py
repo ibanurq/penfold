@@ -464,7 +464,7 @@ def test_undo_while_typing_undoes_the_text(window: "PenfoldWindow", book: Path) 
     assert document is not None
     document.execute(RotatePages(document, [0], 90))
     window.activate_action("win.find", None)
-    window.search_view.entry.set_text("abc")
+    window.sidebar_control.search_view.entry.set_text("abc")
     process_pending_events()
     window.activate_action("win.undo", None)
     assert document.pages[0].rotation == 90

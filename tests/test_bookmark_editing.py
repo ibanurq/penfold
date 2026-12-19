@@ -123,10 +123,10 @@ def test_the_delete_key_deletes_the_selected_bookmarks(window: "PenfoldWindow") 
     document = window.document
     assert document is not None
     select(window, 0)
-    assert window._on_delete_key(window, None)
+    assert window.sidebar_control._on_delete_key(window, None)
     assert rows(window) == ["1. Intro", "  1.1 Scope", "Broken", "Action"]
     assert document.page_count == 5
-    assert not window._on_delete_key(window, None)  # nothing selected any more
+    assert not window.sidebar_control._on_delete_key(window, None)  # nothing selected any more
 
 
 def test_the_delete_key_deletes_bookmarks_only_in_their_view(window: "PenfoldWindow") -> None:
@@ -134,7 +134,7 @@ def test_the_delete_key_deletes_bookmarks_only_in_their_view(window: "PenfoldWin
 
     select(window, 0)
     window.sidebar.show_view(sidebar_views.PAGES)
-    assert not window._on_delete_key(window, None)
+    assert not window.sidebar_control._on_delete_key(window, None)
     assert len(rows(window)) == 5
 
 

@@ -872,7 +872,7 @@ def test_delete_deletes_the_annotations_selected_in_the_panel(panel_window: "Pen
     assert window.document is not None
     selected = select_all_listed(window)
     assert [item.kind for item in selected] == [Kind.COMMENT, Kind.TEXT_BOX]
-    assert window._on_delete_key(window, None)
+    assert window.sidebar_control._on_delete_key(window, None)
     assert [item.kind for item in window.document.annotations if item.kind in {Kind.COMMENT, Kind.TEXT_BOX}] == []
     assert window._edit_toast is not None
     toast, _command = window._edit_toast
@@ -884,9 +884,9 @@ def test_delete_deletes_the_annotations_selected_in_the_panel(panel_window: "Pen
 def test_esc_clears_the_selection_of_the_panel(panel_window: "PenfoldWindow") -> None:
     window = panel_window
     select_all_listed(window)
-    assert window._unselect_panel_view()
+    assert window.sidebar_control._unselect_panel_view()
     assert window.annotations_view.selected_annotations() == []
-    assert not window._on_delete_key(window, None)  # Nothing selected: Delete does nothing here.
+    assert not window.sidebar_control._on_delete_key(window, None)  # Nothing selected: Delete does nothing here.
 
 
 def test_a_right_click_on_a_row_opens_the_menu_of_its_annotation(panel_window: "PenfoldWindow") -> None:
@@ -930,16 +930,16 @@ def test_the_menu_key_opens_the_menu_wherever_the_focus_is(panel_window: "Penfol
     editing = window.annotation_editing
     wait_until(lambda: len(view.bound_rows()) == 2)
     window.document_view.grab_focus()
-    assert not window._on_menu_key(window, None)  # Nothing selected.
+    assert not window.sidebar_control._on_menu_key(window, None)  # Nothing selected.
     view.selection.select_item(0, True)
-    assert window._on_menu_key(window, None)  # With the focus on the page.
+    assert window.sidebar_control._on_menu_key(window, None)  # With the focus on the page.
     process_pending_events()
     assert editing.menu is not None
     assert editing.annotation is view.selected_annotations()[0]
     editing.menu.popdown()
     process_pending_events()
     window.split_view.set_show_sidebar(False)
-    assert not window._on_menu_key(window, None)  # Not with the panel hidden.
+    assert not window.sidebar_control._on_menu_key(window, None)  # Not with the panel hidden.
 
 
 def test_an_image_turns_a_quarter_from_its_menu(image_window: "PenfoldWindow") -> None:
@@ -1224,10 +1224,10 @@ def test_delete_in_the_panel_keeps_those_locked(
     monkeypatch.setattr(window.annotation_editing, "_show_toast", noted)
     show_notes_in_panel(window)
     assert [item.kind for item in select_all_listed(window)] == [Kind.COMMENT, Kind.TEXT_BOX]
-    assert window._on_delete_key(window, None)
+    assert window.sidebar_control._on_delete_key(window, None)
     assert [item.kind for item in window.annotations_view.shown_annotations()] == [Kind.COMMENT]
     assert [item.kind for item in select_all_listed(window)] == [Kind.COMMENT]
-    assert window._on_delete_key(window, None)
+    assert window.sidebar_control._on_delete_key(window, None)
     assert [item.kind for item in window.annotations_view.shown_annotations()] == [Kind.COMMENT]
     assert notices == ["Annotation deleted; 1 locked one was not", "Locked annotation: not deleted"]
     window.activate_action("win.undo")  # The text box, deleted alone.

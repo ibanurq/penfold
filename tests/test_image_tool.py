@@ -201,7 +201,7 @@ def test_esc_or_another_tool_stops_putting_it(image_window: "PenfoldWindow", tmp
 
     window = image_window
     start(window, picture(tmp_path), before=Tool.FREEHAND)
-    window._on_key_pressed(None, Gdk.KEY_Escape, 0, Gdk.ModifierType(0))  # type: ignore[arg-type]
+    window.sidebar_control._on_key_pressed(None, Gdk.KEY_Escape, 0, Gdk.ModifierType(0))  # type: ignore[arg-type]
     assert (window.annotating.tool, window.document_view.image_placer) == (Tool.FREEHAND, None)
     start(window, picture(tmp_path))
     choose(window, Tool.ARROW)

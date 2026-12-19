@@ -169,7 +169,7 @@ def rename_question(window: "PenfoldWindow") -> tuple[Adw.AlertDialog, Gtk.Entry
 def test_f2_renames_the_attachment_selected(attached: "PenfoldWindow") -> None:
     view = attached.attachments_view
     view.select({by_name(attached, "notes.txt").key})
-    assert attached._on_rename_key(attached, None)
+    assert attached.sidebar_control._on_rename_key(attached, None)
     dialog, entry, reason = rename_question(attached)
     assert dialog.get_heading() == "Rename"
     assert entry.get_text() == "notes.txt"
@@ -198,9 +198,9 @@ def test_f2_renames_the_attachment_selected(attached: "PenfoldWindow") -> None:
 
 def test_f2_needs_one_attachment_selected(attached: "PenfoldWindow") -> None:
     view = attached.attachments_view
-    assert not attached._on_rename_key(attached, None)
+    assert not attached.sidebar_control._on_rename_key(attached, None)
     view.select({item.key for item in view.shown_attachments()})
-    assert not attached._on_rename_key(attached, None)
+    assert not attached.sidebar_control._on_rename_key(attached, None)
 
 
 # Deleting.
@@ -212,7 +212,7 @@ def test_delete_deletes_the_attachments_selected_with_a_toast_to_undo(
     toasts = toasts_of(monkeypatch, attached)
     view = attached.attachments_view
     view.select({by_name(attached, "notes.txt").key, by_name(attached, "setup.exe").key})
-    assert attached._on_delete_key(attached, None)
+    assert attached.sidebar_control._on_delete_key(attached, None)
     assert names(attached) == ["report.pdf"]
     [toast] = toasts
     assert toast.get_title() == "2 attachments deleted"
@@ -222,7 +222,7 @@ def test_delete_deletes_the_attachments_selected_with_a_toast_to_undo(
 
 
 def test_delete_with_nothing_selected_does_nothing(attached: "PenfoldWindow") -> None:
-    assert not attached._on_delete_key(attached, None)
+    assert not attached.sidebar_control._on_delete_key(attached, None)
     assert names(attached) == ["notes.txt", "report.pdf", "setup.exe"]
 
 
@@ -331,8 +331,8 @@ def test_without_permission_to_modify_attachments_are_only_opened_and_downloaded
     editing = window.attachment_editing
     assert not enabled(window, "add-attachments")
     window.attachments_view.select({by_name(window, "notes.txt").key})
-    assert not window._on_rename_key(window, None)
-    assert not window._on_delete_key(window, None)
+    assert not window.sidebar_control._on_rename_key(window, None)
+    assert not window.sidebar_control._on_delete_key(window, None)
     editing.open_menu(by_name(window, "notes.txt"), 10, 10)
     assert enabled(window, "open-attachment")
     assert enabled(window, "download-attachment")

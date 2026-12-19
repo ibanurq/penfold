@@ -123,7 +123,7 @@ def test_find_results_say_their_page_and_sentence(
 ) -> None:
     open_and_wait(window, make_text_pdf(tmp_path / "text.pdf"))
     window.activate_action("win.find", None)
-    search = window.search_view
+    search = window.sidebar_control.search_view
     search.entry.set_text("line 2")
     wait_until(lambda: search.results.get_n_items() == 3 and not search._searching)
     wait_until(lambda: len(names(named_items)) == 3 and all("line 2" in name for name in names(named_items)))

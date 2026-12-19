@@ -93,7 +93,7 @@ def test_views_switch_and_find_goes_back_to_the_previous_one(window: "PenfoldWin
     window.activate_action("win.find", None)
     assert panel.visible_view == sidebar.SEARCH
     assert panel.search_button.get_active()
-    window.close_find()
+    window.sidebar_control.close_find()
     assert panel.visible_view == sidebar.BOOKMARKS
     assert panel.bookmarks_button.get_active()
 
@@ -325,7 +325,7 @@ def test_a_new_annotation_is_listed_at_once_and_undo_takes_it_away(window: "Penf
 def test_find_lists_matches_and_goes_to_them(window: "PenfoldWindow", tmp_path: Path) -> None:
     open_and_wait(window, make_text_pdf(tmp_path / "text.pdf"))
     window.activate_action("win.find", None)
-    search = window.search_view
+    search = window.sidebar_control.search_view
     search.entry.set_text("LINE 1")
     wait_until(lambda: search.results.get_n_items() == 3 and not search._searching)
     assert [result.page for result in search.result_list] == [0, 1, 2]
@@ -337,7 +337,7 @@ def test_find_lists_matches_and_goes_to_them(window: "PenfoldWindow", tmp_path: 
     window.activate_action("win.find-previous", None)
     assert search.current == 0
     assert window.document_view.has_matches  # highlighted on the pages while Find is open
-    window.close_find()
+    window.sidebar_control.close_find()
     assert not window.document_view.has_matches
 
 
@@ -569,7 +569,7 @@ def test_annotations_and_matches_follow_the_edited_pages(window: "PenfoldWindow"
     document = window.document
     assert document is not None
     window.activate_action("win.find", None)
-    search = window.search_view
+    search = window.sidebar_control.search_view
     search.entry.set_text("LINE 1")
     wait_until(lambda: search.results.get_n_items() == 3 and not search._searching)
     document.execute(RotatePages(document, [2], 180))
@@ -641,7 +641,7 @@ def test_escape_clears_the_selection_of_the_panel_view(window: "PenfoldWindow", 
 
 def press_escape(window: "PenfoldWindow") -> bool:
     """Send Esc to the window as nothing inside it used the key; return whether it did something."""
-    return window._on_key_pressed(Gtk.EventControllerKey(), Gdk.KEY_Escape, 0, Gdk.ModifierType(0))
+    return window.sidebar_control._on_key_pressed(Gtk.EventControllerKey(), Gdk.KEY_Escape, 0, Gdk.ModifierType(0))
 
 
 def test_added_pages_show_in_every_view(window: "PenfoldWindow", tmp_path: Path) -> None:

@@ -151,7 +151,7 @@ def test_closing_its_menu_without_a_stamp_brings_back_the_tool_before(stamp_wind
 def test_esc_or_another_tool_stops_putting_it(stamp_window: "PenfoldWindow") -> None:
     window = stamp_window
     start(window, "Draft", before=Tool.CIRCLE)
-    window._on_key_pressed(None, Gdk.KEY_Escape, 0, Gdk.ModifierType(0))  # type: ignore[arg-type]
+    window.sidebar_control._on_key_pressed(None, Gdk.KEY_Escape, 0, Gdk.ModifierType(0))  # type: ignore[arg-type]
     assert (tool_of(window), window.document_view.image_placer) == (Tool.CIRCLE, None)
     start(window, "Draft")
     choose(window, Tool.ARROW)

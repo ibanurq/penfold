@@ -43,6 +43,7 @@ install_data(
   'respected_view.py',
   'shortened_label.py',
   'shortcuts_dialog.py',
+  'sidebar_control.py',
   'slideshow.py',
   'text_box_editor.py',
   'text_recognizing.py',

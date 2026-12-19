@@ -230,8 +230,8 @@ def test_without_permission_to_annotate_it_is_only_opened_and_downloaded(
     assert [item.name for item in opened] == ["figures.xlsx"]
     close_menu(window)
     window.attachments_view.select({shown_key(window, "figures.xlsx")})
-    assert not window._on_rename_key(window, None)
-    assert not window._on_delete_key(window, None)
+    assert not window.sidebar_control._on_rename_key(window, None)
+    assert not window.sidebar_control._on_delete_key(window, None)
 
 
 def shown_key(window: "PenfoldWindow", name: str) -> str:
@@ -249,7 +249,7 @@ def test_f2_renames_a_file_of_a_page_selected_in_attachments_or_annotations(
 ) -> None:
     open_with_page_files(window, tmp_path)
     window.attachments_view.select({shown_key(window, "notes.txt")})
-    assert window._on_rename_key(window, None)
+    assert window.sidebar_control._on_rename_key(window, None)
     dialog, entry = rename_question(window)
     entry.set_text("figures.xlsx")  # The name of another file of a page may be its name too.
     assert dialog.get_response_enabled("confirm")
@@ -263,7 +263,7 @@ def test_f2_renames_a_file_of_a_page_selected_in_attachments_or_annotations(
     assert window.document is not None
     first = next(item for item in window.document.annotations if item.page == 0)
     monkeypatch.setattr(window.annotations_view, "selected_annotations", lambda: [first])
-    assert window._on_rename_key(window, None)
+    assert window.sidebar_control._on_rename_key(window, None)
     dialog, entry = rename_question(window)
     entry.set_text("sheet.xlsx")
     dialog.emit("response", "confirm")
@@ -281,7 +281,7 @@ def test_delete_deletes_those_of_the_document_and_of_pages_as_one_edit(
     open_with_page_files(window, tmp_path)
     view = window.attachments_view
     view.select({shown_key(window, "whole.csv"), shown_key(window, "notes.txt")})
-    assert window._on_delete_key(window, None)
+    assert window.sidebar_control._on_delete_key(window, None)
     process_pending_events()
     assert [item.name for item in view.shown_attachments()] == ["figures.xlsx"]
     [toast] = toasts
@@ -301,11 +301,11 @@ def test_a_locked_file_of_a_page_is_not_deleted(
     process_pending_events()
     view = window.attachments_view
     view.select({shown_key(window, "figures.xlsx")})
-    assert not window._on_rename_key(window, None)
-    assert window._on_delete_key(window, None)
+    assert not window.sidebar_control._on_rename_key(window, None)
+    assert window.sidebar_control._on_delete_key(window, None)
     assert [toast.get_title() for toast in toasts] == ["Locked annotation: not deleted"]
     view.select({shown_key(window, "figures.xlsx"), shown_key(window, "notes.txt")})
-    assert window._on_delete_key(window, None)
+    assert window.sidebar_control._on_delete_key(window, None)
     wait_until(lambda: len(toasts) == 2)
     assert toasts[1].get_title() == "Attachment deleted; 1 locked one was not"
     assert [item.name for item in view.shown_attachments()] == ["whole.csv", "figures.xlsx"]

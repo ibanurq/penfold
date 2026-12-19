@@ -57,7 +57,7 @@ def test_a_signed_pdf_offers_its_signatures_last_in_the_panel(window: "PenfoldWi
     panel.signatures_button.set_active(True)
     process_pending_events()
     assert panel.visible_view == "signatures"
-    rows = window.signatures_view.rows()
+    rows = window.sidebar_control.signatures_view.rows()
     assert [row.signature.name for row in rows] == ["Ana Pérez", "Iker Etxeberria"]
     assert [row.signature.certificate.issuer for row in rows if row.signature.certificate] == [
         "Entidad de prueba",
@@ -81,18 +81,18 @@ def test_opening_a_pdf_without_signatures_leaves_the_signatures_for_the_pages(
     assert open_and_wait(window, make_pdf(tmp_path / "plain.pdf"))
     assert not window.sidebar.signatures_button.get_visible()
     assert window.sidebar.visible_view == "pages"
-    assert window.signatures_view.rows() == []
+    assert window.sidebar_control.signatures_view.rows() == []
 
 
 def test_each_row_says_who_signed_and_who_issued_the_certificate(window: "PenfoldWindow", tmp_path: Path) -> None:
     assert open_and_wait(window, make_pdf_signed_by(tmp_path / "signed.pdf", "Ana Pérez"))
-    [row] = window.signatures_view.rows()
+    [row] = window.sidebar_control.signatures_view.rows()
     assert row.spoken == "Ana Pérez, Entidad de prueba"
 
 
 def test_a_signature_without_a_name_or_certificate_is_named_so(window: "PenfoldWindow", tmp_path: Path) -> None:
     assert open_and_wait(window, make_pdf_with_signatures(tmp_path / "signed.pdf", {"Contents": pikepdf.String(b"")}))
-    [row] = window.signatures_view.rows()
+    [row] = window.sidebar_control.signatures_view.rows()
     assert row.spoken == "Signature without a name"
 
 
@@ -103,7 +103,7 @@ def open_signature(window: "PenfoldWindow", position: int = 0) -> "PenfoldSignat
     """Click the row of a signature and return the window that opens."""
     from penfold.ui.dialogs.signature_dialog import PenfoldSignatureDialog
 
-    window.signatures_view.rows()[position].activate()
+    window.sidebar_control.signatures_view.rows()[position].activate()
     process_pending_events()
     dialog = window.get_visible_dialog()
     assert isinstance(dialog, PenfoldSignatureDialog)

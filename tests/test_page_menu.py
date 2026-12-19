@@ -163,7 +163,7 @@ def test_the_menu_key_opens_the_menu_wherever_the_focus_is(window: "PenfoldWindo
     cell(window, 1)
     select(window, 1)
     window.document_view.grab_focus()
-    assert window._on_menu_key(window, None)
+    assert window.sidebar_control._on_menu_key(window, None)
     menu = pages.menu
     assert menu is not None
     wait_until(menu.get_mapped)
@@ -171,7 +171,7 @@ def test_the_menu_key_opens_the_menu_wherever_the_focus_is(window: "PenfoldWindo
     wait_until(lambda: menu.get_parent() is None)
     assert window.document_view.has_focus()  # Back where it was.
     window.sidebar.show_view(sidebar_views.ANNOTATIONS)
-    assert not window._on_menu_key(window, None)
+    assert not window.sidebar_control._on_menu_key(window, None)
     window.sidebar.show_view(sidebar_views.PAGES)
     window.split_view.set_show_sidebar(False)
-    assert not window._on_menu_key(window, None)
+    assert not window.sidebar_control._on_menu_key(window, None)

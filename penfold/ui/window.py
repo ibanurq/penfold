@@ -13,12 +13,10 @@ from penfold.document.document import OpenDocument
 from penfold.document.history import Change, Command
 from penfold.document.initial_view import InitialView
 from penfold.rendering.renderer import Renderer
-from penfold.rendering.text_search import ContextReader
 from penfold.ui.annotating import Annotating
 from penfold.ui.annotation_editing import AnnotationEditing
 from penfold.ui.annotation_icons import only_downloaded, shown_file
 from penfold.ui.annotation_toolbar import (
-    BAR_MARGIN,
     HIDDEN_TOOLS_KEY,
     ZOOM_LIFT_GAP,
     AnnotationToolbar,
@@ -33,7 +31,6 @@ from penfold.ui.bookmark_editing import BookmarkEditing
 # The template uses these widgets by name: importing them also registers their types with GTK.
 from penfold.ui.dialogs.properties_dialog import PenfoldPropertiesDialog
 from penfold.ui.dialogs.protection_dialog import PenfoldProtectionDialog
-from penfold.ui.dialogs.signature_dialog import PenfoldSignatureDialog
 from penfold.ui.document_header import UNSAVED_MARK, PenfoldDocumentHeader
 from penfold.ui.document_opening import DocumentOpening
 from penfold.ui.document_saving import DocumentSaving
@@ -52,9 +49,8 @@ from penfold.ui.sidebar.annotations_view import AnnotationsView
 from penfold.ui.sidebar.attachments_view import AttachmentsView
 from penfold.ui.sidebar.bookmarks_view import BookmarksView
 from penfold.ui.sidebar.pages_view import PagesView
-from penfold.ui.sidebar.search_view import SearchView
-from penfold.ui.sidebar.sidebar import PenfoldSidebar, clamp_width
-from penfold.ui.sidebar.signatures_view import SignaturesView
+from penfold.ui.sidebar.sidebar import PenfoldSidebar
+from penfold.ui.sidebar_control import SidebarControl
 from penfold.ui.slideshow import Slideshow
 from penfold.ui.welcome_page import PenfoldWelcomePage  # noqa: F401
 from penfold.ui.zoom_controls import PenfoldZoomControls
@@ -64,10 +60,6 @@ logger = logging.getLogger(__name__)
 WELCOME_SIZE = (620, 600)
 # The layout, three ticks of the document menu, and how each starts in a new window.
 LAYOUT_ACTIONS = {"continuous": True, "two-pages": False, "first-page-alone": False}
-# Room the document keeps beside the panel, besides what its header needs.
-DOCUMENT_ROOM = 160
-# How long the panel waits, at most, for a growing window to make room for it.
-SIDEBAR_WAIT_MICROSECONDS = 500_000
 
 # Window actions and their shortcuts. They need a document, so they are off without one.
 DOCUMENT_ACTIONS = {
@@ -138,8 +130,6 @@ class PenfoldWindow(Adw.ApplicationWindow):
         self.document: OpenDocument | None = None
         self.renderer: Renderer | None = None
         self._edit_toast: tuple[Adw.Toast, Command] | None = None
-        # Whether Find showed the hidden panel, so that Esc hides it again.
-        self._find_showed_sidebar = False
         self._settings = Gio.Settings(schema_id=config.APP_ID)
         self._settings.connect(f"changed::{RESPECT_PERMISSIONS_KEY}", self._on_respect_permissions_changed)
         self.slideshow = Slideshow(self, self.document_view, self._show_around_pages)
@@ -181,7 +171,7 @@ class PenfoldWindow(Adw.ApplicationWindow):
         self.add_action(close)
         # Its tick follows the window, also when the desktop takes it out of full screen.
         self.add_action(Gio.PropertyAction.new("full-screen", self, "fullscreened"))
-        handlers = {
+        handlers: dict[str, Callable[[], object]] = {
             "zoom-in": self.document_view.zoom_in,
             "zoom-out": self.document_view.zoom_out,
             "fit-width": self.document_view.fit_width,
@@ -191,18 +181,13 @@ class PenfoldWindow(Adw.ApplicationWindow):
             "first-page": self.document_view.first_page,
             "last-page": self.document_view.last_page,
             "focus-page-entry": self.document_header.page_entry.focus,
-            "find": self.open_find,
-            "find-next": lambda: self._find_step(1),
-            "find-previous": lambda: self._find_step(-1),
             "print-shortcut": self.document_saving.print_shortcut,
             "slideshow": self.slideshow.start,
             "protection": self._show_protection,
             "properties": self._show_properties,
         }
         for name, handler in handlers.items():
-            action = Gio.SimpleAction(name=name, enabled=False)
-            action.connect("activate", self._on_document_action, name, handler)
-            self.add_action(action)
+            self.add_document_action(name, handler)
         editing: dict[str, Callable[[], object]] = {
             "undo": lambda: self._undo_or_redo(redo=False),
             "redo": lambda: self._undo_or_redo(redo=True),
@@ -212,13 +197,18 @@ class PenfoldWindow(Adw.ApplicationWindow):
         }
         for name, edit in editing.items():
             self.add_editing_action(name, edit)
-        self._add_delete_key()
         for name, state in LAYOUT_ACTIONS.items():
             # Without a parameter, activating it toggles its state.
             layout = Gio.SimpleAction.new_stateful(name, None, GLib.Variant.new_boolean(state))
             layout.set_enabled(False)
             layout.connect("change-state", self._on_layout_changed)
             self.add_action(layout)
+
+    def add_document_action(self, name: str, handler: Callable[[], object]) -> None:
+        """Add an action that needs a document: it is off without one."""
+        action = Gio.SimpleAction(name=name, enabled=False)
+        action.connect("activate", self._on_document_action, name, handler)
+        self.add_action(action)
 
     def add_editing_action(self, name: str, edit: Callable[[], object]) -> None:
         """Add an action that changes or writes the document; it is off until there is something for it to do."""
@@ -272,100 +262,6 @@ class PenfoldWindow(Adw.ApplicationWindow):
             ("redo", document is not None and document.can_redo),
         ):
             self.enable_action(name, enabled)
-
-    def _add_delete_key(self) -> None:
-        """Add the keys without Control: Delete, F2, the Menu key (or Shift+F10), and H and U.
-
-        Delete deletes what is selected in the panel; F2 renames a bookmark or an attachment and the Menu key opens the
-        menu of what is selected in the panel; H and U mark text. They are handled after the focused widget, so that
-        they still delete or type while typing in a field.
-        """
-        controller = Gtk.ShortcutController(propagation_phase=Gtk.PropagationPhase.BUBBLE)
-        for trigger, callback in (
-            ("Delete", self._on_delete_key),
-            ("F2", self._on_rename_key),
-            ("Menu|<Shift>F10", self._on_menu_key),
-            ("h", lambda _widget, _arguments: self._on_marking_key(Tool.HIGHLIGHT)),
-            ("u", lambda _widget, _arguments: self._on_marking_key(Tool.UNDERLINE)),
-        ):
-            controller.add_shortcut(
-                Gtk.Shortcut(trigger=Gtk.ShortcutTrigger.parse_string(trigger), action=Gtk.CallbackAction.new(callback))
-            )
-        self.add_controller(controller)
-
-    def _on_marking_key(self, tool: Tool) -> bool:
-        """H or U: mark the text selected, or choose the tool; never while a dialogue is open."""
-        if self.get_visible_dialog() is not None or self.document is None:
-            return False
-        return self.annotating.mark_or_choose(tool)
-
-    def _on_delete_key(self, _widget: Gtk.Widget, _arguments: GLib.Variant | None) -> bool:
-        """Delete acts on the view of the panel shown, and never while a dialogue is open."""
-        if self.get_visible_dialog() is not None:
-            return False
-        deleters = {
-            sidebar_views.PAGES: self._delete_pages_with_key,
-            sidebar_views.BOOKMARKS: self._delete_selected_bookmarks,
-            sidebar_views.ANNOTATIONS: self._delete_selected_annotations,
-            sidebar_views.ATTACHMENTS: self.attachment_editing.delete_selected,
-        }
-        delete = deleters.get(self.sidebar.visible_view)
-        return delete is not None and delete()
-
-    def _delete_pages_with_key(self) -> bool:
-        action = self.lookup_action("delete-pages")
-        if action is None or not action.get_enabled():
-            return False
-        action.activate(None)
-        return True
-
-    def _delete_selected_bookmarks(self) -> bool:
-        if not self.bookmark_editing.can_delete():
-            return False
-        self.bookmark_editing.delete_selected()
-        return True
-
-    def _delete_selected_annotations(self) -> bool:
-        selected = self.annotations_view.selected_annotations()
-        if not selected or self.document is None or not self.document.permissions.annotate:
-            return False
-        self.annotation_editing.delete(selected)
-        return True
-
-    def _on_menu_key(self, _widget: Gtk.Widget, _arguments: GLib.Variant | None) -> bool:
-        """The Menu key, or Shift+F10, opens the menu of what is selected in the view of the panel shown.
-
-        As Delete, wherever the focus is: a click on a thumbnail or a bookmark leaves it in the document.
-        """
-        if self.get_visible_dialog() is not None or not self.split_view.get_show_sidebar():
-            return False
-        if self.sidebar.visible_view == sidebar_views.PAGES:
-            return self.pages_view.open_menu()
-        if self.sidebar.visible_view == sidebar_views.BOOKMARKS:
-            return self.bookmarks_view.open_menu()
-        if self.sidebar.visible_view == sidebar_views.ANNOTATIONS:
-            return self.annotations_view.open_menu()
-        if self.sidebar.visible_view == sidebar_views.ATTACHMENTS:
-            return self.attachments_view.open_menu()
-        return False
-
-    def _on_rename_key(self, _widget: Gtk.Widget, _arguments: GLib.Variant | None) -> bool:
-        """F2 renames the bookmark or the attachment selected in the view shown, and never while a dialogue is open.
-
-        In Annotations, the file of a file attachment selected alone.
-        """
-        if self.get_visible_dialog() is not None or not self.split_view.get_show_sidebar():
-            return False
-        if self.sidebar.visible_view == sidebar_views.ATTACHMENTS:
-            return self.attachment_editing.rename_selected()
-        if self.sidebar.visible_view == sidebar_views.ANNOTATIONS:
-            selected = self.annotations_view.selected_annotations()
-            return len(selected) == 1 and self.attachment_editing.rename_on_page(selected[0])
-        action = self.lookup_action("rename-bookmark")
-        if self.sidebar.visible_view != sidebar_views.BOOKMARKS or action is None or not action.get_enabled():
-            return False
-        action.activate(None)
-        return True
 
     def show_toast(self, title: str, command: Command | None, overlay: Adw.ToastOverlay | None = None) -> None:
         """Show a notice, with Undo if it is about an edit, in the window or in an overlay of a dialogue over it."""
@@ -550,30 +446,15 @@ class PenfoldWindow(Adw.ApplicationWindow):
     # Side panel.
 
     def _set_up_sidebar(self) -> None:
-        """F9 shows or hides the panel; its width is remembered; the main menu ☰ follows it."""
-        self.add_action(Gio.PropertyAction.new("show-sidebar", self.split_view, "show-sidebar"))
-        self.split_view.bind_property(
-            "show-sidebar",
-            self.document_header.main_menu_button,
-            "visible",
-            GObject.BindingFlags.SYNC_CREATE | GObject.BindingFlags.INVERT_BOOLEAN,
-        )
-        # Before the panel's width, which leaves room for it.
+        """The views of the side panel and the pieces that edit what they show; then what the panel does.
+
+        The annotation bar comes first: the panel's width leaves room for it.
+        """
         self.annotation_toolbar = AnnotationToolbar(self._choose_hidden_tools)
         self.annotation_toolbar.show_tools(self._hidden_tools())
         self.document_overlay.add_overlay(self.annotation_toolbar)
         self.document_overlay.connect("get-child-position", self._place_overlay_child)
         self.annotation_toolbar.connect("notify::visible", self._on_annotation_toolbar_shown)
-        self._chosen_sidebar_width = clamp_width(self._settings.get_int("sidebar-width"))
-        self._fit_sidebar_width()
-        # The window's new width is known as soon as it is asked for (default-width); maximized and full-screen
-        # windows get theirs from the screen, once they are laid out.
-        self.connect("notify::default-width", lambda _window, _property: self._fit_sidebar_width())
-        for size_property in ("notify::maximized", "notify::fullscreened"):
-            self.connect(size_property, lambda _window, _property: GLib.idle_add(self._fit_sidebar_width))
-        self.sidebar.connect("resize-started", lambda _sidebar: self.document_view.defer_fit(True))
-        self.sidebar.connect("resized", self._on_sidebar_resized)
-        self.sidebar.connect("resize-finished", self._on_sidebar_resize_finished)
         self.pages_view = PagesView()
         self.pages_view.connect("page-activated", lambda _view, page: self.document_view.go_to(page))
         self.page_actions = PageActions(self)
@@ -611,22 +492,7 @@ class PenfoldWindow(Adw.ApplicationWindow):
         self.attachments_view.connect("annotation-activated", self._go_to_annotation)
         self.attachments_view.connect("annotation-menu-requested", self._on_annotation_menu_requested)
         self.sidebar.add_view(sidebar_views.ATTACHMENTS, self.attachments_view)
-        self._set_up_signatures_view()
-        self.search_view = SearchView()
-        self.search_view.connect("result-chosen", self._on_result_chosen)
-        self.search_view.connect("results-added", self._on_results_added)
-        self.search_view.connect("results-cleared", lambda _view: self.document_view.clear_matches())
-        self.search_view.connect("close-requested", lambda _view: self.close_find())
-        self.sidebar.add_view(sidebar_views.SEARCH, self.search_view)
-        self.sidebar.connect("view-changed", self._on_sidebar_view_changed)
-        self.split_view.connect("notify::show-sidebar", self._on_sidebar_shown_or_hidden)
-        escape = Gtk.EventControllerKey()
-        escape.connect("key-pressed", self._on_key_pressed)
-        self.add_controller(escape)
-
-    def _on_sidebar_resized(self, _sidebar: PenfoldSidebar, width: int) -> None:
-        self._chosen_sidebar_width = min(clamp_width(width), self._widest_sidebar())
-        self._fit_sidebar_width()
+        self.sidebar_control = SidebarControl(self)
 
     def _hidden_tools(self) -> frozenset[Tool]:
         return hidden_tools(self._settings.get_strv(HIDDEN_TOOLS_KEY))
@@ -645,107 +511,7 @@ class PenfoldWindow(Adw.ApplicationWindow):
         hidden = self._hidden_tools()
         self.annotation_toolbar.show_tools(hidden)
         self.annotating.leave_hidden_tools(hidden)
-        self._fit_sidebar_width()
-
-    def _widest_sidebar(self) -> int:
-        """The widest the panel can be in this window: the document keeps the room its header and the bar need.
-
-        The room for the annotation bar, with a margin at each side as below it, is kept whether it is shown or not:
-        showing it does not narrow the panel.
-        """
-        content = self.split_view.get_content()
-        document_minimum = content.measure(Gtk.Orientation.HORIZONTAL, -1)[0] if content is not None else 0
-        free = not (self.is_maximized() or self.is_fullscreen())
-        window_width = self.get_default_size()[0] if free else self.get_width()
-        room = max(document_minimum + DOCUMENT_ROOM, self.annotation_toolbar.natural_width() + 2 * BAR_MARGIN)
-        return clamp_width(window_width - room)
-
-    def _fit_sidebar_width(self) -> bool:
-        """Give the panel the width chosen, or less if the window is too narrow for it (it is not forgotten)."""
-        width = min(self._chosen_sidebar_width, self._widest_sidebar())
-        self.split_view.set_min_sidebar_width(width)
-        self.split_view.set_max_sidebar_width(width)
-        return GLib.SOURCE_REMOVE
-
-    # Find.
-
-    def open_find(self) -> None:
-        """Show the panel with Find and put the cursor in its box (Ctrl+F)."""
-        sidebar_hidden = not self.split_view.get_show_sidebar()
-        self.split_view.set_show_sidebar(True)
-        self.sidebar.show_view(sidebar_views.SEARCH)
-        if sidebar_hidden:
-            self._find_showed_sidebar = True
-        self.search_view.focus()
-
-    def close_find(self) -> None:
-        """Go back to the view Find covered (Esc) and to the document; hide the panel again if Find showed it."""
-        hide_sidebar = self._find_showed_sidebar
-        self.sidebar.close_search()
-        if hide_sidebar:
-            self.split_view.set_show_sidebar(False)
-        self.document_view.grab_focus()
-
-    def _find_step(self, direction: int) -> None:
-        """Ctrl+G and Shift+Ctrl+G: the next or previous match; they open Find if it is closed."""
-        if self.sidebar.visible_view != sidebar_views.SEARCH or not self.split_view.get_show_sidebar():
-            self.open_find()
-            return
-        self.search_view.current_page = self.document_view.current_page
-        if direction > 0:
-            self.search_view.next_result()
-        else:
-            self.search_view.previous_result()
-
-    def _on_result_chosen(self, view: SearchView, index: int) -> None:
-        result = view.result_list[index]
-        self.document_view.go_to(result.page, result.top)
-        self.document_view.set_current_match(result)
-
-    def _on_results_added(self, view: SearchView) -> None:
-        if self.sidebar.visible_view == sidebar_views.SEARCH:
-            self.document_view.add_matches(view.last_added)
-
-    def _on_sidebar_shown_or_hidden(self, split_view: Adw.OverlaySplitView, _property: GObject.ParamSpec) -> None:
-        """Once the panel is hidden, Find no longer holds it open: if it is shown again by hand, Esc leaves it."""
-        if not split_view.get_show_sidebar():
-            self._find_showed_sidebar = False
-
-    def _on_sidebar_view_changed(self, sidebar: PenfoldSidebar) -> None:
-        """Matches are highlighted while Find is shown; another view chosen keeps the panel open."""
-        if sidebar.visible_view != sidebar_views.SEARCH:
-            self._find_showed_sidebar = False
-        self.document_view.clear_matches()
-        if sidebar.visible_view == sidebar_views.SEARCH:
-            self.search_view.current_page = self.document_view.current_page
-            self.search_view.focus()
-            self.document_view.add_matches(self.search_view.result_list)
-            current = self.search_view.current
-            if 0 <= current < len(self.search_view.result_list):
-                self.document_view.set_current_match(self.search_view.result_list[current])
-
-    def _on_key_pressed(
-        self, _controller: Gtk.EventControllerKey, keyval: int, _keycode: int, _state: Gdk.ModifierType
-    ) -> bool:
-        """Esc, when nothing in the window used the key before (a menu, a dialogue…), does the first that applies.
-
-        It closes Find, or else clears the selection of the panel view shown, or else goes back to the tool Select Text
-        (from the image tool, to the tool chosen before), or else leaves full screen.
-        """
-        if keyval != Gdk.KEY_Escape:
-            return False
-        if self.sidebar.visible_view == sidebar_views.SEARCH:
-            self.close_find()
-            return True
-        if self._unselect_panel_view():
-            return True
-        if self.annotating.tool is not Tool.SELECT:
-            self.annotating.leave_tool()
-            return True
-        if self.is_fullscreen():
-            self.unfullscreen()
-            return True
-        return False
+        self.sidebar_control.fit_width()
 
     def _on_annotation_menu_requested(
         self, view: AnnotationsView | AttachmentsView, annotation: Annotation, x: float, y: float
@@ -761,24 +527,6 @@ class PenfoldWindow(Adw.ApplicationWindow):
             if place is not None:
                 page, top = place
                 self._on_destination_activated(view, page, -1.0 if top is None else top)
-
-    def _unselect_panel_view(self) -> bool:
-        """Clear the selection of the view of the panel shown, if it has one; return whether anything was selected."""
-        if not self.split_view.get_show_sidebar():
-            return False
-        views: dict[str, PagesView | BookmarksView | AnnotationsView | AttachmentsView] = {
-            sidebar_views.PAGES: self.pages_view,
-            sidebar_views.BOOKMARKS: self.bookmarks_view,
-            sidebar_views.ANNOTATIONS: self.annotations_view,
-            sidebar_views.ATTACHMENTS: self.attachments_view,
-        }
-        view = views.get(self.sidebar.visible_view)
-        return view is not None and view.unselect_all()
-
-    def _on_sidebar_resize_finished(self, _sidebar: PenfoldSidebar) -> None:
-        """The zoom is fitted once, when the border is released, not while dragging."""
-        self.document_view.defer_fit(False)
-        self._settings.set_int("sidebar-width", self._chosen_sidebar_width)
 
     # Showing a document.
 
@@ -826,9 +574,9 @@ class PenfoldWindow(Adw.ApplicationWindow):
             self.split_view.set_show_sidebar(True)  # For when the slides are left; they hide it at once.
         else:
             # The panel opens by itself when a PDF is loaded, once the window has grown to make room for it.
-            self._show_sidebar_when_it_fits()
+            self.sidebar_control.show_when_it_fits()
         self.document_view.set_document(document, renderer, position, layout)
-        self._show_document_in_panel(document, renderer)
+        self.sidebar_control.show_document(document, renderer)
         self.attachment_editing.update_actions()
         # A PDF with bookmarks opens with them in sight; any other, with its pages.
         self.sidebar.show_view(panel or (sidebar_views.BOOKMARKS if document.bookmarks else sidebar_views.PAGES))
@@ -842,45 +590,12 @@ class PenfoldWindow(Adw.ApplicationWindow):
             self.slideshow.start()
         return True
 
-    def _set_up_signatures_view(self) -> None:
-        """The Signatures view, offered only for a signed PDF; a click on a signature shows what it says.
-
-        "View Signatures", in the banner of a signed PDF, shows the view, opening the panel if it is hidden.
-        """
-        self.signatures_view = SignaturesView()
-        self.signatures_view.connect(
-            "signature-activated", lambda _view, signature: PenfoldSignatureDialog(signature).present(self)
-        )
-        self.sidebar.add_view(sidebar_views.SIGNATURES, self.signatures_view)
-        self.signatures_banner.connect("button-clicked", lambda _banner: self._show_signatures())
-
-    def _show_signatures(self) -> None:
-        self.split_view.set_show_sidebar(True)
-        self.sidebar.show_view(sidebar_views.SIGNATURES)
-
     def _cannot_show(self, document: OpenDocument, *, quiet: bool) -> bool:
         """Close a document that cannot be shown and return False; say so, unless quiet."""
         if not quiet:
             self.show_message(_("Could not open “{name}”").format(name=document.file_name))
         document.close()
         return False
-
-    def _show_document_in_panel(self, document: OpenDocument, renderer: Renderer) -> None:
-        """Show a document in every view of the side panel, and offer Signatures only if it is signed; Find is left."""
-        self.pages_view.set_document(document, renderer, self.document_view.annotation_layer.kept_looks)
-        self.bookmarks_view.set_document(document, renderer)
-        assert self.document_view.content is not None
-        self.annotations_view.set_document(document, self.document_view.content, renderer)
-        self.attachments_view.set_document(document)
-        self.signatures_view.set_signatures(document.signatures)
-        self.sidebar.set_signatures_offered(bool(document.signatures))
-        self.search_view.set_document(
-            lambda: renderer.sources,
-            lambda: renderer.layout,
-            document.page_label,
-            ContextReader(renderer.poppler).context,
-        )
-        self.sidebar.close_search()
 
     def _respected_view(self, document: OpenDocument) -> InitialView | None:
         """The initial view a document asks for, if it is followed: a file opened, with "Respect Initial View" on."""
@@ -904,7 +619,7 @@ class PenfoldWindow(Adw.ApplicationWindow):
             self.renderer.hide_annotations(self.document.left_out_by_poppler)
             self.document_view.pages_changed()
             self.pages_view.pages_changed()
-            self.search_view.pages_changed()
+            self.sidebar_control.search_view.pages_changed()
             self.annotations_view.pages_changed()
             self.bookmarks_view.pages_changed()
             self.attachments_view.attachments_changed()
@@ -934,29 +649,6 @@ class PenfoldWindow(Adw.ApplicationWindow):
         """Turning "Respect Permissions" on or off applies at once: the lock and the tools follow."""
         if self.document is not None:
             self.document.respect_permissions(settings.get_boolean(key))
-
-    def _show_sidebar_when_it_fits(self) -> None:
-        """Show the panel as soon as the window is wide enough for it and the document (or after half a second).
-
-        A window that grows from the small welcome size takes a moment to do so; showing the panel before would ask
-        for more room than the window has.
-        """
-        if self.split_view.get_show_sidebar():
-            return
-        started = GLib.get_monotonic_time()
-
-        def check(_widget: Gtk.Widget, _clock: Gdk.FrameClock) -> bool:
-            content = self.split_view.get_content()
-            needed = self.split_view.get_max_sidebar_width() + (
-                content.measure(Gtk.Orientation.HORIZONTAL, -1)[0] if content is not None else 0
-            )
-            waited = GLib.get_monotonic_time() - started > SIDEBAR_WAIT_MICROSECONDS
-            if self.get_width() >= needed or self.split_view.get_collapsed() or waited:
-                self.split_view.set_show_sidebar(True)
-                return GLib.SOURCE_REMOVE
-            return GLib.SOURCE_CONTINUE
-
-        self.add_tick_callback(check)
 
     def _close_document(self) -> None:
         self.page_actions.stop_recognizing()

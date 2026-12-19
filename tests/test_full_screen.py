@@ -33,7 +33,7 @@ class FullScreenCalls:
 
 
 def press_escape(window: "PenfoldWindow") -> bool:
-    return bool(window._on_key_pressed(None, Gdk.KEY_Escape, 0, Gdk.ModifierType(0)))  # type: ignore[arg-type]
+    return bool(window.sidebar_control._on_key_pressed(None, Gdk.KEY_Escape, 0, Gdk.ModifierType(0)))  # type: ignore[arg-type]
 
 
 def test_f11_and_the_menu_item_belong_to_the_full_screen_action(application: "PenfoldApplication") -> None:
@@ -60,7 +60,7 @@ def test_escape_leaves_full_screen_only_when_nothing_else_is_to_cancel(
     open_and_wait(window, make_pdf(tmp_path / "a.pdf"))
     desktop = FullScreenCalls(window, monkeypatch)
     desktop.full = True
-    window.open_find()
+    window.sidebar_control.open_find()
     process_pending_events()
     assert press_escape(window)
     assert desktop.is_full()  # It closed Find.

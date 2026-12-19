@@ -131,17 +131,17 @@ def test_f2_renames_the_bookmark_selected_in_the_bookmarks_view(window: "Penfold
 
     select(window, 2)
     window.sidebar.show_view(sidebar_views.PAGES)
-    assert not window._on_rename_key(window, None)
+    assert not window.sidebar_control._on_rename_key(window, None)
     assert window.get_visible_dialog() is None
     window.sidebar.show_view(sidebar_views.BOOKMARKS)
     window.split_view.set_show_sidebar(False)
-    assert not window._on_rename_key(window, None)
+    assert not window.sidebar_control._on_rename_key(window, None)
     window.split_view.set_show_sidebar(True)
-    assert window._on_rename_key(window, None)
+    assert window.sidebar_control._on_rename_key(window, None)
     dialog = window.get_visible_dialog()
     assert isinstance(dialog, Adw.AlertDialog)
     assert dialog.get_heading() == "Rename"
-    assert not window._on_rename_key(window, None)  # Not while the dialogue is open.
+    assert not window.sidebar_control._on_rename_key(window, None)  # Not while the dialogue is open.
     entry = dialog.get_extra_child()
     assert isinstance(entry, Gtk.Entry)
     entry.set_text("1.1 Purpose")
@@ -152,7 +152,7 @@ def test_f2_renames_the_bookmark_selected_in_the_bookmarks_view(window: "Penfold
 
 def test_f2_does_nothing_with_several_selected(window: "PenfoldWindow") -> None:
     select(window, 0, 1)
-    assert not window._on_rename_key(window, None)
+    assert not window.sidebar_control._on_rename_key(window, None)
     assert window.get_visible_dialog() is None
 
 
@@ -217,7 +217,7 @@ def test_the_menu_key_opens_the_menu_of_the_bookmarks_wherever_the_focus_is(wind
     row(window, 2)
     select(window, 2)
     window.document_view.grab_focus()
-    assert window._on_menu_key(window, None)
+    assert window.sidebar_control._on_menu_key(window, None)
     menu = window.bookmarks_view.menu
     assert menu is not None
     close(menu)

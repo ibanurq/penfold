@@ -99,12 +99,12 @@ def test_h_and_u_mark_the_selected_text_or_choose_their_tool(
     window = text_window
     author.set_string("author-name", "Ana")
     select(window, PagePoint(0, 95, 70), PagePoint(0, 105, 200))
-    assert window._on_marking_key(Tool.HIGHLIGHT)
+    assert window.sidebar_control._on_marking_key(Tool.HIGHLIGHT)
     assert made(window) == [(Kind.HIGHLIGHT, 0, 1)]
     assert window.annotating.tool is Tool.SELECT  # Without changing the tool.
     assert window.document is not None
     assert [item.author for item in window.document.annotations] == ["Ana"]
-    assert window._on_marking_key(Tool.UNDERLINE)  # No text selected now.
+    assert window.sidebar_control._on_marking_key(Tool.UNDERLINE)  # No text selected now.
     assert (window.annotating.tool, window.annotation_toolbar.get_visible()) == (Tool.UNDERLINE, True)
 
 
@@ -113,9 +113,9 @@ def test_escape_goes_back_to_select_text(text_window: "PenfoldWindow") -> None:
     choose(window, Tool.RECTANGLE)
     window.activate_action("win.annotate", None)
     process_pending_events()
-    assert window._on_key_pressed(None, Gdk.KEY_Escape, 0, Gdk.ModifierType(0))  # type: ignore[arg-type]
+    assert window.sidebar_control._on_key_pressed(None, Gdk.KEY_Escape, 0, Gdk.ModifierType(0))  # type: ignore[arg-type]
     assert window.annotating.tool is Tool.SELECT
-    assert not window._on_key_pressed(None, Gdk.KEY_Escape, 0, Gdk.ModifierType(0))  # type: ignore[arg-type]
+    assert not window.sidebar_control._on_key_pressed(None, Gdk.KEY_Escape, 0, Gdk.ModifierType(0))  # type: ignore[arg-type]
 
 
 def test_text_that_may_not_be_copied_can_still_be_marked(window: "PenfoldWindow", tmp_path: Path) -> None:
