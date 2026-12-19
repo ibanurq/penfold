@@ -32,6 +32,7 @@ install_data(
   'language_names.py',
   'languages.py',
   'menus.py',
+  'page_actions.py',
   'page_entry.py',
   'palette.py',
   'preferences_dialog.py',

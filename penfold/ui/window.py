@@ -3,20 +3,16 @@
 import logging
 from collections.abc import Callable
 from gettext import gettext as _
-from gettext import ngettext
 from pathlib import Path
 
 from gi.repository import Adw, Gdk, Gio, GLib, GObject, Gtk
 
 from penfold import config
 from penfold.document.annotations import Annotation
-from penfold.document.commands.pages import AddPages, DeletePages, MovePages, RotatePages
 from penfold.document.document import OpenDocument
 from penfold.document.history import Change, Command
 from penfold.document.initial_view import InitialView
-from penfold.document.pages import PaperSize
-from penfold.errors import AssemblyNotAllowedError, DocumentOpenError
-from penfold.rendering.renderer import Renderer, measure
+from penfold.rendering.renderer import Renderer
 from penfold.rendering.text_search import ContextReader
 from penfold.ui.annotating import Annotating
 from penfold.ui.annotation_editing import AnnotationEditing
@@ -35,8 +31,6 @@ from penfold.ui.attachment_editing import AttachmentEditing
 from penfold.ui.bookmark_editing import BookmarkEditing
 
 # The template uses these widgets by name: importing them also registers their types with GTK.
-from penfold.ui.dialogs.add_pages_dialog import PagesToAdd, PenfoldAddPagesDialog
-from penfold.ui.dialogs.extract_pages_dialog import PagesToExtract, PenfoldExtractPagesDialog
 from penfold.ui.dialogs.properties_dialog import PenfoldPropertiesDialog
 from penfold.ui.dialogs.protection_dialog import PenfoldProtectionDialog
 from penfold.ui.dialogs.signature_dialog import PenfoldSignatureDialog
@@ -44,8 +38,8 @@ from penfold.ui.document_header import UNSAVED_MARK, PenfoldDocumentHeader
 from penfold.ui.document_opening import DocumentOpening
 from penfold.ui.document_saving import DocumentSaving
 from penfold.ui.document_view import DocumentView, LayoutTicks, Start
-from penfold.ui.extraction import PageExtraction
 from penfold.ui.menus import attach_main_menu
+from penfold.ui.page_actions import PageActions
 from penfold.ui.preferences_dialog import (
     AUTHOR_NAME_KEY,
     RESPECT_INITIAL_VIEW_KEY,
@@ -62,7 +56,6 @@ from penfold.ui.sidebar.search_view import SearchView
 from penfold.ui.sidebar.sidebar import PenfoldSidebar, clamp_width
 from penfold.ui.sidebar.signatures_view import SignaturesView
 from penfold.ui.slideshow import Slideshow
-from penfold.ui.text_recognizing import TextRecognizing
 from penfold.ui.welcome_page import PenfoldWelcomePage  # noqa: F401
 from penfold.ui.zoom_controls import PenfoldZoomControls
 
@@ -108,8 +101,6 @@ SAVE_ACTIONS = {
     "save-as": ["<Shift><Control>s"],
     "print": [],
 }
-QUARTER_TURN = 90
-HALF_TURN = 180
 WINDOW_ACCELERATORS = {
     "win.close": ["<Control>w"],
     **{f"win.{name}": keys for name, keys in EDIT_ACTIONS.items()},
@@ -147,8 +138,6 @@ class PenfoldWindow(Adw.ApplicationWindow):
         self.document: OpenDocument | None = None
         self.renderer: Renderer | None = None
         self._edit_toast: tuple[Adw.Toast, Command] | None = None
-        # Recognizing text, from its dialogue to the edit at the end; it stops if the document is closed meanwhile.
-        self._text_recognizing: TextRecognizing | None = None
         # Whether Find showed the hidden panel, so that Esc hides it again.
         self._find_showed_sidebar = False
         self._settings = Gio.Settings(schema_id=config.APP_ID)
@@ -217,22 +206,12 @@ class PenfoldWindow(Adw.ApplicationWindow):
         editing: dict[str, Callable[[], object]] = {
             "undo": lambda: self._undo_or_redo(redo=False),
             "redo": lambda: self._undo_or_redo(redo=True),
-            "rotate-pages-left": lambda: self._rotate_selected_pages(-QUARTER_TURN),
-            "rotate-pages-right": lambda: self._rotate_selected_pages(QUARTER_TURN),
-            "rotate-pages-180": lambda: self._rotate_selected_pages(HALF_TURN),
-            "delete-pages": self._delete_selected_pages,
-            "add-pages": self._open_add_pages_dialog,
-            "extract-pages": self._open_extract_pages_dialog,
-            "recognize-text": lambda: self._open_recognize_text_dialog(selected=False),
-            "recognize-pages-text": lambda: self._open_recognize_text_dialog(selected=True),
             "save": self.document_saving.save,
             "save-as": self.document_saving.save_as,
             "print": self.document_saving.open_print_dialog,
         }
         for name, edit in editing.items():
-            action = Gio.SimpleAction(name=name, enabled=False)
-            action.connect("activate", self._on_editing_action, name, edit)
-            self.add_action(action)
+            self.add_editing_action(name, edit)
         self._add_delete_key()
         for name, state in LAYOUT_ACTIONS.items():
             # Without a parameter, activating it toggles its state.
@@ -240,6 +219,12 @@ class PenfoldWindow(Adw.ApplicationWindow):
             layout.set_enabled(False)
             layout.connect("change-state", self._on_layout_changed)
             self.add_action(layout)
+
+    def add_editing_action(self, name: str, edit: Callable[[], object]) -> None:
+        """Add an action that changes or writes the document; it is off until there is something for it to do."""
+        action = Gio.SimpleAction(name=name, enabled=False)
+        action.connect("activate", self._on_editing_action, name, edit)
+        self.add_action(action)
 
     def _on_editing_action(
         self, _action: Gio.SimpleAction, _parameter: None, name: str, edit: Callable[[], object]
@@ -382,158 +367,14 @@ class PenfoldWindow(Adw.ApplicationWindow):
         action.activate(None)
         return True
 
-    def _update_page_actions(self) -> None:
-        """Turning needs pages selected; deleting, too, and never all of them.
-
-        A PDF that does not allow assembling it has all of them off. A signed PDF too, but for extracting. Recognizing
-        text changes the content of the pages: a PDF that does not allow it (and a signed one) has it off; from the
-        thumbnails, it needs pages selected.
-        """
-        document = self.document
-        assemble = document is not None and document.permissions.assemble
-        selected = len(self.pages_view.selected_pages()) if assemble else 0
-        page_count = document.page_count if document is not None else 0
-        modify = document is not None and document.permissions.modify
-        for name, enabled in (
-            ("rotate-pages-left", selected > 0),
-            ("rotate-pages-right", selected > 0),
-            ("rotate-pages-180", selected > 0),
-            ("delete-pages", 0 < selected < page_count),
-            ("add-pages", assemble),
-            ("extract-pages", document is not None and document.can_extract),
-            ("recognize-text", modify),
-            ("recognize-pages-text", modify and bool(self.pages_view.selected_pages())),
-        ):
-            self.enable_action(name, enabled)
-
-    def _rotate_selected_pages(self, degrees: int) -> None:
-        if self.document is not None:
-            self.document.execute(RotatePages(self.document, self.pages_view.selected_pages(), degrees))
-
-    def _on_move_requested(self, _view: PagesView, positions: list[int], before: int) -> None:
-        """Move dragged thumbnails; dropping them where they already are changes nothing."""
-        if self.document is None or not self.document.permissions.assemble:
-            return
-        command = MovePages(self.document, positions, before)
-        if command.moves_anything:
-            self.document.execute(command)
-
-    def _delete_selected_pages(self) -> None:
-        """Delete the selected pages at once, with a notice to undo it."""
-        document = self.document
-        if document is None:
-            return
-        command = DeletePages(document, self.pages_view.selected_pages())
-        had_focus = self.pages_view.has_focus_within
-        document.execute(command)
-        if had_focus:
-            # GTK would give the focus to the first thumbnail, scrolling up to it: keep it where the pages were.
-            self.pages_view.focus_page(min(*command.positions, document.page_count - 1))
-        count = len(command.positions)
-        self._show_undo_toast(ngettext("Page deleted", "{count} pages deleted", count).format(count=count), command)
-
-    def _open_add_pages_dialog(self) -> None:
-        """Ask what pages to add and where."""
-        if self.document is None:
-            return
-        document = self.document
-        dialog = PenfoldAddPagesDialog(
-            document.page_count,
-            self.document_view.current_page,
-            self.pages_view.selected_pages(),
-            document.page_label if document.has_page_labels else None,
-        )
-        dialog.connect("add-requested", lambda _dialog, choice: self.add_pages(choice))
-        dialog.present(self)
-
-    def add_pages(self, choice: PagesToAdd) -> None:
-        """Add the pages chosen in the dialogue and go to the first of them; say so, or why they cannot be added."""
-        document = self.document
-        if document is None:
-            return
-        source = choice.source
-        try:
-            added = (
-                document.add_blank_page(source)
-                if isinstance(source, PaperSize)
-                else document.add_source(source, choice.password, check=measure)
-            )
-        except AssemblyNotAllowedError:
-            message = _("The user access permissions of “{name}” do not allow adding its pages")
-            self.show_message(message.format(name=source.name))
-            return
-        except DocumentOpenError:
-            self.show_message(_("Could not open “{name}”").format(name=source.name))
-            return
-        command = AddPages(document, added, choice.position)
-        document.execute(command)
-        self.document_view.go_to(choice.position)
-        count = len(added.pages)
-        if isinstance(source, PaperSize):
-            message = _("Blank page added")
-        else:
-            message = ngettext("{count} page added", "{count} pages added", count)
-        self._show_edit_toast(Adw.Toast(title=message.format(count=count)), command)
-
-    def _open_extract_pages_dialog(self) -> None:
-        """Ask which pages to extract and how, starting with the selected ones."""
-        if self.document is None:
-            return
-        dialog = PenfoldExtractPagesDialog(
-            self.document.page_count,
-            self.pages_view.selected_pages(),
-            has_page_labels=self.document.has_page_labels,
-            may_delete=self.document.permissions.assemble,
-        )
-        dialog.connect("extract-requested", lambda _dialog, request: self.extract_pages(request))
-        dialog.present(self)
-
-    def _open_recognize_text_dialog(self, *, selected: bool) -> None:
-        """Ask which pages to recognize: from the thumbnails, the selected ones; from the document menu, all."""
-        if self.document is None:
-            return
-        self._text_recognizing = TextRecognizing(self, self.document, self.show_message, self._show_toast)
-        self._text_recognizing.open_dialog(self.pages_view.selected_pages() if selected else None)
-
-    def extract_pages(self, request: PagesToExtract) -> None:
-        """Extract the pages chosen into a folder; then say so, and delete them if asked, with Undo."""
-        document = self.document
-        if document is None:
-            return
-        # The pages to delete after, by source index: the document may change while the files are written.
-        sources = [document.pages[position].source_index for position in request.positions]
-
-        def finished(extracted: bool) -> None:
-            if extracted and document is self.document:
-                self._after_extracting(document, request, sources)
-
-        PageExtraction(self, document, request, finished).start()
-
-    def _after_extracting(self, document: OpenDocument, request: PagesToExtract, sources: list[int]) -> None:
-        count = len(request.positions)
-        if request.separate:
-            message = ngettext(
-                "{count} page extracted into its own file", "{count} pages extracted, one file each", count
-            )
-        else:
-            message = ngettext("{count} page extracted", "{count} pages extracted", count)
-        positions = [position for source in sources if (position := document.page_position(source)) is not None]
-        if not request.delete_after or not positions or len(positions) == document.page_count:
-            self.toast_overlay.add_toast(Adw.Toast(title=message.format(count=count)))
-            return
-        command = DeletePages(document, positions)
-        document.execute(command)
-        deleted = ngettext("{count} page extracted and deleted", "{count} pages extracted and deleted", count)
-        self._show_undo_toast(deleted.format(count=count), command)
-
-    def _show_toast(self, title: str, command: Command | None, overlay: Adw.ToastOverlay | None = None) -> None:
+    def show_toast(self, title: str, command: Command | None, overlay: Adw.ToastOverlay | None = None) -> None:
         """Show a notice, with Undo if it is about an edit, in the window or in an overlay of a dialogue over it."""
         if command is not None:
-            self._show_undo_toast(title, command, overlay)
+            self.show_undo_toast(title, command, overlay)
         else:
             (overlay or self.toast_overlay).add_toast(Adw.Toast(title=title))
 
-    def _show_undo_toast(self, title: str, command: Command, overlay: Adw.ToastOverlay | None = None) -> None:
+    def show_undo_toast(self, title: str, command: Command, overlay: Adw.ToastOverlay | None = None) -> None:
         """Show a notice with Undo for an edit, in the window or in an overlay of a dialogue over it."""
         toast = Adw.Toast(title=title, button_label=_("_Undo"))
 
@@ -542,9 +383,9 @@ class PenfoldWindow(Adw.ApplicationWindow):
                 self.document.undo()
 
         toast.connect("button-clicked", undo)
-        self._show_edit_toast(toast, command, overlay)
+        self.show_edit_toast(toast, command, overlay)
 
-    def _show_edit_toast(self, toast: Adw.Toast, command: Command, overlay: Adw.ToastOverlay | None = None) -> None:
+    def show_edit_toast(self, toast: Adw.Toast, command: Command, overlay: Adw.ToastOverlay | None = None) -> None:
         """Show a notice about an edit, in the window or in an overlay; it goes once the edit is no longer the last."""
 
         def forget(dismissed: Adw.Toast) -> None:
@@ -634,7 +475,7 @@ class PenfoldWindow(Adw.ApplicationWindow):
         self._update_layout_actions()
         self._update_zoom_actions()
         self._update_edit_actions()
-        self._update_page_actions()
+        self.page_actions.update_actions()
         self.bookmark_editing.update_actions()
         self.annotating.update_actions()
         self.document_saving.update_actions()
@@ -735,14 +576,13 @@ class PenfoldWindow(Adw.ApplicationWindow):
         self.sidebar.connect("resize-finished", self._on_sidebar_resize_finished)
         self.pages_view = PagesView()
         self.pages_view.connect("page-activated", lambda _view, page: self.document_view.go_to(page))
-        self.pages_view.selection.connect("selection-changed", lambda *_arguments: self._update_page_actions())
-        self.pages_view.connect("move-requested", self._on_move_requested)
+        self.page_actions = PageActions(self)
         self.sidebar.add_view(sidebar_views.PAGES, self.pages_view)
         self.bookmarks_view = BookmarksView()
         self.bookmarks_view.connect("destination-activated", self._on_destination_activated)
         self.sidebar.add_view(sidebar_views.BOOKMARKS, self.bookmarks_view)
         self.bookmark_editing = BookmarkEditing(
-            self, self.bookmarks_view, self.document_view, lambda: self.document, self._show_undo_toast
+            self, self.bookmarks_view, self.document_view, lambda: self.document, self.show_undo_toast
         )
         self.annotating = Annotating(
             self,
@@ -754,14 +594,12 @@ class PenfoldWindow(Adw.ApplicationWindow):
         )
         self._settings.connect(f"changed::{HIDDEN_TOOLS_KEY}", self._on_hidden_tools_changed)
         self.attachments_view = AttachmentsView()
-        self.attachment_editing = AttachmentEditing(
-            self, self.attachments_view, lambda: self.document, self._show_toast
-        )
+        self.attachment_editing = AttachmentEditing(self, self.attachments_view, lambda: self.document, self.show_toast)
         self.annotation_editing = AnnotationEditing(
             self,
             self.document_view,
             lambda: self.document,
-            self._show_toast,
+            self.show_toast,
             lambda: self._settings.get_string(AUTHOR_NAME_KEY),
             files=self.attachment_editing,
         )
@@ -1060,7 +898,7 @@ class PenfoldWindow(Adw.ApplicationWindow):
         if Change.FILE in changes:
             self.document_opening.remember_document()  # Saved under another name: the new file is the one open.
         if Change.PAGES in changes:
-            self._update_page_actions()
+            self.page_actions.update_actions()
             self.renderer.set_pages(self.document.pages, self.document.sources.spans)
             # The pages of a PDF added come with their annotations, and their replies folded.
             self.renderer.hide_annotations(self.document.left_out_by_poppler)
@@ -1085,7 +923,7 @@ class PenfoldWindow(Adw.ApplicationWindow):
         if Change.ATTACHMENTS in changes:
             self.attachments_view.attachments_changed()
         if Change.PERMISSIONS in changes:
-            self._update_page_actions()
+            self.page_actions.update_actions()
             self.document_saving.update_actions()
             self.bookmark_editing.update_actions()
             self.annotating.update_actions()
@@ -1121,9 +959,7 @@ class PenfoldWindow(Adw.ApplicationWindow):
         self.add_tick_callback(check)
 
     def _close_document(self) -> None:
-        if self._text_recognizing is not None:
-            self._text_recognizing.stop()
-            self._text_recognizing = None
+        self.page_actions.stop_recognizing()
         self.document_opening.remember_document(with_position=True)
         if self.renderer is not None:
             self.renderer.close()

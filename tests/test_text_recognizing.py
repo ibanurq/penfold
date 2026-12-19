@@ -541,7 +541,7 @@ def test_closing_the_document_while_reading_stops_it(
     monkeypatch.setattr(tesseract, "PROGRAM", str(slow_tesseract(tmp_path, slow_page=1)))
     open_and_wait(window, make_scanned_pdf(tmp_path / "scan.pdf", [LINES]))
     dialog = recognize_dialog(window)
-    recognizing = window._text_recognizing
+    recognizing = window.page_actions._text_recognizing
     assert recognizing is not None
     toasts = toasts_of(monkeypatch, window)
     dialog.recognize_button.emit("clicked")

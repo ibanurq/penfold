@@ -80,10 +80,10 @@ def test_the_window_adds_the_chosen_pages(window: "PenfoldWindow", tmp_path: Pat
     document = window.document
     assert document is not None
     assert action_enabled(window, "add-pages")
-    window.add_pages(PagesToAdd(make_pdf(tmp_path / "two.pdf", page_count=2), 1))
+    window.page_actions.add_pages(PagesToAdd(make_pdf(tmp_path / "two.pdf", page_count=2), 1))
     assert document.page_count == 5
     assert window.document_view.current_page == 1
-    window.add_pages(PagesToAdd(PaperSize.A5, 5))
+    window.page_actions.add_pages(PagesToAdd(PaperSize.A5, 5))
     assert document.page_count == 6
     notice = window._edit_toast
     assert notice is not None
@@ -103,7 +103,7 @@ def test_the_window_says_why_pages_cannot_be_added(window: "PenfoldWindow", tmp_
     open_and_wait(window, make_pdf(tmp_path / "plain.pdf"))
     if name == "locked.pdf":
         make_pdf(tmp_path / name, passwords=("owner", ""))
-    window.add_pages(PagesToAdd(tmp_path / name, 0))
+    window.page_actions.add_pages(PagesToAdd(tmp_path / name, 0))
     assert window.document is not None
     assert window.document.page_count == 3
     message = window.get_visible_dialog()
@@ -119,13 +119,13 @@ def test_a_pdf_whose_pages_cannot_be_prepared_for_drawing_is_not_added(window: "
     open_and_wait(window, make_pdf(tmp_path / "plain.pdf"))
     document = window.document
     assert document is not None
-    window.add_pages(PagesToAdd(make_miscounted_pdf(tmp_path / "short.pdf", 3, counted=2), 0))
+    window.page_actions.add_pages(PagesToAdd(make_miscounted_pdf(tmp_path / "short.pdf", 3, counted=2), 0))
     assert (document.page_count, document.is_modified) == (3, False)
     message = window.get_visible_dialog()
     assert isinstance(message, Adw.AlertDialog)
     assert message.get_heading() == "Could not open “short.pdf”"
     message.force_close()
-    window.add_pages(PagesToAdd(make_pdf(tmp_path / "two.pdf", page_count=2), 3))
+    window.page_actions.add_pages(PagesToAdd(make_pdf(tmp_path / "two.pdf", page_count=2), 3))
     assert document.page_count == 5
 
 

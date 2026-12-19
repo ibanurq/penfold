@@ -159,7 +159,7 @@ def test_adding_pages_asks_for_the_password_of_the_pdf_chosen(window: "PenfoldWi
     wait_until(lambda: window.get_visible_dialog() is adding)
     assert (adding.choice.source, adding.choice.password) == (secret, USER_PASSWORD)
     adding.force_close()
-    window.add_pages(adding.choice)
+    window.page_actions.add_pages(adding.choice)
     document = window.document
     assert document is not None
     assert document.page_count == 3 + 2

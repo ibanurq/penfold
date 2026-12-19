@@ -196,7 +196,7 @@ def test_pages_extracted_are_deleted_after_if_asked(window: "PenfoldWindow", tmp
     open_and_wait(window, make_pdf(tmp_path / "five.pdf", page_count=5))
     document = window.document
     assert document is not None
-    window._after_extracting(document, PagesToExtract([1, 2], separate=False, delete_after=True), [1, 2])
+    window.page_actions._after_extracting(document, PagesToExtract([1, 2], separate=False, delete_after=True), [1, 2])
     assert document.page_count == 3
     document.undo()
     assert document.page_count == 5
