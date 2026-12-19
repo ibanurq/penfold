@@ -1,8 +1,6 @@
 """Entry point: prepares translations and resources, then runs the application."""
 
 import faulthandler
-import gettext
-import locale
 import logging
 import sys
 from pathlib import Path
@@ -11,8 +9,7 @@ import gi
 from gi.repository import Gio
 
 from penfold import config
-
-logger = logging.getLogger(__name__)
+from penfold.system.localization import set_up_translations
 
 REQUIRED_LIBRARY_VERSIONS = {
     "Gtk": "4.0",
@@ -32,19 +29,6 @@ def require_library_versions() -> None:
         gi.require_version(namespace, version)
     # Poppler draws on cairo contexts made with pycairo.
     gi.require_foreign("cairo")
-
-
-def set_up_translations(localedir: str) -> None:
-    """Use the system language for the texts of Python code and of the interface files."""
-    try:
-        locale.setlocale(locale.LC_ALL, "")
-    except locale.Error:
-        logger.warning("The system locale is not available; the interface will be in English")
-    # The C library (GtkBuilder) and Python's gettext keep separate catalogs.
-    locale.bindtextdomain(config.GETTEXT_DOMAIN, localedir)
-    locale.textdomain(config.GETTEXT_DOMAIN)
-    gettext.bindtextdomain(config.GETTEXT_DOMAIN, localedir)
-    gettext.textdomain(config.GETTEXT_DOMAIN)
 
 
 def load_resources(pkgdatadir: str) -> None:

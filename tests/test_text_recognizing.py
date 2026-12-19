@@ -11,6 +11,7 @@ from gi.repository import Adw, GLib, Gtk, Poppler
 from penfold import config
 from penfold.recognition import tesseract
 from penfold.recognition.models import Accuracy, model_file
+from penfold.system import programs
 from tests.gtk_helpers import process_pending_events, wait_until
 from tests.model_files import FakeDownload, english_as
 from tests.sample_pdfs import (
@@ -556,7 +557,7 @@ def test_closing_the_document_while_reading_stops_it(
 def test_without_tesseract_a_message_says_so(
     window: "PenfoldWindow", tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setattr(tesseract.shutil, "which", lambda _name: None)
+    monkeypatch.setattr(programs, "find_program", lambda _name: None)
     open_and_wait(window, make_scanned_pdf(tmp_path / "scan.pdf", [LINES]))
     recognize_dialog(window).recognize_button.emit("clicked")
     assert message_shown(window) == (

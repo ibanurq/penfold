@@ -12,7 +12,6 @@ from gi.repository import GLib, Poppler
 from penfold.document.page_frame import PageFrame
 from penfold.document.sources import Spans
 from penfold.document.text_layers import TextLayer, write_with_text_layers
-from penfold.recognition import tesseract
 from penfold.recognition.recognition import (
     MAX_PIXELS,
     MAX_RESOLUTION,
@@ -37,6 +36,7 @@ from penfold.recognition.tesseract import (
     installed_languages,
 )
 from penfold.rendering.renderer import draw_page
+from penfold.system import programs
 from tests.gtk_helpers import wait_until
 from tests.model_files import english_as
 from tests.sample_pdfs import make_pdf, make_scanned_pdf, make_text_only_pdf, source_spans
@@ -93,7 +93,7 @@ def test_a_page_drawn_is_written_as_a_ppm_picture(tmp_path: Path) -> None:
 
 
 def test_without_tesseract_it_says_so(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(tesseract.shutil, "which", lambda _program: None)
+    monkeypatch.setattr(programs, "find_program", lambda _program: None)
     with pytest.raises(TesseractMissingError):
         find_program()
     with pytest.raises(TesseractMissingError):

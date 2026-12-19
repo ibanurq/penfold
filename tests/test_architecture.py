@@ -19,6 +19,15 @@ FORBIDDEN_IMPORTS = {
         "penfold.ui",
         "penfold.application",
     ),
+    "system": (
+        "penfold.document",
+        "penfold.rendering",
+        "penfold.recognition",
+        "penfold.network",
+        "penfold.ui",
+        "penfold.application",
+        "penfold.main",
+    ),
 }
 
 

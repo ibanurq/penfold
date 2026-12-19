@@ -20,7 +20,7 @@ from pathlib import Path
 
 from gi.repository import Gio, GLib
 
-from penfold.home_access import can_reopen_documents
+from penfold.system.flatpak import can_reopen_documents, from_document_portal
 from penfold.ui.document_view import Fit, ReadingPosition
 
 logger = logging.getLogger(__name__)
@@ -37,10 +37,7 @@ def history_file() -> Path:
 
 def can_remember(document: Path) -> bool:
     """Whether the document could be opened again later: not one that came through the document portal."""
-    # The portal shows its files in /run/user/<user>/doc on the host, and also in /run/flatpak/doc in the Flatpak.
-    parts = document.absolute().parts
-    in_portal = parts[1:4] == ("run", "flatpak", "doc") or (parts[1:3] == ("run", "user") and parts[4:5] == ("doc",))
-    return not in_portal
+    return not from_document_portal(document)
 
 
 @dataclass(frozen=True)

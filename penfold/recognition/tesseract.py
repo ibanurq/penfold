@@ -5,7 +5,6 @@ a text-only PDF of it (text_layers.py): a PDF of one page with only the text it 
 on the image.
 """
 
-import shutil
 import subprocess
 import threading
 from dataclasses import dataclass
@@ -13,6 +12,7 @@ from pathlib import Path
 
 from penfold.document.pages import FULL_TURN
 from penfold.errors import PenfoldError
+from penfold.system import programs
 
 PROGRAM = "tesseract"
 # How the file Tesseract reads a language with ends, after the language's code.
@@ -50,7 +50,7 @@ def find_program() -> str:
     Raises:
         TesseractMissingError: it is not installed.
     """
-    program = shutil.which(PROGRAM)
+    program = programs.find_program(PROGRAM)
     if program is None:
         raise TesseractMissingError(PROGRAM)
     return program

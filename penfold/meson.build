@@ -19,7 +19,6 @@ install_data(
   'application.py',
   'config.py',
   'errors.py',
-  'home_access.py',
   'main.py',
   install_dir: pkgdatadir / 'penfold',
 )
@@ -28,4 +27,5 @@ subdir('document')
 subdir('network')
 subdir('recognition')
 subdir('rendering')
+subdir('system')
 subdir('ui')

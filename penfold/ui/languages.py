@@ -12,9 +12,9 @@ from pathlib import Path
 from typing import NamedTuple
 
 from penfold import config
+from penfold.system.localization import language_list
 from penfold.ui.language_names import recognized_language_names
 
-LANGUAGE_CODES = Path("/usr/share/iso-codes/json/iso_639-3.json")
 LANGUAGE_DOMAIN = "iso_639-3"
 # The language of the interface without a translation: its own texts.
 ENGLISH = "en"
@@ -66,7 +66,7 @@ def _code(tag: str) -> str:
 def _languages() -> _Languages:
     """What iso-codes says of the languages; nothing if it is missing."""
     try:
-        listed = json.loads(LANGUAGE_CODES.read_text(encoding="utf-8"))["639-3"]
+        listed = json.loads(language_list().read_text(encoding="utf-8"))["639-3"]
     except (OSError, ValueError, KeyError):
         return _Languages({}, {})
     names: dict[str, str] = {}

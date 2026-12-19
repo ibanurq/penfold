@@ -10,10 +10,6 @@ and not while it is locked; its name may be another's (the standard asks unique 
 Its menu is that of its annotation (ui/annotation_editing.py), which opens, downloads and renames it here.
 """
 
-import atexit
-import itertools
-import shutil
-import tempfile
 from collections.abc import Callable
 from dataclasses import replace
 from gettext import gettext as _
@@ -29,7 +25,7 @@ from penfold.document.commands.attachments import AddAttachments, DeleteAttachme
 from penfold.document.conversations import may_change, may_delete, with_replies
 from penfold.document.document import OpenDocument
 from penfold.document.history import Command, Together
-from penfold.home_access import FLATPAK_INFO
+from penfold.system.opening import folder_for_opening, open_with_system
 from penfold.ui.annotation_editing import locked_notice
 from penfold.ui.context_menu import SEPARATOR, custom_item, separator, show_context_menu
 from penfold.ui.dialogs.text_question import text_question
@@ -39,75 +35,10 @@ from penfold.ui.sidebar.attachments_view import AttachmentsView, why_not_downloa
 # What a file's name cannot have on the computer: it names folders.
 FOLDER_SEPARATORS = str.maketrans({"/": "_", "\\": "_", "\0": "_"})
 
-# The start of the name of the folder of the copies opened.
-OPENED_PREFIX = "penfold-opened-"
-_opened_folder: Path | None = None
-_opened_numbers = itertools.count(1)
-
 
 def file_name(attachment: Attachment) -> str:
     """The name to give an attachment's file on the computer: its own, without anything that would name a folder."""
     return attachment.name.translate(FOLDER_SEPARATORS)
-
-
-def open_with_system(path: Path, window: Gtk.Window, on_failed: Callable[[], None]) -> None:
-    """Open a file with the system's application for its type, without asking which; on_failed, if it cannot.
-
-    In the Flatpak, through the portal (Gtk.FileLauncher), the only way out of it. Anywhere else, directly: GTK would
-    use the portal too, which cannot tell which application asks when Penfold runs from the source, so it cannot
-    remember the application chosen and asks every time.
-    """
-    file = Gio.File.new_for_path(str(path))
-    if FLATPAK_INFO.exists():
-
-        def on_launched(launcher: Gtk.FileLauncher, result: Gio.AsyncResult) -> None:
-            try:
-                launcher.launch_finish(result)
-            except GLib.Error as error:
-                if not error.matches(Gtk.dialog_error_quark(), Gtk.DialogError.DISMISSED):
-                    on_failed()
-
-        Gtk.FileLauncher.new(file).launch(window, None, on_launched)
-        return
-
-    def on_opened(_source: object, result: Gio.AsyncResult) -> None:
-        try:
-            Gio.AppInfo.launch_default_for_uri_finish(result)
-        except GLib.Error:
-            on_failed()
-
-    context = window.get_display().get_app_launch_context()
-    Gio.AppInfo.launch_default_for_uri_async(file.get_uri(), context, None, on_opened)
-
-
-def _folder_for_opening() -> Path:
-    """A new folder, only the user's, for the copy of one file opened; they are all removed when Penfold stops.
-
-    Not before: the application that opened a copy may still be reading it when the document is closed.
-    """
-    global _opened_folder  # noqa: PLW0603 (one folder for the whole application, made when first needed)
-    if _opened_folder is None:
-        _opened_folder = Path(tempfile.mkdtemp(prefix=OPENED_PREFIX, dir=_place_for_copies()))
-        atexit.register(shutil.rmtree, _opened_folder, ignore_errors=True)
-    folder = _opened_folder / str(next(_opened_numbers))
-    folder.mkdir()
-    return folder
-
-
-def _place_for_copies() -> Path | None:
-    """Where to make the folder of the copies opened; None, the system's temporary folder.
-
-    In the Flatpak, its cache folder: its temporary folder is its own, out of the system's sight, so the portal cannot
-    open a copy there. The copies left by a Penfold that did not stop properly are removed: only one Penfold runs at a
-    time.
-    """
-    if not FLATPAK_INFO.exists():
-        return None
-    place = Path(GLib.get_user_cache_dir())
-    place.mkdir(parents=True, exist_ok=True)
-    for left in place.glob(f"{OPENED_PREFIX}*"):
-        shutil.rmtree(left, ignore_errors=True)
-    return place
 
 
 class AttachmentEditing:
@@ -189,7 +120,7 @@ class AttachmentEditing:
             self._show_toast(reason, None)
             return
         try:
-            copy = _folder_for_opening() / file_name(attachment)
+            copy = folder_for_opening() / file_name(attachment)
             document.write_attachment(attachment, copy)
         except (AttachmentError, OSError):
             self._could_not_open(attachment)

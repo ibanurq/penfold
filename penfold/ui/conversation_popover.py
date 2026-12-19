@@ -7,7 +7,6 @@ not fit in the view is counted in a last line, which says how to read it all: a 
 (ui/dialogs/conversation_dialog.py, whose cards are these, with their whole text).
 """
 
-import locale
 from collections.abc import Callable, Sequence
 from datetime import datetime
 from gettext import ngettext
@@ -15,6 +14,7 @@ from gettext import ngettext
 from gi.repository import Gdk, GLib, Gtk, Pango
 
 from penfold.document.annotations import Annotation
+from penfold.system.localization import date_format
 from penfold.ui.annotation_icons import lock_image
 from penfold.ui.dates import local_moment
 
@@ -46,7 +46,7 @@ def shortened(text: str) -> str:
 
 def written_on(when: datetime) -> str:
     """The date and time of a message, in the reader's time (local_moment) and their region's format, the year whole."""
-    pattern = locale.nl_langinfo(locale.D_FMT).replace("%y", "%Y") or "%x"
+    pattern = date_format().replace("%y", "%Y") or "%x"
     moment = local_moment(when)
     return (moment.format(f"{pattern} %R") if moment is not None else None) or ""
 
