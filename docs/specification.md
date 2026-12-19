@@ -36,8 +36,9 @@ those listed below.
 - **App ID:** `io.github.ibanurq.Penfold`. **Repository:** `https://github.com/ibanurq/penfold`.
 - **Version:** in `meson.build` and `penfold/config.py` (a test checks that they match), following semantic
   versioning, with `-alpha.N`, `-beta.N` and `-rc.N` for pre-releases.
-- **License: GPL-3.0-only.** Compatible with every library used (see “Platform and libraries”). Third-party works
-  included in the app are listed in `THIRD-PARTY-NOTICES.md`.
+- **License: GPL-3.0-only.** Compatible with every library used (see “Platform and libraries”). The libraries and the
+  third-party works the app uses, and those shown in the screenshots of its documentation, are listed in
+  `THIRD-PARTY-NOTICES.md`. About lists the same libraries and fonts, and a test checks that both name the same ones.
 
 ## Platform and libraries
 
@@ -1434,7 +1435,8 @@ The keys without Ctrl (H, U, Delete, Esc, Page Down / Page Up) do nothing while 
 ### About
 
 `AdwAboutDialog` with the app’s icon, name and version, the website and issue tracker, the developer, the license,
-the credits for the icons, and the libraries, font and models of Tesseract used with their licenses.
+the credits for the icons, and the libraries, fonts, names of languages (iso-codes) and models of Tesseract used,
+with their licenses.
 
 ## Languages
 

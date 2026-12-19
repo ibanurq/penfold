@@ -1,5 +1,7 @@
 """Smoke tests of the interface: the window opens and the actions are there."""
 
+import re
+from pathlib import Path
 from typing import TYPE_CHECKING
 
 from gi.repository import Adw, Gtk
@@ -11,6 +13,7 @@ if TYPE_CHECKING:
     from penfold.application import PenfoldApplication
 
 WELCOME_WINDOW_SIZE = (620, 600)
+PROJECT_DIRECTORY = Path(__file__).parent.parent
 
 
 def test_activating_opens_a_small_welcome_window(application: "PenfoldApplication") -> None:
@@ -63,3 +66,12 @@ def test_about_lists_the_libraries_with_their_licenses() -> None:
     assert brought | {"Tesseract", "Leptonica", "Tesseract’s models"} <= set(names)
     for _name, license_type, text in library_licenses():
         assert (license_type is Gtk.License.CUSTOM) == (text is not None)  # A text only for those GTK cannot name.
+
+
+def test_third_party_notices_write_in_bold_what_about_lists() -> None:
+    """THIRD-PARTY-NOTICES.md writes in bold exactly the names About lists, so that neither leaves one out."""
+    from penfold.ui.about import library_licenses
+
+    listed = {part for name, _license, _text in library_licenses() for part in name.split(" · ")}
+    notices = (PROJECT_DIRECTORY / "THIRD-PARTY-NOTICES.md").read_text(encoding="utf-8")
+    assert set(re.findall(r"\*\*(.+?)\*\*", notices)) == listed

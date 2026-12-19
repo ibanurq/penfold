@@ -15,9 +15,10 @@ COPYRIGHT = "© 2026 ibanurq"
 def library_licenses() -> tuple[tuple[str, Gtk.License, str | None], ...]:
     """The libraries Penfold uses, those the Flatpak brings along with them, and the models of Tesseract it includes.
 
-    Each with its license, and the name of those GTK has no name for. GTK's "or later" licenses also stand for "or
-    later" ones of an earlier version (Pango is LGPL-2.0 or later), and the first of two to choose from (cairo:
-    LGPL-2.1 or MPL-1.1).
+    Also the fonts it draws text boxes with, and iso-codes, which names the languages. THIRD-PARTY-NOTICES.md writes
+    the same names in bold (a test checks it). Each with its license, and the name of those GTK has no name for. GTK's
+    "or later" licenses also stand for "or later" ones of an earlier version (Pango is LGPL-2.0 or later), and the
+    first of two to choose from (cairo: LGPL-2.1 or MPL-1.1).
     """
     return (
         ("GTK", Gtk.License.LGPL_2_1, None),
@@ -25,6 +26,7 @@ def library_licenses() -> tuple[tuple[str, Gtk.License, str | None], ...]:
         ("PyGObject", Gtk.License.LGPL_2_1, None),
         ("Pango", Gtk.License.LGPL_2_1, None),
         ("cairo · pycairo", Gtk.License.LGPL_2_1, None),
+        ("iso-codes", Gtk.License.LGPL_2_1, None),
         ("Poppler", Gtk.License.GPL_2_0, None),
         ("poppler-data", Gtk.License.CUSTOM, _("Adobe’s BSD-style license and GPL-2.0 or later.")),
         ("pikepdf", Gtk.License.MPL_2_0, None),
@@ -38,7 +40,7 @@ def library_licenses() -> tuple[tuple[str, Gtk.License, str | None], ...]:
         ("Leptonica", Gtk.License.BSD, None),
         # Those of English and Spanish, and the one that tells how a page is turned.
         (_("Tesseract’s models"), Gtk.License.APACHE_2_0, None),
-        ("Liberation Sans", Gtk.License.CUSTOM, _("SIL Open Font License 1.1.")),
+        ("Liberation Sans · Liberation Mono", Gtk.License.CUSTOM, _("SIL Open Font License 1.1.")),
     )
 
 

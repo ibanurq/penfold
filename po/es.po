@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: penfold\n"
 "Report-Msgid-Bugs-To: https://github.com/ibanurq/penfold/issues\n"
-"POT-Creation-Date: 2026-12-18 05:42+0100\n"
+"POT-Creation-Date: 2026-12-19 06:50+0100\n"
 "PO-Revision-Date: 2026-11-18 16:00+0100\n"
 "Last-Translator: ibanurq\n"
 "Language-Team: Spanish\n"
@@ -862,24 +862,24 @@ msgstr "Abrir una ventana nueva"
 msgid "Open a PDF"
 msgstr "Abrir un PDF"
 
-#: penfold/ui/about.py:29
+#: penfold/ui/about.py:31
 msgid "Adobe’s BSD-style license and GPL-2.0 or later."
 msgstr "Licencia de Adobe de tipo BSD y GPL-2.0 o posterior."
 
-#: penfold/ui/about.py:34
+#: penfold/ui/about.py:36
 msgid "MIT-CMU license (Historical Permission Notice and Disclaimer)."
 msgstr "Licencia MIT-CMU (Historical Permission Notice and Disclaimer)."
 
 #. Those of English and Spanish, and the one that tells how a page is turned.
-#: penfold/ui/about.py:40
+#: penfold/ui/about.py:42
 msgid "Tesseract’s models"
 msgstr "Modelos de Tesseract"
 
-#: penfold/ui/about.py:41
+#: penfold/ui/about.py:43
 msgid "SIL Open Font License 1.1."
 msgstr "Licencia SIL Open Font 1.1."
 
-#: penfold/ui/about.py:64
+#: penfold/ui/about.py:66
 msgid "Icons"
 msgstr "Iconos"
 
