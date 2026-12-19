@@ -38,7 +38,7 @@ def press_key(window: "PenfoldWindow", keyval: int) -> bool:
 
 
 def preview(window: "PenfoldWindow") -> Annotation | None:
-    return window.document_view._preview
+    return window.document_view.preview
 
 
 def flat(points: tuple[tuple[float, float], ...]) -> list[float]:

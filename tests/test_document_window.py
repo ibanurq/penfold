@@ -266,7 +266,7 @@ def test_pages_are_drawn_pixel_for_pixel(window: "PenfoldWindow", tmp_path: Path
     view.vadjustment.set_value(43.4)
     renderer = view.renderer
     assert renderer is not None
-    scale = round_scale(view.zoom * view._device_scale())
+    scale = round_scale(view.zoom * view.view_drawing._device_scale())
     view.queue_draw()
     wait_until(lambda: any(key.source == 0 and key.scale == scale for key in renderer._cache))
     view.queue_draw()
@@ -510,7 +510,7 @@ def test_an_annotation_made_is_painted_on_its_page_and_undo_takes_it_away(window
     # A highlight tints the page drawn under it: wait until the page is drawn at this zoom.
     renderer = view.renderer
     assert renderer is not None
-    scale = round_scale(view.zoom * view._device_scale())
+    scale = round_scale(view.zoom * view.view_drawing._device_scale())
     view.queue_draw()
     wait_until(lambda: any(key.source == 0 and key.scale == scale for key in renderer._cache))
     blue = (0.6, 0.757, 0.945)

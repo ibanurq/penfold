@@ -28,7 +28,6 @@ from penfold.ui.annotation_layer import AnnotationLayer
 from penfold.ui.autoscroll import DragAutoscroll
 from penfold.ui.context_menu import SEPARATOR, custom_item, is_menu_key, menu_gestures, separator, show_context_menu
 from penfold.ui.dark_pages import NightModeWatch, image_areas, paint_page
-from penfold.ui.document_view import append_page_edge, append_paper
 from penfold.ui.sidebar.view_header import (
     EndRoom,
     header_button,
@@ -38,6 +37,7 @@ from penfold.ui.sidebar.view_header import (
     unselect_on_empty_click,
     view_header,
 )
+from penfold.ui.view_drawing import append_page_edge, append_paper
 
 # The cell of every thumbnail has the proportions of an upright A4.
 CELL_RATIO = math.sqrt(2)

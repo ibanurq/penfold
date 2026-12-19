@@ -65,7 +65,7 @@ class SidebarControl:
         self.search_view = SearchView()
         self.search_view.connect("result-chosen", self._on_result_chosen)
         self.search_view.connect("results-added", self._on_results_added)
-        self.search_view.connect("results-cleared", lambda _view: window.document_view.clear_matches())
+        self.search_view.connect("results-cleared", lambda _view: window.document_view.view_drawing.clear_matches())
         self.search_view.connect("close-requested", lambda _view: self.close_find())
         window.sidebar.add_view(sidebar_views.SEARCH, self.search_view)
         window.sidebar.connect("view-changed", self._on_sidebar_view_changed)
@@ -194,11 +194,11 @@ class SidebarControl:
     def _on_result_chosen(self, view: SearchView, index: int) -> None:
         result = view.result_list[index]
         self._window.document_view.go_to(result.page, result.top)
-        self._window.document_view.set_current_match(result)
+        self._window.document_view.view_drawing.set_current_match(result)
 
     def _on_results_added(self, view: SearchView) -> None:
         if self._window.sidebar.visible_view == sidebar_views.SEARCH:
-            self._window.document_view.add_matches(view.last_added)
+            self._window.document_view.view_drawing.add_matches(view.last_added)
 
     def _on_sidebar_shown_or_hidden(self, split_view: Adw.OverlaySplitView, _property: GObject.ParamSpec) -> None:
         """Once the panel is hidden, Find no longer holds it open: if it is shown again by hand, Esc leaves it."""
@@ -209,14 +209,14 @@ class SidebarControl:
         """Matches are highlighted while Find is shown; another view chosen keeps the panel open."""
         if sidebar.visible_view != sidebar_views.SEARCH:
             self._find_showed_sidebar = False
-        self._window.document_view.clear_matches()
+        self._window.document_view.view_drawing.clear_matches()
         if sidebar.visible_view == sidebar_views.SEARCH:
             self.search_view.current_page = self._window.document_view.current_page
             self.search_view.focus()
-            self._window.document_view.add_matches(self.search_view.result_list)
+            self._window.document_view.view_drawing.add_matches(self.search_view.result_list)
             current = self.search_view.current
             if 0 <= current < len(self.search_view.result_list):
-                self._window.document_view.set_current_match(self.search_view.result_list[current])
+                self._window.document_view.view_drawing.set_current_match(self.search_view.result_list[current])
 
     def _on_key_pressed(
         self, _controller: Gtk.EventControllerKey, keyval: int, _keycode: int, _state: Gdk.ModifierType

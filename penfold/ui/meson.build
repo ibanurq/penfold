@@ -51,6 +51,7 @@ install_data(
   'text_selection.py',
   'tick_list.py',
   'vertex_drawing.py',
+  'view_drawing.py',
   'welcome_page.py',
   'window.py',
   'zoom_controls.py',

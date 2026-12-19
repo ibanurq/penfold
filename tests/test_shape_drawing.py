@@ -115,8 +115,8 @@ def test_the_shape_is_shown_while_dragging(shape_window: "PenfoldWindow") -> Non
     start_x, start_y = widget_point(window, 0, 100, 100)
     view._on_pressed(None, 1, start_x, start_y)  # type: ignore[arg-type]
     view._on_drag_update(FakeDrag(start_x, start_y), 80, 60)  # type: ignore[arg-type]
-    assert view._preview is not None
-    assert (view._preview.kind, made(window)) == (Kind.CIRCLE, [])  # Not made until the mouse is released.
+    assert view.preview is not None
+    assert (view.preview.kind, made(window)) == (Kind.CIRCLE, [])  # Not made until the mouse is released.
 
 
 def draw_by_hand(window: "PenfoldWindow", page: int, points: list[tuple[float, float]]) -> None:
@@ -143,8 +143,8 @@ def test_a_freehand_stroke_follows_the_drag_and_is_smoothed(shape_window: "Penfo
     for point in zigzag[1:30]:
         x, y = widget_point(window, 1, *point)
         view._on_drag_update(FakeDrag(start_x, start_y), x - start_x, y - start_y)  # type: ignore[arg-type]
-    assert view._preview is not None
-    assert (view._preview.kind, len(view._preview.strokes[0]), made(window)) == (Kind.FREEHAND, 30, [])  # As it goes.
+    assert view.preview is not None
+    assert (view.preview.kind, len(view.preview.strokes[0]), made(window)) == (Kind.FREEHAND, 30, [])  # As it goes.
     view._shape_start = None  # Let go, and draw it at once.
     draw_by_hand(window, 1, zigzag)
     (drawn,) = made(window)

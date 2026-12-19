@@ -49,7 +49,7 @@ def test_a_click_asks_for_the_text_and_apply_makes_the_comment(comment_window: "
     window = comment_window
     popover = click(window, 0, 200, 300)
     assert popover.get_visible()
-    assert window.document_view._preview is not None  # Where it goes is shown while writing.
+    assert window.document_view.preview is not None  # Where it goes is shown while writing.
     assert not popover.apply_button.get_sensitive()  # Nothing written yet.
     popover.text_view.get_buffer().set_text("  Check\\nthis  ")
     popover.apply_button.emit("clicked")
@@ -59,7 +59,7 @@ def test_a_click_asks_for_the_text_and_apply_makes_the_comment(comment_window: "
     assert comment.subject == "Comment"  # The title other programs show over it, in the interface's language.
     assert comment.rectangle == pytest.approx((190, 290, 210, 310))  # Centred on the click.
     assert (popover.get_visible(), window.annotating.tool) == (False, Tool.COMMENT)  # The tool stays.
-    assert window.document_view._preview is None
+    assert window.document_view.preview is None
 
 
 def test_ctrl_enter_applies_and_cancelling_makes_nothing(comment_window: "PenfoldWindow") -> None:
@@ -67,7 +67,7 @@ def test_ctrl_enter_applies_and_cancelling_makes_nothing(comment_window: "Penfol
     popover = click(window, 0, 100, 100)
     popover.popdown()  # As Esc or a click outside do.
     process_pending_events()
-    assert (made(window), window.document_view._preview) == ([], None)
+    assert (made(window), window.document_view.preview) == ([], None)
     popover = click(window, 0, 100, 100)
     popover.text_view.get_buffer().set_text("Note")
     assert popover._on_key_pressed(None, Gdk.KEY_Return, 0, Gdk.ModifierType.CONTROL_MASK)  # type: ignore[arg-type]

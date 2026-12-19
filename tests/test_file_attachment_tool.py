@@ -90,7 +90,7 @@ def test_the_icon_follows_the_pointer_in_the_colour_and_a_click_attaches_the_fil
     view._on_motion(None, *widget_point(window, 1, 200, 300))  # type: ignore[arg-type]
     assert placer.frame is not None
     assert placer.frame[1] == pytest.approx((190, 290, 210, 310), abs=0.1)  # Centred on the pointer.
-    preview = view._preview
+    preview = view.preview
     assert preview is not None
     assert (preview.kind, preview.color) == (Kind.FILE_ATTACHMENT, YELLOW)  # The icon, in the bar's colour.
     click(window, 1, (200, 300))
@@ -101,7 +101,7 @@ def test_the_icon_follows_the_pointer_in_the_colour_and_a_click_attaches_the_fil
     assert window.document is not None
     assert window.document.attachment_data(made.file) == b"notes"
     assert tool_of(window) is Tool.HIGHLIGHT  # The tool before comes back.
-    assert (view.image_placer, view._preview) == (None, None)
+    assert (view.image_placer, view.preview) == (None, None)
     window.activate_action("win.undo", None)
     assert attached(window) == []
 

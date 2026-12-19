@@ -5,13 +5,12 @@ seen, with the tiles the renderer has ready. Measures are in logical pixels unle
 "device pixels".
 """
 
-import functools
 import math
 from collections.abc import Callable
 from dataclasses import dataclass
 from typing import ClassVar
 
-from gi.repository import Adw, Gdk, GLib, GObject, Graphene, Gsk, Gtk, Poppler
+from gi.repository import Gdk, GLib, GObject, Gtk, Poppler
 
 from penfold.document.annotations import ICONS, MULTIMEDIA, Annotation, Hit, Kind, Style, hit, topmost
 from penfold.document.callouts import callout_bounds
@@ -21,12 +20,11 @@ from penfold.document.geometry import Rectangle, Size, merge_lines
 from penfold.rendering.kept_look import KeptLooks
 from penfold.rendering.layout import ShownPage
 from penfold.rendering.page_content import ExternalTarget, InternalTarget, Link, PageContent
-from penfold.rendering.renderer import Renderer, TileKey, grid, round_scale
+from penfold.rendering.renderer import Renderer
 from penfold.rendering.text_box import Color
-from penfold.rendering.text_search import SearchResult
 from penfold.ui.annotation_layer import AnnotationLayer
 from penfold.ui.conversation_popover import Conversation, ConversationHover
-from penfold.ui.dark_pages import NO_LOOKS, DarkLooks, NightModeWatch, filtered, image_areas, paint_page
+from penfold.ui.dark_pages import filtered
 from penfold.ui.form_layer import FormLayer, ShownBox
 from penfold.ui.handle_editor import HandleEditor
 from penfold.ui.image_placing import ImagePlacer
@@ -42,22 +40,13 @@ from penfold.ui.page_placement import (
 from penfold.ui.text_box_editor import TextBoxEditor
 from penfold.ui.text_selection import PagePoint, TextSelection, source_selection
 from penfold.ui.vertex_drawing import VertexDrawer, VertexShapeMaker
+from penfold.ui.view_drawing import ViewDrawing
 
 # Zoom step: 20 points at a time.
 ZOOM_STEP = 0.2
 # Ctrl + wheel: each step of the wheel multiplies or divides the zoom by this.
 WHEEL_ZOOM_FACTOR = 1.1
-# Pages drawn ahead of the visible ones, so they are ready when scrolling.
-PRELOAD_PAGES = 2
 SCROLL_STEP = 48
-# A thin edge that fades outwards, like a soft shadow, drawn as plain rectangles: GTK's shadow and border nodes fail
-# now and then with some of its renderers (invalid damage regions).
-PAGE_EDGE_OPACITIES = (0.2, 0.08, 0.03)
-WHITE = (1, 1, 1, 1)
-SELECTION_OPACITY = 0.35
-# Matches of Find on the page: all of them in yellow, the current one in orange (GNOME's palette).
-MATCH_COLOR = (0.97, 0.89, 0.36, 0.45)
-CURRENT_MATCH_COLOR = (1.0, 0.47, 0.0, 0.5)
 # A press that moves less than this, in pixels, is a click (it follows links), not a drag.
 DRAG_THRESHOLD = 3
 # Makes the annotation of a shape from its page and the points of the page (as shown) the drag has gone through, from
@@ -65,10 +54,6 @@ DRAG_THRESHOLD = 3
 ShapeMaker = Callable[[ShownPage, list[tuple[float, float]]], Annotation | None]
 # How far from a line a click still reaches it, in pixels of the screen.
 HIT_REACH = 4.0
-# The outline of the annotation whose menu is open: its margin, width and corner radius, in pixels.
-MARK_MARGIN = 3.0
-MARK_WIDTH = 2.0
-MARK_RADIUS = 4.0
 # How long a remembered manual zoom is kept while the window settles after opening (the panel appears, the window
 # grows), instead of fitting the zoom to each new width.
 START_HOLD_MILLISECONDS = 1500
@@ -120,33 +105,6 @@ class Presented:
     fields_active: bool
 
 
-def rgba(color: tuple[float, float, float, float]) -> Gdk.RGBA:
-    """Build a Gdk.RGBA from red, green, blue and opacity between 0 and 1."""
-    value = Gdk.RGBA()
-    value.red, value.green, value.blue, value.alpha = color
-    return value
-
-
-def append_page_edge(snapshot: Gtk.Snapshot, x: float, y: float, width: float, height: float) -> None:
-    """Draw the edge around a page, which fades outwards like a soft shadow (the document and the thumbnails)."""
-    for distance, opacity in enumerate(PAGE_EDGE_OPACITIES, start=1):
-        color = rgba((0, 0, 0, opacity))
-        left, top = x - distance, y - distance
-        ring_width, ring_height = width + 2 * distance, height + 2 * distance
-        for edge in (
-            (left, top, ring_width, 1),
-            (left, top + ring_height - 1, ring_width, 1),
-            (left, top + 1, 1, ring_height - 2),
-            (left + ring_width - 1, top + 1, 1, ring_height - 2),
-        ):
-            snapshot.append_color(color, Graphene.Rect().init(*edge))
-
-
-def append_paper(snapshot: Gtk.Snapshot, x: float, y: float, width: float, height: float) -> None:
-    """Draw the white paper of a page, under what Poppler draws of it."""
-    snapshot.append_color(rgba(WHITE), Graphene.Rect().init(x, y, width, height))
-
-
 @dataclass(frozen=True)
 class PageClick:
     """A click on a page: the source index of the page, the point on the unturned page and the point in the view."""
@@ -189,8 +147,6 @@ class DocumentView(Gtk.Widget, Gtk.Scrollable):
 
     hscroll_policy = GObject.Property(type=Gtk.ScrollablePolicy, default=Gtk.ScrollablePolicy.MINIMUM)
     vscroll_policy = GObject.Property(type=Gtk.ScrollablePolicy, default=Gtk.ScrollablePolicy.MINIMUM)
-    # How the pages look now in night mode, found at each drawing (none until the first).
-    _looks: DarkLooks = NO_LOOKS
     # While the slides are presented, how the view was before; and the wheel turned that has not changed slide yet.
     _presented: Presented | None = None
     _wheel = 0.0
@@ -218,13 +174,9 @@ class DocumentView(Gtk.Widget, Gtk.Scrollable):
         self._fit_deferred = False
         self.content: PageContent | None = None
         self.selection: TextSelection | None = None
-        self._matches: dict[int, list[SearchResult]] = {}
-        self._current_match: SearchResult | None = None
         self._press: PagePoint | None = None
         self._press_style = Poppler.SelectionStyle.GLYPH
         self._dragging = False
-        # Logical pixels of one device pixel, and the scale of the tiles at the current zoom (set at each draw).
-        self._pixel, self._scale = 1.0, 1.0
         self._pointer: tuple[float, float] | None = None
         # The cursor over the pages while a tool that draws is chosen.
         self._drawing_cursor: str | None = None
@@ -238,9 +190,9 @@ class DocumentView(Gtk.Widget, Gtk.Scrollable):
         self.placing = False
         self._click: PagePoint | None = None
         # An annotation being made (a shape being dragged, a comment being written), shown over its page.
-        self._preview: Annotation | None = None
+        self.preview: Annotation | None = None
         # The annotation whose menu is open, outlined so that it is clear which one it is.
-        self._marked: Annotation | None = None
+        self.marked: Annotation | None = None
         # The annotation whose text is being edited on the page, not painted under its editor.
         self._hidden: Annotation | None = None
         # A text box being written on a page.
@@ -258,8 +210,7 @@ class DocumentView(Gtk.Widget, Gtk.Scrollable):
         # the form fields again (GTK places child widgets only while allocating).
         self._fields_moved = False
         self._allocated_height = 0
-        # How the pages look in night mode: the looks are found at each drawing, and a change draws again.
-        self._night_mode = NightModeWatch(self.queue_draw)
+        self.view_drawing = ViewDrawing(self)
         self.set_overflow(Gtk.Overflow.HIDDEN)
         self.set_focusable(True)
         self._add_controllers()
@@ -743,7 +694,7 @@ class DocumentView(Gtk.Widget, Gtk.Scrollable):
         if self._hadjustment is None or self._vadjustment is None:
             return
         offset_x, offset_y = self._hadjustment.get_value(), self._vadjustment.get_value()
-        boxes = [ShownBox(box.page, box.x - offset_x, box.y - offset_y) for box in self._visible_boxes()]
+        boxes = [ShownBox(box.page, box.x - offset_x, box.y - offset_y) for box in self.visible_boxes()]
         self._form_layer.allocate(boxes, self.zoom)
         editor = self.text_editor
         page_box = self.page_placement.box(editor.page) if editor is not None else None
@@ -770,7 +721,7 @@ class DocumentView(Gtk.Widget, Gtk.Scrollable):
         left, top = self._hadjustment.get_value(), self._vadjustment.get_value()
         right, bottom = left + self.get_width(), top + self.get_height()
         areas = {}
-        for box in self._visible_boxes():
+        for box in self.visible_boxes():
             areas[box.page] = (
                 (max(left, box.x) - box.x) / self.zoom,
                 (max(top, box.y) - box.y) / self.zoom,
@@ -829,221 +780,26 @@ class DocumentView(Gtk.Widget, Gtk.Scrollable):
             return True
         return False
 
-    # Drawing.
+    # Drawing (ViewDrawing); where things are on the pages, and editing on them.
 
-    def _visible_boxes(self) -> list[PageBox]:
+    def do_snapshot(self, snapshot: Gtk.Snapshot) -> None:
+        """Draw the visible pages (ViewDrawing), and over them the form fields and the box being written."""
+        if self.renderer is None or self._hadjustment is None or self._vadjustment is None:
+            return
+        self.view_drawing.draw_pages(snapshot, (self._hadjustment.get_value(), self._vadjustment.get_value()))
+        # The fields and the box being written look as the page under them (and as the box will once written).
+        with filtered(snapshot, self.view_drawing.looks.page):
+            self._form_layer.snapshot(snapshot)
+            if self.text_editor is not None:
+                self.text_editor.snapshot(snapshot)
+
+    def visible_boxes(self) -> list[PageBox]:
+        """The pages placed that can be seen, at least in part."""
         if self._vadjustment is None:
             return []
         top = self._vadjustment.get_value()
         bottom = top + self.get_height()
         return [box for box in self.page_placement.boxes if box.bottom >= top and box.y <= bottom]
-
-    def _device_scale(self) -> float:
-        """Device pixels per logical pixel (2 on a HiDPI screen, 1.25 with fractional scaling…)."""
-        native = self.get_native()
-        surface = native.get_surface() if native else None
-        return surface.get_scale() if surface else float(self.get_scale_factor())
-
-    def do_snapshot(self, snapshot: Gtk.Snapshot) -> None:
-        """Draw the visible pages and ask the renderer for the tiles they need."""
-        if self.renderer is None or self._hadjustment is None or self._vadjustment is None:
-            return
-        self._looks = self._night_mode.looks()
-        offset_x, offset_y = self._hadjustment.get_value(), self._vadjustment.get_value()
-        device_scale = self._device_scale()
-        scale = round_scale(self.zoom * device_scale)
-        visible = self._visible_boxes()
-        wanted: dict[TileKey, int] = {}
-        self._pixel = 1 / device_scale
-        self._scale = scale
-        for box in visible:
-            # On whole device pixels, so tiles are copied pixel for pixel instead of resampled (sharp text).
-            x = round((box.x - offset_x) * device_scale) / device_scale
-            y = round((box.y - offset_y) * device_scale) / device_scale
-            ready, missing = [], False
-            for key in self._visible_tiles(box, scale, offset_x, offset_y):
-                texture = self.renderer.texture(key)
-                if texture is None:
-                    wanted[key] = abs(box.page - self.current_page)
-                    missing = True
-                else:
-                    ready.append((key, texture))
-            draw_tiles = functools.partial(self._draw_tiles, origin=(x, y), box=box, ready=ready, missing=missing)
-            self._draw_page(snapshot, x, y, box, draw_tiles)
-            self._draw_over_page(snapshot, x, y, box, draw_tiles)
-            if not self.presenting:
-                self._draw_matches(snapshot, x, y, box)
-                self._draw_selection(snapshot, x, y, box)
-        for page in self._nearby_pages(visible):
-            for key in self._all_tiles(page, scale):
-                wanted.setdefault(key, PRELOAD_PAGES + abs(page - self.current_page))
-        self.renderer.request(wanted)
-        # The fields and the box being written look as the page under them (and as the box will once written).
-        with filtered(snapshot, self._looks.page):
-            self._form_layer.snapshot(snapshot)
-            if self.text_editor is not None:
-                self.text_editor.snapshot(snapshot)
-
-    def _draw_over_page(
-        self, snapshot: Gtk.Snapshot, x: float, y: float, box: PageBox, draw_tiles: Callable[[Gtk.Snapshot], None]
-    ) -> None:
-        """Draw what goes over a page: its annotations, the one outlined, and what is being edited or placed on it."""
-        assert self.renderer is not None
-        shown = self.renderer.layout[box.page]
-        if self.handle_editor is not None:
-            self.handle_editor.snapshot_frame(snapshot, shown, (x, y), self.zoom)
-        self._draw_annotations(snapshot, x, y, box, draw_tiles)
-        self._draw_mark(snapshot, x, y, box)
-        if self.image_placer is not None:
-            self.image_placer.snapshot(snapshot, box.page, (x, y), self.zoom)
-        if self.handle_editor is not None:
-            self.handle_editor.snapshot_handles(snapshot, shown, (x, y), self.zoom)
-
-    def _draw_page(
-        self, snapshot: Gtk.Snapshot, x: float, y: float, box: PageBox, draw_tiles: Callable[[Gtk.Snapshot], None]
-    ) -> None:
-        """Draw the edge of a page, and its white paper with its tiles over it, with their looks in night mode.
-
-        Only the page and its annotations take the looks: the selection, the matches, the handles and the frames keep
-        their colours.
-        """
-        if not self.presenting:
-            append_page_edge(snapshot, x, y, box.width, box.height)
-
-        def draw(snapshot: Gtk.Snapshot) -> None:
-            append_paper(snapshot, x, y, box.width, box.height)
-            draw_tiles(snapshot)
-
-        paint_page(snapshot, self._looks, draw, self._image_areas(x, y, box))
-
-    def _image_areas(self, x: float, y: float, box: PageBox) -> list[Graphene.Rect]:
-        """Where the images Poppler draws on a page are in the view, if they look different from the page."""
-        if not self._looks.images_apart or self.renderer is None or self.document is None:
-            return []
-        page = self.renderer.layout[box.page]
-        drawn = self.annotation_layer.drawn_images.get(page.source, [])
-        return image_areas(self.document, drawn, page, (x, y, self.zoom))
-
-    def _visible_tiles(self, box: PageBox, scale: float, offset_x: float, offset_y: float) -> list[TileKey]:
-        """Tiles of a page that intersect the visible part of the view."""
-        assert self.renderer is not None
-        tiles = grid(self.renderer.page_sizes[box.page], scale)
-        pixels_per_logical = scale / self.zoom
-        left = max(0.0, (offset_x - box.x) * pixels_per_logical)
-        top = max(0.0, (offset_y - box.y) * pixels_per_logical)
-        right = min(tiles.width, (offset_x + self.get_width() - box.x) * pixels_per_logical)
-        bottom = min(tiles.height, (offset_y + self.get_height() - box.y) * pixels_per_logical)
-        return [
-            self.renderer.tile_key(box.page, scale, column, row)
-            for row in range(int(top // tiles.tile_size), min(tiles.rows, int(bottom // tiles.tile_size) + 1))
-            for column in range(int(left // tiles.tile_size), min(tiles.columns, int(right // tiles.tile_size) + 1))
-        ]
-
-    def _all_tiles(self, page: int, scale: float) -> list[TileKey]:
-        """Tiles of a page drawn ahead of time: only pages drawn whole, so preloading never eats much memory."""
-        assert self.renderer is not None
-        tiles = grid(self.renderer.page_sizes[page], scale)
-        return [self.renderer.tile_key(page, scale)] if tiles.columns == tiles.rows == 1 else []
-
-    def _nearby_pages(self, visible: list[PageBox]) -> list[int]:
-        if not visible:
-            return []
-        first, last = visible[0].page, visible[-1].page
-        return [
-            page
-            for page in range(max(0, first - PRELOAD_PAGES), min(self.page_count, last + PRELOAD_PAGES + 1))
-            if not first <= page <= last
-        ]
-
-    def _draw_placeholder(self, snapshot: Gtk.Snapshot, x: float, y: float, box: PageBox, scale: float) -> None:
-        """While tiles of a page are missing, show the same page drawn at another zoom, stretched."""
-        assert self.renderer is not None
-        snapshot.push_clip(Graphene.Rect().init(x, y, box.width, box.height))
-        for key, texture in self.renderer.closest_textures(box.page, scale):
-            if key.scale != scale:
-                self._append_tile(snapshot, x, y, key, texture)
-        snapshot.pop()
-
-    def _append_tile(self, snapshot: Gtk.Snapshot, x: float, y: float, key: TileKey, texture: Gdk.Texture) -> None:
-        """Draw a tile; exact tiles (at the current zoom) one texture pixel per device pixel, others stretched."""
-        assert self.renderer is not None
-        tile_x, tile_y, width, height = self.renderer.key_grid(key).tile_rectangle(key.column, key.row)
-        exact = key.scale == self._scale
-        logical = self._pixel if exact else self.zoom / key.scale
-        bounds = Graphene.Rect().init(x + tile_x * logical, y + tile_y * logical, width * logical, height * logical)
-        scaling = Gsk.ScalingFilter.NEAREST if exact else Gsk.ScalingFilter.LINEAR
-        snapshot.append_scaled_texture(texture, scaling, bounds)
-
-    def add_matches(self, results: list[SearchResult]) -> None:
-        """Highlight more matches of Find on their pages."""
-        for result in results:
-            self._matches.setdefault(result.page, []).append(result)
-        if any(box.page in self._matches for box in self._visible_boxes()):
-            self.queue_draw()
-
-    def set_current_match(self, result: SearchResult | None) -> None:
-        """Highlight the current match of Find differently from the others."""
-        self._current_match = result
-        self.queue_draw()
-
-    def clear_matches(self) -> None:
-        """Remove every highlight of Find."""
-        self._matches, self._current_match = {}, None
-        self.queue_draw()
-
-    @property
-    def has_matches(self) -> bool:
-        """Whether matches of Find are highlighted."""
-        return bool(self._matches)
-
-    def _draw_tiles(
-        self,
-        snapshot: Gtk.Snapshot,
-        *,
-        origin: tuple[float, float],
-        box: PageBox,
-        ready: list[tuple[TileKey, Gdk.Texture]],
-        missing: bool,
-    ) -> None:
-        """Draw the tiles of a page at the current zoom, over the page at another zoom if some are missing."""
-        x, y = origin
-        if missing:
-            self._draw_placeholder(snapshot, x, y, box, self._scale)
-        for key, texture in ready:
-            self._append_tile(snapshot, x, y, key, texture)
-
-    def _draw_annotations(
-        self, snapshot: Gtk.Snapshot, x: float, y: float, box: PageBox, draw_tiles: Callable[[Gtk.Snapshot], None]
-    ) -> None:
-        """Paint the annotations Penfold paints of a page over it, and the one being made."""
-        assert self.renderer is not None
-        page = self.renderer.layout[box.page]
-        self.annotation_layer.snapshot(
-            snapshot, page, (x, y, self.zoom), draw_tiles, also=self._preview, looks=self._looks
-        )
-
-    def _draw_mark(self, snapshot: Gtk.Snapshot, x: float, y: float, box: PageBox) -> None:
-        """Outline the marked annotation, if it is on this page, in the accent colour."""
-        if self._marked is None or self.renderer is None:
-            return
-        page = self.renderer.layout[box.page]
-        bounds = self.annotation_bounds(page, self._marked)
-        if bounds is None:
-            return
-        left, top, right, bottom = bounds
-        zoom = self.zoom
-        outline = Gsk.RoundedRect()  # init_from_rect fills it in place (what it returns is empty in Python).
-        outline.init_from_rect(
-            Graphene.Rect().init(
-                x + left * zoom - MARK_MARGIN,
-                y + top * zoom - MARK_MARGIN,
-                (right - left) * zoom + 2 * MARK_MARGIN,
-                (bottom - top) * zoom + 2 * MARK_MARGIN,
-            ),
-            MARK_RADIUS,
-        )
-        color = Adw.StyleManager.get_default().get_accent_color_rgba()
-        snapshot.append_border(outline, [MARK_WIDTH] * 4, [color] * 4)
 
     def annotation_bounds(self, page: ShownPage, annotation: Annotation) -> Rectangle | None:
         """Where an annotation is on a page as shown, in points (None if on another page): a callout's line too."""
@@ -1208,36 +964,8 @@ class DocumentView(Gtk.Widget, Gtk.Scrollable):
 
     def set_marked(self, annotation: Annotation | None) -> None:
         """Outline an annotation (None: none), while its menu is open."""
-        self._marked = annotation
+        self.marked = annotation
         self.queue_draw()
-
-    def _draw_matches(self, snapshot: Gtk.Snapshot, x: float, y: float, box: PageBox) -> None:
-        for result in self._matches.get(box.page, []):
-            color = rgba(CURRENT_MATCH_COLOR if result is self._current_match else MATCH_COLOR)
-            for left, top, right, bottom in result.rectangles:
-                bounds = Graphene.Rect().init(
-                    x + left * self.zoom, y + top * self.zoom, (right - left) * self.zoom, (bottom - top) * self.zoom
-                )
-                snapshot.append_color(color, bounds)
-
-    def _draw_selection(self, snapshot: Gtk.Snapshot, x: float, y: float, box: PageBox) -> None:
-        """Highlight the selected text of a page with the accent colour."""
-        if self.selection is None or self.content is None or self.renderer is None:
-            return
-        selection = self.selection.page_selections(self.renderer.page_sizes).get(box.page)
-        if selection is None:
-            return
-        color = Adw.StyleManager.get_default().get_accent_color_rgba()
-        color.alpha = SELECTION_OPACITY
-        page = self.renderer.layout[box.page]
-        rectangles = self.content.selection_rectangles(
-            page.source, source_selection(page, selection), self.selection.style
-        )
-        for left, top, right, bottom in (page.from_source(rectangle) for rectangle in rectangles):
-            bounds = Graphene.Rect().init(
-                x + left * self.zoom, y + top * self.zoom, (right - left) * self.zoom, (bottom - top) * self.zoom
-            )
-            snapshot.append_color(color, bounds)
 
     # Mouse and keyboard.
 
@@ -1436,7 +1164,7 @@ class DocumentView(Gtk.Widget, Gtk.Scrollable):
 
     def set_preview(self, annotation: Annotation | None) -> None:
         """Show an annotation being made over its page (None: none)."""
-        self._preview = annotation
+        self.preview = annotation
         self.queue_draw()
 
     def _on_pressed(self, _gesture: Gtk.GestureClick, n_press: int, x: float, y: float) -> None:
@@ -1547,7 +1275,7 @@ class DocumentView(Gtk.Widget, Gtk.Scrollable):
             return
         if self._shape_start is not None:
             self._draw_shape(gesture, offset_x, offset_y)
-            shape, self._shape_start = self._preview, None
+            shape, self._shape_start = self.preview, None
             self.set_preview(None)
             if shape is not None:
                 self.emit("shape-drawn", shape)

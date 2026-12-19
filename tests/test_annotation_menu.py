@@ -117,7 +117,7 @@ def test_a_right_click_opens_the_menu_of_the_annotation_under_it(annotated_windo
     highlight = annotation(window, Kind.HIGHLIGHT)
     assert editing.menu is not None
     assert editing.menu.get_visible()
-    assert (editing.annotation, window.document_view._marked) == (highlight, highlight)  # Outlined.
+    assert (editing.annotation, window.document_view.marked) == (highlight, highlight)  # Outlined.
     color = window.lookup_action("annotation-menu-color")
     assert color is not None
     state = color.get_state()
@@ -126,7 +126,7 @@ def test_a_right_click_opens_the_menu_of_the_annotation_under_it(annotated_windo
     menu = editing.menu
     menu.popdown()
     process_pending_events()
-    assert (editing.menu is None, window.document_view._marked is None) == (True, True)  # mypy narrows menu
+    assert (editing.menu is None, window.document_view.marked is None) == (True, True)  # mypy narrows menu
 
 
 def test_a_right_click_elsewhere_does_nothing(annotated_window: "PenfoldWindow") -> None:
@@ -421,13 +421,13 @@ def test_a_cloudy_text_box_shows_its_cloud_while_it_is_written(annotated_window:
     view = window.document_view
     editor = view.text_editor
     assert editor is not None
-    assert view._preview is not None
-    assert (view._preview.text, view._preview.style.cloudy, view._preview.rectangle) == ("", True, cloudy.rectangle)
+    assert view.preview is not None
+    assert (view.preview.text, view.preview.style.cloudy, view.preview.rectangle) == ("", True, cloudy.rectangle)
     editor.text_view.get_buffer().set_text("A new text, long enough to need a few more lines in this box. " * 3)
-    assert view._preview.rectangle[3] > cloudy.rectangle[3]  # It follows the box as it grows.
+    assert view.preview.rectangle[3] > cloudy.rectangle[3]  # It follows the box as it grows.
     editor.finish(apply=True)
     process_pending_events()
-    assert (view._preview is None, annotation(window, Kind.TEXT_BOX).style.cloudy) == (True, True)
+    assert (view.preview is None, annotation(window, Kind.TEXT_BOX).style.cloudy) == (True, True)
 
 
 @pytest.fixture
@@ -1036,17 +1036,17 @@ def test_edit_text_writes_a_callout_with_its_line_shown(callout_window: "Penfold
     assert editor is not None
     assert editor.text == "Old callout"
     assert view._hidden is old
-    assert view._preview is not None
-    shown = view._preview
+    assert view.preview is not None
+    shown = view.preview
     # Its line alone: its tip and its knee where they were, joined to the box as tall as its text.
     assert (shown.callout[:2], shown.text) == (old.callout[:2], "")
     assert shown.callout[2][1] == pytest.approx((shown.rectangle[1] + shown.rectangle[3]) / 2)
     editor.text_view.get_buffer().set_text("A new text, long enough to need a few more lines in this box. " * 3)
-    assert view._preview.rectangle[3] > shown.rectangle[3]  # It follows the box as it grows.
+    assert view.preview.rectangle[3] > shown.rectangle[3]  # It follows the box as it grows.
     editor.finish(apply=True)
     process_pending_events()
     changed = annotation(window, Kind.CALLOUT)
-    assert (view._hidden is None, view._preview is None) == (True, True)
+    assert (view._hidden is None, view.preview is None) == (True, True)
     assert changed.text.startswith("A new text")
     assert changed.rectangle[3] > old.rectangle[3]
     assert changed.callout[2][1] == pytest.approx((changed.rectangle[1] + changed.rectangle[3]) / 2)
