@@ -1,7 +1,6 @@
 """The main window: the welcome page, or a PDF with its header and zoom buttons."""
 
 import logging
-import threading
 from collections.abc import Callable
 from gettext import gettext as _
 from gettext import ngettext
@@ -16,8 +15,7 @@ from penfold.document.document import OpenDocument
 from penfold.document.history import Change, Command
 from penfold.document.initial_view import InitialView
 from penfold.document.pages import PaperSize
-from penfold.document.saving import SavePlan, save
-from penfold.errors import AssemblyNotAllowedError, DocumentOpenError, PasswordRequiredError, PenfoldError, SaveError
+from penfold.errors import AssemblyNotAllowedError, DocumentOpenError, PasswordRequiredError, PenfoldError
 from penfold.rendering.renderer import Renderer, measure
 from penfold.rendering.text_search import ContextReader
 from penfold.ui.annotating import Annotating
@@ -41,15 +39,13 @@ from penfold.ui.dialogs.add_pages_dialog import PagesToAdd, PenfoldAddPagesDialo
 from penfold.ui.dialogs.extract_pages_dialog import PagesToExtract, PenfoldExtractPagesDialog
 from penfold.ui.dialogs.merge_dialog import PdfsToMerge, PenfoldMergeDialog
 from penfold.ui.dialogs.password_question import password_question
-from penfold.ui.dialogs.print_dialog import PenfoldPrintDialog
 from penfold.ui.dialogs.properties_dialog import PenfoldPropertiesDialog
 from penfold.ui.dialogs.protection_dialog import PenfoldProtectionDialog
-from penfold.ui.dialogs.save_as_dialog import PenfoldSaveAsDialog
 from penfold.ui.dialogs.signature_dialog import PenfoldSignatureDialog
 from penfold.ui.document_header import UNSAVED_MARK, PenfoldDocumentHeader
+from penfold.ui.document_saving import DocumentSaving
 from penfold.ui.document_view import DocumentView, LayoutTicks, ReadingPosition, Start
 from penfold.ui.extraction import PageExtraction
-from penfold.ui.file_dialogs import pdf_file_dialog
 from penfold.ui.menus import attach_main_menu
 from penfold.ui.preferences_dialog import (
     AUTHOR_NAME_KEY,
@@ -59,7 +55,6 @@ from penfold.ui.preferences_dialog import (
     RESPECT_PERMISSIONS_KEY,
     SHOW_ANNOTATION_BAR_KEY,
 )
-from penfold.ui.printing import DocumentPrinting
 from penfold.ui.recent_documents import recent_documents
 from penfold.ui.recent_list import RecentPopover
 from penfold.ui.respected_view import NO_PANEL, requested_destination, requested_layout, requested_panel
@@ -122,10 +117,6 @@ SAVE_ACTIONS = {
     "save-as": ["<Shift><Control>s"],
     "print": [],
 }
-# Answers to the question about unsaved changes.
-RESPONSE_CANCEL = "cancel"
-RESPONSE_DISCARD = "discard"
-RESPONSE_SAVE = "save"
 QUARTER_TURN = 90
 HALF_TURN = 180
 WINDOW_ACCELERATORS = {
@@ -164,8 +155,6 @@ class PenfoldWindow(Adw.ApplicationWindow):
         super().__init__(application=application)
         self.document: OpenDocument | None = None
         self.renderer: Renderer | None = None
-        self._saving = False
-        self._close_confirmed = False
         self._edit_toast: tuple[Adw.Toast, Command] | None = None
         # Recognizing text, from its dialogue to the edit at the end; it stops if the document is closed meanwhile.
         self._text_recognizing: TextRecognizing | None = None
@@ -175,6 +164,7 @@ class PenfoldWindow(Adw.ApplicationWindow):
         self._history = recent_documents(self._settings)
         self._settings.connect(f"changed::{RESPECT_PERMISSIONS_KEY}", self._on_respect_permissions_changed)
         self.slideshow = Slideshow(self, self.document_view, self._show_around_pages)
+        self.document_saving = DocumentSaving(self)
         # Whether the panel and the annotation bar were shown before the slides hid them.
         self._shown_around = (True, False)
         # The layout the reader chose last, for the documents that do not impose theirs ("Respect Initial View").
@@ -226,7 +216,7 @@ class PenfoldWindow(Adw.ApplicationWindow):
             "find": self.open_find,
             "find-next": lambda: self._find_step(1),
             "find-previous": lambda: self._find_step(-1),
-            "print-shortcut": self._print_shortcut,
+            "print-shortcut": self.document_saving.print_shortcut,
             "slideshow": self.slideshow.start,
             "protection": self._show_protection,
             "properties": self._show_properties,
@@ -246,9 +236,9 @@ class PenfoldWindow(Adw.ApplicationWindow):
             "extract-pages": self._open_extract_pages_dialog,
             "recognize-text": lambda: self._open_recognize_text_dialog(selected=False),
             "recognize-pages-text": lambda: self._open_recognize_text_dialog(selected=True),
-            "save": self.save,
-            "save-as": self.save_as,
-            "print": self._open_print_dialog,
+            "save": self.document_saving.save,
+            "save-as": self.document_saving.save_as,
+            "print": self.document_saving.open_print_dialog,
         }
         for name, edit in editing.items():
             action = Gio.SimpleAction(name=name, enabled=False)
@@ -283,7 +273,8 @@ class PenfoldWindow(Adw.ApplicationWindow):
         assert callable(handler)
         handler()
 
-    def _enable_action(self, name: str, enabled: bool) -> None:
+    def enable_action(self, name: str, enabled: bool) -> None:
+        """Turn on or off one of the window's actions."""
         action = self.lookup_action(name)
         assert isinstance(action, Gio.SimpleAction)
         action.set_enabled(enabled)
@@ -306,7 +297,7 @@ class PenfoldWindow(Adw.ApplicationWindow):
             ("undo", document is not None and document.can_undo),
             ("redo", document is not None and document.can_redo),
         ):
-            self._enable_action(name, enabled)
+            self.enable_action(name, enabled)
 
     def _add_delete_key(self) -> None:
         """Add the keys without Control: Delete, F2, the Menu key (or Shift+F10), and H and U.
@@ -424,7 +415,7 @@ class PenfoldWindow(Adw.ApplicationWindow):
             ("recognize-text", modify),
             ("recognize-pages-text", modify and bool(self.pages_view.selected_pages())),
         ):
-            self._enable_action(name, enabled)
+            self.enable_action(name, enabled)
 
     def _rotate_selected_pages(self, degrees: int) -> None:
         if self.document is not None:
@@ -480,10 +471,10 @@ class PenfoldWindow(Adw.ApplicationWindow):
             )
         except AssemblyNotAllowedError:
             message = _("The user access permissions of “{name}” do not allow adding its pages")
-            self._show_message(message.format(name=source.name))
+            self.show_message(message.format(name=source.name))
             return
         except DocumentOpenError:
-            self._show_message(_("Could not open “{name}”").format(name=source.name))
+            self.show_message(_("Could not open “{name}”").format(name=source.name))
             return
         command = AddPages(document, added, choice.position)
         document.execute(command)
@@ -512,7 +503,7 @@ class PenfoldWindow(Adw.ApplicationWindow):
         """Ask which pages to recognize: from the thumbnails, the selected ones; from the document menu, all."""
         if self.document is None:
             return
-        self._text_recognizing = TextRecognizing(self, self.document, self._show_message, self._show_toast)
+        self._text_recognizing = TextRecognizing(self, self.document, self.show_message, self._show_toast)
         self._text_recognizing.open_dialog(self.pages_view.selected_pages() if selected else None)
 
     def extract_pages(self, request: PagesToExtract) -> None:
@@ -584,67 +575,7 @@ class PenfoldWindow(Adw.ApplicationWindow):
             self._edit_toast = None
             toast.dismiss()
 
-    # Saving.
-
-    def save(self, then: Callable[[bool], object] | None = None) -> None:
-        """Save over the document's file, in the background; then says whether it was saved.
-
-        A new document (merged) has no file yet: it is saved as Save As does.
-        """
-        if self.document is not None and self.document.is_new:
-            self.save_as(then)
-        elif self.document is not None:
-            self._write(self.document.save_plan(), then)
-
-    def save_as(self, then: Callable[[bool], object] | None = None) -> None:
-        """Choose a file and save the document there; it becomes the document's file.
-
-        Asked by the user (without then) for a document with a form, it first asks whether to flatten it, if the PDF
-        allows changing its content.
-        """
-        if self.document is None:
-            return
-        if then is None and self.document.form_fields and self.document.permissions.modify:
-            dialog = PenfoldSaveAsDialog()
-            dialog.connect("continue-requested", lambda _dialog, flatten: self._choose_target(None, flatten=flatten))
-            dialog.present(self)
-        else:
-            self._choose_target(then, flatten=False)
-
-    def _choose_target(self, then: Callable[[bool], object] | None, *, flatten: bool) -> None:
-        """Choose where to save; a flattened copy is proposed as "name_flattened.pdf"."""
-        if self.document is None:
-            return
-        path = self.document.path
-        if flatten:
-            path = path.with_name(path.stem + _("_flattened.pdf"))
-        dialog = pdf_file_dialog(_("Save As"), Gio.File.new_for_path(str(path)))
-        dialog.save(self, None, self._on_save_as_chosen, (then, flatten))
-
-    def _on_save_as_chosen(
-        self,
-        dialog: Gtk.FileDialog,
-        result: Gio.AsyncResult,
-        request: tuple[Callable[[bool], object] | None, bool],
-    ) -> None:
-        then, flatten = request
-        try:
-            file = dialog.save_finish(result)
-        except GLib.Error:
-            file = None  # Cancelled.
-        path = file.get_path() if file is not None else None
-        if self.document is None or path is None:
-            if then is not None:
-                then(False)
-            return
-        self._write(self.document.save_plan(Path(path), flatten=flatten), then)
-
-    def _print_shortcut(self) -> None:
-        """Ctrl+P prints; in a PDF that does not allow it, where Print is greyed out, it says so."""
-        if self.document is not None and not self.document.permissions.print:
-            self.toast_overlay.add_toast(Adw.Toast(title=_("This PDF does not allow printing")))
-        else:
-            self.activate_action("win.print", None)
+    # The document's menu and title, its layout, and what is around its pages.
 
     def _show_protection(self) -> None:
         """Show what the document asks of whoever opens it, to change it as one edit.
@@ -663,77 +594,6 @@ class PenfoldWindow(Adw.ApplicationWindow):
         if self.document is not None:
             self.document_view.finish_editing()
             PenfoldPropertiesDialog(self.document).present(self)
-
-    def _open_print_dialog(self) -> None:
-        """Ask which annotations to print, then print with the system's dialogue.
-
-        Without any annotation there is nothing to ask: the system's dialogue opens at once.
-        """
-        document = self.document
-        if document is None:
-            return
-        printing = DocumentPrinting(self, document, self._show_message)
-        if not document.annotations:
-            printing.start(frozenset())
-            return
-        dialog = PenfoldPrintDialog()
-        dialog.connect("print-requested", lambda _dialog, left_out: printing.start(left_out))
-        dialog.present(self)
-
-    def _write(self, plan: SavePlan, then: Callable[[bool], object] | None) -> None:
-        """Write a plan in a worker thread, keeping the window responsive; report how it went in the main thread."""
-        document = self.document
-        self._saving = True
-        self._update_save_actions()
-
-        def work() -> None:
-            try:
-                failed = save(plan)
-            except SaveError:
-                logger.exception("Could not save %s", plan.target)
-                GLib.idle_add(finish, False, 0)
-            else:
-                GLib.idle_add(finish, True, failed)
-
-        def finish(saved: bool, failed_fields: int) -> bool:
-            self._saving = False
-            if failed_fields:
-                # A field that fails does not stop the save, but the reader must know.
-                message = ngettext(
-                    "The value of {count} form field could not be saved",
-                    "The values of {count} form fields could not be saved",
-                    failed_fields,
-                )
-                self.toast_overlay.add_toast(Adw.Toast(title=message.format(count=failed_fields)))
-            if document is not None and document is self.document:
-                if saved and plan.flatten:
-                    # An exported copy: the document keeps its file and its changes.
-                    message = _("Flattened copy saved as “{name}”").format(name=plan.target.name)
-                    self.toast_overlay.add_toast(Adw.Toast(title=message))
-                elif saved:
-                    document.mark_saved(plan)
-                else:
-                    self._show_message(_("Could not save “{name}”").format(name=plan.target.name))
-            self._update_save_actions()
-            if then is not None:
-                then(saved)
-            return GLib.SOURCE_REMOVE
-
-        threading.Thread(target=work, name="penfold-save", daemon=True).start()
-
-    def _update_save_actions(self) -> None:
-        """Save while not saving; a PDF with permissions too, keeping them. Print only if the PDF allows it.
-
-        A signed PDF is never saved over (it has no changes to save, and saving would break its signatures).
-        """
-        document = self.document
-        enabled = document is not None and not self._saving
-        for name, allowed in (
-            ("save", document is not None and not document.signed),
-            ("save-as", True),
-            ("print", document is not None and document.permissions.print),
-        ):
-            self._enable_action(name, enabled and allowed)
 
     def _show_title(self) -> None:
         """The document's title and file name in the header, and in the window's title, with "• " for changes."""
@@ -774,13 +634,13 @@ class PenfoldWindow(Adw.ApplicationWindow):
     def _update_layout_actions(self) -> None:
         """The layout ticks need a document; First page alone, also Two pages."""
         enabled = self.document is not None
-        self._enable_action("continuous", enabled)
-        self._enable_action("two-pages", enabled)
-        self._enable_action("first-page-alone", enabled and self._layout_tick("two-pages"))
+        self.enable_action("continuous", enabled)
+        self.enable_action("two-pages", enabled)
+        self.enable_action("first-page-alone", enabled and self._layout_tick("two-pages"))
 
     def _set_document_actions_enabled(self, enabled: bool) -> None:
         for name in DOCUMENT_ACTIONS:
-            self._enable_action(name, enabled)
+            self.enable_action(name, enabled)
         self._show_signed()
         self._update_layout_actions()
         self._update_zoom_actions()
@@ -788,7 +648,7 @@ class PenfoldWindow(Adw.ApplicationWindow):
         self._update_page_actions()
         self.bookmark_editing.update_actions()
         self.annotating.update_actions()
-        self._update_save_actions()
+        self.document_saving.update_actions()
 
     def _show_signed(self) -> None:
         """A signed PDF says so on top, as soon as it opens, and has its protection greyed out: nothing may change it.
@@ -798,7 +658,7 @@ class PenfoldWindow(Adw.ApplicationWindow):
         signed = self.document is not None and self.document.signed
         self.signatures_banner.set_revealed(signed)
         if signed:
-            self._enable_action("protection", False)
+            self.enable_action("protection", False)
 
     def _on_annotation_toolbar_shown(self, toolbar: AnnotationToolbar, _property: GObject.ParamSpec) -> None:
         """While the annotation bar is shown, the toasts rise above it."""
@@ -839,7 +699,7 @@ class PenfoldWindow(Adw.ApplicationWindow):
             ("zoom-in", self.document_view.can_zoom_in),
             ("zoom-out", self.document_view.can_zoom_out),
         ):
-            self._enable_action(name, enabled)
+            self.enable_action(name, enabled)
 
     def _show_around_pages(self, shown: bool) -> None:
         """For the slides, hide the header, the panel, the annotation bar and the zoom buttons; then bring them back.
@@ -1130,7 +990,7 @@ class PenfoldWindow(Adw.ApplicationWindow):
         if window._show_document(document, quiet=True):
             return True
         window.destroy()
-        self._show_message(_("Could not open “{name}”").format(name=document.file_name))
+        self.show_message(_("Could not open “{name}”").format(name=document.file_name))
         return False
 
     def open_last_document(self) -> bool:
@@ -1180,7 +1040,7 @@ class PenfoldWindow(Adw.ApplicationWindow):
         elif asked:
             self.open_file(path)
         else:
-            self.confirm_discard(lambda proceed: proceed and self.open_file(path))
+            self.document_saving.confirm_discard(lambda proceed: proceed and self.open_file(path))
 
     def bring_forward(self, other: "PenfoldWindow") -> None:
         """Bring another window to the front, as soon as this one has the focus (it may be back from a file chooser).
@@ -1319,7 +1179,7 @@ class PenfoldWindow(Adw.ApplicationWindow):
 
     def _cannot_open(self, path: Path, error: DocumentOpenError) -> None:
         logger.warning("Could not open %s (%s)", path, type(error).__name__)
-        self._show_message(_("Could not open “{name}”").format(name=path.name))
+        self.show_message(_("Could not open “{name}”").format(name=path.name))
 
     def merge_files(self, paths: list[Path]) -> None:
         """Open Merge PDFs, with these files in the list, asking first about unsaved changes."""
@@ -1332,7 +1192,7 @@ class PenfoldWindow(Adw.ApplicationWindow):
             dialog.connect("merge-requested", lambda _dialog, request: self.merge(request))
             dialog.present(self)
 
-        self.confirm_discard(open_dialog)
+        self.document_saving.confirm_discard(open_dialog)
 
     def merge(self, request: PdfsToMerge) -> None:
         """Show the merged PDFs, unsaved, with its bookmarks in sight; say so, or why they cannot be merged."""
@@ -1347,11 +1207,11 @@ class PenfoldWindow(Adw.ApplicationWindow):
             )
         except PenfoldError as error:
             logger.warning("Could not merge (%s)", type(error).__name__)
-            self._show_message(_("Could not merge the PDFs"))
+            self.show_message(_("Could not merge the PDFs"))
             return
         # Its pages may not be drawable (Poppler counts fewer than pikepdf): its file, not saved yet, is not named.
         if not self._show_document(document, quiet=True):
-            self._show_message(_("Could not merge the PDFs"))
+            self.show_message(_("Could not merge the PDFs"))
             return
         self.sidebar.show_view(sidebar_views.BOOKMARKS)
         count = document.page_count
@@ -1440,7 +1300,7 @@ class PenfoldWindow(Adw.ApplicationWindow):
     def _cannot_show(self, document: OpenDocument, *, quiet: bool) -> bool:
         """Close a document that cannot be shown and return False; say so, unless quiet."""
         if not quiet:
-            self._show_message(_("Could not open “{name}”").format(name=document.file_name))
+            self.show_message(_("Could not open “{name}”").format(name=document.file_name))
         document.close()
         return False
 
@@ -1503,7 +1363,7 @@ class PenfoldWindow(Adw.ApplicationWindow):
             self.attachments_view.attachments_changed()
         if Change.PERMISSIONS in changes:
             self._update_page_actions()
-            self._update_save_actions()
+            self.document_saving.update_actions()
             self.bookmark_editing.update_actions()
             self.annotating.update_actions()
             self.attachment_editing.update_actions()
@@ -1568,7 +1428,8 @@ class PenfoldWindow(Adw.ApplicationWindow):
             self.document.close()
         self.document, self.renderer = None, None
 
-    def _show_message(self, heading: str, body: str = "") -> None:
+    def show_message(self, heading: str, body: str = "") -> None:
+        """Tell something in a dialogue with OK, over the window."""
         # A single button answers both Enter and Esc, as GNOME's guidelines say.
         dialog = Adw.AlertDialog(heading=heading, body=body, default_response="ok", close_response="ok")
         dialog.add_response("ok", _("_OK"))
@@ -1585,61 +1446,6 @@ class PenfoldWindow(Adw.ApplicationWindow):
         elif paths:
             self.open_chosen(paths[0])
         return bool(paths)
-
-    # Unsaved changes.
-
-    def confirm_discard(self, then: Callable[[bool], object]) -> None:
-        """Before the document is replaced or closed, ask what to do with unsaved changes; then says whether to go on.
-
-        Without unsaved changes nothing is asked. Save saves (asking where if it has to) and goes on only if it was
-        saved; Discard goes on; Cancel, or closing the question, does not. What is being edited on a page counts: it is
-        accepted first, as closing the window does (a text box being written, with Ctrl+Q or Ctrl+O).
-        """
-        self.document_view.finish_editing()
-        document = self.document
-        if document is None or not document.is_modified:
-            then(True)
-            return
-        dialog = _save_question()
-        dialog.connect("response", self._on_unsaved_response, then)
-        self.present()
-        dialog.present(self)
-
-    def _on_unsaved_response(self, dialog: Adw.AlertDialog, response: str, then: Callable[[bool], object]) -> None:
-        # Closing the question answers again with the close response: only the first answer counts.
-        dialog.disconnect_by_func(self._on_unsaved_response)
-        if response == RESPONSE_SAVE:
-            self.save(then)
-        else:
-            then(response == RESPONSE_DISCARD)
-
-    def close_after_asking(self, then: Callable[[bool], object] | None = None) -> None:
-        """Close the window, asking first about unsaved changes; then says whether it closed (Ctrl+Q).
-
-        With a dialogue open (Properties…), it does what closing the window does with libadwaita: it closes the
-        dialogue, as Esc does, keeping what was chosen in it, and the window stays. Waiting for the dialogue to close
-        the window then would close it without asking about what was changed in the dialogue.
-        """
-        dialog = self.get_visible_dialog()
-        if dialog is not None:
-            dialog.close()
-            if then is not None:
-                then(False)
-            return
-
-        def close(proceed: bool) -> None:
-            if proceed:
-                self._close_confirmed = True
-                # The window refuses to close while the question is still on it: close once it has gone.
-                question = self.get_visible_dialog()
-                if question is None:
-                    self.close()
-                else:
-                    question.connect("closed", lambda _question: self.close())
-            if then is not None:
-                then(proceed)
-
-        self.confirm_discard(close)
 
     # Window size: small without a document; with one, the size it had the last time.
 
@@ -1668,8 +1474,8 @@ class PenfoldWindow(Adw.ApplicationWindow):
         What is being edited on a page counts: it is accepted first.
         """
         self.document_view.finish_editing()
-        if not self._close_confirmed and self.document is not None and self.document.is_modified:
-            self.close_after_asking()
+        if not self.document_saving.close_confirmed and self.document is not None and self.document.is_modified:
+            self.document_saving.close_after_asking()
             return True
         self._remember_size()
         self._close_document()
@@ -1732,23 +1538,3 @@ def same_file(first: Path, second: Path) -> bool:
         return first.samefile(second)
     except OSError:
         return first.absolute() == second.absolute()
-
-
-def _save_question() -> Adw.AlertDialog:
-    """Save, discard or keep the unsaved changes of a document.
-
-    The document's name is in the title of the window behind. In the heading, a long name would wrap, and GTK warns
-    about a heading that wraps.
-    """
-    dialog = Adw.AlertDialog(
-        heading=_("Save Changes?"),
-        body=_("The document contains unsaved changes. If you don’t save them, they will be permanently lost."),
-        close_response=RESPONSE_CANCEL,
-        default_response=RESPONSE_SAVE,
-    )
-    dialog.add_response(RESPONSE_CANCEL, _("_Cancel"))
-    dialog.add_response(RESPONSE_DISCARD, _("_Discard"))
-    dialog.add_response(RESPONSE_SAVE, _("_Save"))
-    dialog.set_response_appearance(RESPONSE_DISCARD, Adw.ResponseAppearance.DESTRUCTIVE)
-    dialog.set_response_appearance(RESPONSE_SAVE, Adw.ResponseAppearance.SUGGESTED)
-    return dialog

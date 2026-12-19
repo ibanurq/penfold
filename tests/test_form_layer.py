@@ -226,14 +226,14 @@ def test_save_as_offers_to_flatten_and_makes_an_exported_copy(
     assert document is not None
     type_in(editors(form_window)["notes"], "Hello")
     chosen = ChosenFile(tmp_path / "copy.pdf")
-    monkeypatch.setattr("penfold.ui.window.pdf_file_dialog", chosen)
+    monkeypatch.setattr("penfold.ui.document_saving.pdf_file_dialog", chosen)
     form_window.activate_action("win.save-as", None)
     dialog = form_window.get_visible_dialog()
     assert isinstance(dialog, PenfoldSaveAsDialog)
     assert not dialog.flatten_row.get_active()
     dialog.flatten_row.set_active(True)
     dialog.continue_button.emit("clicked")
-    wait_until(lambda: chosen.path.exists() and not form_window._saving)
+    wait_until(lambda: chosen.path.exists() and not form_window.document_saving._saving)
     assert chosen.proposed == "form_flattened.pdf"
     with pikepdf.open(chosen.path) as pdf:
         assert "/AcroForm" not in pdf.Root
@@ -245,9 +245,9 @@ def test_save_as_without_a_form_goes_straight_to_the_file(
 ) -> None:
     assert open_and_wait(window, make_pdf(tmp_path / "plain.pdf"))
     chosen = ChosenFile(tmp_path / "copy.pdf")
-    monkeypatch.setattr("penfold.ui.window.pdf_file_dialog", chosen)
+    monkeypatch.setattr("penfold.ui.document_saving.pdf_file_dialog", chosen)
     window.activate_action("win.save-as", None)
-    wait_until(lambda: chosen.path.exists() and not window._saving)
+    wait_until(lambda: chosen.path.exists() and not window.document_saving._saving)
     assert window.get_visible_dialog() is None
     assert window.document is not None
     assert window.document.path == chosen.path

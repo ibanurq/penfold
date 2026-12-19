@@ -100,8 +100,8 @@ def test_merging_shows_the_new_document_with_its_bookmarks(
     assert window.sidebar.visible_view == sidebar.BOOKMARKS
     assert window.get_title() == "• merged.pdf — Penfold"
     saved_as: list[bool] = []
-    monkeypatch.setattr(window, "save_as", lambda *_arguments: saved_as.append(True))
-    window.save()
+    monkeypatch.setattr(window.document_saving, "save_as", lambda *_arguments: saved_as.append(True))
+    window.document_saving.save()
     assert saved_as == [True]  # a new document is saved where the user says
 
 

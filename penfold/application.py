@@ -157,7 +157,7 @@ class PenfoldApplication(Adw.Application):
                 pdf_file_dialog(_("Open a PDF")).open(window, None, self._on_open_chosen, window)
 
         if isinstance(window, PenfoldWindow) and not window.opens_in_new_windows:
-            window.confirm_discard(choose)
+            window.document_saving.confirm_discard(choose)
         else:
             choose(True)
 
@@ -184,6 +184,6 @@ class PenfoldApplication(Adw.Application):
 
         def close_next(proceed: bool = True) -> None:
             if proceed and windows:
-                windows.pop(0).close_after_asking(close_next)
+                windows.pop(0).document_saving.close_after_asking(close_next)
 
         close_next()

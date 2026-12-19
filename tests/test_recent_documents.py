@@ -275,7 +275,7 @@ def test_a_document_saved_under_another_name_is_remembered_by_its_new_file(
     report, copy = make_pdf(tmp_path / "report.pdf"), tmp_path / "copy.pdf"
     assert open_and_wait(window, report)
     assert window.document is not None
-    window._write(window.document.save_plan(copy), None)
+    window.document_saving._write(window.document.save_plan(copy), None)
     wait_until(lambda: recent_documents(remembering).documents()[:1] == [copy])
     assert recent_documents(remembering).documents() == [copy, report]
 

@@ -253,7 +253,7 @@ def test_saving_to_another_file_makes_it_the_document(window: "PenfoldWindow", t
     document = window.document
     assert document is not None
     saved: list[bool] = []
-    window._write(document.save_plan(tmp_path / "copy.pdf"), saved.append)
+    window.document_saving._write(document.save_plan(tmp_path / "copy.pdf"), saved.append)
     wait_until(lambda: bool(saved))
     assert saved == [True]
     assert window.get_title() == "copy.pdf — Penfold"
@@ -267,7 +267,7 @@ def test_a_failed_save_is_reported_and_keeps_the_changes(window: "PenfoldWindow"
     select(window, 0)
     window.activate_action("win.rotate-pages-right", None)
     saved: list[bool] = []
-    window._write(document.save_plan(tmp_path / "missing" / "copy.pdf"), saved.append)
+    window.document_saving._write(document.save_plan(tmp_path / "missing" / "copy.pdf"), saved.append)
     wait_until(lambda: bool(saved))
     assert saved == [False]
     assert document.is_modified
@@ -291,7 +291,7 @@ def test_an_unexpected_error_while_saving_is_reported_and_saving_can_be_tried_ag
     select(window, 0)
     window.activate_action("win.rotate-pages-right", None)
     saved: list[bool] = []
-    window._write(document.save_plan(), saved.append)
+    window.document_saving._write(document.save_plan(), saved.append)
     wait_until(lambda: bool(saved))
     assert saved == [False]
     assert document.is_modified

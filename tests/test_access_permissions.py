@@ -77,7 +77,7 @@ def test_changes_to_a_pdf_that_denies_something_are_offered_to_be_saved(locked_w
     document = locked_window.document
     assert document is not None
     document.execute(RotatePages(document, [0], 90))
-    locked_window.confirm_discard(lambda _proceed: None)
+    locked_window.document_saving.confirm_discard(lambda _proceed: None)
     dialog = locked_window.get_visible_dialog()
     assert isinstance(dialog, Adw.AlertDialog)
     assert dialog.get_heading() == "Save Changes?"
