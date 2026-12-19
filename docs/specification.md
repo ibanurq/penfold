@@ -78,7 +78,6 @@ arrive through GNOME’s portals (file chooser, “Open With”, drag and drop),
 penfold/
 ├── main.py, application.py   Start-up, the single application instance, its windows and global actions.
 ├── config.py, errors.py      Version and app ID (filled in by Meson); the errors explained to the user.
-├── home_access.py            Whether documents can be opened again after a restart (the Flatpak's home folder).
 ├── document/                 The PDF and its changes. No GTK, no Poppler: pikepdf (and Pillow, for images) only.
 │   ├── document.py           OpenDocument: an open PDF and everything that can be edited in it, with its history.
 │   ├── sources.py            The source PDFs whose pages make up the document (the opened one and those added).
@@ -99,7 +98,11 @@ penfold/
 ├── recognition/              Recognizing the text of pages with Tesseract, a program run apart, in a thread of its own;
 │                             the files of its languages (models.json: each with its size and fingerprint).
 ├── network/                  All that connects to the internet (downloading a file), and whether the Flatpak may.
+├── system/                   All that depends on the system: the Flatpak and its permissions, the language and the
+│                             region, opening a file with its program, finding a program.
 └── ui/                       The interface: window, headers, document view, side panel, dialogs. GTK 4 + libadwaita.
+                              The window and the document view are split into pieces with one job each (saving,
+                              opening, the page actions, the side panel; placing, drawing, the mouse and the keys).
 data/
 ├── ui/                       The interface in Blueprint (.blp), one file per piece of ui/.
 ├── icons/                    The app icon and the symbolic icons Adwaita does not have.
@@ -112,12 +115,15 @@ build-aux/                    The Flatpak manifest, scripts to set up the tools 
 ```
 
 - **Layers.** `ui` uses `network`, `recognition`, `rendering` and `document`; `recognition` uses `rendering` and
-  `document`; `rendering` uses `document`; **`document` uses none of them**, and neither does `network` (a test,
-  `tests/test_architecture.py`, checks it). So the logic of the PDF, where data can be lost, is tested without
-  windows, and could be reused elsewhere.
+  `document`; `rendering` uses `document`; **`document` uses none of them**, and neither does `network`; `system`
+  uses only `errors` and `config`, and any of them may use it (a test, `tests/test_architecture.py`, checks it all).
+  So the logic of the PDF, where data can be lost, is tested without windows, and could be reused elsewhere.
 - **The internet, only in `network/`.** No other file uses anything that connects (a test,
   `tests/test_network_use.py`, reads every file to check it), and the tests never connect: they download from a server
   of their own on the computer, or not at all.
+- **The system, only in `system/`.** No other file reads the Flatpak's description, uses fixed paths of the system
+  (`/usr`, `/run`, `/tmp`) or asks the system for its language, region or programs (a test,
+  `tests/test_system_use.py`, checks a list of them). So another system needs changes there only.
 - **Interface in Blueprint.** Windows and dialogs are described in `.blp` files, compiled to GtkBuilder when building,
   and bound to Python classes with `@Gtk.Template`.
 - **Actions.** Every command (open, save, undo, turn pages, delete…) is a `Gio.SimpleAction` (`app.open`, `win.undo`),
