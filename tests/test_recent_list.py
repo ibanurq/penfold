@@ -65,8 +65,8 @@ def remove_button(recent_list: RecentList, index: int) -> Gtk.Button:
 
 def open_clock(window: "PenfoldWindow") -> RecentList:
     window.recent_button.set_active(True)
-    wait_until(window.recent_popover.get_visible)
-    return window.recent_popover.recent_list
+    wait_until(window.document_opening.recent_popover.get_visible)
+    return window.document_opening.recent_popover.recent_list
 
 
 def choose_recent_in(window: "PenfoldWindow", button: Gtk.MenuButton) -> RecentList:
@@ -77,8 +77,8 @@ def choose_recent_in(window: "PenfoldWindow", button: Gtk.MenuButton) -> RecentL
     wait_until(menu.get_visible)
     window.activate_action("win.recent-documents", None)
     menu.popdown()
-    wait_until(window.menu_recent_popover.get_visible)
-    return window.menu_recent_popover.recent_list
+    wait_until(window.document_opening.menu_recent_popover.get_visible)
+    return window.document_opening.menu_recent_popover.recent_list
 
 
 def test_each_row_has_the_name_and_under_it_the_folder(tmp_path: Path) -> None:
@@ -107,7 +107,7 @@ def test_the_list_is_read_again_each_time_it_opens(
     remembered(history, tmp_path / "a.pdf")
     wait_until(window.recent_button.get_sensitive)
     open_clock(window)
-    window.recent_popover.popdown()
+    window.document_opening.recent_popover.popdown()
     history.remember(tmp_path / "b.pdf")  # Another window opened it.
     assert open_clock(window).documents == [tmp_path / "b.pdf", tmp_path / "a.pdf"]
 
@@ -147,7 +147,7 @@ def test_the_x_takes_a_document_out_of_the_list_and_the_list_stays_open(
     remove_button(recent_list, 0).emit("clicked")
     assert history.documents() == [tmp_path / "b.pdf", tmp_path / "c.pdf"]
     assert recent_list.documents == [tmp_path / "b.pdf", tmp_path / "c.pdf"]
-    assert window.recent_popover.get_visible()
+    assert window.document_opening.recent_popover.get_visible()
 
 
 def test_the_x_never_touches_the_file(history: RecentDocuments, window: "PenfoldWindow", tmp_path: Path) -> None:
@@ -164,7 +164,7 @@ def test_taking_out_the_last_one_closes_the_list_and_greys_the_clock(
     remembered(history, tmp_path / "a.pdf")
     wait_until(window.recent_button.get_sensitive)
     remove_button(open_clock(window), 0).emit("clicked")
-    wait_until(lambda: not window.recent_popover.get_visible())
+    wait_until(lambda: not window.document_opening.recent_popover.get_visible())
     wait_until(lambda: not window.recent_button.get_sensitive())
     assert history.documents() == []
 
@@ -182,7 +182,7 @@ def test_a_click_opens_the_document_in_the_window(
     wait_until(lambda: window.document is not None)
     assert window.document is not None
     assert window.document.path == report
-    assert not window.recent_popover.get_visible()
+    assert not window.document_opening.recent_popover.get_visible()
 
 
 def test_a_document_that_no_longer_exists_says_so_and_goes_out_of_the_list(
@@ -191,7 +191,7 @@ def test_a_document_that_no_longer_exists_says_so_and_goes_out_of_the_list(
     toasts: list[str] = []
     monkeypatch.setattr(window.toast_overlay, "add_toast", lambda toast: toasts.append(toast.get_title()))
     remembered(history, tmp_path / "gone.pdf", tmp_path / "other.pdf")
-    window.open_recent(tmp_path / "gone.pdf")
+    window.document_opening.open_recent(tmp_path / "gone.pdf")
     process_pending_events()
     assert toasts == ["This document no longer exists or has been moved"]  # Always the same words, without the name.
     assert (history.documents(), window.document) == ([tmp_path / "other.pdf"], None)
@@ -214,17 +214,17 @@ def test_recent_opens_the_list_under_the_main_menu_it_was_chosen_in(
     remembered(history, tmp_path / "a.pdf")
     wait_until(window.recent_button.get_sensitive)
     recent_list = choose_recent_in(window, window.welcome_menu_button)
-    assert window.menu_recent_popover.get_parent() is window.welcome_menu_button
+    assert window.document_opening.menu_recent_popover.get_parent() is window.welcome_menu_button
     assert recent_list.documents == [tmp_path / "a.pdf"]
-    window.menu_recent_popover.popdown()
-    wait_until(lambda: window.menu_recent_popover.get_parent() is None)  # Taken away once closed.
+    window.document_opening.menu_recent_popover.popdown()
+    wait_until(lambda: window.document_opening.menu_recent_popover.get_parent() is None)  # Taken away once closed.
 
 
 def test_the_document_of_the_window_is_not_in_its_own_list(
     history: RecentDocuments, window: "PenfoldWindow", tmp_path: Path
 ) -> None:
     report = make_pdf(tmp_path / "report.pdf")
-    assert window.open_file(report)
+    assert window.document_opening.open_file(report)
     process_pending_events()
     action = window.lookup_action("recent-documents")
     assert action is not None
@@ -234,7 +234,7 @@ def test_the_document_of_the_window_is_not_in_its_own_list(
     wait_until(action.get_enabled)
     recent_list = choose_recent_in(window, window.document_header.main_menu_button)
     assert recent_list.documents == [tmp_path / "other.pdf"]
-    window.menu_recent_popover.popdown()
+    window.document_opening.menu_recent_popover.popdown()
 
 
 def test_a_click_in_the_list_of_recent_opens_the_document_and_closes_it(
@@ -247,7 +247,7 @@ def test_a_click_in_the_list_of_recent_opens_the_document_and_closes_it(
     row = recent_list.get_row_at_index(0)
     assert row is not None
     recent_list.emit("row-activated", row)
-    wait_until(lambda: window.document is not None and not window.menu_recent_popover.get_visible())
+    wait_until(lambda: window.document is not None and not window.document_opening.menu_recent_popover.get_visible())
     assert window.document is not None
     assert window.document.path == report
 
@@ -262,7 +262,7 @@ def test_a_closed_window_stops_following_the_history(
     closed.destroy()  # Python still refers to it: GTK does not emit "destroy".
     process_pending_events()
     history.remember(tmp_path / "a.pdf")
-    wait_until(closed._history_monitor.is_cancelled)
+    wait_until(closed.document_opening._history_monitor.is_cancelled)
 
 
 def test_a_click_gives_the_document_before_the_list_closes(
@@ -274,11 +274,11 @@ def test_a_click_gives_the_document_before_the_list_closes(
     wait_until(window.recent_button.get_sensitive)
     recent_list = open_clock(window)
     shown_when_chosen: list[bool] = []
-    window.recent_popover.connect(
+    window.document_opening.recent_popover.connect(
         "document-chosen", lambda popover, _path: shown_when_chosen.append(popover.get_visible())
     )
     row = recent_list.get_row_at_index(0)
     assert row is not None
     recent_list.emit("row-activated", row)
-    wait_until(lambda: not window.recent_popover.get_visible())
+    wait_until(lambda: not window.document_opening.recent_popover.get_visible())
     assert shown_when_chosen == [True]

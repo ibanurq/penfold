@@ -68,7 +68,7 @@ def test_the_clock_and_recent_are_grey(window: "PenfoldWindow") -> None:
 
 def test_the_last_document_does_not_open(window: "PenfoldWindow", settings: Gio.Settings) -> None:
     settings.set_boolean("open-last-document", True)
-    assert not window.open_last_document()
+    assert not window.document_opening.open_last_document()
     process_pending_events()
     assert (window.document, window.stack.get_visible_child_name()) == (None, "welcome")
     settings.set_boolean("open-last-document", False)  # Off, as in all tests (conftest).

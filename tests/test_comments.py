@@ -106,7 +106,7 @@ def test_right_after_another_pdf_opens_the_pointer_is_over_its_pages(window: "Pe
     view.go_to(10)
     process_pending_events()
     point = widget_point(window, 10, 200, 300)
-    assert window.open_file(make_pdf(tmp_path / "leaflet.pdf", page_count=1))
+    assert window.document_opening.open_file(make_pdf(tmp_path / "leaflet.pdf", page_count=1))
     assert view.comment_at(*point) is None
     assert view.annotation_at(*point) is None
     assert view.link_at(*point) is None

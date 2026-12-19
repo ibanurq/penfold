@@ -60,7 +60,7 @@ def test_the_last_document_opens_where_it_was_left(
 ) -> None:
     report = make_pdf(tmp_path / "report.pdf", 8)
     recent_documents(settings).remember(report, ReadingPosition(5, 0.3, Fit.WIDTH, 1.0))
-    assert window.open_last_document()
+    assert window.document_opening.open_last_document()
     view = window.document_view
     wait_until(lambda: bool(view._boxes))
     process_pending_events()
@@ -75,7 +75,7 @@ def test_without_a_last_document_that_opens_the_welcome_page_stays_saying_nothin
     (tmp_path / "damaged.pdf").write_text("not a PDF")
     if last:
         last_document(settings, tmp_path / last)
-    assert not window.open_last_document()
+    assert not window.document_opening.open_last_document()
     process_pending_events()
     assert (window.document, window.stack.get_visible_child_name(), window.get_visible_dialog()) == (
         None,

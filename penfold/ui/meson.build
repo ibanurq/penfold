@@ -16,6 +16,7 @@ install_data(
   'dark_pages.py',
   'dates.py',
   'document_header.py',
+  'document_opening.py',
   'document_saving.py',
   'document_view.py',
   'extraction.py',

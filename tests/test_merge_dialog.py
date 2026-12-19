@@ -93,7 +93,7 @@ def test_merging_shows_the_new_document_with_its_bookmarks(
     from penfold.ui.sidebar import sidebar
 
     files = [PdfToMerge(outlined_pdf(tmp_path / "one.pdf")), PdfToMerge(make_pdf(tmp_path / "two.pdf"))]
-    window.merge(PdfsToMerge(files, True, True))
+    window.document_opening.merge(PdfsToMerge(files, True, True))
     document = window.document
     assert document is not None
     assert (document.page_count, document.file_name, document.is_modified) == (8, "merged.pdf", True)
@@ -115,7 +115,7 @@ def test_pdfs_whose_pages_cannot_be_prepared_for_drawing_are_not_merged(
 
     open_and_wait(window, make_pdf(tmp_path / "plain.pdf"))
     files = [PdfToMerge(make_pdf(tmp_path / "one.pdf")), PdfToMerge(make_miscounted_pdf(tmp_path / "short.pdf"))]
-    window.merge(PdfsToMerge(files, True, True))
+    window.document_opening.merge(PdfsToMerge(files, True, True))
     message = window.get_visible_dialog()
     assert isinstance(message, Adw.AlertDialog)
     assert message.get_heading() == "Could not merge the PDFs"
@@ -129,7 +129,7 @@ def test_merge_asks_first_about_unsaved_changes(window: "PenfoldWindow", tmp_pat
     document = window.document
     assert document is not None
     document.execute(RotatePages(document, [0], 90))
-    window.merge_files([])
+    window.document_opening.merge_files([])
     assert isinstance(window.get_visible_dialog(), Adw.AlertDialog)
 
 
@@ -138,7 +138,7 @@ def test_several_pdfs_dropped_open_merge_with_them(window: "PenfoldWindow", tmp_
 
     paths = [make_pdf(tmp_path / "one.pdf"), make_pdf(tmp_path / "two.pdf")]
     dropped = Gdk.FileList.new_from_list([Gio.File.new_for_path(str(path)) for path in paths])
-    assert window._on_drop(None, dropped, 0, 0)  # type: ignore[arg-type]
+    assert window.document_opening._on_drop(None, dropped, 0, 0)  # type: ignore[arg-type]
     dialog = window.get_visible_dialog()
     assert isinstance(dialog, PenfoldMergeDialog)
     assert names(dialog) == ["one.pdf", "two.pdf"]

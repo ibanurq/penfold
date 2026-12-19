@@ -25,10 +25,10 @@ ALREADY_OPEN = "This document is already open in another window"
 @pytest.fixture(autouse=True)
 def quick_waits(application: "PenfoldApplication", monkeypatch: pytest.MonkeyPatch) -> None:  # noqa: ARG001
     """The waits for the focus are shortened: the tests say themselves when a window has it."""
-    from penfold.ui import window as window_module
+    from penfold.ui import document_opening
 
-    monkeypatch.setattr(window_module, "FOCUS_WAIT_MS", 50)
-    monkeypatch.setattr(window_module, "FORWARD_CHECK_MS", 50)
+    monkeypatch.setattr(document_opening, "FOCUS_WAIT_MS", 50)
+    monkeypatch.setattr(document_opening, "FORWARD_CHECK_MS", 50)
 
 
 @pytest.fixture
@@ -98,7 +98,7 @@ def test_a_recent_document_open_in_another_window_brings_that_window_to_the_fron
 ) -> None:
     open_and_wait(other, report)
     focus = Focus(monkeypatch, window, other)
-    window.open_recent(report)
+    window.document_opening.open_recent(report)
     wait_until(lambda: focus.presented == [other])
     assert window.document is None
 
@@ -109,7 +109,7 @@ def test_a_pdf_open_in_another_window_dropped_brings_that_window_to_the_front(
     open_and_wait(window, make_pdf(tmp_path / "notes.pdf"))
     open_and_wait(other, report)
     focus = Focus(monkeypatch, window, other)
-    assert window._on_drop(Gtk.DropTarget(), dropped(report), 0, 0)
+    assert window.document_opening._on_drop(Gtk.DropTarget(), dropped(report), 0, 0)
     wait_until(lambda: focus.presented == [other])
     assert window.document is not None
     assert window.document.file_name == "notes.pdf"
@@ -137,9 +137,9 @@ def test_after_open_the_window_is_brought_once_this_one_has_the_focus_back(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """GNOME brings a window forward only when asked from the one with the focus: back from the file chooser."""
-    from penfold.ui import window as window_module
+    from penfold.ui import document_opening
 
-    monkeypatch.setattr(window_module, "FOCUS_WAIT_MS", 10_000)
+    monkeypatch.setattr(document_opening, "FOCUS_WAIT_MS", 10_000)
     open_and_wait(other, report)
     focus = Focus(monkeypatch, window, other)
     focus.give(None)  # The file chooser has it.
@@ -156,7 +156,7 @@ def test_without_the_focus_back_the_window_is_asked_for_after_a_while(
     open_and_wait(other, report)
     focus = Focus(monkeypatch, window, other)
     focus.give(None)  # A PDF dropped from the file manager, which keeps the focus.
-    assert window._on_drop(Gtk.DropTarget(), dropped(report), 0, 0)
+    assert window.document_opening._on_drop(Gtk.DropTarget(), dropped(report), 0, 0)
     wait_until(lambda: focus.presented == [other])
 
 
@@ -166,7 +166,7 @@ def test_when_the_desktop_refuses_a_toast_offers_to_show_the_window(
     open_and_wait(other, report)
     focus = Focus(monkeypatch, window, other, refused=True)
     toasts = toasts_of(monkeypatch, window)
-    window.open_recent(report)
+    window.document_opening.open_recent(report)
     wait_until(lambda: bool(toasts))
     (toast,) = toasts
     assert (toast.get_title(), toast.get_button_label()) == (ALREADY_OPEN, "_Show")
@@ -177,15 +177,15 @@ def test_when_the_desktop_refuses_a_toast_offers_to_show_the_window(
 def test_no_toast_when_the_window_comes_to_the_front(
     window: "PenfoldWindow", other: "PenfoldWindow", report: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from penfold.ui import window as window_module
+    from penfold.ui import document_opening
 
     open_and_wait(other, report)
     focus = Focus(monkeypatch, window, other)
     toasts = toasts_of(monkeypatch, window)
-    window.open_recent(report)
+    window.document_opening.open_recent(report)
     wait_until(lambda: focus.presented == [other])
     done = []
-    window_module.GLib.timeout_add(window_module.FORWARD_CHECK_MS * 3, lambda: done.append(True))
+    document_opening.GLib.timeout_add(document_opening.FORWARD_CHECK_MS * 3, lambda: done.append(True))
     wait_until(lambda: bool(done))
     assert toasts == []
 
@@ -225,8 +225,8 @@ def test_the_pdf_of_the_window_itself_does_nothing_even_with_changes(
     document = window.document
     focus = Focus(monkeypatch, window)
     toasts = toasts_of(monkeypatch, window)
-    assert window._on_drop(Gtk.DropTarget(), dropped(report), 0, 0)
-    window.open_chosen(report)
+    assert window.document_opening._on_drop(Gtk.DropTarget(), dropped(report), 0, 0)
+    window.document_opening.open_chosen(report)
     process_pending_events()
     assert window.get_visible_dialog() is None  # Nothing is replaced: no question about the unsaved changes.
     assert window.document is document
@@ -240,7 +240,7 @@ def test_a_link_to_an_open_pdf_is_the_same_pdf(
     link.symlink_to(report)
     open_and_wait(other, report)
     focus = Focus(monkeypatch, window, other)
-    window.open_chosen(link)
+    window.document_opening.open_chosen(link)
     wait_until(lambda: focus.presented == [other])
     assert window.document is None
 

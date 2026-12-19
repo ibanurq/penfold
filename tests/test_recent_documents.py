@@ -286,7 +286,7 @@ def test_a_new_document_is_remembered_once_saved(
     from penfold.ui.dialogs.merge_dialog import PdfsToMerge  # Its template needs the resources (conftest).
 
     files = [PdfToMerge(make_pdf(tmp_path / name)) for name in ("first.pdf", "second.pdf")]
-    window.merge(PdfsToMerge(files, bookmark_per_file=False, keep_bookmarks=False))
+    window.document_opening.merge(PdfsToMerge(files, bookmark_per_file=False, keep_bookmarks=False))
     assert window.document is not None
     assert window.document.is_new
     assert recent_documents(remembering).documents() == []

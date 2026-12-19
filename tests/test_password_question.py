@@ -23,7 +23,7 @@ def secret(tmp_path: Path) -> Path:
 
 def asked(window: "PenfoldWindow", path: Path) -> Adw.AlertDialog:
     """Open a PDF with a password, and return the dialogue that asks for it."""
-    assert not window.open_file(path)
+    assert not window.document_opening.open_file(path)
     dialog = window.get_visible_dialog()
     assert isinstance(dialog, Adw.AlertDialog)
     return dialog

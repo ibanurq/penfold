@@ -725,7 +725,7 @@ def test_opening_another_pdf_asks_about_a_text_box_being_written(window: "Penfol
     from tests.test_page_editing import answer, unsaved_question
 
     write_a_text_box(window, tmp_path)
-    window.open_chosen(make_pdf(tmp_path / "other.pdf"))
+    window.document_opening.open_chosen(make_pdf(tmp_path / "other.pdf"))
     answer(unsaved_question(window), "cancel")
     assert window.document is not None
     assert window.document.file_name == "plain.pdf"

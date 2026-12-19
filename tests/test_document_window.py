@@ -44,7 +44,7 @@ def book(tmp_path: Path) -> Path:
 
 
 def open_and_wait(window: "PenfoldWindow", path: Path) -> bool:
-    opened = window.open_file(path)
+    opened = window.document_opening.open_file(path)
     if opened:
         # The window may grow to its size with a document, or not, without a window manager: wait until the view has its
         # pages and its width no longer changes.
@@ -172,7 +172,7 @@ def test_a_failed_open_keeps_the_document_shown(window: "PenfoldWindow", book: P
     open_and_wait(window, book)
     broken = tmp_path / "broken.pdf"
     broken.write_bytes(b"not a PDF")
-    assert not window.open_file(broken)
+    assert not window.document_opening.open_file(broken)
     assert window.document is not None
     assert window.document.file_name == "book.pdf"
 
@@ -185,7 +185,7 @@ def test_a_pdf_that_cannot_be_read_for_a_reason_not_foreseen_says_so(
     from tests.test_sources import failing_with
 
     monkeypatch.setattr("penfold.document.document.read_annotations", failing_with(RuntimeError("unexpected")))
-    assert not window.open_file(book)
+    assert not window.document_opening.open_file(book)
     dialog = window.get_visible_dialog()
     assert isinstance(dialog, Adw.AlertDialog)
     assert dialog.get_heading() == "Could not open “book.pdf”"
@@ -203,7 +203,7 @@ def test_a_pdf_whose_pages_cannot_be_prepared_for_drawing_says_so(
 
     error = AttributeError("'NoneType' object has no attribute 'get_size'")
     monkeypatch.setattr("penfold.rendering.renderer.Renderer._page_sizes", failing_with(error))
-    assert not window.open_file(book)
+    assert not window.document_opening.open_file(book)
     dialog = window.get_visible_dialog()
     assert isinstance(dialog, Adw.AlertDialog)
     assert dialog.get_heading() == "Could not open “book.pdf”"

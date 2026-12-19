@@ -78,7 +78,7 @@ def opened_in_a_new_window(application: "PenfoldApplication", window: "PenfoldWi
 def test_a_recent_document_opens_in_a_new_window(
     application: "PenfoldApplication", window: "PenfoldWindow", report: Path
 ) -> None:
-    window.open_recent(report)
+    window.document_opening.open_recent(report)
     opened_in_a_new_window(application, window, report)
 
 
@@ -86,7 +86,7 @@ def test_a_recent_document_opens_in_a_new_window(
 def test_a_dropped_pdf_opens_in_a_new_window(
     application: "PenfoldApplication", window: "PenfoldWindow", report: Path
 ) -> None:
-    assert window._on_drop(Gtk.DropTarget(), dropped(report), 0, 0)
+    assert window.document_opening._on_drop(Gtk.DropTarget(), dropped(report), 0, 0)
     opened_in_a_new_window(application, window, report)
 
 
@@ -108,7 +108,7 @@ def test_open_asks_nothing_and_opens_in_a_new_window(
 def test_the_welcome_page_opens_in_its_own_window(
     application: "PenfoldApplication", window: "PenfoldWindow", report: Path
 ) -> None:
-    window.open_recent(report)
+    window.document_opening.open_recent(report)
     process_pending_events()
     assert window.document is not None
     assert window.document.path == report
@@ -121,7 +121,7 @@ def test_with_the_option_off_the_document_is_replaced_as_before(
 ) -> None:
     from tests.test_page_editing import answer, unsaved_question
 
-    window.open_recent(report)
+    window.document_opening.open_recent(report)
     answer(unsaved_question(window), "discard")
     assert window.document is not None
     assert window.document.path == report
@@ -134,7 +134,7 @@ def test_a_pdf_that_cannot_be_opened_says_so_here_and_leaves_no_window(
 ) -> None:
     broken = tmp_path / "broken.pdf"
     broken.write_bytes(b"Not a PDF")
-    window.open_recent(broken)
+    window.document_opening.open_recent(broken)
     process_pending_events()
     message = window.get_visible_dialog()
     assert isinstance(message, Adw.AlertDialog)
@@ -147,7 +147,7 @@ def test_a_password_is_asked_here_and_the_pdf_opens_in_a_new_window_once_typed(
     application: "PenfoldApplication", window: "PenfoldWindow", tmp_path: Path
 ) -> None:
     secret = make_pdf_with_password(tmp_path / "secret.pdf", "print_lowres")
-    window.open_recent(secret)
+    window.document_opening.open_recent(secret)
     process_pending_events()
     question = window.get_visible_dialog()
     assert isinstance(question, Adw.AlertDialog)
@@ -163,7 +163,7 @@ def test_a_password_is_asked_here_and_the_pdf_opens_in_a_new_window_once_typed(
 def test_cancelling_the_password_leaves_no_window(
     application: "PenfoldApplication", window: "PenfoldWindow", tmp_path: Path
 ) -> None:
-    window.open_recent(make_pdf_with_password(tmp_path / "secret.pdf", "print_lowres"))
+    window.document_opening.open_recent(make_pdf_with_password(tmp_path / "secret.pdf", "print_lowres"))
     process_pending_events()
     question = window.get_visible_dialog()
     assert isinstance(question, Adw.AlertDialog)

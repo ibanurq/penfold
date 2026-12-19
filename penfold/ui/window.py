@@ -15,7 +15,7 @@ from penfold.document.document import OpenDocument
 from penfold.document.history import Change, Command
 from penfold.document.initial_view import InitialView
 from penfold.document.pages import PaperSize
-from penfold.errors import AssemblyNotAllowedError, DocumentOpenError, PasswordRequiredError, PenfoldError
+from penfold.errors import AssemblyNotAllowedError, DocumentOpenError
 from penfold.rendering.renderer import Renderer, measure
 from penfold.rendering.text_search import ContextReader
 from penfold.ui.annotating import Annotating
@@ -37,26 +37,21 @@ from penfold.ui.bookmark_editing import BookmarkEditing
 # The template uses these widgets by name: importing them also registers their types with GTK.
 from penfold.ui.dialogs.add_pages_dialog import PagesToAdd, PenfoldAddPagesDialog
 from penfold.ui.dialogs.extract_pages_dialog import PagesToExtract, PenfoldExtractPagesDialog
-from penfold.ui.dialogs.merge_dialog import PdfsToMerge, PenfoldMergeDialog
-from penfold.ui.dialogs.password_question import password_question
 from penfold.ui.dialogs.properties_dialog import PenfoldPropertiesDialog
 from penfold.ui.dialogs.protection_dialog import PenfoldProtectionDialog
 from penfold.ui.dialogs.signature_dialog import PenfoldSignatureDialog
 from penfold.ui.document_header import UNSAVED_MARK, PenfoldDocumentHeader
+from penfold.ui.document_opening import DocumentOpening
 from penfold.ui.document_saving import DocumentSaving
-from penfold.ui.document_view import DocumentView, LayoutTicks, ReadingPosition, Start
+from penfold.ui.document_view import DocumentView, LayoutTicks, Start
 from penfold.ui.extraction import PageExtraction
 from penfold.ui.menus import attach_main_menu
 from penfold.ui.preferences_dialog import (
     AUTHOR_NAME_KEY,
-    OPEN_IN_NEW_WINDOWS_KEY,
-    REMEMBER_POSITION_KEY,
     RESPECT_INITIAL_VIEW_KEY,
     RESPECT_PERMISSIONS_KEY,
     SHOW_ANNOTATION_BAR_KEY,
 )
-from penfold.ui.recent_documents import recent_documents
-from penfold.ui.recent_list import RecentPopover
 from penfold.ui.respected_view import NO_PANEL, requested_destination, requested_layout, requested_panel
 from penfold.ui.sidebar import sidebar as sidebar_views
 from penfold.ui.sidebar.annotations_view import AnnotationsView
@@ -80,10 +75,6 @@ LAYOUT_ACTIONS = {"continuous": True, "two-pages": False, "first-page-alone": Fa
 DOCUMENT_ROOM = 160
 # How long the panel waits, at most, for a growing window to make room for it.
 SIDEBAR_WAIT_MICROSECONDS = 500_000
-# Bringing another window forward: how long to wait for this one to have the focus back (after a file chooser), and
-# then for the other one to have it, before offering a button that brings it.
-FOCUS_WAIT_MS = 1000
-FORWARD_CHECK_MS = 500
 
 # Window actions and their shortcuts. They need a document, so they are off without one.
 DOCUMENT_ACTIONS = {
@@ -161,7 +152,6 @@ class PenfoldWindow(Adw.ApplicationWindow):
         # Whether Find showed the hidden panel, so that Esc hides it again.
         self._find_showed_sidebar = False
         self._settings = Gio.Settings(schema_id=config.APP_ID)
-        self._history = recent_documents(self._settings)
         self._settings.connect(f"changed::{RESPECT_PERMISSIONS_KEY}", self._on_respect_permissions_changed)
         self.slideshow = Slideshow(self, self.document_view, self._show_around_pages)
         self.document_saving = DocumentSaving(self)
@@ -173,15 +163,14 @@ class PenfoldWindow(Adw.ApplicationWindow):
         # Whether the window is named after the title of the document shown, as it asked when it was opened.
         self._named_after_title = False
         attach_main_menu(self.welcome_menu_button)
-        self._set_up_recent_documents()
+        self.document_opening = DocumentOpening(
+            self, lambda path: window_showing(self.get_application(), path), PenfoldWindow
+        )
         self._add_actions()
         self.document_view.connect("current-page-changed", self._on_current_page_changed)
         self.document_view.connect("zoom-changed", self._on_zoom_changed)
         self.document_view.connect("viewport-changed", self._on_viewport_changed)
         self.document_header.page_entry.connect("page-chosen", self._on_page_chosen)
-        drop_target = Gtk.DropTarget.new(Gdk.FileList, Gdk.DragAction.COPY)
-        drop_target.connect("drop", self._on_drop)
-        self.add_controller(drop_target)
         self.connect("close-request", self._on_close_request)
         self._set_up_sidebar()
 
@@ -953,275 +942,9 @@ class PenfoldWindow(Adw.ApplicationWindow):
         self.document_view.defer_fit(False)
         self._settings.set_int("sidebar-width", self._chosen_sidebar_width)
 
-    # Opening.
+    # Showing a document.
 
-    def open_file(self, path: Path) -> bool:
-        """Show a PDF in this window and return True; if it cannot be opened, say so and keep what was shown.
-
-        A PDF that needs a password is shown once it is typed: False until then.
-        """
-        return self._open(path, self._show_document)
-
-    @property
-    def opens_in_new_windows(self) -> bool:
-        """Whether a PDF chosen here opens in a new window: with a document shown, if Preferences say so."""
-        return self.document is not None and self._settings.get_boolean(OPEN_IN_NEW_WINDOWS_KEY)
-
-    def _open_in_new_window(self, path: Path) -> None:
-        """Open a PDF in a new window, created only once it is open: a password, or why it cannot be opened, here."""
-        self._open(path, self._show_in_new_window)
-
-    def _open(self, path: Path, show: Callable[[OpenDocument], bool]) -> bool:
-        try:
-            document = OpenDocument.open(path)
-        except PasswordRequiredError:
-            self._ask_password(path, show)
-            return False
-        except DocumentOpenError as error:
-            self._cannot_open(path, error)
-            return False
-        return show(document)
-
-    def _show_in_new_window(self, document: OpenDocument) -> bool:
-        application = self.get_application()
-        assert application is not None
-        window = PenfoldWindow(application)
-        window.present()
-        if window._show_document(document, quiet=True):
-            return True
-        window.destroy()
-        self.show_message(_("Could not open “{name}”").format(name=document.file_name))
-        return False
-
-    def open_last_document(self) -> bool:
-        """At start, show the last document shown (the first of the history) and return True.
-
-        If there is none, or it no longer exists or cannot be opened, the welcome page stays, saying nothing. One
-        that needs a password asks for it, as when opened by hand (False until it is typed).
-        """
-        documents = self._history.documents()
-        if not documents or not documents[0].is_file():
-            return False
-        path = documents[0]
-        try:
-            document = OpenDocument.open(path)
-        except PasswordRequiredError:
-            self._ask_password(path)
-            return False
-        except DocumentOpenError:
-            logger.info("Could not open the last document, %s", path, exc_info=True)
-            return False
-        return self._show_document(document, quiet=True)
-
-    def open_recent(self, path: Path) -> None:
-        """Open a recent document in this window, asking first about unsaved changes.
-
-        One that no longer exists says so, always in the same words, and goes out of the list.
-        """
-        if not path.is_file():
-            self._history.forget(path)
-            self.toast_overlay.add_toast(Adw.Toast(title=_("This document no longer exists or has been moved")))
-            return
-        self.open_chosen(path)
-
-    def open_chosen(self, path: Path, *, asked: bool = False) -> None:
-        """Open a PDF chosen in this window (Recent, Open… or dropped).
-
-        A PDF already open in a window is not opened twice: that window comes to the front, and its own does nothing.
-        Otherwise it opens in a new window if Preferences say so and there is a document here (once this window has
-        the focus back, so that the new one comes to the front), or else here, asking first about unsaved changes,
-        unless it was asked already (asked: Open… asks before the file chooser).
-        """
-        showing = window_showing(self.get_application(), path)
-        if showing is not None:
-            self.bring_forward(showing)
-        elif self.opens_in_new_windows:
-            self._once_active(lambda: self._open_in_new_window(path))
-        elif asked:
-            self.open_file(path)
-        else:
-            self.document_saving.confirm_discard(lambda proceed: proceed and self.open_file(path))
-
-    def bring_forward(self, other: "PenfoldWindow") -> None:
-        """Bring another window to the front, as soon as this one has the focus (it may be back from a file chooser).
-
-        GNOME brings a window forward only when asked from the one with the focus, right after something the user did.
-        When it does not (a PDF dropped from the file manager, which has the focus), a toast here says so, with a button
-        that brings it: a click of the user's own. This window itself is already in front: nothing happens.
-        """
-        if other is not self:
-            self._once_active(lambda: self._present_other(other))
-
-    def _once_active(self, then: Callable[[], object]) -> None:
-        """Call then at once if the window has the focus, or else once it has it, or after FOCUS_WAIT_MS without it."""
-        if self.is_active():
-            then()
-            return
-        waiting: dict[str, int] = {}
-
-        def go() -> None:
-            self.disconnect(waiting["handler"])
-            then()
-
-        def on_active(_window: Gtk.Window, _property: GObject.ParamSpec) -> None:
-            if self.is_active():
-                GLib.source_remove(waiting["timeout"])
-                go()
-
-        def on_timeout() -> bool:
-            go()
-            return GLib.SOURCE_REMOVE
-
-        waiting["handler"] = self.connect("notify::is-active", on_active)
-        waiting["timeout"] = GLib.timeout_add(FOCUS_WAIT_MS, on_timeout)
-
-    def _present_other(self, other: "PenfoldWindow") -> None:
-        self._show_other(other)
-        GLib.timeout_add(FORWARD_CHECK_MS, self._offer_to_show, other)
-
-    def _offer_to_show(self, other: "PenfoldWindow") -> bool:
-        if self.get_visible() and other.get_visible() and not other.is_active():
-            toast = Adw.Toast(title=_("This document is already open in another window"), button_label=_("_Show"))
-            toast.connect("button-clicked", lambda _toast: self._show_other(other))
-            self.toast_overlay.add_toast(toast)
-        return GLib.SOURCE_REMOVE
-
-    @staticmethod
-    def _show_other(other: "PenfoldWindow") -> None:
-        if other.get_visible():  # It may have been closed meanwhile.
-            other.present()
-
-    def _set_up_recent_documents(self) -> None:
-        """The clock of the welcome page and Recent in each main menu ☰ open the drop-down of the recent documents.
-
-        Without any to show, they are grey. They follow the file of the history, which other windows and Preferences
-        change too.
-        """
-        self.recent_popover = self._new_recent_popover()
-        self.recent_button.set_popover(self.recent_popover)
-        # Recent opens it under the button of the menu chosen, once the menu has closed.
-        self.menu_recent_popover = self._new_recent_popover()
-        self.menu_recent_popover.connect("closed", lambda _popover: GLib.idle_add(self._take_away_menu_recent))
-        self._main_menu_button = self.welcome_menu_button
-        for button in (self.welcome_menu_button, self.sidebar.main_menu_button, self.document_header.main_menu_button):
-            menu = button.get_popover()
-            assert menu is not None
-            menu.connect("show", lambda _menu, button=button: setattr(self, "_main_menu_button", button))
-        self._recent_action = Gio.SimpleAction(name="recent-documents")
-        self._recent_action.connect("activate", lambda _action, _parameter: GLib.idle_add(self._show_menu_recent))
-        self.add_action(self._recent_action)
-        try:  # Watching a file needs its folder: the history makes it only when it first writes.
-            self._history.path.parent.mkdir(parents=True, exist_ok=True)
-        except OSError:
-            logger.warning("Could not make the folder of the history", exc_info=True)
-        monitor = Gio.File.new_for_path(str(self._history.path)).monitor_file(Gio.FileMonitorFlags.WATCH_MOVES, None)
-        monitor.connect("changed", lambda *_args: self._on_history_changed())
-        self._history_monitor = monitor
-        self._show_recent_documents()
-
-    def _new_recent_popover(self) -> RecentPopover:
-        popover = RecentPopover(self._history, self._recent_shown)
-        popover.connect("document-chosen", lambda _popover, path: self.open_recent(Path(path)))
-        return popover
-
-    def _show_menu_recent(self) -> bool:
-        """Open the drop-down of the recent documents under the main menu ☰ it was chosen in."""
-        popover = self.menu_recent_popover
-        if popover.get_parent() is not self._main_menu_button:
-            if popover.get_parent() is not None:
-                popover.unparent()
-            popover.set_parent(self._main_menu_button)
-        popover.popup()
-        return GLib.SOURCE_REMOVE
-
-    def _take_away_menu_recent(self) -> bool:
-        """Once closed, the drop-down leaves its button; not if it has been opened again meanwhile."""
-        if self.menu_recent_popover.get_parent() is not None and not self.menu_recent_popover.get_visible():
-            self.menu_recent_popover.unparent()
-        return GLib.SOURCE_REMOVE
-
-    def _recent_shown(self) -> list[Path]:
-        """The recent documents to show: all but the one in this window, which is already in sight."""
-        shown = self.document.path.absolute() if self.document is not None and not self.document.is_new else None
-        return [document for document in self._history.documents() if document != shown]
-
-    def _on_history_changed(self) -> None:
-        """Follow the history while the window is open; once it is closed, stop watching it.
-
-        A closed window may live on a while (Python still refers to it), but its menus are no longer to be touched.
-        """
-        if self.get_application() is None:  # Closed: GTK does not emit "destroy" while Python still refers to it.
-            self._history_monitor.cancel()
-            return
-        self._show_recent_documents()
-
-    def _show_recent_documents(self) -> None:
-        available = bool(self._recent_shown())
-        self.recent_button.set_sensitive(available)
-        self._recent_action.set_enabled(available)
-
-    def _ask_password(self, path: Path, show: Callable[[OpenDocument], bool] | None = None) -> None:
-        """Ask for the password of a PDF until it opens, or until Cancel; then show it (by default, in this window)."""
-        show = show or self._show_document
-
-        def try_password(password: str) -> bool:
-            try:
-                document = OpenDocument.open(path, password)
-            except PasswordRequiredError:
-                return False
-            except DocumentOpenError as error:
-                self._cannot_open(path, error)
-                return True
-            show(document)
-            return True
-
-        password_question(path.name, try_password).present(self)
-
-    def _cannot_open(self, path: Path, error: DocumentOpenError) -> None:
-        logger.warning("Could not open %s (%s)", path, type(error).__name__)
-        self.show_message(_("Could not open “{name}”").format(name=path.name))
-
-    def merge_files(self, paths: list[Path]) -> None:
-        """Open Merge PDFs, with these files in the list, asking first about unsaved changes."""
-
-        def open_dialog(proceed: bool) -> None:
-            if not proceed:
-                return
-            dialog = PenfoldMergeDialog()
-            dialog.add_files(paths)
-            dialog.connect("merge-requested", lambda _dialog, request: self.merge(request))
-            dialog.present(self)
-
-        self.document_saving.confirm_discard(open_dialog)
-
-    def merge(self, request: PdfsToMerge) -> None:
-        """Show the merged PDFs, unsaved, with its bookmarks in sight; say so, or why they cannot be merged."""
-        proposed = request.paths[0].parent / _("merged.pdf")
-        try:
-            document = OpenDocument.merge(
-                request.files,
-                proposed,
-                bookmark_per_file=request.bookmark_per_file,
-                keep_bookmarks=request.keep_bookmarks,
-                respect_permissions=self._settings.get_boolean(RESPECT_PERMISSIONS_KEY),
-            )
-        except PenfoldError as error:
-            logger.warning("Could not merge (%s)", type(error).__name__)
-            self.show_message(_("Could not merge the PDFs"))
-            return
-        # Its pages may not be drawable (Poppler counts fewer than pikepdf): its file, not saved yet, is not named.
-        if not self._show_document(document, quiet=True):
-            self.show_message(_("Could not merge the PDFs"))
-            return
-        self.sidebar.show_view(sidebar_views.BOOKMARKS)
-        count = document.page_count
-        self.toast_overlay.add_toast(
-            Adw.Toast(
-                title=ngettext("PDFs merged: {count} page", "PDFs merged: {count} pages", count).format(count=count)
-            )
-        )
-
-    def _show_document(self, document: OpenDocument, *, quiet: bool = False) -> bool:
+    def show_document(self, document: OpenDocument, *, quiet: bool = False) -> bool:
         """Show a document in this window, instead of the one shown, and return True; False if it cannot be drawn.
 
         Then it says so, unless quiet.
@@ -1240,12 +963,12 @@ class PenfoldWindow(Adw.ApplicationWindow):
         self._close_document()
         # Where it was left (once the document shown is closed, which may be the same file), before it is put first in
         # the history; and the initial view it asks for, if it is followed.
-        position: Start | None = self._remembered_position(document)
+        position: Start | None = self.document_opening.remembered_position(document)
         respected = self._respected_view(document)
         self.document, self.renderer = document, renderer
         renderer.hide_annotations(document.left_out_by_poppler)
-        self._remember_document()
-        self._show_recent_documents()  # Its own document is not in the list of the window.
+        self.document_opening.remember_document()
+        self.document_opening.show_recent_documents()  # Its own document is not in the list of the window.
         document.respect_permissions(self._settings.get_boolean(RESPECT_PERMISSIONS_KEY))
         document.add_listener(self._on_document_changed)
         self._grow_for_document()
@@ -1335,7 +1058,7 @@ class PenfoldWindow(Adw.ApplicationWindow):
         self._dismiss_stale_edit_toast()
         self._show_title()
         if Change.FILE in changes:
-            self._remember_document()  # Saved under another name: the new file is the one open.
+            self.document_opening.remember_document()  # Saved under another name: the new file is the one open.
         if Change.PAGES in changes:
             self._update_page_actions()
             self.renderer.set_pages(self.document.pages, self.document.sources.spans)
@@ -1397,31 +1120,11 @@ class PenfoldWindow(Adw.ApplicationWindow):
 
         self.add_tick_callback(check)
 
-    def _remembered_position(self, document: OpenDocument) -> ReadingPosition | None:
-        """Where the document was left, if positions are remembered; never for a new one."""
-        if document.is_new or not self._settings.get_boolean(REMEMBER_POSITION_KEY):
-            return None
-        return self._history.position(document.path)
-
-    def _remember_document(self, *, with_position: bool = False) -> None:
-        """Put the document shown first in the history; a new one has no file yet.
-
-        It is remembered when shown, when saved under another name and when closed or replaced; then with where it is
-        being read, if positions are remembered.
-        """
-        document = self.document
-        if document is None or document.is_new:
-            return
-        position = None
-        if with_position and self._settings.get_boolean(REMEMBER_POSITION_KEY):
-            position = self.document_view.reading_position()
-        self._history.remember(document.path, position)
-
     def _close_document(self) -> None:
         if self._text_recognizing is not None:
             self._text_recognizing.stop()
             self._text_recognizing = None
-        self._remember_document(with_position=True)
+        self.document_opening.remember_document(with_position=True)
         if self.renderer is not None:
             self.renderer.close()
         if self.document is not None:
@@ -1434,18 +1137,6 @@ class PenfoldWindow(Adw.ApplicationWindow):
         dialog = Adw.AlertDialog(heading=heading, body=body, default_response="ok", close_response="ok")
         dialog.add_response("ok", _("_OK"))
         dialog.present(self)
-
-    def _on_drop(self, _target: Gtk.DropTarget, value: Gdk.FileList, _x: float, _y: float) -> bool:
-        """A PDF dropped on the window opens as one chosen in it (see open_chosen).
-
-        Several at once open Merge PDFs with them in the list.
-        """
-        paths = [Path(path) for file in value.get_files() if (path := file.get_path()) is not None]
-        if len(paths) > 1:
-            self.merge_files(paths)
-        elif paths:
-            self.open_chosen(paths[0])
-        return bool(paths)
 
     # Window size: small without a document; with one, the size it had the last time.
 

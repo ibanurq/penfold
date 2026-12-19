@@ -39,7 +39,7 @@ def window(application: "PenfoldApplication") -> Iterator["PenfoldWindow"]:
 
 
 def open_and_wait(window: "PenfoldWindow", path: Path) -> None:
-    assert window.open_file(path)
+    assert window.document_opening.open_file(path)
     view = window.document_view
     wait_until(lambda: view.get_width() > 0 and bool(view._boxes))
     wait_until_stable(lambda: (window.get_width(), view.get_width(), view.zoom))

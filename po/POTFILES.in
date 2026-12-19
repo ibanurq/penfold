@@ -40,6 +40,7 @@ penfold/ui/dialogs/recognize_text_dialog.py
 penfold/ui/dialogs/signature_dialog.py
 penfold/ui/dialogs/text_question.py
 penfold/ui/document_header.py
+penfold/ui/document_opening.py
 penfold/ui/document_saving.py
 penfold/ui/extraction.py
 penfold/ui/file_dialogs.py

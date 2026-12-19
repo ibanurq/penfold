@@ -86,7 +86,7 @@ class PenfoldApplication(Adw.Application):
         if window is None:
             window = self.new_window()
             if self._settings.get_boolean(OPEN_LAST_DOCUMENT_KEY):
-                window.open_last_document()
+                window.document_opening.open_last_document()
         window.present()
 
     def do_open(self, files: Sequence[Gio.File], _n_files: int, _hint: str) -> None:
@@ -97,14 +97,14 @@ class PenfoldApplication(Adw.Application):
         """
         paths = [Path(path) for file in files if (path := file.get_path()) is not None]
         if len(paths) > 1:
-            self._empty_window().merge_files(paths)
+            self._empty_window().document_opening.merge_files(paths)
         elif paths:
             # From the desktop, GNOME lets the window come forward: the file manager hands over its permission.
             showing = window_showing(self, paths[0])
             if showing is not None:
                 showing.present()
             else:
-                self._empty_window().open_file(paths[0])
+                self._empty_window().document_opening.open_file(paths[0])
 
     def new_window(self) -> PenfoldWindow:
         """Open an empty window and return it."""
@@ -145,7 +145,7 @@ class PenfoldApplication(Adw.Application):
         present_shortcuts_dialog(self.get_active_window(), self)
 
     def _on_open(self) -> None:
-        """Choose a PDF (Ctrl+O) and open it as one chosen in the active window (see PenfoldWindow.open_chosen).
+        """Choose a PDF (Ctrl+O) and open it as one chosen in the active window (see DocumentOpening.open_chosen).
 
         If it replaces the document, it asks first about unsaved changes: before the file chooser, so that no one looks
         for a PDF, perhaps far away, only to be asked afterwards.
@@ -156,7 +156,7 @@ class PenfoldApplication(Adw.Application):
             if proceed:
                 pdf_file_dialog(_("Open a PDF")).open(window, None, self._on_open_chosen, window)
 
-        if isinstance(window, PenfoldWindow) and not window.opens_in_new_windows:
+        if isinstance(window, PenfoldWindow) and not window.document_opening.opens_in_new_windows:
             window.document_saving.confirm_discard(choose)
         else:
             choose(True)
@@ -165,7 +165,7 @@ class PenfoldApplication(Adw.Application):
         """Open Merge PDFs in the active window, asking first about unsaved changes."""
         window = self.get_active_window()
         target = window if isinstance(window, PenfoldWindow) else self._empty_window()
-        target.merge_files([])
+        target.document_opening.merge_files([])
 
     def _on_open_chosen(self, dialog: Gtk.FileDialog, result: Gio.AsyncResult, window: Gtk.Window | None) -> None:
         try:
@@ -176,7 +176,7 @@ class PenfoldApplication(Adw.Application):
         if path is None:
             return
         target = window if isinstance(window, PenfoldWindow) else self._empty_window()
-        target.open_chosen(Path(path), asked=True)
+        target.document_opening.open_chosen(Path(path), asked=True)
 
     def _on_quit(self) -> None:
         """Close every window in turn (Ctrl+Q), asking in each with unsaved changes; Cancel stops quitting."""

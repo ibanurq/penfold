@@ -435,7 +435,7 @@ def test_a_pdf_dropped_on_a_changed_document_asks_first(window: "PenfoldWindow",
     other = make_pdf(tmp_path / "other.pdf", page_count=2)
     make_change(window)
     files = Gdk.FileList.new_from_list([Gio.File.new_for_path(str(other))])
-    assert window._on_drop(Gtk.DropTarget(), files, 0, 0)
+    assert window.document_opening._on_drop(Gtk.DropTarget(), files, 0, 0)
     answer(unsaved_question(window), "discard")
     assert window.document is not None
     assert window.document.file_name == "other.pdf"
