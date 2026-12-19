@@ -95,10 +95,6 @@ class PagePlacement:
         count = self.spread_index(self._view.page_count - 1) + 1 if self._view.page_count else 0
         return [self.spread(index) for index in range(count)]
 
-    def _shown_pages(self) -> list[int]:
-        """Pages that the fitting zoom has to make room for: those of the current page's spread."""
-        return [page for page in self.spread(self.spread_index(self._view.current_page)) if page is not None]
-
     def _slot_widths(self, spread: Spread) -> list[float]:
         """The width, in points, of each place of a spread: an empty one is as wide as the page beside it."""
         assert self._view.renderer is not None
