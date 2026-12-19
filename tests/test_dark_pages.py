@@ -211,7 +211,7 @@ def view_pixel(window: "PenfoldWindow", x_points: float, y_points: float) -> tup
     view = window.document_view
     assert view.hadjustment is not None
     assert view.vadjustment is not None
-    box = view._boxes[0]
+    box = view.page_placement.boxes[0]
     x = box.x - view.hadjustment.get_value() + x_points * view.zoom
     y = box.y - view.vadjustment.get_value() + y_points * view.zoom
     return screen_pixel(window, x, y)

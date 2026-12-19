@@ -49,7 +49,7 @@ def open_and_wait(window: "PenfoldWindow", path: Path) -> bool:
         # The window may grow to its size with a document, or not, without a window manager: wait until the view has its
         # pages and its width no longer changes.
         view = window.document_view
-        wait_until(lambda: view.get_width() > 0 and bool(view._boxes))
+        wait_until(lambda: view.get_width() > 0 and bool(view.page_placement.boxes))
         wait_until_stable(lambda: (window.get_width(), view.get_width(), view.zoom))
     return opened
 
@@ -88,7 +88,8 @@ def test_without_title_or_labels_the_header_shows_the_file_name(window: "Penfold
 
 
 def test_opens_fitted_to_the_width(window: "PenfoldWindow", book: Path) -> None:
-    from penfold.ui.document_view import SIDE_MARGIN, Fit
+    from penfold.ui.document_view import Fit
+    from penfold.ui.page_placement import SIDE_MARGIN
 
     open_and_wait(window, book)
     view = window.document_view
@@ -152,14 +153,14 @@ def test_two_pages_one_pair_at_a_time_shows_pairs_fitted_whole(window: "PenfoldW
     assert view.two_pages
     assert not view.continuous
     assert view.fit is Fit.PAGE
-    assert [box.page for box in view._boxes] == [0, 1]
+    assert [box.page for box in view.page_placement.boxes] == [0, 1]
     window.activate_action("win.next-page", None)
-    assert [box.page for box in view._boxes] == [2, 3]
+    assert [box.page for box in view.page_placement.boxes] == [2, 3]
     window.activate_action("win.continuous", None)
     window.activate_action("win.two-pages", None)
     assert not window.document_view.two_pages
     assert window.document_view.continuous
-    assert len(view._boxes) == 12
+    assert len(view.page_placement.boxes) == 12
 
 
 def test_a_pdf_that_denies_something_opens_without_a_notice(window: "PenfoldWindow", tmp_path: Path) -> None:
@@ -231,7 +232,7 @@ def test_internal_link_puts_its_height_on_the_top_third(window: "PenfoldWindow",
     view = window.document_view
     view.follow_link(Link((0, 0, 10, 10), InternalTarget(6, 400)))
     assert view.current_page == 6
-    box = next(box for box in view._boxes if box.page == 6)
+    box = next(box for box in view.page_placement.boxes if box.page == 6)
     vadjustment = view.vadjustment
     assert vadjustment is not None
     assert box.y + 400 * view.zoom - vadjustment.get_value() == pytest.approx(view.get_height() / 3)
@@ -244,7 +245,7 @@ def test_link_without_height_goes_to_the_start_of_the_page(window: "PenfoldWindo
     open_and_wait(window, book)
     view = window.document_view
     view.follow_link(Link((0, 0, 10, 10), InternalTarget(3)))
-    box = next(box for box in view._boxes if box.page == 3)
+    box = next(box for box in view.page_placement.boxes if box.page == 3)
     assert view.vadjustment is not None
     assert view.vadjustment.get_value() == pytest.approx(box.y - TOP_MARGIN)
 
@@ -287,7 +288,7 @@ def test_pages_are_drawn_pixel_for_pixel(window: "PenfoldWindow", tmp_path: Path
     screen_data, tile_data = screen_bytes.get_data(), tile_bytes.get_data()
     assert screen_data is not None
     assert tile_data is not None
-    box = view._boxes[0]
+    box = view.page_placement.boxes[0]
     left, top = round(box.x - view.hadjustment.get_value()), round(box.y - view.vadjustment.get_value())
     for tile_y in range(60, 140, 3):  # the two lines of text, about 100 and 120 points from the top
         for tile_x in range(60, 300, 3):
@@ -348,11 +349,11 @@ def test_page_down_in_a_zoomed_pair_moves_inside_it_first(window: "PenfoldWindow
     assert view.vadjustment is not None
     view.vadjustment.set_value(0)
     window.activate_action("win.next-page", None)
-    assert [box.page for box in view._boxes] == [0, 1]
+    assert [box.page for box in view.page_placement.boxes] == [0, 1]
     assert view.vadjustment.get_value() > 0
     view.vadjustment.set_value(view.vadjustment.get_upper())
     window.activate_action("win.next-page", None)
-    assert [box.page for box in view._boxes] == [2, 3]
+    assert [box.page for box in view.page_placement.boxes] == [2, 3]
 
 
 def zoomed_one_at_a_time(window: "PenfoldWindow", book: Path) -> "Gtk.Adjustment":
@@ -403,7 +404,7 @@ def test_one_page_at_a_time_a_height_asked_is_shown_on_another_page(window: "Pen
     view = window.document_view
     adjustment.set_value(adjustment.get_upper())
     view.go_to(3, 500.0)
-    box = view._box(3)
+    box = view.page_placement.box(3)
     assert box is not None
     assert adjustment.get_value() == pytest.approx(box.y + 500.0 * view.zoom - view.get_height() / 3)
     page, height = view.reading_point()
@@ -430,7 +431,7 @@ def test_edited_pages_are_shown_in_their_new_order_and_turn(window: "PenfoldWind
     document.execute(MovePages(document, [2], 0))
     document.execute(DeletePages(document, [1]))
     assert renderer.page_sizes == [(842, 595), (595, 842)]
-    assert [box.page for box in window.document_view._boxes] == [0, 1]
+    assert [box.page for box in window.document_view.page_placement.boxes] == [0, 1]
     assert window.pages_view.pages.get_n_items() == 2
     assert renderer.tile_key(0, 1.0).source == 2
     document.undo()
@@ -501,7 +502,7 @@ def test_an_annotation_made_is_painted_on_its_page_and_undo_takes_it_away(window
         data, stride = downloader.download_bytes()
         pixels = data.get_data()
         assert pixels is not None
-        box = view._boxes[0]
+        box = view.page_placement.boxes[0]
         x = round(box.x - view.hadjustment.get_value() + x_points * view.zoom)
         y = round(box.y - view.vadjustment.get_value() + y_points * view.zoom)
         return bytes(pixels[y * stride + x * 3 : y * stride + x * 3 + 3])

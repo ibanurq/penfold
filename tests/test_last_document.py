@@ -62,7 +62,7 @@ def test_the_last_document_opens_where_it_was_left(
     recent_documents(settings).remember(report, ReadingPosition(5, 0.3, Fit.WIDTH, 1.0))
     assert window.document_opening.open_last_document()
     view = window.document_view
-    wait_until(lambda: bool(view._boxes))
+    wait_until(lambda: bool(view.page_placement.boxes))
     process_pending_events()
     assert window.document is not None
     assert (window.document.path, view.current_page) == (report, 5)

@@ -40,7 +40,7 @@ def widget_point(window: "PenfoldWindow", page: int, x: float, y: float) -> tupl
     view = window.document_view
     assert view.hadjustment is not None
     assert view.vadjustment is not None
-    box = view._box(page)
+    box = view.page_placement.box(page)
     assert box is not None
     return box.x - view.hadjustment.get_value() + x * view.zoom, box.y - view.vadjustment.get_value() + y * view.zoom
 

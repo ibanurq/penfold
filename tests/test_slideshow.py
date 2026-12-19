@@ -60,7 +60,7 @@ def press(window: "PenfoldWindow", keyval: int) -> bool:
 
 
 def shown(window: "PenfoldWindow") -> list[int]:
-    return [box.page for box in window.document_view._boxes]
+    return [box.page for box in window.document_view.page_placement.boxes]
 
 
 def present(window: "PenfoldWindow") -> None:
@@ -89,7 +89,7 @@ def test_the_slides_show_only_the_pages_from_the_page_being_read(
     assert not window.zoom_controls.get_visible()
     assert shown(window) == [2]
     # Whole, filling the height or the width of the screen.
-    box = view._boxes[0]
+    box = view.page_placement.boxes[0]
     assert round(box.height) == view.get_height() or round(box.width) == view.get_width()
 
 
@@ -104,7 +104,7 @@ def test_the_slides_fill_the_screen_again_when_only_its_height_changes(window: "
     present_height = view.get_height()
     wait_until_stable(lambda: (view.get_width(), view.get_height(), view.zoom))
     assert (view.get_width(), view.get_height() < present_height) == (width, True)
-    assert round(view._boxes[0].height) == view.get_height()
+    assert round(view.page_placement.boxes[0].height) == view.get_height()
 
 
 @pytest.mark.usefixtures("desktop")

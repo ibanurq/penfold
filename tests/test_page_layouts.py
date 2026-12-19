@@ -28,13 +28,13 @@ def ticked(window: "PenfoldWindow", name: str) -> bool:
 
 
 def shown(window: "PenfoldWindow") -> list[int]:
-    return [box.page for box in window.document_view._boxes]
+    return [box.page for box in window.document_view.page_placement.boxes]
 
 
 def rows(window: "PenfoldWindow") -> list[list[int]]:
     """The pages shown, by the height they are at: one list per row."""
     by_height: dict[float, list[int]] = {}
-    for box in window.document_view._boxes:
+    for box in window.document_view.page_placement.boxes:
         by_height.setdefault(box.y, []).append(box.page)
     return [by_height[height] for height in sorted(by_height)]
 
@@ -91,10 +91,10 @@ def test_two_pages_continuous_shows_the_pairs_one_under_the_other(window: "Penfo
     tick(window, "two-pages")
     assert view.fit is Fit.WIDTH
     assert rows(window) == [[0, 1], [2, 3], [4, 5], [6]]
-    left, right = view._boxes[0], view._boxes[1]
+    left, right = view.page_placement.boxes[0], view.page_placement.boxes[1]
     assert right.x > left.x + left.width
     # An odd last page keeps the place of the left page.
-    assert view._boxes[6].x == left.x
+    assert view.page_placement.boxes[6].x == left.x
     window.activate_action("win.next-page", None)
     assert view.current_page == 2
     window.activate_action("win.next-page", None)
@@ -109,7 +109,7 @@ def test_the_current_page_of_a_pair_scrolled_to_is_its_left_one(window: "Penfold
     tick(window, "two-pages")
     for _ in range(4):
         view.zoom_in()
-    third_row = view._boxes[2]
+    third_row = view.page_placement.boxes[2]
     assert view.vadjustment is not None
     view.vadjustment.set_value(third_row.y)
     process_pending_events()
@@ -124,7 +124,7 @@ def test_first_page_alone_pairs_the_rest_as_on_paper(window: "PenfoldWindow", bo
     tick(window, "first-page-alone")
     assert shown(window) == [0]
     # Alone, on the right: the left place stays empty.
-    first = view._boxes[0]
+    first = view.page_placement.boxes[0]
     assert first.x > view.get_width() / 2 - 1
     window.activate_action("win.next-page", None)
     assert shown(window) == [1, 2]
@@ -146,7 +146,7 @@ def test_first_page_alone_with_an_even_number_of_pages_leaves_the_last_one_alone
     tick(window, "first-page-alone")
     assert rows(window) == [[0], [1, 2], [3]]
     view = window.document_view
-    first, last = view._boxes[0], view._boxes[3]
+    first, last = view.page_placement.boxes[0], view.page_placement.boxes[3]
     assert first.x > last.x + last.width
 
 

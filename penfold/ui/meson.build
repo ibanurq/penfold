@@ -34,6 +34,7 @@ install_data(
   'menus.py',
   'page_actions.py',
   'page_entry.py',
+  'page_placement.py',
   'palette.py',
   'preferences_dialog.py',
   'presets.py',
