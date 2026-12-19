@@ -98,7 +98,7 @@ class Slideshow:
         if self._pointer == (x, y):
             return
         self._pointer = (x, y)
-        self._view.show_slide_pointer(True)
+        self._view.view_pointer.show_slide_pointer(True)
         self._rest_pointer()
 
     def _rest_pointer(self) -> None:
@@ -109,5 +109,5 @@ class Slideshow:
 
     def _hide_pointer(self) -> bool:
         self._pointer_timeout = 0
-        self._view.show_slide_pointer(False)
+        self._view.view_pointer.show_slide_pointer(False)
         return GLib.SOURCE_REMOVE

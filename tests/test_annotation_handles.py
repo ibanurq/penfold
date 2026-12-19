@@ -70,7 +70,7 @@ def the_square(window: "PenfoldWindow") -> Annotation:
 def start_editing(window: "PenfoldWindow", at: tuple[float, float]) -> "HandleEditor":
     """Right-click a point of the first page as shown, and choose Move and Resize."""
     view = window.document_view
-    view._ask_for_menu(*widget_point(window, 0, *at))
+    view.view_pointer._ask_for_menu(*widget_point(window, 0, *at))
     process_pending_events()
     window.activate_action("win.reshape-annotation", None)
     process_pending_events()
@@ -80,7 +80,7 @@ def start_editing(window: "PenfoldWindow", at: tuple[float, float]) -> "HandleEd
 
 
 def press_key(window: "PenfoldWindow", keyval: int) -> None:
-    window.document_view._on_key_pressed(None, keyval, 0, Gdk.ModifierType(0))  # type: ignore[arg-type]
+    window.document_view.view_pointer._on_key_pressed(None, keyval, 0, Gdk.ModifierType(0))  # type: ignore[arg-type]
     process_pending_events()
 
 
@@ -105,7 +105,7 @@ def test_dragging_it_from_inside_moves_it_and_a_click_outside_accepts(square_win
     start_editing(window, (100, 150))
     drag(window, 0, (200, 150), (230, 190))
     view = window.document_view
-    view._on_pressed(None, 1, *widget_point(window, 0, 500, 600))  # type: ignore[arg-type]
+    view.view_pointer._on_pressed(None, 1, *widget_point(window, 0, 500, 600))  # type: ignore[arg-type]
     process_pending_events()
     assert view.handle_editor is None
     assert the_square(window).rectangle == pytest.approx((130, 140, 330, 240))
@@ -581,7 +581,7 @@ def test_dragging_its_line_moves_it_and_a_press_off_its_line_accepts(arrow_windo
     start_editing(window, (250, 400))
     drag(window, 0, (250, 400), (270, 380))
     view = window.document_view
-    view._on_pressed(None, 1, *widget_point(window, 0, 350, 320))  # type: ignore[arg-type]
+    view.view_pointer._on_pressed(None, 1, *widget_point(window, 0, 350, 320))  # type: ignore[arg-type]
     process_pending_events()
     assert view.handle_editor is None
     assert the_arrow(window).line == pytest.approx((120, 280, 420, 480))
@@ -738,7 +738,7 @@ def mark_window(window: "PenfoldWindow", tmp_path: Path) -> "PenfoldWindow":
     from tests.test_page_content import make_text_pdf
 
     assert open_and_wait(window, make_text_pdf(tmp_path / "text.pdf"))
-    window.document_view._set_selection(TextSelection(PagePoint(0, 95, 70), PagePoint(0, 97, 300)))
+    window.document_view.set_selection(TextSelection(PagePoint(0, 95, 70), PagePoint(0, 97, 300)))
     assert window.annotating.mark_selection(Tool.HIGHLIGHT)
     return window
 
@@ -825,7 +825,7 @@ def test_a_mark_without_text_under_it_cannot_change(mark_window: "PenfoldWindow"
     document.execute(AddAnnotations(document, [empty]))
     process_pending_events()
     view = window.document_view
-    view._ask_for_menu(*widget_point(window, 0, 150, 406))
+    view.view_pointer._ask_for_menu(*widget_point(window, 0, 150, 406))
     process_pending_events()
     action = window.lookup_action("reshape-annotation")
     assert action is not None

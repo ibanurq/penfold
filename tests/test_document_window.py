@@ -230,7 +230,7 @@ def test_internal_link_puts_its_height_on_the_top_third(window: "PenfoldWindow",
 
     open_and_wait(window, book)
     view = window.document_view
-    view.follow_link(Link((0, 0, 10, 10), InternalTarget(6, 400)))
+    view.view_pointer.follow_link(Link((0, 0, 10, 10), InternalTarget(6, 400)))
     assert view.current_page == 6
     box = next(box for box in view.page_placement.boxes if box.page == 6)
     vadjustment = view.vadjustment
@@ -244,7 +244,7 @@ def test_link_without_height_goes_to_the_start_of_the_page(window: "PenfoldWindo
 
     open_and_wait(window, book)
     view = window.document_view
-    view.follow_link(Link((0, 0, 10, 10), InternalTarget(3)))
+    view.view_pointer.follow_link(Link((0, 0, 10, 10), InternalTarget(3)))
     box = next(box for box in view.page_placement.boxes if box.page == 3)
     assert view.vadjustment is not None
     assert view.vadjustment.get_value() == pytest.approx(box.y - TOP_MARGIN)
@@ -303,12 +303,12 @@ def test_control_wheel_zooms_around_the_pointer(window: "PenfoldWindow", book: P
     open_and_wait(window, book)
     view = window.document_view
     pointer = (300.0, 200.0)
-    before = view.page_point(*pointer)
+    before = view.view_pointer.page_point(*pointer)
     start = view.zoom
     view.zoom_around(start * 1.1, pointer)
     assert view.zoom == pytest.approx(start * 1.1)
     assert view.fit is Fit.MANUAL
-    after = view.page_point(*pointer)
+    after = view.view_pointer.page_point(*pointer)
     assert before is not None
     assert after is not None
     assert after.page == before.page
@@ -376,7 +376,7 @@ def test_from_the_end_of_a_page_the_next_one_is_seen_from_its_top(window: "Penfo
     assert view.current_page == 1
     assert adjustment.get_value() == adjustment.get_lower()
     adjustment.set_value(adjustment.get_upper())
-    assert view._change_at_edge(adjustment, 1.0)  # the wheel down at the end
+    assert view.view_pointer._change_at_edge(adjustment, 1.0)  # the wheel down at the end
     assert view.current_page == 2
     assert adjustment.get_value() == adjustment.get_lower()
 
@@ -390,7 +390,7 @@ def test_from_the_top_of_a_page_the_previous_one_is_seen_from_its_end(window: "P
     assert view.current_page == 1
     assert adjustment.get_value() == adjustment.get_upper() - adjustment.get_page_size()
     adjustment.set_value(adjustment.get_lower())
-    assert view._change_at_edge(adjustment, -1.0)  # the wheel up at the top
+    assert view.view_pointer._change_at_edge(adjustment, -1.0)  # the wheel up at the top
     assert view.current_page == 0
     assert adjustment.get_value() == adjustment.get_upper() - adjustment.get_page_size()
     adjustment.set_value(adjustment.get_lower())

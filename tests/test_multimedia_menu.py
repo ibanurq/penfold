@@ -42,7 +42,7 @@ def the_video(window: "PenfoldWindow", kind: Kind = Kind.VIDEO) -> Annotation:
 
 def open_menu(window: "PenfoldWindow", kind: Kind = Kind.VIDEO) -> list[str]:
     """Show the menu of the video (or of the multimedia of another type there), and return its items."""
-    window.document_view._ask_for_menu(*widget_point(window, 0, *INSIDE))
+    window.document_view.view_pointer._ask_for_menu(*widget_point(window, 0, *INSIDE))
     process_pending_events()
     assert window.annotation_editing.annotation is the_video(window, kind)
     menu = window.annotation_editing.menu
@@ -103,9 +103,9 @@ def test_a_double_click_anywhere_on_it_opens_its_file(
     open_and_wait(window, make_pdf_with_video(tmp_path / "video.pdf"))
     view = window.document_view
     for point in (INSIDE, NEAR_ITS_CORNER):
-        view._on_pressed(None, 2, *widget_point(window, 0, *point))  # type: ignore[arg-type]
+        view.view_pointer._on_pressed(None, 2, *widget_point(window, 0, *point))  # type: ignore[arg-type]
         process_pending_events()
-    view._on_pressed(None, 2, *widget_point(window, 0, *OUTSIDE))  # type: ignore[arg-type]
+    view.view_pointer._on_pressed(None, 2, *widget_point(window, 0, *OUTSIDE))  # type: ignore[arg-type]
     process_pending_events()
     assert [path.name for path in opened] == ["clip.mp4", "clip.mp4"]
 
@@ -119,7 +119,7 @@ def test_one_outside_the_pdf_is_neither_opened_nor_downloaded(
     assert not enabled["open-annotation-file"]
     assert not enabled["download-annotation-file"]
     close_menu(window)
-    window.document_view._on_pressed(None, 2, *widget_point(window, 0, *INSIDE))  # type: ignore[arg-type]
+    window.document_view.view_pointer._on_pressed(None, 2, *widget_point(window, 0, *INSIDE))  # type: ignore[arg-type]
     process_pending_events()
     assert opened == []
 
@@ -248,7 +248,7 @@ def test_every_type_has_its_row_its_menu_and_its_double_click(
     assert all(enabled[action] for action in ("download-annotation-file", "lock-annotation"))
     close_menu(window)
     FakeFileDialog.opened = None
-    window.document_view._on_pressed(None, 2, *widget_point(window, 0, *INSIDE))  # type: ignore[arg-type]
+    window.document_view.view_pointer._on_pressed(None, 2, *widget_point(window, 0, *INSIDE))  # type: ignore[arg-type]
     process_pending_events()
     dialog = file_dialog_shown()
     if case.opened:

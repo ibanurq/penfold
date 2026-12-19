@@ -32,8 +32,8 @@ def click(window: "PenfoldWindow", page: int, x: float, y: float) -> "CommentPop
     """Click on a point of a page as shown, and return the popover that opens."""
     view = window.document_view
     view_x, view_y = widget_point(window, page, x, y)
-    view._on_pressed(None, 1, view_x, view_y)  # type: ignore[arg-type]
-    view._on_drag_end(FakeDrag(view_x, view_y), 0, 0)  # type: ignore[arg-type]
+    view.view_pointer._on_pressed(None, 1, view_x, view_y)  # type: ignore[arg-type]
+    view.view_pointer._on_drag_end(FakeDrag(view_x, view_y), 0, 0)  # type: ignore[arg-type]
     process_pending_events()
     popover = window.annotating.comment_popover
     assert popover is not None
@@ -81,8 +81,8 @@ def test_the_pointer_finds_the_comment_under_it(comment_window: "PenfoldWindow")
     popover.text_view.get_buffer().set_text("Hello")
     popover.apply()
     view = window.document_view
-    assert view.comment_at(*widget_point(window, 0, 205, 305)) == made(window)[0]
-    assert view.comment_at(*widget_point(window, 0, 250, 305)) is None
+    assert view.view_pointer.comment_at(*widget_point(window, 0, 205, 305)) == made(window)[0]
+    assert view.view_pointer.comment_at(*widget_point(window, 0, 250, 305)) is None
 
 
 def test_on_a_turned_page_the_comment_is_shown_centred_on_the_click(comment_window: "PenfoldWindow") -> None:
@@ -94,9 +94,9 @@ def test_on_a_turned_page_the_comment_is_shown_centred_on_the_click(comment_wind
     popover.apply()
     view = window.document_view
     (comment,) = made(window)
-    assert view.comment_at(*widget_point(window, 0, 291, 91)) == comment
-    assert view.comment_at(*widget_point(window, 0, 309, 109)) == comment
-    assert view.comment_at(*widget_point(window, 0, 315, 100)) is None
+    assert view.view_pointer.comment_at(*widget_point(window, 0, 291, 91)) == comment
+    assert view.view_pointer.comment_at(*widget_point(window, 0, 309, 109)) == comment
+    assert view.view_pointer.comment_at(*widget_point(window, 0, 315, 100)) is None
 
 
 def test_right_after_another_pdf_opens_the_pointer_is_over_its_pages(window: "PenfoldWindow", tmp_path: Path) -> None:
@@ -107,6 +107,6 @@ def test_right_after_another_pdf_opens_the_pointer_is_over_its_pages(window: "Pe
     process_pending_events()
     point = widget_point(window, 10, 200, 300)
     assert window.document_opening.open_file(make_pdf(tmp_path / "leaflet.pdf", page_count=1))
-    assert view.comment_at(*point) is None
-    assert view.annotation_at(*point) is None
-    assert view.link_at(*point) is None
+    assert view.view_pointer.comment_at(*point) is None
+    assert view.view_pointer.annotation_at(*point) is None
+    assert view.view_pointer.link_at(*point) is None

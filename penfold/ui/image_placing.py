@@ -80,7 +80,7 @@ class ImagePlacer:
 
     def _frame_at(self, x: float, y: float) -> tuple[int, ShownPage, Rectangle] | None:
         """The page under a point of the view (its position and itself) and where the frame is on it; None off pages."""
-        found = self._view.page_point(x, y)
+        found = self._view.view_pointer.page_point(x, y)
         renderer = self._view.renderer
         if found is None or renderer is None:
             return None

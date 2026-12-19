@@ -75,10 +75,11 @@ from penfold.rendering.text_box import redrawn, with_text, written_frame
 from penfold.ui.annotation_icons import comment_subject, only_downloaded, shown_file, stamp_menu, stamp_name
 from penfold.ui.context_menu import COLORS, SEPARATOR, color_row, context_menu, custom_item, separator
 from penfold.ui.dialogs.conversation_dialog import ConversationDialog, MessageActions
-from penfold.ui.document_view import AnnotationClick, DocumentView
+from penfold.ui.document_view import DocumentView
 from penfold.ui.format_popover import UNCOLORED, FormatPopover, has_format
 from penfold.ui.palette import ANNOTATION_COLORS, color_to_hex, hex_to_color
 from penfold.ui.sidebar.attachments_view import why_not_downloaded
+from penfold.ui.view_pointer import AnnotationClick
 
 if TYPE_CHECKING:
     from penfold.ui.attachment_editing import AttachmentEditing

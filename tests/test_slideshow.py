@@ -197,11 +197,11 @@ def test_a_click_goes_to_the_next_slide_and_a_drag_does_nothing(window: "Penfold
     view = window.document_view
     present(window)
     centre = (view.get_width() / 2, view.get_height() / 2)
-    view._on_pressed(None, 1, *centre)  # type: ignore[arg-type]
+    view.view_pointer._on_pressed(None, 1, *centre)  # type: ignore[arg-type]
     assert view.selection is None
-    view._on_drag_end(Gesture(*centre), 1, 0)  # type: ignore[arg-type]
+    view.view_pointer._on_drag_end(Gesture(*centre), 1, 0)  # type: ignore[arg-type]
     assert shown(window) == [1]
-    view._on_drag_end(Gesture(*centre), 40, 0)  # type: ignore[arg-type]
+    view.view_pointer._on_drag_end(Gesture(*centre), 40, 0)  # type: ignore[arg-type]
     assert shown(window) == [1]
 
 
@@ -210,14 +210,14 @@ def test_the_wheel_turns_a_whole_step_at_a_time(window: "PenfoldWindow", book: P
     open_and_wait(window, book)
     view = window.document_view
     present(window)
-    assert view._on_scroll(None, 0, 1)  # type: ignore[arg-type]
+    assert view.view_pointer._on_scroll(None, 0, 1)  # type: ignore[arg-type]
     assert shown(window) == [1]
-    view._on_scroll(None, 0, 0.4)  # type: ignore[arg-type]
-    view._on_scroll(None, 0, 0.4)  # type: ignore[arg-type]
+    view.view_pointer._on_scroll(None, 0, 0.4)  # type: ignore[arg-type]
+    view.view_pointer._on_scroll(None, 0, 0.4)  # type: ignore[arg-type]
     assert shown(window) == [1]
-    view._on_scroll(None, 0, 0.4)  # type: ignore[arg-type]
+    view.view_pointer._on_scroll(None, 0, 0.4)  # type: ignore[arg-type]
     assert shown(window) == [2]
-    view._on_scroll(None, 0, -1)  # type: ignore[arg-type]
+    view.view_pointer._on_scroll(None, 0, -1)  # type: ignore[arg-type]
     assert shown(window) == [1]
 
 

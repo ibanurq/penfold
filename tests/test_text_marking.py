@@ -39,7 +39,7 @@ def author() -> Iterator[Gio.Settings]:
 def select(window: "PenfoldWindow", start: PagePoint, end: PagePoint) -> None:
     """Select text as a drag does, and release the mouse."""
     view = window.document_view
-    view._set_selection(TextSelection(start, end))
+    view.set_selection(TextSelection(start, end))
     view.emit("text-selected")
 
 
@@ -122,9 +122,9 @@ def test_text_that_may_not_be_copied_can_still_be_marked(window: "PenfoldWindow"
     assert open_and_wait(window, make_pdf_with_permissions(tmp_path / "locked.pdf", "modify_annotation"))
     view = window.document_view
     selection = TextSelection(PagePoint(0, 10, 10), PagePoint(0, 20, 20))
-    view._set_selection(selection)
+    view.set_selection(selection)
     to_copy = view.selection  # Selecting to copy is not allowed…
     choose(window, Tool.UNDERLINE)
-    view._set_selection(selection)
+    view.set_selection(selection)
     assert (to_copy, view.selection) == (None, selection)  # …but selecting to mark is.
     assert not view.copy_selection()

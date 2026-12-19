@@ -54,7 +54,7 @@ def opened(window: "PenfoldWindow") -> ConversationDialog:
 
 def test_a_double_click_on_the_icon_opens_the_whole_conversation(conversation_window: "PenfoldWindow") -> None:
     view = conversation_window.document_view
-    view._on_pressed(None, 2, *widget_point(conversation_window, 0, 200, 300))  # type: ignore[arg-type]
+    view.view_pointer._on_pressed(None, 2, *widget_point(conversation_window, 0, 200, 300))  # type: ignore[arg-type]
     process_pending_events()
     dialog = opened(conversation_window)
     assert dialog.get_title() == "Comment"
@@ -63,14 +63,14 @@ def test_a_double_click_on_the_icon_opens_the_whole_conversation(conversation_wi
 
 
 def test_a_double_click_elsewhere_selects_a_word_as_before(conversation_window: "PenfoldWindow") -> None:
-    conversation_window.document_view._on_pressed(None, 2, *widget_point(conversation_window, 0, 400, 500))  # type: ignore[arg-type]
+    conversation_window.document_view.view_pointer._on_pressed(None, 2, *widget_point(conversation_window, 0, 400, 500))  # type: ignore[arg-type]
     process_pending_events()
     assert conversation_window.annotation_editing.conversation is None
 
 
 def test_open_conversation_in_the_menu_of_a_comment(conversation_window: "PenfoldWindow") -> None:
     view = conversation_window.document_view
-    view._ask_for_menu(*widget_point(conversation_window, 0, 200, 300))
+    view.view_pointer._ask_for_menu(*widget_point(conversation_window, 0, 200, 300))
     process_pending_events()
     assert conversation_window.annotation_editing.annotation is not None
     conversation_window.activate_action("win.open-conversation")

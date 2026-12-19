@@ -112,7 +112,7 @@ def test_tools_follow_what_the_pdf_allows(window: "PenfoldWindow", tmp_path: Pat
 def test_text_cannot_be_selected_if_the_pdf_does_not_allow_copying(locked_window: "PenfoldWindow") -> None:
     view = locked_window.document_view
     point = PagePoint(0, 10.0, 10.0)
-    view._set_selection(TextSelection(point, PagePoint(0, 500.0, 500.0), Poppler.SelectionStyle.GLYPH))
+    view.set_selection(TextSelection(point, PagePoint(0, 500.0, 500.0), Poppler.SelectionStyle.GLYPH))
     assert view.selection is None
     assert not view.copy_selection()
 
@@ -172,7 +172,7 @@ def test_ignoring_permissions_lets_text_be_selected_and_fields_be_filled_in(
     # The fields are made again once GTK places them.
     wait_until_stable(lambda: sorted(view._form_layer._editors))
     point = PagePoint(0, 10.0, 10.0)
-    view._set_selection(TextSelection(point, PagePoint(0, 500.0, 500.0), Poppler.SelectionStyle.GLYPH))
+    view.set_selection(TextSelection(point, PagePoint(0, 500.0, 500.0), Poppler.SelectionStyle.GLYPH))
     assert view.selection is not None
     editors = [item for item in view._form_layer._editors.values() if item.field.name == "notes"]
     assert editors

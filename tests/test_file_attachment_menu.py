@@ -50,7 +50,7 @@ def the_icon(window: "PenfoldWindow") -> Annotation:
 
 
 def open_menu(window: "PenfoldWindow") -> None:
-    window.document_view._ask_for_menu(*widget_point(window, 0, *ICON))
+    window.document_view.view_pointer._ask_for_menu(*widget_point(window, 0, *ICON))
     process_pending_events()
     assert window.annotation_editing.annotation is the_icon(window)
 
@@ -112,7 +112,7 @@ def test_its_menu_opens_and_downloads_its_file(attached: "PenfoldWindow", opened
 
 def test_a_double_click_on_its_icon_opens_its_file(attached: "PenfoldWindow", opened: list[Path]) -> None:
     view = attached.document_view
-    view._on_pressed(None, 2, *widget_point(attached, 0, *ICON))  # type: ignore[arg-type]
+    view.view_pointer._on_pressed(None, 2, *widget_point(attached, 0, *ICON))  # type: ignore[arg-type]
     process_pending_events()
     assert [path.name for path in opened] == ["figures.xlsx"]
 
@@ -121,13 +121,13 @@ def test_resting_the_pointer_on_its_icon_shows_the_name_of_its_file(attached: "P
     view = attached.document_view
     assert view.get_has_tooltip()
     x, y = widget_point(attached, 0, *ICON)
-    found = view.file_name_at(x, y)
+    found = view.view_pointer.file_name_at(x, y)
     assert found is not None
     name, place = found
     assert name == "figures.xlsx"
     assert place.x <= x <= place.x + place.width
     assert place.y <= y <= place.y + place.height
-    assert view.file_name_at(*widget_point(attached, 0, 300.0, 300.0)) is None
+    assert view.view_pointer.file_name_at(*widget_point(attached, 0, 300.0, 300.0)) is None
 
 
 def test_a_colour_gives_it_penfolds_drawing_and_keeps_its_file(attached: "PenfoldWindow") -> None:
@@ -160,7 +160,7 @@ def test_rename_changes_the_name_of_its_file_keeping_its_drawing(attached: "Penf
     assert renamed.file is not None
     assert renamed.file.name == "cifras.xlsx"
     assert not renamed.managed  # Only renamed: it keeps the drawing its program made.
-    shown = window.document_view.file_name_at(*widget_point(window, 0, *ICON))
+    shown = window.document_view.view_pointer.file_name_at(*widget_point(window, 0, *ICON))
     assert shown is not None
     assert shown[0] == "cifras.xlsx"  # Resting the pointer on it shows its new name.
     assert window.document is not None
@@ -323,15 +323,15 @@ def test_a_narrow_icon_of_another_program_coloured_is_penfolds_square_where_it_w
     open_and_wait(window, path)
     narrow = (326.5, 842 - 677.5)  # its centre, from the top left corner
     view = window.document_view
-    view._ask_for_menu(*widget_point(window, 0, *narrow))
+    view.view_pointer._ask_for_menu(*widget_point(window, 0, *narrow))
     process_pending_events()
     window.activate_action("win.annotation-menu-color", GLib.Variant.new_string(GREEN))
     process_pending_events()
     coloured = the_icon(window)
     assert coloured.rectangle == pytest.approx((316.5, 154.5, 336.5, 174.5))  # 20 pt, round the same centre
     for x, y in ((318, 156), narrow, (335, 173)):  # anywhere on the square drawn
-        assert view.annotation_at(*widget_point(window, 0, x, y)) is coloured
-    view._ask_for_menu(*widget_point(window, 0, 335, 173))
+        assert view.view_pointer.annotation_at(*widget_point(window, 0, x, y)) is coloured
+    view.view_pointer._ask_for_menu(*widget_point(window, 0, 335, 173))
     process_pending_events()
     assert window.annotation_editing.annotation is coloured
     close_menu(window)

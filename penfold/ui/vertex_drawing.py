@@ -75,7 +75,7 @@ class VertexDrawer:
                 self.finish()
             return
         if not self.drawing:
-            found = self._view.page_point(x, y)
+            found = self._view.view_pointer.page_point(x, y)
             renderer = self._view.renderer
             if found is None or renderer is None:
                 return

@@ -95,10 +95,10 @@ def click(window: "PenfoldWindow", page: int, at: tuple[float, float], to: tuple
     x, y = widget_point(window, page, *at)
     end_x, end_y = widget_point(window, page, *(to or at))
     gesture = FakeDrag(x, y)
-    view._on_motion(None, x, y)  # type: ignore[arg-type]
-    view._on_pressed(None, 1, x, y)  # type: ignore[arg-type]
-    view._on_drag_update(gesture, (end_x - x) / 2, (end_y - y) / 2)  # type: ignore[arg-type]
-    view._on_drag_end(gesture, end_x - x, end_y - y)  # type: ignore[arg-type]
+    view.view_pointer._on_motion(None, x, y)  # type: ignore[arg-type]
+    view.view_pointer._on_pressed(None, 1, x, y)  # type: ignore[arg-type]
+    view.view_pointer._on_drag_update(gesture, (end_x - x) / 2, (end_y - y) / 2)  # type: ignore[arg-type]
+    view.view_pointer._on_drag_end(gesture, end_x - x, end_y - y)  # type: ignore[arg-type]
     process_pending_events()
 
 
@@ -125,7 +125,7 @@ def test_a_frame_of_its_size_follows_the_pointer_and_a_click_puts_it_there(
     placer = view.image_placer
     assert placer is not None
     assert tool_of(window) is Tool.IMAGE  # Its button stays pressed meanwhile.
-    view._on_motion(None, *widget_point(window, 1, 200, 300))  # type: ignore[arg-type]
+    view.view_pointer._on_motion(None, *widget_point(window, 1, 200, 300))  # type: ignore[arg-type]
     assert placer.frame is not None
     position, frame = placer.frame
     assert position == 1
@@ -150,14 +150,14 @@ def test_pressing_puts_it_as_it_is_and_the_rest_of_the_press_does_nothing(
     x, y = widget_point(window, 0, 100, 100)
     end_x, end_y = widget_point(window, 0, 340, 400)
     gesture = FakeDrag(x, y)
-    view._on_motion(None, x, y)  # type: ignore[arg-type]
-    view._on_pressed(None, 1, x, y)  # type: ignore[arg-type]
+    view.view_pointer._on_motion(None, x, y)  # type: ignore[arg-type]
+    view.view_pointer._on_pressed(None, 1, x, y)  # type: ignore[arg-type]
     (image,) = images(window)  # Put before the button is released.
     assert image.rectangle == pytest.approx((100, 100, 220, 180), abs=0.1)
     assert (tool_of(window), view.image_placer) == (Tool.SELECT, None)
     # Dragging and releasing neither change its size nor select text with the tool that came back.
-    view._on_drag_update(gesture, end_x - x, end_y - y)  # type: ignore[arg-type]
-    view._on_drag_end(gesture, end_x - x, end_y - y)  # type: ignore[arg-type]
+    view.view_pointer._on_drag_update(gesture, end_x - x, end_y - y)  # type: ignore[arg-type]
+    view.view_pointer._on_drag_end(gesture, end_x - x, end_y - y)  # type: ignore[arg-type]
     process_pending_events()
     assert images(window) == [image]
     assert view.selection is None

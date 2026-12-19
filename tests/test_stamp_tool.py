@@ -113,7 +113,7 @@ def test_a_frame_of_its_size_follows_the_pointer_and_a_click_puts_it_there(stamp
     assert placer is not None
     assert tool_of(window) is Tool.STAMP
     width, height = stamp_size("Approved")
-    view._on_motion(None, *widget_point(window, 1, 200, 300))  # type: ignore[arg-type]
+    view.view_pointer._on_motion(None, *widget_point(window, 1, 200, 300))  # type: ignore[arg-type]
     assert placer.frame is not None
     position, frame = placer.frame
     assert position == 1
@@ -181,7 +181,7 @@ def open_stamp_menu(window: "PenfoldWindow", made: Annotation) -> None:
     """Open the menu of a stamp by a right click on its middle."""
     left, top, right, bottom = made.rectangle
     view = window.document_view
-    view._ask_for_menu(*widget_point(window, made.page, (left + right) / 2, (top + bottom) / 2))
+    view.view_pointer._ask_for_menu(*widget_point(window, made.page, (left + right) / 2, (top + bottom) / 2))
     process_pending_events()
 
 

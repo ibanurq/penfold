@@ -51,9 +51,9 @@ def drag(window: "PenfoldWindow", page: int, start: tuple[float, float], end: tu
     start_x, start_y = widget_point(window, page, *start)
     end_x, end_y = widget_point(window, page, *end)
     gesture = FakeDrag(start_x, start_y)
-    view._on_pressed(None, 1, start_x, start_y)  # type: ignore[arg-type]
-    view._on_drag_update(gesture, (end_x - start_x) / 2, (end_y - start_y) / 2)  # type: ignore[arg-type]
-    view._on_drag_end(gesture, end_x - start_x, end_y - start_y)  # type: ignore[arg-type]
+    view.view_pointer._on_pressed(None, 1, start_x, start_y)  # type: ignore[arg-type]
+    view.view_pointer._on_drag_update(gesture, (end_x - start_x) / 2, (end_y - start_y) / 2)  # type: ignore[arg-type]
+    view.view_pointer._on_drag_end(gesture, end_x - start_x, end_y - start_y)  # type: ignore[arg-type]
 
 
 def choose(window: "PenfoldWindow", tool: Tool) -> None:
@@ -113,8 +113,8 @@ def test_the_shape_is_shown_while_dragging(shape_window: "PenfoldWindow") -> Non
     view = window.document_view
     choose(window, Tool.CIRCLE)
     start_x, start_y = widget_point(window, 0, 100, 100)
-    view._on_pressed(None, 1, start_x, start_y)  # type: ignore[arg-type]
-    view._on_drag_update(FakeDrag(start_x, start_y), 80, 60)  # type: ignore[arg-type]
+    view.view_pointer._on_pressed(None, 1, start_x, start_y)  # type: ignore[arg-type]
+    view.view_pointer._on_drag_update(FakeDrag(start_x, start_y), 80, 60)  # type: ignore[arg-type]
     assert view.preview is not None
     assert (view.preview.kind, made(window)) == (Kind.CIRCLE, [])  # Not made until the mouse is released.
 
@@ -124,28 +124,28 @@ def draw_by_hand(window: "PenfoldWindow", page: int, points: list[tuple[float, f
     view = window.document_view
     start_x, start_y = widget_point(window, page, *points[0])
     gesture = FakeDrag(start_x, start_y)
-    view._on_pressed(None, 1, start_x, start_y)  # type: ignore[arg-type]
+    view.view_pointer._on_pressed(None, 1, start_x, start_y)  # type: ignore[arg-type]
     for point in points[1:-1]:
         x, y = widget_point(window, page, *point)
-        view._on_drag_update(gesture, x - start_x, y - start_y)  # type: ignore[arg-type]
+        view.view_pointer._on_drag_update(gesture, x - start_x, y - start_y)  # type: ignore[arg-type]
     end_x, end_y = widget_point(window, page, *points[-1])
-    view._on_drag_end(gesture, end_x - start_x, end_y - start_y)  # type: ignore[arg-type]
+    view.view_pointer._on_drag_end(gesture, end_x - start_x, end_y - start_y)  # type: ignore[arg-type]
 
 
 def test_a_freehand_stroke_follows_the_drag_and_is_smoothed(shape_window: "PenfoldWindow") -> None:
     window = shape_window
     view = window.document_view
     choose(window, Tool.FREEHAND)
-    assert view._drawing_cursor == "crosshair"
+    assert view.view_pointer._drawing_cursor == "crosshair"
     zigzag = [(100.0 + 2 * index, 200 + (index % 2) * 0.6) for index in range(60)] + [(220.0, 260.0), (240.0, 300.0)]
     start_x, start_y = widget_point(window, 1, *zigzag[0])
-    view._on_pressed(None, 1, start_x, start_y)  # type: ignore[arg-type]
+    view.view_pointer._on_pressed(None, 1, start_x, start_y)  # type: ignore[arg-type]
     for point in zigzag[1:30]:
         x, y = widget_point(window, 1, *point)
-        view._on_drag_update(FakeDrag(start_x, start_y), x - start_x, y - start_y)  # type: ignore[arg-type]
+        view.view_pointer._on_drag_update(FakeDrag(start_x, start_y), x - start_x, y - start_y)  # type: ignore[arg-type]
     assert view.preview is not None
     assert (view.preview.kind, len(view.preview.strokes[0]), made(window)) == (Kind.FREEHAND, 30, [])  # As it goes.
-    view._shape_start = None  # Let go, and draw it at once.
+    view.view_pointer._shape_start = None  # Let go, and draw it at once.
     draw_by_hand(window, 1, zigzag)
     (drawn,) = made(window)
     assert (drawn.kind, drawn.page, drawn.style.line_width) == (Kind.FREEHAND, 1, 2.0)

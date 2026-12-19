@@ -143,13 +143,13 @@ def test_resting_on_a_comment_opens_its_conversation_and_leaving_closes_it(
 ) -> None:
     view = conversation_window.document_view
     hover = view.conversation_hover
-    hover.point_at(view.comment_at(*widget_point(conversation_window, 0, 200, 300)))
+    hover.point_at(view.view_pointer.comment_at(*widget_point(conversation_window, 0, 200, 300)))
     assert not opened(view)  # Not at once: after a moment.
     wait_until(lambda: opened(view), timeout=HOVER_MILLISECONDS / 1000 + 5)
     popover = hover.popover
     assert popover is not None
     assert [labels(card)[-1] for card in cards(popover)] == ["First", "Reply"]
-    view._on_leave(None)  # type: ignore[arg-type]
+    view.view_pointer._on_leave(None)  # type: ignore[arg-type]
     process_pending_events()
     assert hover.popover is None
 
@@ -158,11 +158,11 @@ def test_a_click_or_a_change_closes_the_conversation(conversation_window: "Penfo
     view = conversation_window.document_view
     hover = view.conversation_hover
     point = widget_point(conversation_window, 0, 200, 300)
-    hover.point_at(view.comment_at(*point))
+    hover.point_at(view.view_pointer.comment_at(*point))
     wait_until(lambda: opened(view), timeout=HOVER_MILLISECONDS / 1000 + 5)
-    view._on_pressed(None, 1, *point)  # type: ignore[arg-type]
+    view.view_pointer._on_pressed(None, 1, *point)  # type: ignore[arg-type]
     assert hover.popover is None
-    hover.point_at(view.comment_at(*point))
+    hover.point_at(view.view_pointer.comment_at(*point))
     view.annotations_changed()  # Before it opens: it does not open.
     process_pending_events()
     assert (hover.popover, hover._timer) == (None, 0)
@@ -170,7 +170,7 @@ def test_a_click_or_a_change_closes_the_conversation(conversation_window: "Penfo
 
 def test_off_the_icon_nothing_opens(conversation_window: "PenfoldWindow") -> None:
     view = conversation_window.document_view
-    assert view.comment_at(*widget_point(conversation_window, 0, 250, 300)) is None
+    assert view.view_pointer.comment_at(*widget_point(conversation_window, 0, 250, 300)) is None
 
 
 def red_locks(root: Gtk.Widget) -> list[Gtk.Image]:

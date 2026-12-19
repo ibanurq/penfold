@@ -101,7 +101,7 @@ def annotated_window(window: "PenfoldWindow", tmp_path: Path) -> "PenfoldWindow"
 def right_click(window: "PenfoldWindow", x: float, y: float) -> None:
     """Right-click a point of the first page as the PDF places it (from its bottom left corner)."""
     view = window.document_view
-    view._ask_for_menu(*widget_point(window, 0, x, PAGE_HEIGHT - y))
+    view.view_pointer._ask_for_menu(*widget_point(window, 0, x, PAGE_HEIGHT - y))
     process_pending_events()
 
 

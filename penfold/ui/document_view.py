@@ -10,16 +10,16 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from typing import ClassVar
 
-from gi.repository import Gdk, GLib, GObject, Gtk, Poppler
+from gi.repository import Gdk, GLib, GObject, Gtk
 
-from penfold.document.annotations import ICONS, MULTIMEDIA, Annotation, Hit, Kind, Style, hit, topmost
+from penfold.document.annotations import ICONS, Annotation, Style
 from penfold.document.callouts import callout_bounds
 from penfold.document.conversations import thread
 from penfold.document.document import OpenDocument
 from penfold.document.geometry import Rectangle, Size, merge_lines
 from penfold.rendering.kept_look import KeptLooks
 from penfold.rendering.layout import ShownPage
-from penfold.rendering.page_content import ExternalTarget, InternalTarget, Link, PageContent
+from penfold.rendering.page_content import PageContent
 from penfold.rendering.renderer import Renderer
 from penfold.rendering.text_box import Color
 from penfold.ui.annotation_layer import AnnotationLayer
@@ -38,28 +38,16 @@ from penfold.ui.page_placement import (
     clamp_zoom,
 )
 from penfold.ui.text_box_editor import TextBoxEditor
-from penfold.ui.text_selection import PagePoint, TextSelection, source_selection
+from penfold.ui.text_selection import TextSelection, source_selection
 from penfold.ui.vertex_drawing import VertexDrawer, VertexShapeMaker
 from penfold.ui.view_drawing import ViewDrawing
+from penfold.ui.view_pointer import SCROLL_STEP, ViewPointer
 
 # Zoom step: 20 points at a time.
 ZOOM_STEP = 0.2
-# Ctrl + wheel: each step of the wheel multiplies or divides the zoom by this.
-WHEEL_ZOOM_FACTOR = 1.1
-SCROLL_STEP = 48
-# A press that moves less than this, in pixels, is a click (it follows links), not a drag.
-DRAG_THRESHOLD = 3
-# Makes the annotation of a shape from its page and the points of the page (as shown) the drag has gone through, from
-# where it started to where it is now; None for one too small to keep (a click).
-ShapeMaker = Callable[[ShownPage, list[tuple[float, float]]], Annotation | None]
-# How far from a line a click still reaches it, in pixels of the screen.
-HIT_REACH = 4.0
 # How long a remembered manual zoom is kept while the window settles after opening (the panel appears, the window
 # grows), instead of fitting the zoom to each new width.
 START_HOLD_MILLISECONDS = 1500
-SELECTION_STYLES = {1: Poppler.SelectionStyle.GLYPH, 2: Poppler.SelectionStyle.WORD, 3: Poppler.SelectionStyle.LINE}
-# The presses of a double click: on a comment's icon, it opens its conversation.
-DOUBLE_CLICK = 2
 
 
 @dataclass(frozen=True)
@@ -105,24 +93,6 @@ class Presented:
     fields_active: bool
 
 
-@dataclass(frozen=True)
-class PageClick:
-    """A click on a page: the source index of the page, the point on the unturned page and the point in the view."""
-
-    page: int
-    point: tuple[float, float]
-    view_point: tuple[float, float]
-
-
-@dataclass(frozen=True)
-class AnnotationClick:
-    """A right click or a long press on an annotation: the annotation and the point in the view."""
-
-    annotation: Annotation
-    x: float
-    y: float
-
-
 class DocumentView(Gtk.Widget, Gtk.Scrollable):
     """Shows the pages of the open PDF and keeps track of the current page and the zoom."""
 
@@ -147,9 +117,8 @@ class DocumentView(Gtk.Widget, Gtk.Scrollable):
 
     hscroll_policy = GObject.Property(type=Gtk.ScrollablePolicy, default=Gtk.ScrollablePolicy.MINIMUM)
     vscroll_policy = GObject.Property(type=Gtk.ScrollablePolicy, default=Gtk.ScrollablePolicy.MINIMUM)
-    # While the slides are presented, how the view was before; and the wheel turned that has not changed slide yet.
+    # While the slides are presented, how the view was before.
     _presented: Presented | None = None
-    _wheel = 0.0
 
     def __init__(self) -> None:
         """Create an empty view; set_document shows a PDF."""
@@ -174,21 +143,10 @@ class DocumentView(Gtk.Widget, Gtk.Scrollable):
         self._fit_deferred = False
         self.content: PageContent | None = None
         self.selection: TextSelection | None = None
-        self._press: PagePoint | None = None
-        self._press_style = Poppler.SelectionStyle.GLYPH
-        self._dragging = False
-        self._pointer: tuple[float, float] | None = None
-        # The cursor over the pages while a tool that draws is chosen.
-        self._drawing_cursor: str | None = None
         # While a tool marks text (highlight…), text is selected even if the PDF does not let it be copied.
         self.marking = False
-        # While a tool draws shapes, a drag draws one instead of selecting text.
-        self._shape_maker: ShapeMaker | None = None
-        self._shape_start: PagePoint | None = None
-        self._shape_trail: list[tuple[float, float]] = []
         # While a tool places things, a click on a page is told (page-clicked) instead of selecting text.
         self.placing = False
-        self._click: PagePoint | None = None
         # An annotation being made (a shape being dragged, a comment being written), shown over its page.
         self.preview: Annotation | None = None
         # The annotation whose menu is open, outlined so that it is clear which one it is.
@@ -199,12 +157,9 @@ class DocumentView(Gtk.Widget, Gtk.Scrollable):
         self.text_editor: TextBoxEditor | None = None
         # An annotation being moved or resized with handles.
         self.handle_editor: HandleEditor | None = None
-        # An image being put on a page, or a polyline or polygon being drawn click by click; and whether the press now
-        # going on was for one of them: the rest of that press (its drag and its release) does nothing, nor reaches the
-        # tool that comes back once the image is put.
+        # An image being put on a page, or a polyline or polygon being drawn click by click.
         self.image_placer: ImagePlacer | None = None
         self.vertex_drawer: VertexDrawer | None = None
-        self._placing_press = False
         self._form_layer = FormLayer(self)
         # Set when the pages moved (scroll, zoom, layout) but the view kept its size: the next allocation only places
         # the form fields again (GTK places child widgets only while allocating).
@@ -213,7 +168,9 @@ class DocumentView(Gtk.Widget, Gtk.Scrollable):
         self.view_drawing = ViewDrawing(self)
         self.set_overflow(Gtk.Overflow.HIDDEN)
         self.set_focusable(True)
-        self._add_controllers()
+        # The conversation of a comment, while the pointer rests on its icon.
+        self.conversation_hover = ConversationHover(self, self._conversation_of)
+        self.view_pointer = ViewPointer(self)
 
     # Scrollable interface: the scrolled window gives the view its adjustments.
 
@@ -336,7 +293,7 @@ class DocumentView(Gtk.Widget, Gtk.Scrollable):
         """Follow what the document allows now: the fields to fill in, and selecting text."""
         if self.renderer is not None:
             self._form_layer.permissions_changed(self.renderer.layout)
-        if not self._can_copy:
+        if not self.can_copy:
             self.selection = None
         self._move_fields()
         self.queue_draw()
@@ -376,7 +333,7 @@ class DocumentView(Gtk.Widget, Gtk.Scrollable):
 
     def zoom_around(self, zoom: float, point: tuple[float, float] | None) -> None:
         """Set a manual zoom keeping the point of the document under the pointer where it is."""
-        anchor = self.page_point(*point) if point is not None else None
+        anchor = self.view_pointer.page_point(*point) if point is not None else None
         if self.renderer is None or anchor is None or self._hadjustment is None or self._vadjustment is None:
             self._set_zoom(zoom, Fit.MANUAL)
             return
@@ -445,8 +402,8 @@ class DocumentView(Gtk.Widget, Gtk.Scrollable):
         self.conversation_hover.close()
         if presenting:
             self._presented = Presented(self.continuous, self.fit, self.zoom, self._form_layer.active)
-            self.continuous, self.fit, self._wheel = False, Fit.PAGE, 0.0
-            self._set_selection(None)
+            self.continuous, self.fit, self.view_pointer.wheel = False, Fit.PAGE, 0.0
+            self.set_selection(None)
             self._form_layer.set_active(False)
             self.add_css_class("presenting")
         else:
@@ -458,33 +415,6 @@ class DocumentView(Gtk.Widget, Gtk.Scrollable):
             self.set_cursor_from_name(None)
         if self.renderer is not None:
             self._show_again_at(page)
-
-    def show_slide_pointer(self, shown: bool) -> None:
-        """On the slides, show the pointer (a hand over a link) or hide it."""
-        if not shown:
-            self.set_cursor_from_name("none")
-        elif self._pointer is not None and self.link_at(*self._pointer) is not None:
-            self.set_cursor_from_name("pointer")
-        else:
-            self.set_cursor_from_name("default")
-
-    def _click_slide(self, gesture: Gtk.GestureDrag, offset_x: float, offset_y: float) -> None:
-        """A click on the slides follows a link, or else goes to the next slide."""
-        if math.hypot(offset_x, offset_y) >= DRAG_THRESHOLD:
-            return
-        _found, x, y = gesture.get_start_point()
-        link = self.link_at(x, y)
-        if link is not None:
-            self.follow_link(link)
-        else:
-            self.next_page()
-
-    def _turn_slide(self, dy: float) -> None:
-        """The wheel changes slide, a whole step of it at a time (a touchpad sends many small ones)."""
-        self._wheel += dy
-        if abs(self._wheel) >= 1:
-            (self.next_page if self._wheel > 0 else self.previous_page)()
-            self._wheel = 0.0
 
     def go_to(self, page: int, y_points: float | None = None) -> None:
         """Show a page, with the height y_points (from its top) on the top third of the viewer.
@@ -545,9 +475,9 @@ class DocumentView(Gtk.Widget, Gtk.Scrollable):
         if self.continuous:
             self.previous_page()
         elif not self._scroll_inside_pair(-1):
-            self._back_to_the_end_of_previous()
+            self.back_to_the_end_of_previous()
 
-    def _back_to_the_end_of_previous(self) -> None:
+    def back_to_the_end_of_previous(self) -> None:
         """From the top of a page or pair shown alone, the previous one seen from its end, to read on upwards."""
         shown = self.page_placement.spread_index(self.current_page)
         self.previous_page()
@@ -756,30 +686,6 @@ class DocumentView(Gtk.Widget, Gtk.Scrollable):
             self.current_page = page
             self.emit("current-page-changed")
 
-    def _on_scroll(self, controller: Gtk.EventControllerScroll, _dx: float, dy: float) -> bool:
-        """Ctrl + wheel zooms around the pointer; one page or pair at a time, the wheel changes it at its edges."""
-        if dy == 0 or self._vadjustment is None:
-            return False
-        if self.presenting:
-            self._turn_slide(dy)
-            return True
-        if controller.get_current_event_state() & Gdk.ModifierType.CONTROL_MASK:
-            self.zoom_around(clamp_zoom(self.zoom * WHEEL_ZOOM_FACTOR ** (-dy)), self._pointer)
-            return True
-        return not self.continuous and self._change_at_edge(self._vadjustment, dy)
-
-    def _change_at_edge(self, adjustment: Gtk.Adjustment, dy: float) -> bool:
-        """The wheel at the end or the top of a page or pair shown alone: the next one, or the previous from its end."""
-        at_top = adjustment.get_value() <= adjustment.get_lower() + 0.5
-        at_bottom = adjustment.get_value() >= adjustment.get_upper() - adjustment.get_page_size() - 0.5
-        if dy > 0 and at_bottom:
-            self.next_page()
-            return True
-        if dy < 0 and at_top:
-            self._back_to_the_end_of_previous()
-            return True
-        return False
-
     # Drawing (ViewDrawing); where things are on the pages, and editing on them.
 
     def do_snapshot(self, snapshot: Gtk.Snapshot) -> None:
@@ -806,7 +712,7 @@ class DocumentView(Gtk.Widget, Gtk.Scrollable):
         if annotation.page != page.source:
             return None
         if annotation.kind in ICONS:
-            return self._upright_rectangle(page, annotation)
+            return self.upright_rectangle(page, annotation)
         return page.from_source(callout_bounds(annotation))
 
     def view_rectangle(self, annotation: Annotation) -> Gdk.Rectangle | None:
@@ -894,8 +800,8 @@ class DocumentView(Gtk.Widget, Gtk.Scrollable):
         self.finish_editing()
         self.stop_placing_image()
         self.image_placer = ImagePlacer(self, size, on_placed, icon)
-        if self._pointer is not None:
-            self.image_placer.hover(*self._pointer)
+        if self.view_pointer.position is not None:
+            self.image_placer.hover(*self.view_pointer.position)
         self.grab_focus()
         return self.image_placer
 
@@ -954,8 +860,8 @@ class DocumentView(Gtk.Widget, Gtk.Scrollable):
         self.handle_editor = None
         self.set_preview(None)
         self.set_hidden(None)
-        if self._pointer is not None:
-            self._show_cursor(*self._pointer)
+        if self.view_pointer.position is not None:
+            self.view_pointer.show_cursor(*self.view_pointer.position)
 
     def set_hidden(self, annotation: Annotation | None) -> None:
         """Leave out of the painting an annotation being edited on the page (None: none), under its editor."""
@@ -967,115 +873,13 @@ class DocumentView(Gtk.Widget, Gtk.Scrollable):
         self.marked = annotation
         self.queue_draw()
 
-    # Mouse and keyboard.
+    # Icons, form fields, text boxes and the text selected (the mouse and the keyboard: ViewPointer).
 
-    def _add_controllers(self) -> None:
-        scroll = Gtk.EventControllerScroll(flags=Gtk.EventControllerScrollFlags.VERTICAL)
-        scroll.connect("scroll", self._on_scroll)
-        self.add_controller(scroll)
-        click = Gtk.GestureClick(button=Gdk.BUTTON_PRIMARY)
-        click.connect("pressed", self._on_pressed)
-        self.add_controller(click)
-        right_click = Gtk.GestureClick(button=Gdk.BUTTON_SECONDARY)
-        right_click.connect("pressed", lambda _gesture, _presses, x, y: self._ask_for_menu(x, y))
-        self.add_controller(right_click)
-        long_press = Gtk.GestureLongPress(touch_only=True)
-        long_press.connect("pressed", lambda _gesture, x, y: self._ask_for_menu(x, y))
-        self.add_controller(long_press)
-        self._drag = Gtk.GestureDrag(button=Gdk.BUTTON_PRIMARY)
-        self._drag.connect("drag-update", self._on_drag_update)
-        self._drag.connect("drag-end", self._on_drag_end)
-        self.add_controller(self._drag)
-        motion = Gtk.EventControllerMotion()
-        motion.connect("motion", self._on_motion)
-        motion.connect("leave", self._on_leave)
-        self.add_controller(motion)
-        keys = Gtk.EventControllerKey()
-        keys.connect("key-pressed", self._on_key_pressed)
-        self.add_controller(keys)
-        # The conversation of a comment, while the pointer rests on its icon.
-        self.conversation_hover = ConversationHover(self, self._conversation_of)
-        # The name of a file attached to a page, while the pointer rests on its icon.
-        self.set_has_tooltip(True)
-        self.connect("query-tooltip", self._on_query_tooltip)
-
-    def page_point(self, x: float, y: float, clamp: bool = False) -> PagePoint | None:
-        """Convert a point of the widget to a point of a page; with clamp, the nearest page if it falls between."""
-        if self._hadjustment is None or self._vadjustment is None or not self.page_placement.boxes:
-            return None
-        content_x, content_y = x + self._hadjustment.get_value(), y + self._vadjustment.get_value()
-        for box in self.page_placement.boxes:
-            if box.x <= content_x <= box.x + box.width and box.y <= content_y <= box.bottom:
-                return PagePoint(box.page, (content_y - box.y) / self.zoom, (content_x - box.x) / self.zoom)
-        if not clamp:
-            return None
-        box = min(self.page_placement.boxes, key=lambda candidate: _distance(candidate, content_x, content_y))
-        page_x = min(max(content_x, box.x), box.x + box.width)
-        page_y = min(max(content_y, box.y), box.bottom)
-        return PagePoint(box.page, (page_y - box.y) / self.zoom, (page_x - box.x) / self.zoom)
-
-    def comment_at(self, x: float, y: float) -> Annotation | None:
-        """Return the comment whose icon is under a point of the widget, if any."""
-        found = self.icon_at(x, y)
-        return found if found is not None and found.kind is Kind.COMMENT else None
-
-    def icon_at(self, x: float, y: float) -> Annotation | None:
-        """Return the comment or file attachment (ICONS) whose icon is under a point of the widget, if any."""
-        point = self.page_point(x, y)
-        if point is None or self.document is None or self.renderer is None:
-            return None
-        page = self.renderer.layout[point.page]
-        for annotation in reversed(self.document.shown_annotations):  # The last made is on top.
-            if annotation.kind in ICONS and annotation.page == page.source:
-                left, top, right, bottom = self._upright_rectangle(page, annotation)
-                if left <= point.x <= right and top <= point.y <= bottom:
-                    return annotation
-        return None
-
-    def multimedia_at(self, x: float, y: float) -> Annotation | None:
-        """Return the multimedia under a point of the widget, if it is the annotation there (annotation_at)."""
-        found = self.annotation_at(x, y)
-        return found if found is not None and found.kind in MULTIMEDIA else None
-
-    def annotation_at(self, x: float, y: float) -> Annotation | None:
-        """Return the annotation under a point of the widget, if any: the one it is most on, then the one on top."""
-        point = self.page_point(x, y)
-        if point is None or self.document is None or self.renderer is None:
-            return None
-        page = self.renderer.layout[point.page]
-        source_x, source_y = page.to_source(point.x, point.y)
-        reach = HIT_REACH / self.zoom
-        hits: dict[int, Hit] = {}
-        shown = self.document.shown_annotations
-        for index, annotation in enumerate(shown):
-            if annotation.page != page.source:
-                continue
-            if annotation.kind in ICONS:
-                left, top, right, bottom = self._upright_rectangle(page, annotation)
-                hits[index] = Hit.ON if left <= point.x <= right and top <= point.y <= bottom else Hit.NONE
-            else:
-                hits[index] = hit(annotation, source_x, source_y, reach)
-        return topmost(shown, hits)
-
-    def _upright_rectangle(self, page: ShownPage, annotation: Annotation) -> Rectangle:
+    def upright_rectangle(self, page: ShownPage, annotation: Annotation) -> Rectangle:
         """Where an icon (ICONS) is on a page as shown: upright, keeping the corner that is its top left unturned."""
         left, top, right, bottom = annotation.rectangle
         corner_x, corner_y, _x, _y = page.from_source((left, top, left, top))
         return corner_x, corner_y, corner_x + right - left, corner_y + bottom - top
-
-    def _ask_for_menu(self, x: float, y: float) -> None:
-        """Ask for the menu of the annotation under a point, if there is one; elsewhere, nothing happens."""
-        self.conversation_hover.close()
-        if self.presenting:
-            return
-        if self.text_editor is not None:
-            self.text_editor.finish(apply=True)
-        if self.handle_editor is not None:
-            self.handle_editor.finish(apply=True)
-        annotation = self.annotation_at(x, y)
-        if annotation is not None:
-            self.grab_focus()
-            self.emit("annotation-menu-requested", AnnotationClick(annotation, x, y))
 
     def upright_square(self, source: int, x: float, y: float, side: float) -> Rectangle | None:
         """The square, on the unturned page, of an upright icon (ICONS) shown centred on a point of it."""
@@ -1089,24 +893,6 @@ class DocumentView(Gtk.Widget, Gtk.Scrollable):
         left, top = page.to_source(shown_x - side / 2, shown_y - side / 2)
         return left, top, left + side, top + side
 
-    def file_name_at(self, x: float, y: float) -> tuple[str, Gdk.Rectangle] | None:
-        """The name of the file attached to a page whose icon is under a point of the widget, and where its icon is."""
-        icon = None if self.presenting else self.icon_at(x, y)
-        place = None if icon is None else self.view_rectangle(icon)
-        if icon is None or icon.file is None or place is None:
-            return None
-        return icon.file.name, place
-
-    def _on_query_tooltip(self, _view: Gtk.Widget, x: int, y: int, keyboard_mode: bool, tooltip: Gtk.Tooltip) -> bool:
-        """Show the name of a file attached to a page while the pointer rests on its icon (not while dragging)."""
-        found = None if keyboard_mode or self._drag.is_active() else self.file_name_at(x, y)
-        if found is None:
-            return False
-        name, place = found
-        tooltip.set_text(name)
-        tooltip.set_tip_area(place)  # Off its icon, it goes.
-        return True
-
     def _conversation_of(self, comment: Annotation) -> Conversation | None:
         """The messages of a comment's conversation, as read, and where its icon is (None if no longer shown)."""
         place = self.view_rectangle(comment)
@@ -1114,24 +900,9 @@ class DocumentView(Gtk.Widget, Gtk.Scrollable):
             return None
         return thread(self.document.annotations, comment), place
 
-    def link_at(self, x: float, y: float) -> Link | None:
-        """Return the link under a point of the widget, if any."""
-        point = self.page_point(x, y)
-        if point is None or self.content is None or self.renderer is None:
-            return None
-        page = self.renderer.layout[point.page]
-        return self.content.link_at(page.source, *page.to_source(point.x, point.y))
-
     def set_fields_active(self, active: bool) -> None:
         """Let the form fields answer the mouse (Select Text), or annotate over them (the other tools)."""
         self._form_layer.set_active(active)
-
-    def set_shape_maker(self, maker: "ShapeMaker | None") -> None:
-        """Draw shapes with drags, made by maker from the page and the points dragged through; None to select text."""
-        self._shape_maker = maker
-        self._shape_start = None
-        self.set_preview(None)
-        self.queue_draw()
 
     def write_text_box(  # noqa: PLR0913 (where, how wide, how it looks and what it says)
         self,
@@ -1167,207 +938,14 @@ class DocumentView(Gtk.Widget, Gtk.Scrollable):
         self.preview = annotation
         self.queue_draw()
 
-    def _on_pressed(self, _gesture: Gtk.GestureClick, n_press: int, x: float, y: float) -> None:
-        """A press starts a selection (or a shape); a double click selects a word and a triple click a line.
-
-        A double click on a comment's icon asks for its conversation instead. While a text box is being written, a press
-        outside it only applies it.
-        """
-        self.conversation_hover.close()
-        if self.text_editor is not None:
-            self.text_editor.finish(apply=True)
-            return
-        self.grab_focus()
-        if not self.presenting:  # The slides answer a click when it is released (_click_slide).
-            self._press_on_page(n_press, x, y)
-
-    def _press_on_page(self, n_press: int, x: float, y: float) -> None:
-        """A press for the tool chosen, or for what is being edited; with Select Text, on the text."""
-        self._placing_press = self.image_placer is not None or self.vertex_drawer is not None
-        if self.handle_editor is not None:
-            self.handle_editor.press(x, y)
-            return
-        if self.image_placer is not None:
-            self._set_selection(None)
-            self.image_placer.press(x, y)
-            return
-        if self.vertex_drawer is not None:
-            self._set_selection(None)
-            self.vertex_drawer.press(x, y, n_press)
-            return
-        if self._shape_maker is not None:
-            self._set_selection(None)
-            self._shape_start = self.page_point(x, y)
-            self._shape_trail = [] if self._shape_start is None else [(self._shape_start.x, self._shape_start.y)]
-            return
-        if self.placing:
-            self._set_selection(None)
-            self._click = self.page_point(x, y)
-            return
-        self._press_on_text(n_press, x, y)
-
-    def _press_on_text(self, n_press: int, x: float, y: float) -> None:
-        """Start a selection where pressed, of a word or a line with more presses; or open a comment's conversation.
-
-        A double click on a file attachment's icon, or on multimedia, opens its file, as in the side panel.
-        """
-        if n_press == DOUBLE_CLICK and (clicked := self.icon_at(x, y) or self.multimedia_at(x, y)) is not None:
-            self._press = None
-            self._set_selection(None)
-            if clicked.kind is Kind.COMMENT:
-                self.emit("conversation-requested", clicked)
-            elif clicked.file is not None:
-                self.emit("file-requested", clicked)
-            return
-        self._press = self.page_point(x, y)
-        self._press_style = SELECTION_STYLES.get(min(n_press, 3), Poppler.SelectionStyle.GLYPH)
-        self._dragging = False
-        if self._press is not None and n_press > 1:
-            self._set_selection(TextSelection(self._press, self._press, self._press_style))
-
-    def _on_drag_update(self, gesture: Gtk.GestureDrag, offset_x: float, offset_y: float) -> None:
-        if self.presenting:
-            return
-        if self.handle_editor is not None:
-            _found, start_x, start_y = gesture.get_start_point()
-            self.handle_editor.drag(start_x + offset_x, start_y + offset_y)
-            return
-        if self._placing_press:
-            return
-        if self._shape_start is not None:
-            self._draw_shape(gesture, offset_x, offset_y)
-            return
-        if self._press is None:
-            return
-        if not self._dragging and math.hypot(offset_x, offset_y) < DRAG_THRESHOLD:
-            return
-        self._dragging = True
-        _found, start_x, start_y = gesture.get_start_point()
-        focus = self.page_point(start_x + offset_x, start_y + offset_y, clamp=True)
-        if focus is not None:
-            self._set_selection(TextSelection(self._press, focus, self._press_style))
-
-    def _draw_shape(self, gesture: Gtk.GestureDrag, offset_x: float, offset_y: float) -> None:
-        """Show the shape the drag has drawn from where it started to where it is now, inside the page it started on."""
-        start = self._shape_start
-        if start is None or self._shape_maker is None or self.renderer is None or self._hadjustment is None:
-            return
-        assert self._vadjustment is not None
-        box = self.page_placement.box(start.page)
-        if box is None:
-            return
-        _found, start_x, start_y = gesture.get_start_point()
-        page = self.renderer.layout[start.page]
-        width, height = page.size
-        end_x = (start_x + offset_x + self._hadjustment.get_value() - box.x) / self.zoom
-        end_y = (start_y + offset_y + self._vadjustment.get_value() - box.y) / self.zoom
-        end = (min(max(end_x, 0.0), width), min(max(end_y, 0.0), height))
-        if end != self._shape_trail[-1]:
-            self._shape_trail.append(end)
-        self.set_preview(self._shape_maker(page, list(self._shape_trail)))
-
-    def _on_drag_end(self, gesture: Gtk.GestureDrag, offset_x: float, offset_y: float) -> None:
-        """The end of a selection or a shape; a click without moving follows a link, or clears the selection."""
-        if self.presenting:
-            self._click_slide(gesture, offset_x, offset_y)
-            return
-        if self._end_editing_drag(gesture, offset_x, offset_y):
-            return
-        if self._shape_start is not None:
-            self._draw_shape(gesture, offset_x, offset_y)
-            shape, self._shape_start = self.preview, None
-            self.set_preview(None)
-            if shape is not None:
-                self.emit("shape-drawn", shape)
-            return
-        if self._click is not None:
-            click, self._click = self._click, None
-            _found, x, y = gesture.get_start_point()
-            if self.renderer is not None and math.hypot(offset_x, offset_y) < DRAG_THRESHOLD:
-                page = self.renderer.layout[click.page]
-                source_x, source_y = page.to_source(click.x, click.y)
-                self.emit("page-clicked", PageClick(page.source, (source_x, source_y), (x, y)))
-            return
-        if self._dragging or self._press_style is not Poppler.SelectionStyle.GLYPH:
-            if self.selection is not None:
-                self.emit("text-selected")
-            return
-        _found, x, y = gesture.get_start_point()
-        link = self.link_at(x, y)
-        self._set_selection(None)
-        if link is not None:
-            self.follow_link(link)
-
-    def _end_editing_drag(self, gesture: Gtk.GestureDrag, offset_x: float, offset_y: float) -> bool:
-        """The end of a drag of handles, or of a press that put an image or a vertex; return whether it was one."""
-        if self._placing_press:
-            self._placing_press = False
-            return True
-        if self.handle_editor is not None:
-            self._on_drag_update(gesture, offset_x, offset_y)
-            if self.handle_editor is not None:
-                self.handle_editor.release()
-            return True
-        return False
-
-    def follow_link(self, link: Link) -> None:
-        """Go to an internal destination, or open a web address in the browser."""
-        target = link.target
-        if isinstance(target, InternalTarget):
-            place = self.renderer.layout.place(target.page, target.top) if self.renderer is not None else None
-            if place is not None:
-                self.go_to(*place)
-        elif isinstance(target, ExternalTarget):
-            root = self.get_root()
-            Gtk.UriLauncher(uri=target.uri).launch(root if isinstance(root, Gtk.Window) else None, None, None)
-
-    def set_drawing_cursor(self, name: str | None) -> None:
-        """Show this cursor over the pages, for a tool that draws; None for the usual ones (text, links)."""
-        self._drawing_cursor = name
-        if self._pointer is not None:
-            self._show_cursor(*self._pointer)
-
-    def _on_motion(self, _controller: Gtk.EventControllerMotion, x: float, y: float) -> None:
-        self._pointer = (x, y)
-        if self.presenting:
-            return  # The slides show or hide the pointer themselves (slideshow.py).
-        self._show_cursor(x, y)
-        # While the button is held (a drag), no conversation opens.
-        self.conversation_hover.point_at(None if self._drag.is_active() else self.comment_at(x, y))
-        if self.image_placer is not None:
-            self.image_placer.hover(x, y)
-        if self.vertex_drawer is not None:
-            self.vertex_drawer.hover(x, y)
-
-    def _on_leave(self, _controller: Gtk.EventControllerMotion) -> None:
-        self.conversation_hover.close()
-        if self.image_placer is not None:
-            self.image_placer.leave()
-
-    def _show_cursor(self, x: float, y: float) -> None:
-        """The drawing tool's cursor over pages; without one, a hand over links and the text cursor over pages.
-
-        The text cursor only if the PDF lets its text be copied.
-        """
-        on_page = self.page_point(x, y) is not None
-        if self.handle_editor is not None:
-            self.set_cursor_from_name(self.handle_editor.cursor_at(x, y))
-        elif self._drawing_cursor is not None:
-            self.set_cursor_from_name(self._drawing_cursor if on_page else None)
-        elif self.link_at(x, y) is not None:
-            self.set_cursor_from_name("pointer")
-        elif (self._can_copy or self.marking) and on_page:
-            self.set_cursor_from_name("text")
-        else:
-            self.set_cursor_from_name(None)
-
     @property
-    def _can_copy(self) -> bool:
+    def can_copy(self) -> bool:
+        """Whether the text of the document may be copied (always, without one)."""
         return self.document is None or self.document.permissions.copy
 
     def clear_selection(self) -> None:
         """Select no text."""
-        self._set_selection(None)
+        self.set_selection(None)
 
     def selected_areas(self) -> dict[int, list[Rectangle]]:
         """The lines of text selected, by the source index of their pages, on the pages unturned (to mark them)."""
@@ -1384,9 +962,9 @@ class DocumentView(Gtk.Widget, Gtk.Scrollable):
                 areas[page.source] = merge_lines(characters)
         return areas
 
-    def _set_selection(self, selection: TextSelection | None) -> None:
+    def set_selection(self, selection: TextSelection | None) -> None:
         """Select text; a PDF that does not let its text be copied has none selected, unless to mark it."""
-        if selection is not None and not (self._can_copy or self.marking):
+        if selection is not None and not (self.can_copy or self.marking):
             return
         self.selection = selection
         self.queue_draw()
@@ -1400,45 +978,8 @@ class DocumentView(Gtk.Widget, Gtk.Scrollable):
 
     def copy_selection(self) -> bool:
         """Copy the selected text to the clipboard, if the PDF allows it; return whether there was any."""
-        selected = self.selected_text() if self._can_copy else None
+        selected = self.selected_text() if self.can_copy else None
         if selected is None:
             return False
         self.get_clipboard().set(selected[0])
         return True
-
-    def _on_key_pressed(
-        self, _controller: Gtk.EventControllerKey, keyval: int, _keycode: int, state: Gdk.ModifierType
-    ) -> bool:
-        """Ctrl+C copies; the arrows scroll, and one page or pair at a time, left and right change it.
-
-        Before, the keys go to an annotation being moved or resized, or to a polyline or polygon being drawn.
-        """
-        self.conversation_hover.close()
-        # Keys a form field leaves (the arrows at the ends of its text…) are not for the view.
-        if self.renderer is None or self._vadjustment is None or self._hadjustment is None or self.get_focus_child():
-            return False
-        editors = (self.handle_editor, self.vertex_drawer)
-        if any(editor is not None and editor.key_pressed(keyval) for editor in editors):
-            return True
-        control = bool(state & Gdk.ModifierType.CONTROL_MASK)
-        if control:
-            return keyval in {Gdk.KEY_c, Gdk.KEY_C} and self.copy_selection()
-        vertical = {Gdk.KEY_Up: -SCROLL_STEP, Gdk.KEY_Down: SCROLL_STEP}.get(keyval)
-        if vertical is not None:
-            self._vadjustment.set_value(self._vadjustment.get_value() + vertical)
-            return True
-        horizontal = {Gdk.KEY_Left: -1, Gdk.KEY_Right: 1}.get(keyval)
-        if horizontal is None:
-            return False
-        if not self.continuous and self.page_placement.content_width <= self.get_width():
-            (self.next_page if horizontal > 0 else self.previous_page)()
-        else:
-            self._hadjustment.set_value(self._hadjustment.get_value() + horizontal * SCROLL_STEP)
-        return True
-
-
-def _distance(box: PageBox, x: float, y: float) -> float:
-    """Distance from a point of the content to a page box (0 inside it)."""
-    dx = max(box.x - x, 0.0, x - box.x - box.width)
-    dy = max(box.y - y, 0.0, y - box.bottom)
-    return math.hypot(dx, dy)

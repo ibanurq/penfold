@@ -22,17 +22,17 @@ def click(window: "PenfoldWindow", point: tuple[float, float], n_press: int = 1,
     """A press at a point of a page as shown (the pointer goes there first), as the mouse does."""
     x, y = widget_point(window, page, *point)
     view = window.document_view
-    view._on_motion(None, x, y)  # type: ignore[arg-type]
-    view._on_pressed(None, n_press, x, y)  # type: ignore[arg-type]
+    view.view_pointer._on_motion(None, x, y)  # type: ignore[arg-type]
+    view.view_pointer._on_pressed(None, n_press, x, y)  # type: ignore[arg-type]
     process_pending_events()
 
 
 def hover(window: "PenfoldWindow", point: tuple[float, float], page: int = 0) -> None:
-    window.document_view._on_motion(None, *widget_point(window, page, *point))  # type: ignore[arg-type]
+    window.document_view.view_pointer._on_motion(None, *widget_point(window, page, *point))  # type: ignore[arg-type]
 
 
 def press_key(window: "PenfoldWindow", keyval: int) -> bool:
-    used = window.document_view._on_key_pressed(None, keyval, 0, Gdk.ModifierType(0))  # type: ignore[arg-type]
+    used = window.document_view.view_pointer._on_key_pressed(None, keyval, 0, Gdk.ModifierType(0))  # type: ignore[arg-type]
     process_pending_events()
     return used
 
@@ -117,7 +117,7 @@ def test_every_vertex_stays_inside_the_page_of_the_first(shape_window: "PenfoldW
     window = shape_window
     choose(window, Tool.POLYLINE)
     view = window.document_view
-    view._on_pressed(None, 1, 2, 2)  # type: ignore[arg-type]  # Off the pages: no vertex.
+    view.view_pointer._on_pressed(None, 1, 2, 2)  # type: ignore[arg-type]  # Off the pages: no vertex.
     assert view.vertex_drawer is not None
     assert not view.vertex_drawer.drawing
     click(window, (500, 800))

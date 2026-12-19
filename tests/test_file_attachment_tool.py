@@ -87,7 +87,7 @@ def test_the_icon_follows_the_pointer_in_the_colour_and_a_click_attaches_the_fil
     placer = view.image_placer
     assert placer is not None
     assert tool_of(window) is Tool.FILE_ATTACHMENT  # Its button stays pressed meanwhile.
-    view._on_motion(None, *widget_point(window, 1, 200, 300))  # type: ignore[arg-type]
+    view.view_pointer._on_motion(None, *widget_point(window, 1, 200, 300))  # type: ignore[arg-type]
     assert placer.frame is not None
     assert placer.frame[1] == pytest.approx((190, 290, 210, 310), abs=0.1)  # Centred on the pointer.
     preview = view.preview

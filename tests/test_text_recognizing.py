@@ -485,9 +485,9 @@ def drag_to_select(window: "PenfoldWindow", start: tuple[float, float], end: tup
     start_x, start_y = widget_point(window, 0, *start)
     end_x, end_y = widget_point(window, 0, *end)
     gesture = FakeDrag(start_x, start_y)
-    view._on_pressed(None, 1, start_x, start_y)  # type: ignore[arg-type]
-    view._on_drag_update(gesture, end_x - start_x, end_y - start_y)  # type: ignore[arg-type]
-    view._on_drag_end(gesture, end_x - start_x, end_y - start_y)  # type: ignore[arg-type]
+    view.view_pointer._on_pressed(None, 1, start_x, start_y)  # type: ignore[arg-type]
+    view.view_pointer._on_drag_update(gesture, end_x - start_x, end_y - start_y)  # type: ignore[arg-type]
+    view.view_pointer._on_drag_end(gesture, end_x - start_x, end_y - start_y)  # type: ignore[arg-type]
 
 
 def box_of(box: Poppler.Rectangle) -> tuple[float, float, float, float]:

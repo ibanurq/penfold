@@ -104,10 +104,10 @@ def test_one_tool_is_chosen_and_stays_until_the_bar_is_hidden(window: "PenfoldWi
     process_pending_events()
     buttons = window.annotation_toolbar.tool_buttons
     assert [tool for tool, button in buttons.items() if button.get_active()] == [Tool.ARROW]
-    assert (window.annotating.tool, window.document_view._drawing_cursor) == (Tool.ARROW, "crosshair")
+    assert (window.annotating.tool, window.document_view.view_pointer._drawing_cursor) == (Tool.ARROW, "crosshair")
     choose(window, Tool.HIGHLIGHT)
     # It selects text, with the text cursor.
-    assert (window.annotating.tool, window.document_view._drawing_cursor) == (Tool.HIGHLIGHT, None)
+    assert (window.annotating.tool, window.document_view.view_pointer._drawing_cursor) == (Tool.HIGHLIGHT, None)
     window.activate_action("win.annotate", None)  # Hiding the bar goes back to Select Text.
     assert window.annotating.tool == Tool.SELECT
 

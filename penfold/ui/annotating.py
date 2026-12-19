@@ -53,9 +53,10 @@ from penfold.rendering.text_box import CALLOUT_WIDTH, DEFAULT_WIDTH, NARROWEST, 
 from penfold.ui.annotation_icons import comment_subject, stamp_name
 from penfold.ui.annotation_toolbar import AnnotationToolbar, Tool, attach_file_name
 from penfold.ui.comment_popover import CommentPopover
-from penfold.ui.document_view import DocumentView, PageClick
+from penfold.ui.document_view import DocumentView
 from penfold.ui.file_dialogs import file_dialog, image_file_dialog
 from penfold.ui.palette import ANNOTATION_COLORS, Color, hex_to_color
+from penfold.ui.view_pointer import PageClick
 
 Point = tuple[float, float]
 # Over the pages, the cursor of the tools that draw; the others select text, with the view's own cursor.
@@ -243,7 +244,7 @@ class Annotating:
             Tool.FREEHAND: self._draw_freehand,
             Tool.TEXT_BOX: self._frame_text_box,
         }
-        self._document_view.set_shape_maker(makers.get(self.tool))
+        self._document_view.view_pointer.set_shape_maker(makers.get(self.tool))
         if self.tool in VERTEX_TOOLS:
             closed = self.tool in CLOSED_TOOLS
             self._document_view.draw_by_vertices(self._vertex_shape, self._put_vertex_shape, closed=closed)
@@ -253,7 +254,7 @@ class Annotating:
             self._document_view.stop_drawing_by_vertices()
         self._document_view.placing = self.tool is Tool.COMMENT
         self._document_view.set_fields_active(self.tool is Tool.SELECT)
-        self._document_view.set_drawing_cursor(DRAWING_CURSOR if self.tool in DRAWING_TOOLS else None)
+        self._document_view.view_pointer.set_drawing_cursor(DRAWING_CURSOR if self.tool in DRAWING_TOOLS else None)
         if self.tool is Tool.IMAGE:
             image_file_dialog().open(self._window, None, self._on_image_file_chosen)
         elif self.tool is Tool.STAMP:

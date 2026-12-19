@@ -52,6 +52,7 @@ install_data(
   'tick_list.py',
   'vertex_drawing.py',
   'view_drawing.py',
+  'view_pointer.py',
   'welcome_page.py',
   'window.py',
   'zoom_controls.py',
