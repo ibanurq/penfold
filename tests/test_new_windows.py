@@ -1,5 +1,6 @@
 """Open Them in New Windows: Recent, Open… and dropping a PDF, in a window with a document, open a new window."""
 
+import sys
 from collections.abc import Iterator
 from pathlib import Path
 from typing import TYPE_CHECKING
@@ -88,6 +89,30 @@ def test_a_dropped_pdf_opens_in_a_new_window(
 ) -> None:
     assert window.document_opening._on_drop(Gtk.DropTarget(), dropped(report), 0, 0)
     opened_in_a_new_window(application, window, report)
+
+
+@pytest.mark.usefixtures("in_new_windows", "quick_waits")
+def test_a_pdf_dropped_on_a_window_closed_before_it_has_the_focus_still_opens(
+    application: "PenfoldApplication",
+    window: "PenfoldWindow",
+    report: Path,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The new window waits for this one to have the focus, or for a while: closed meanwhile, it opens all the same."""
+    errors: list[BaseException] = []
+    monkeypatch.setattr(sys, "excepthook", lambda _kind, error, _trace: errors.append(error))
+    open_and_wait(window, make_pdf(tmp_path / "notes.pdf"))
+    Focus(monkeypatch, window).give(None)  # The file manager has the focus, as when a PDF is dropped from it.
+    assert window.document_opening._on_drop(Gtk.DropTarget(), dropped(report), 0, 0)
+    window.close()  # Without changes, it closes at once.
+    process_pending_events()
+    assert not window.get_visible()
+    wait_until(lambda: len(others(application, window)) == 1 or bool(errors))
+    assert errors == []
+    (new,) = others(application, window)
+    assert new.document is not None
+    assert new.document.path == report
 
 
 @pytest.mark.usefixtures("notes", "in_new_windows")

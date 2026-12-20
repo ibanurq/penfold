@@ -505,8 +505,10 @@ to every window. Only on the screen: saving, printing and extracting never chang
   document (Recent, Open…, or dropped on it) replaces that document, asking first about unsaved changes. On, it opens in
   a new window and the document stays in its own, with nothing asked. From the welcome page it always opens in that same
   window. The new window is made only once the PDF is open: a password is asked, or why it cannot be opened is said, in
-  the window it was chosen in, and no empty window is left behind. It does not change “Open With”, Merge PDFs… or New
-  Window.
+  the window it was chosen in, and no empty window is left behind. A PDF dropped waits (a second at most) for its window
+  to have the focus, so that the new one comes to the front; if that window is closed meanwhile, the new one opens it as
+  “Open With” does (asking for a password, or saying why it cannot be opened, there). It does not change “Open With”,
+  Merge PDFs… or New Window.
 - **A PDF is never open twice** (1.3). Opening one already open in a window, from Recent, Open…, by dropping it or with
   “Open With”, brings that window to the front instead, with no notice (two copies could each be saved over the
   other’s changes). In its own window nothing happens, not even the question about unsaved changes. The same file

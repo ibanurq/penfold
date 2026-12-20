@@ -67,9 +67,18 @@ class DocumentOpening:
         """Whether a PDF chosen here opens in a new window: with a document shown, if Preferences say so."""
         return self._window.document is not None and self._settings.get_boolean(OPEN_IN_NEW_WINDOWS_KEY)
 
-    def _open_in_new_window(self, path: Path) -> None:
-        """Open a PDF in a new window, created only once it is open: a password, or why it cannot be opened, here."""
-        self._open(path, self._show_in_new_window)
+    def _open_in_new_window(self, path: Path, application: Gtk.Application) -> None:
+        """Open a PDF in a new window, created only once it is open: a password, or why it cannot be opened, here.
+
+        If this window was closed meanwhile (the new one waits for it to have the focus), the new window opens it as a
+        PDF opened from the desktop: the password, or why it cannot be opened, there.
+        """
+        if self._window.get_visible():
+            self._open(path, self._show_in_new_window)
+            return
+        window = self._new_window(application)
+        window.present()
+        window.document_opening.open_file(path)
 
     def _open(self, path: Path, show: Callable[[OpenDocument], bool]) -> bool:
         try:
@@ -136,7 +145,9 @@ class DocumentOpening:
         if showing is not None:
             self.bring_forward(showing)
         elif self.opens_in_new_windows:
-            self._once_active(lambda: self._open_in_new_window(path))
+            application = self._window.get_application()
+            assert application is not None
+            self._once_active(lambda: self._open_in_new_window(path, application))
         elif asked:
             self.open_file(path)
         else:
