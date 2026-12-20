@@ -62,7 +62,7 @@ class ViewPointer:
         self._press: PagePoint | None = None
         self._press_style = Poppler.SelectionStyle.GLYPH
         self._dragging = False
-        # Where the pointer is over the view, while it is.
+        # Where the pointer is over the view, while it is: None once it has left (an image to put waits for it).
         self.position: tuple[float, float] | None = None
         # The cursor over the pages while a tool that draws is chosen.
         self._drawing_cursor: str | None = None
@@ -95,6 +95,7 @@ class ViewPointer:
         self._drag.connect("drag-end", self._on_drag_end)
         self._view.add_controller(self._drag)
         motion = Gtk.EventControllerMotion()
+        motion.connect("enter", self._on_enter)
         motion.connect("motion", self._on_motion)
         motion.connect("leave", self._on_leave)
         self._view.add_controller(motion)
@@ -406,7 +407,12 @@ class ViewPointer:
         if self._view.vertex_drawer is not None:
             self._view.vertex_drawer.hover(x, y)
 
+    def _on_enter(self, controller: Gtk.EventControllerMotion, x: float, y: float) -> None:
+        """Back over the view, even without moving (after a file chooser), as if it had moved there."""
+        self._on_motion(controller, x, y)
+
     def _on_leave(self, _controller: Gtk.EventControllerMotion) -> None:
+        self.position = None
         self._view.conversation_hover.close()
         if self._view.image_placer is not None:
             self._view.image_placer.leave()

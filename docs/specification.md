@@ -285,7 +285,8 @@ paper. While it is shown, toasts appear just above it.
   redone.
 - **Image** first opens the file chooser, “Insert Image”, with the images that can be inserted; its button stays
   pressed. Back on the document, with the crosshair cursor, a thin frame in the accent color, as big as the image,
-  follows the pointer with its top left corner, all inside the page; an image bigger than the page is shrunk to fit
+  follows the pointer with its top left corner, all inside the page (only while the pointer is over the pages: not
+  where it last left them); an image bigger than the page is shrunk to fit
   inside its margins, an inch (about 2.5 cm) from each edge, and stays inside them. A **click** puts the image there,
   as the frame shows it, as soon as the button is pressed: holding it down and moving changes nothing (its size is
   changed afterwards, with Move and Resize). Then the tool chosen before comes back. Cancelling the

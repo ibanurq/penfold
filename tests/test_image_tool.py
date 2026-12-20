@@ -140,6 +140,27 @@ def test_a_frame_of_its_size_follows_the_pointer_and_a_click_puts_it_there(
     assert images(window) == []
 
 
+def test_with_the_pointer_out_of_the_view_the_frame_waits_for_it_to_come_back(
+    image_window: "PenfoldWindow", tmp_path: Path
+) -> None:
+    """The pointer went to the bar to choose the image: the frame was shown where it had left the page, still there."""
+    window = image_window
+    view = window.document_view
+    pointer = view.view_pointer
+    pointer._on_motion(None, *widget_point(window, 0, 100, 100))  # type: ignore[arg-type]
+    pointer._on_leave(None)  # type: ignore[arg-type]
+    start(window, picture(tmp_path))
+    placer = view.image_placer
+    assert placer is not None
+    assert placer.frame is None
+    pointer._on_enter(None, *widget_point(window, 1, 200, 300))  # type: ignore[arg-type]  # Back, without moving.
+    assert view.image_placer is placer
+    assert view.image_placer.frame is not None
+    position, frame = view.image_placer.frame
+    assert position == 1
+    assert frame == pytest.approx((200, 300, 320, 380), abs=0.1)
+
+
 def test_pressing_puts_it_as_it_is_and_the_rest_of_the_press_does_nothing(
     image_window: "PenfoldWindow", tmp_path: Path
 ) -> None:
