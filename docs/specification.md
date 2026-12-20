@@ -686,7 +686,8 @@ Preferences as `/T` (`Penfold` if it is empty). Text in `/Contents` is UTF-16.
   go with their page when pages are extracted, merged or added. The movies of older PDFs (`/Movie`, deprecated in PDF
   2.0) are other annotations. They are not files of the Attachments view.
 - **Text box:** written **directly in the box, on the page**, which grows downwards as the text needs; Ctrl+Enter or a
-  click outside accept, Esc cancels; empty, nothing is made. The text is laid out with Pango and saved as a drawing with
+  click outside accept (that click does nothing else: it selects no text and follows no link), Esc cancels; empty,
+  nothing is made. The text is laid out with Pango and saved as a drawing with
   the glyphs embedded (Liberation Sans, under the SIL Open Font License, allows it); characters it lacks are drawn, and
   embedded, with other fonts of the system. `/Contents` keeps the plain text. Those of other programs in Arial or
   Helvetica are drawn in Liberation Sans, and those in Courier New or Courier (a typewriter’s) in Liberation Mono
@@ -843,7 +844,9 @@ Delete
   never mirrored, within the page), their drawing stretched as viewers stretch it; for a text box, one on each side,
   which change only its width (the height follows the text, live); the ends of an arrow; for text markups, drop-shaped
   handles at the start and the end, which follow the text letter by letter within the page (grayed out where there is
-  no text under them). Dragging inside moves it. Enter or a click outside accept, Esc cancels; one undo step.
+  no text under them). Dragging inside moves it. Enter or a click outside accept, Esc cancels; one undo step. As with
+  a text box, the click that accepts (here and in Move and in Move and Reshape below) does nothing else: it selects or
+  marks no text and follows no link.
 - **Move** (comments and file attachments; measures and other cloudy borders of other programs; stamps without
   their drawing): no handles. The frame, in
   the accent color, goes 6 pixels outside all of its drawing, so that it shows over any drawing, and dragging from

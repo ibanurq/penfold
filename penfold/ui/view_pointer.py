@@ -72,10 +72,10 @@ class ViewPointer:
         self._shape_trail: list[tuple[float, float]] = []
         # While a tool places things (view.placing), the press on a page told when it is released (page-clicked).
         self._click: PagePoint | None = None
-        # Whether the press now going on put an image or a vertex (view.image_placer, view.vertex_drawer): the rest
-        # of that press (its drag and its release) does nothing, nor reaches the tool that comes back once the image
-        # is put.
-        self._placing_press = False
+        # Whether the press now going on has already done all it does: it applied a text box being written, or put an
+        # image or a vertex (view.image_placer, view.vertex_drawer). The rest of that press (its drag and its release)
+        # does nothing: it selects no text, follows no link, nor reaches the tool that comes back once the image is put.
+        self._spent_press = False
         # On the slides, the wheel turned that has not changed slide yet.
         self.wheel = 0.0
         scroll = Gtk.EventControllerScroll(flags=Gtk.EventControllerScrollFlags.VERTICAL)
@@ -243,6 +243,7 @@ class ViewPointer:
         self._view.conversation_hover.close()
         if self._view.text_editor is not None:
             self._view.text_editor.finish(apply=True)
+            self._spent_press = True
             return
         self._view.grab_focus()
         if not self._view.presenting:  # The slides answer a click when it is released (_click_slide).
@@ -250,9 +251,11 @@ class ViewPointer:
 
     def _press_on_page(self, n_press: int, x: float, y: float) -> None:
         """A press for the tool chosen, or for what is being edited; with Select Text, on the text."""
-        self._placing_press = self._view.image_placer is not None or self._view.vertex_drawer is not None
+        self._spent_press = self._view.image_placer is not None or self._view.vertex_drawer is not None
         if self._view.handle_editor is not None:
             self._view.handle_editor.press(x, y)
+            # A press away from the handles accepts them: like one that applies a text box, it does nothing else.
+            self._spent_press = self._view.handle_editor is None
             return
         if self._view.image_placer is not None:
             self._view.set_selection(None)
@@ -299,7 +302,7 @@ class ViewPointer:
             _found, start_x, start_y = gesture.get_start_point()
             self._view.handle_editor.drag(start_x + offset_x, start_y + offset_y)
             return
-        if self._placing_press:
+        if self._spent_press:
             return
         if self._shape_start is not None:
             self._draw_shape(gesture, offset_x, offset_y)
@@ -367,9 +370,9 @@ class ViewPointer:
             self.follow_link(link)
 
     def _end_editing_drag(self, gesture: Gtk.GestureDrag, offset_x: float, offset_y: float) -> bool:
-        """The end of a drag of handles, or of a press that put an image or a vertex; return whether it was one."""
-        if self._placing_press:
-            self._placing_press = False
+        """The end of a drag of handles, or of a press that had done all it does (_spent_press); return whether so."""
+        if self._spent_press:
+            self._spent_press = False
             return True
         if self._view.handle_editor is not None:
             self._on_drag_update(gesture, offset_x, offset_y)

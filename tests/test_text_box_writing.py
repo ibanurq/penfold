@@ -12,8 +12,10 @@ from penfold.rendering.text_box import DEFAULT_WIDTH, text_height
 from penfold.ui.annotation_toolbar import Tool
 from tests.gtk_helpers import process_pending_events, wait_until
 from tests.sample_pdfs import make_pdf
+from tests.test_annotation_menu import PAGE_HEIGHT, right_click
 from tests.test_document_window import open_and_wait, window
-from tests.test_shape_drawing import drag
+from tests.test_page_content import make_text_pdf
+from tests.test_shape_drawing import FakeDrag, choose, drag, widget_point
 
 if TYPE_CHECKING:
     from penfold.ui.text_box_editor import TextBoxEditor
@@ -106,6 +108,49 @@ def test_a_click_outside_applies_the_box_and_starts_no_other(box_window: "Penfol
     process_pending_events()
     assert [box.text for box in made(window)] == ["Applied"]
     assert window.document_view.text_editor is None
+
+
+def text_and_a_box(window: "PenfoldWindow", tmp_path: Path) -> None:
+    """A PDF with text and links, and a text box written on its first page, away from them."""
+    assert open_and_wait(window, make_text_pdf(tmp_path / "text.pdf"))
+    choose(window, Tool.TEXT_BOX)
+    editor = editor_after(window, (300, 400), (500, 430))
+    editor.text_view.get_buffer().set_text("A box")
+    editor.finish(apply=True)
+
+
+def test_a_press_that_applies_the_box_selects_nothing_from_the_last_selection(
+    window: "PenfoldWindow", tmp_path: Path
+) -> None:
+    """With Highlight, the rest of the press highlighted from where the last selection started to where it moved."""
+    text_and_a_box(window, tmp_path)
+    view = window.document_view
+    choose(window, Tool.HIGHLIGHT)
+    drag(window, 0, (72, 95), (200, 102))  # The first line, highlighted.
+    process_pending_events()
+    right_click(window, 400, PAGE_HEIGHT - 415)
+    window.activate_action("win.edit-annotation-text", None)
+    process_pending_events()
+    assert window.document_view.text_editor is not None
+    x, y = widget_point(window, 0, 100, 700)
+    gesture = FakeDrag(x, y)
+    view.view_pointer._on_pressed(None, 1, x, y)  # type: ignore[arg-type]
+    view.view_pointer._on_drag_update(gesture, 2, 2)  # type: ignore[arg-type]  # Moved a little before letting go.
+    view.view_pointer._on_drag_end(gesture, 2, 2)  # type: ignore[arg-type]
+    process_pending_events()
+    assert view.text_editor is None
+    assert [annotation.kind for annotation in made(window)] == [Kind.TEXT_BOX, Kind.HIGHLIGHT]
+    assert view.selection is None
+
+
+def test_a_click_on_a_link_that_applies_the_box_does_not_follow_it(window: "PenfoldWindow", tmp_path: Path) -> None:
+    text_and_a_box(window, tmp_path)
+    editor = editor_after(window, (300, 500), (500, 530))
+    editor.text_view.get_buffer().set_text("Another")
+    drag(window, 0, (100, 180), (100, 180))  # A click on the link to the second page.
+    process_pending_events()
+    assert [box.text for box in made(window)] == ["A box", "Another"]
+    assert window.document_view.current_page == 0
 
 
 def test_moving_the_focus_away_applies_the_box(box_window: "PenfoldWindow") -> None:

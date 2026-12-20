@@ -15,6 +15,7 @@ from penfold.rendering.text_box import text_box_pdf, text_height, written_frame
 from penfold.ui.annotation_toolbar import Tool
 from tests.gtk_helpers import process_pending_events, wait_until
 from tests.test_annotation_menu import (
+    PAGE_HEIGHT,
     annotated_window,
     callout_window,
     cloud_window,
@@ -25,9 +26,11 @@ from tests.test_annotation_menu import (
     panel_window,
     polygon_window,
     polyline_window,
+    right_click,
 )
 from tests.test_document_window import open_and_wait, window
-from tests.test_shape_drawing import drag, widget_point
+from tests.test_shape_drawing import FakeDrag, drag, widget_point
+from tests.test_text_box_writing import made
 
 if TYPE_CHECKING:
     from penfold.ui.handle_editor import HandleEditor
@@ -940,3 +943,62 @@ def test_a_side_of_a_callout_changes_its_width_and_its_line_follows(callout_wind
     assert bottom - top == pytest.approx(text_height("Old callout", 120))  # As Penfold draws its text.
     assert changed.callout[:2] == original.callout[:2]  # Its tip and its knee stay; its line joins it where it should.
     assert changed.callout[2] == pytest.approx((left, (top + bottom) / 2))
+
+
+def text_and_a_highlight(window: "PenfoldWindow", tmp_path: Path) -> Annotation:
+    """A PDF with text and links, its first line highlighted: what the last selection started from."""
+    from tests.test_page_content import make_text_pdf
+    from tests.test_shape_drawing import choose
+
+    assert open_and_wait(window, make_text_pdf(tmp_path / "text.pdf"))
+    choose(window, Tool.HIGHLIGHT)
+    drag(window, 0, (72, 95), (200, 102))
+    process_pending_events()
+    (mark,) = made(window)
+    return mark
+
+
+def adjusting_its_ends(window: "PenfoldWindow", mark: Annotation) -> None:
+    """Adjust Ends of a mark, chosen in its menu."""
+    left, top, right, bottom = mark.rectangle
+    right_click(window, (left + right) / 2, PAGE_HEIGHT - (top + bottom) / 2)
+    window.activate_action("win.reshape-annotation", None)
+    process_pending_events()
+    assert window.document_view.handle_editor is not None
+
+
+def press_shaking(window: "PenfoldWindow", page: int, point: tuple[float, float]) -> None:
+    """A click on a point of a page as shown, the hand moving a pixel while the button is down."""
+    view = window.document_view
+    x, y = widget_point(window, page, *point)
+    gesture = FakeDrag(x, y)
+    view.view_pointer._on_pressed(None, 1, x, y)  # type: ignore[arg-type]
+    view.view_pointer._on_drag_update(gesture, 0, 1)  # type: ignore[arg-type]
+    view.view_pointer._on_drag_end(gesture, 0, 1)  # type: ignore[arg-type]
+    process_pending_events()
+
+
+@pytest.mark.parametrize("page", [0, 1])
+def test_the_press_that_accepts_adjust_ends_highlights_nothing_else(
+    window: "PenfoldWindow", tmp_path: Path, page: int
+) -> None:
+    """Highlight, Adjust Ends, a click away to accept (on the page or the next): it highlighted from the first mark."""
+    mark = text_and_a_highlight(window, tmp_path)
+    adjusting_its_ends(window, mark)
+    press_shaking(window, page, (300, 600 if page == 0 else 130))
+    assert window.document_view.handle_editor is None
+    assert [annotation.kind for annotation in made(window)] == [Kind.HIGHLIGHT]
+    assert window.document_view.selection is None
+
+
+def test_a_click_on_a_link_that_accepts_the_handles_does_not_follow_it(window: "PenfoldWindow", tmp_path: Path) -> None:
+    from tests.test_shape_drawing import choose
+
+    mark = text_and_a_highlight(window, tmp_path)
+    choose(window, Tool.SELECT)
+    drag(window, 0, (300, 600), (300, 600))  # A click away from the text: the last press, a click too.
+    adjusting_its_ends(window, mark)
+    drag(window, 0, (100, 180), (100, 180))  # A click on the link to the second page.
+    process_pending_events()
+    assert window.document_view.handle_editor is None
+    assert window.document_view.current_page == 0
