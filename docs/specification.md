@@ -227,7 +227,9 @@ page), About Penfold.
   alone keeps its place, left or right, and the current page is the first of the pair. One page or pair at a time, Page
   Down / Page Up and the wheel at its edges go to the next or previous one, and so do the left and right arrows when it
   fits the width. The next one is seen from its top; going back with Page Up or the wheel, the previous one is seen
-  from its end, to read on upwards; the arrows, from its top. Going to a page (its number, a thumbnail) shows it from its
+  from its end, to read on upwards; the arrows, from its top. The wheel goes one page or pair for each whole step it
+  turns there: a touchpad, which sends many small ones, for as far as a step of the wheel scrolls (as on the slides).
+  Going to a page (its number, a thumbnail) shows it from its
   top, and a bookmark, a link or a search result shows the height it asks for, not where the page before was.
 - **Floating zoom buttons** (round OSD buttons) at the bottom right, in a column: Fit Width and Whole Page (only the one
   that is not active is shown; with a manual zoom, both), Zoom In and Zoom Out.
@@ -240,7 +242,8 @@ page), About Penfold.
 - **Present as Slides** (F5, or the document menu): the pages alone on black, whole, filling the screen of the monitor
   where the window is, without headers, panel or buttons, from the page being read. They follow the layout: with Two
   Pages, in pairs (and with First Page Alone, as a printed book); without it, one page at a time; Continuous does not
-  count. The right and down arrows, Space, Page Down, a click (except on a link) and the wheel go to the next slide; the
+  count. The right and down arrows, Space, Page Down, a click (except on a link) and the wheel (a whole step of it; on
+  a touchpad, as far as that scrolls) go to the next slide; the
   left and up arrows, Page Up and Backspace to the previous one; Home and End to the first and the last. Every other
   key does nothing, so nothing changes the document unseen. Night mode shows the pages with its looks (the background
   stays black); annotations show but cannot be touched, nor can text be selected or fields filled in; links work, with

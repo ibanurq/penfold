@@ -3,10 +3,12 @@
 from collections.abc import Iterator
 from dataclasses import replace
 from pathlib import Path
+from types import SimpleNamespace
 from typing import TYPE_CHECKING
 
 import pikepdf
 import pytest
+from gi.repository import Gdk
 
 from tests.gtk_helpers import process_pending_events, wait_until, wait_until_stable
 from tests.sample_pdfs import make_pdf
@@ -396,6 +398,71 @@ def test_from_the_top_of_a_page_the_previous_one_is_seen_from_its_end(window: "P
     adjustment.set_value(adjustment.get_lower())
     window.activate_action("win.previous-page", None)  # before the first page, nothing moves
     assert (view.current_page, adjustment.get_value()) == (0, adjustment.get_lower())
+
+
+def scrolled(window: "PenfoldWindow", steps: list[float], unit: Gdk.ScrollUnit = Gdk.ScrollUnit.WHEEL) -> bool:
+    """The wheel turned over the view, step by step; or a touchpad moved, told in pixels (Gdk.ScrollUnit.SURFACE).
+
+    Return whether the view took every step, so that none went on to scroll it.
+    """
+    wheel = SimpleNamespace(get_unit=lambda: unit, get_current_event_state=lambda: Gdk.ModifierType(0))
+    taken: list[bool] = []
+    for step in steps:
+        taken.append(window.document_view.view_pointer._on_scroll(wheel, 0, step))  # type: ignore[arg-type]
+        process_pending_events()
+    return all(taken)
+
+
+def one_page_at_a_time(window: "PenfoldWindow", book: Path) -> None:
+    """The book shown one page at a time, the whole page seen."""
+    open_and_wait(window, book)
+    window.activate_action("win.continuous", None)
+    process_pending_events()
+    assert not window.document_view.continuous
+
+
+def test_one_page_at_a_time_small_steps_of_the_wheel_turn_a_page_once_they_make_a_whole_one(
+    window: "PenfoldWindow", book: Path
+) -> None:
+    """A touchpad sends many small steps: each turned a whole page, and one short swipe went through the book."""
+    one_page_at_a_time(window, book)
+    view = window.document_view
+    scrolled(window, [0.25] * 3)
+    assert view.current_page == 0
+    scrolled(window, [0.25])
+    assert view.current_page == 1
+    scrolled(window, [-0.25] * 4)
+    assert view.current_page == 0
+
+
+def test_one_page_at_a_time_a_touchpad_turns_a_page_as_far_as_a_step_of_the_wheel_scrolls(
+    window: "PenfoldWindow", book: Path
+) -> None:
+    """In pixels, it turns a page for as many as GTK's scrolled windows scroll for a step of the wheel."""
+    one_page_at_a_time(window, book)
+    view = window.document_view
+    assert view.vadjustment is not None
+    step = view.vadjustment.get_page_size() ** (2 / 3)
+    scrolled(window, [step / 4] * 3, Gdk.ScrollUnit.SURFACE)
+    assert view.current_page == 0
+    scrolled(window, [step / 4], Gdk.ScrollUnit.SURFACE)
+    assert view.current_page == 1
+
+
+def test_one_page_at_a_time_scrolling_inside_a_page_forgets_the_steps_turned_at_its_end(
+    window: "PenfoldWindow", book: Path
+) -> None:
+    adjustment = zoomed_one_at_a_time(window, book)
+    view = window.document_view
+    adjustment.set_value(adjustment.get_upper())
+    scrolled(window, [0.5])  # At the end: half a step.
+    adjustment.set_value(adjustment.get_lower())
+    scrolled(window, [0.5])  # At the top, the wheel down scrolls inside the page.
+    adjustment.set_value(adjustment.get_upper())
+    scrolled(window, [0.5])
+    assert view.current_page == 0
+    scrolled(window, [0.5])
+    assert view.current_page == 1
 
 
 def test_one_page_at_a_time_a_height_asked_is_shown_on_another_page(window: "PenfoldWindow", book: Path) -> None:

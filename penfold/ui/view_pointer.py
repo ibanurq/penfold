@@ -76,7 +76,8 @@ class ViewPointer:
         # image or a vertex (view.image_placer, view.vertex_drawer). The rest of that press (its drag and its release)
         # does nothing: it selects no text, follows no link, nor reaches the tool that comes back once the image is put.
         self._spent_press = False
-        # On the slides, the wheel turned that has not changed slide yet.
+        # On the slides, and at the edge of a page or pair shown alone, the wheel turned (in its steps) that has not
+        # changed page yet.
         self.wheel = 0.0
         scroll = Gtk.EventControllerScroll(flags=Gtk.EventControllerScrollFlags.VERTICAL)
         scroll.connect("scroll", self._on_scroll)
@@ -454,24 +455,32 @@ class ViewPointer:
         if dy == 0 or vadjustment is None:
             return False
         if self._view.presenting:
-            self._turn_slide(dy)
+            self._turn_slide(_wheel_steps(controller, vadjustment, dy))
             return True
         if controller.get_current_event_state() & Gdk.ModifierType.CONTROL_MASK:
             self._view.zoom_around(clamp_zoom(self._view.zoom * WHEEL_ZOOM_FACTOR ** (-dy)), self.position)
             return True
-        return not self._view.continuous and self._change_at_edge(vadjustment, dy)
+        if self._view.continuous:
+            return False
+        return self._change_at_edge(vadjustment, _wheel_steps(controller, vadjustment, dy))
 
-    def _change_at_edge(self, adjustment: Gtk.Adjustment, dy: float) -> bool:
-        """The wheel at the end or the top of a page or pair shown alone: the next one, or the previous from its end."""
+    def _change_at_edge(self, adjustment: Gtk.Adjustment, steps: float) -> bool:
+        """The wheel at the end or the top of a page or pair shown alone: the next one, or the previous from its end.
+
+        It changes once the wheel has turned a whole step there (a touchpad sends many small ones); scrolling inside the
+        page starts counting again.
+        """
         at_top = adjustment.get_value() <= adjustment.get_lower() + 0.5
         at_bottom = adjustment.get_value() >= adjustment.get_upper() - adjustment.get_page_size() - 0.5
-        if dy > 0 and at_bottom:
+        if not ((steps > 0 and at_bottom) or (steps < 0 and at_top)):
+            self.wheel = 0.0
+            return False
+        turned = self._whole_step(steps)
+        if turned > 0:
             self._view.next_page()
-            return True
-        if dy < 0 and at_top:
+        elif turned < 0:
             self._view.back_to_the_end_of_previous()
-            return True
-        return False
+        return True
 
     def show_slide_pointer(self, shown: bool) -> None:
         """On the slides, show the pointer (a hand over a link) or hide it."""
@@ -493,12 +502,31 @@ class ViewPointer:
         else:
             self._view.next_page()
 
-    def _turn_slide(self, dy: float) -> None:
+    def _turn_slide(self, steps: float) -> None:
         """The wheel changes slide, a whole step of it at a time (a touchpad sends many small ones)."""
-        self.wheel += dy
-        if abs(self.wheel) >= 1:
-            (self._view.next_page if self.wheel > 0 else self._view.previous_page)()
-            self.wheel = 0.0
+        turned = self._whole_step(steps)
+        if turned:
+            (self._view.next_page if turned > 0 else self._view.previous_page)()
+
+    def _whole_step(self, steps: float) -> int:
+        """Add the steps of the wheel turned to the rest: 1 or -1 once a whole one is turned (none is left), else 0."""
+        self.wheel += steps
+        if abs(self.wheel) < 1:
+            return 0
+        turned = 1 if self.wheel > 0 else -1
+        self.wheel = 0.0
+        return turned
+
+
+def _wheel_steps(controller: Gtk.EventControllerScroll, adjustment: Gtk.Adjustment, dy: float) -> float:
+    """How far the wheel turned, in its steps.
+
+    A touchpad may tell it in pixels: GTK's scrolled windows scroll the page size to the power of 2/3 for a step of the
+    wheel, and so many pixels count as a step here.
+    """
+    if controller.get_unit() == Gdk.ScrollUnit.SURFACE:
+        return dy / max(adjustment.get_page_size(), 1.0) ** (2 / 3)
+    return dy
 
 
 def _distance(box: PageBox, x: float, y: float) -> float:

@@ -8,7 +8,7 @@ from gi.repository import Gdk
 
 from tests.gtk_helpers import process_pending_events, wait_until_stable
 from tests.sample_pdfs import make_pdf
-from tests.test_document_window import open_and_wait, window
+from tests.test_document_window import open_and_wait, scrolled, window
 
 if TYPE_CHECKING:
     from penfold.application import PenfoldApplication
@@ -210,15 +210,20 @@ def test_the_wheel_turns_a_whole_step_at_a_time(window: "PenfoldWindow", book: P
     open_and_wait(window, book)
     view = window.document_view
     present(window)
-    assert view.view_pointer._on_scroll(None, 0, 1)  # type: ignore[arg-type]
+    assert scrolled(window, [1])  # The slides take the wheel: it scrolls nothing under them.
     assert shown(window) == [1]
-    view.view_pointer._on_scroll(None, 0, 0.4)  # type: ignore[arg-type]
-    view.view_pointer._on_scroll(None, 0, 0.4)  # type: ignore[arg-type]
+    assert scrolled(window, [0.4, 0.4])
     assert shown(window) == [1]
-    view.view_pointer._on_scroll(None, 0, 0.4)  # type: ignore[arg-type]
+    assert scrolled(window, [0.4])
     assert shown(window) == [2]
-    view.view_pointer._on_scroll(None, 0, -1)  # type: ignore[arg-type]
+    assert scrolled(window, [-1])
     assert shown(window) == [1]
+    assert view.vadjustment is not None
+    step = view.vadjustment.get_page_size() ** (2 / 3)  # A touchpad, in pixels: as far as a step of the wheel scrolls.
+    assert scrolled(window, [step / 4] * 3, Gdk.ScrollUnit.SURFACE)
+    assert shown(window) == [1]
+    assert scrolled(window, [step / 4], Gdk.ScrollUnit.SURFACE)
+    assert shown(window) == [2]
 
 
 @pytest.mark.usefixtures("desktop")
