@@ -116,7 +116,8 @@ build-aux/                    The Flatpak manifest, scripts to set up the tools 
 
 - **Layers.** `ui` uses `network`, `recognition`, `rendering` and `document`; `recognition` uses `rendering` and
   `document`; `rendering` uses `document`; **`document` uses none of them**, and neither does `network`; `system`
-  uses only `errors` and `config`, and any of them may use it (a test, `tests/test_architecture.py`, checks it all).
+  uses only `errors` and `config`, and any of them may use it (a test, `tests/test_architecture.py`, checks it all,
+  also through what each file imports of Penfold: `system` uses GTK).
   So the logic of the PDF, where data can be lost, is tested without windows, and could be reused elsewhere.
 - **The internet, only in `network/`.** No other file uses anything that connects (a test,
   `tests/test_network_use.py`, reads every file to check it), and the tests never connect: they download from a server
