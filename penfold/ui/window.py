@@ -690,10 +690,11 @@ class PenfoldWindow(Adw.ApplicationWindow):
     def _on_close_request(self, _window: Gtk.Window) -> bool:
         """Closing the window (Ctrl+W, its button) asks first about unsaved changes.
 
-        What is being edited on a page counts: it is accepted first.
+        What is being edited on a page counts: it is accepted first. While something is being written from the document
+        (a save, pages extracted, a print), it waits for it.
         """
         self.document_view.finish_editing()
-        if not self.document_saving.close_confirmed and self.document is not None and self.document.is_modified:
+        if not self.document_saving.may_close:
             self.document_saving.close_after_asking()
             return True
         self._remember_size()

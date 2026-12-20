@@ -1,7 +1,12 @@
 """Saving and printing the document of a window, and the question about unsaved changes before it goes.
 
 Saving writes in the background, keeping the window responsive. Before the document is replaced or the window closed,
-unsaved changes are asked about: saved, discarded, or kept by cancelling.
+unsaved changes are asked about: saved, discarded, or kept by cancelling. While something is being written from the
+document in the background (a save, pages extracted, a print), that waits for it to end: what is being saved may be
+all there was to save, and the rest reads the document. Meanwhile the reader may go on working in the window (a comment
+being written, a file chooser, Properties…): a key pressed or a click there and what waited no longer goes on, so that
+nothing closes or is replaced under them. A dialogue open on the window applies what was chosen in it only as it
+closes: until then it is not a change, so nothing goes on over it either.
 """
 
 import logging
@@ -12,7 +17,7 @@ from gettext import ngettext
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from gi.repository import Adw, Gio, GLib, Gtk
+from gi.repository import Adw, Gdk, Gio, GLib, Gtk
 
 from penfold.document.saving import SavePlan, save
 from penfold.errors import SaveError
@@ -31,6 +36,9 @@ RESPONSE_CANCEL = "cancel"
 RESPONSE_DISCARD = "discard"
 RESPONSE_SAVE = "save"
 
+# What the reader does in the window: what waits for the writes to end no longer goes on (see _on_event).
+READER_ACTS = frozenset({Gdk.EventType.KEY_PRESS, Gdk.EventType.BUTTON_PRESS, Gdk.EventType.TOUCH_BEGIN})
+
 
 class DocumentSaving:
     """The window's Save, Save As and Print, and its question about unsaved changes."""
@@ -39,18 +47,30 @@ class DocumentSaving:
         """Save and print the document the window shows."""
         self._window = window
         self._saving = False
+        # How many writes from the document are going on in the background: a save, pages extracted, a print.
+        self._writes = 0
         # Whether the reader already answered about the unsaved changes before closing the window.
         self._close_confirmed = False
+        # What waits for the writes to end before asking about unsaved changes (it is told whether to go on).
+        self._waiting: Callable[[bool], object] | None = None
+        # The question about unsaved changes once answered, until it has closed: what it went on to finds it still open.
+        self._answered: Adw.AlertDialog | None = None
+        # Every key pressed and every click in the window, before anything in it answers them.
+        watching = Gtk.EventControllerLegacy(propagation_phase=Gtk.PropagationPhase.CAPTURE)
+        watching.connect("event", self._on_event)
+        window.add_controller(watching)
 
     @property
-    def close_confirmed(self) -> bool:
-        """Whether the window may close without asking about unsaved changes: they were asked about already."""
-        return self._close_confirmed
+    def may_close(self) -> bool:
+        """Whether the window may close at once: nothing is being written and nothing is unsaved, or it was asked."""
+        document = self._window.document
+        return self._close_confirmed or not (self._writes or (document is not None and document.is_modified))
 
     def save(self, then: Callable[[bool], object] | None = None) -> None:
-        """Save over the document's file, in the background; then says whether it was saved.
+        """Save over the document's file, in the background; then, if it is written, waits for it (see _write).
 
-        A new document (merged) has no file yet: it is saved as Save As does.
+        A new document (merged) has no file yet: it is saved as Save As does. If no file is chosen, then is told not to
+        go on.
         """
         document = self._window.document
         if document is not None and document.is_new:
@@ -120,7 +140,7 @@ class DocumentSaving:
         document = self._window.document
         if document is None:
             return
-        printing = DocumentPrinting(self._window, document, self._window.show_message)
+        printing = DocumentPrinting(self._window, document, self._window.show_message, writing=self.background_write)
         if not document.annotations:
             printing.start(frozenset())
             return
@@ -129,11 +149,18 @@ class DocumentSaving:
         dialog.present(self._window)
 
     def _write(self, plan: SavePlan, then: Callable[[bool], object] | None) -> None:
-        """Write a plan in a worker thread, keeping the window responsive; report how it went in the main thread."""
+        """Write a plan in a worker thread, keeping the window responsive; report how it went in the main thread.
+
+        Then (what Save in the question about unsaved changes goes on to) waits for the save, as a request made while it
+        is written does: asked again meanwhile, only the last goes on; once saved, it asks about what changed meanwhile.
+        """
         window = self._window
         document = window.document
         self._saving = True
+        written = self.background_write()
         self.update_actions()
+        if then is not None:
+            self._wait(then)
 
         def work() -> None:
             try:
@@ -164,11 +191,34 @@ class DocumentSaving:
                 else:
                     window.show_message(_("Could not save “{name}”").format(name=plan.target.name))
             self.update_actions()
-            if then is not None:
-                then(saved)
+            written(saved)
             return GLib.SOURCE_REMOVE
 
         threading.Thread(target=work, name="penfold-save", daemon=True).start()
+
+    def background_write(self) -> Callable[[bool], None]:
+        """Count something written from the document in the background (a save, pages extracted, a print) until it ends.
+
+        Replacing the document or closing the window waits for it (see confirm_discard). What is returned is called
+        once it ends, with whether it went well: if not, what waits does not go on (the reader has just been told).
+        """
+        self._writes += 1
+        ended = False
+
+        def end(went_well: bool) -> None:
+            nonlocal ended
+            if ended:
+                return
+            ended = True
+            self._writes -= 1
+            if not went_well:
+                waiting, self._waiting = self._waiting, None
+                if waiting is not None:
+                    waiting(False)
+            if not self._writes:
+                self._after_writing()
+
+        return end
 
     def update_actions(self) -> None:
         """Save while not saving; a PDF with permissions too, keeping them. Print only if the PDF allows it.
@@ -187,28 +237,86 @@ class DocumentSaving:
     def confirm_discard(self, then: Callable[[bool], object]) -> None:
         """Before the document is replaced or closed, ask what to do with unsaved changes; then says whether to go on.
 
-        Without unsaved changes nothing is asked. Save saves (asking where if it has to) and goes on only if it was
-        saved; Discard goes on; Cancel, or closing the question, does not. What is being edited on a page counts: it is
+        Without unsaved changes nothing is asked. Save saves (asking where if it has to) and waits for that save as
+        below; Discard goes on; Cancel, or closing the question, does not. What is being edited on a page counts: it is
         accepted first, as closing the window does (a text box being written, with Ctrl+Q or Ctrl+O).
+
+        With a dialogue open (Properties…), it does what closing the window does with libadwaita: it closes the
+        dialogue, as Esc does, keeping what was chosen in it as a change, and does not go on; asked again, it asks.
+
+        While something is being written from the document (a save, pages extracted, a print), it waits for it to end,
+        and asks only about what is still unsaved then; if it went wrong, or the reader went on working in the window
+        meanwhile (see _on_event), it does not go on.
         """
         window = self._window
         window.document_view.finish_editing()
         document = window.document
+        dialog = self._dialogue_open()
+        # Without a document nothing is lost: PDFs from the desktop are merged in an empty window with Preferences open.
+        if document is not None and dialog is not None:
+            dialog.close()
+            then(False)
+            return
+        if self._writes:
+            self._wait(then)
+            return
         if document is None or not document.is_modified:
             then(True)
             return
-        dialog = _save_question()
-        dialog.connect("response", self._on_unsaved_response, then)
+        question = _save_question()
+        question.connect("response", self._on_unsaved_response, then)
+        question.connect("closed", self._on_question_closed)
         window.present()
-        dialog.present(window)
+        question.present(window)
+
+    def _dialogue_open(self) -> Adw.Dialog | None:
+        """The dialogue open on the window, if any; not the question about unsaved changes once answered (closing)."""
+        dialog = self._window.get_visible_dialog()
+        return None if dialog is self._answered else dialog
+
+    def _wait(self, then: Callable[[bool], object]) -> None:
+        """Ask once the writes end; asked again meanwhile, only the last goes on: the one before is told not to."""
+        waiting, self._waiting = self._waiting, then
+        if waiting is not None:
+            waiting(False)
+
+    def _on_event(self, controller: Gtk.EventControllerLegacy, _event: object) -> bool:
+        """A key pressed, a click or a touch in the window: what waits for the writes is told not to go on.
+
+        The reader went on working in the window (writing a comment, choosing a folder, in Properties…): closing it or
+        replacing its document once the writes end would lose what they were doing. Nothing says so; asked again, it
+        waits again. A key that asks again (Ctrl+W twice) only ends the wait before it: the last one goes on.
+        """
+        event = controller.get_current_event()  # PyGObject gives None for the event of this signal.
+        if self._waiting is not None and event is not None and event.get_event_type() in READER_ACTS:
+            waiting, self._waiting = self._waiting, None
+            waiting(False)
+        return Gdk.EVENT_PROPAGATE
+
+    def _after_writing(self) -> None:
+        """What waited for the writes asks now about what is still unsaved (one that went wrong already told it no).
+
+        It does not go on with a dialogue open (Properties…): what it applies as it closes is not a change yet. The
+        dialogue stays; asked again once it has closed, it asks.
+        """
+        waiting, self._waiting = self._waiting, None
+        if waiting is not None and self._dialogue_open() is None:
+            self.confirm_discard(waiting)
+        elif waiting is not None:
+            waiting(False)
 
     def _on_unsaved_response(self, dialog: Adw.AlertDialog, response: str, then: Callable[[bool], object]) -> None:
         # Closing the question answers again with the close response: only the first answer counts.
         dialog.disconnect_by_func(self._on_unsaved_response)
+        self._answered = dialog
         if response == RESPONSE_SAVE:
             self.save(then)
         else:
             then(response == RESPONSE_DISCARD)
+
+    def _on_question_closed(self, dialog: Adw.AlertDialog) -> None:
+        if self._answered is dialog:
+            self._answered = None
 
     def close_after_asking(self, then: Callable[[bool], object] | None = None) -> None:
         """Close the window, asking first about unsaved changes; then says whether it closed (Ctrl+Q).

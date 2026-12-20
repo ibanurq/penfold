@@ -67,8 +67,9 @@ def test_the_pdf_printed_leaves_out_the_groups_and_has_every_page(
     document = form_window.document
     assert document is not None
     prepared: list[Path] = []
+    over: list[bool] = []
     monkeypatch.setattr(DocumentPrinting, "_show_print_dialog", lambda _self, path: prepared.append(path))
-    printing = DocumentPrinting(form_window, document, pytest.fail)
+    printing = DocumentPrinting(form_window, document, pytest.fail, writing=lambda: over.append)
     printing.start(frozenset({AnnotationGroup.SHAPES}))
     wait_until(lambda: bool(prepared))
     with pikepdf.open(prepared[0]) as pdf:
@@ -85,6 +86,7 @@ def test_the_pdf_printed_leaves_out_the_groups_and_has_every_page(
     with pikepdf.open(exported) as pdf:
         assert len(pdf.pages) == document.page_count
     assert not prepared[0].parent.exists()  # The temporary PDF is removed once printed.
+    assert over == [True]  # Closing the window waited for it until now.
 
 
 def test_an_unexpected_error_preparing_the_pdf_is_reported(
@@ -100,10 +102,12 @@ def test_an_unexpected_error_preparing_the_pdf_is_reported(
     monkeypatch.setattr("penfold.document.saving._write_labels", broken)
     monkeypatch.setattr(DocumentPrinting, "_show_print_dialog", lambda _self, _path: pytest.fail("printed"))
     failed: list[str] = []
-    printing = DocumentPrinting(form_window, document, failed.append)
+    over: list[bool] = []
+    printing = DocumentPrinting(form_window, document, failed.append, writing=lambda: over.append)
     printing.start(frozenset())
     folder = printing._folder
     assert folder is not None
     wait_until(lambda: bool(failed))
     assert failed == ["Could not print “form.pdf”"]
     assert not folder.exists()  # The temporary folder goes too.
+    assert over == [False]

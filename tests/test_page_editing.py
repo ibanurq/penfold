@@ -1,18 +1,22 @@
 """Editing pages from the side panel: the counter, the Delete key and the notice to undo."""
 
+import threading
 from collections.abc import Iterator
 from pathlib import Path
+from types import SimpleNamespace
 from typing import TYPE_CHECKING
 
 import pytest
-from gi.repository import Adw, Gtk
+from gi.repository import Adw, Gdk, Gtk
 
-from tests.gtk_helpers import process_pending_events
+from tests.gtk_helpers import process_pending_events, wait_until
 from tests.sample_pdfs import make_pdf
 from tests.test_sidebar import open_and_wait
 
 if TYPE_CHECKING:
     from penfold.application import PenfoldApplication
+    from penfold.document.document import OpenDocument
+    from penfold.document.saving import SavePlan
     from penfold.ui.window import PenfoldWindow
 
 
@@ -385,6 +389,218 @@ def test_saving_from_the_question_saves_then_closes(window: "PenfoldWindow") -> 
         assert pdf.pages[0].obj.Rotate == 90
 
 
+class HeldSave:
+    """The window's saves, held back until released (a big PDF takes a while), counting how many write at once.
+
+    Also what is written as saving does: pages extracted, and the PDF to print.
+    """
+
+    def __init__(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        """Hold back the saves of every window until release is set."""
+        from penfold.ui import document_saving, extraction, printing
+
+        self._save = document_saving.save
+        self._lock = threading.Lock()
+        self.running = 0
+        self.most_at_once = 0
+        self.release = threading.Event()
+        for module in (document_saving, extraction, printing):
+            monkeypatch.setattr(module, "save", self._held)
+
+    def _held(self, plan: "SavePlan") -> int:
+        with self._lock:
+            self.running += 1
+            self.most_at_once = max(self.most_at_once, self.running)
+        try:
+            self.release.wait(10)
+            return self._save(plan)
+        finally:
+            with self._lock:
+                self.running -= 1
+
+
+@pytest.fixture
+def held_save(monkeypatch: pytest.MonkeyPatch) -> Iterator[HeldSave]:
+    held = HeldSave(monkeypatch)
+    yield held
+    held.release.set()
+
+
+def start_saving(window: "PenfoldWindow", held_save: HeldSave) -> None:
+    """Ctrl+S, the save still writing."""
+    window.activate_action("win.save", None)
+    wait_until(lambda: held_save.running == 1)
+
+
+def test_closing_while_saving_waits_for_the_save_and_asks_nothing(window: "PenfoldWindow", held_save: HeldSave) -> None:
+    import pikepdf
+
+    path = window.document.path if window.document is not None else None
+    assert path is not None
+    make_change(window)
+    start_saving(window, held_save)
+    window.close()
+    process_pending_events()
+    assert window.get_visible_dialog() is None
+    assert window.get_visible()
+    held_save.release.set()
+    wait_until(lambda: not window.get_visible())
+    assert held_save.most_at_once == 1
+    with pikepdf.open(path) as pdf:
+        assert pdf.pages[0].obj.Rotate == 90
+
+
+def test_closing_while_saving_asks_once_saved_about_what_changed_meanwhile(
+    window: "PenfoldWindow", held_save: HeldSave
+) -> None:
+    make_change(window)
+    start_saving(window, held_save)
+    make_change(window)
+    window.close()
+    process_pending_events()
+    assert window.get_visible_dialog() is None
+    held_save.release.set()
+    wait_until(lambda: held_save.running == 0 and window.get_visible_dialog() is not None)
+    answer(unsaved_question(window), "cancel")
+    assert window.get_visible()
+    assert held_save.most_at_once == 1
+
+
+def test_closing_while_a_save_fails_says_so_and_keeps_the_window(
+    window: "PenfoldWindow", held_save: HeldSave, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """As when Save in the question fails: closing again asks."""
+
+    def broken(*_arguments: object) -> None:
+        raise RuntimeError("unexpected")
+
+    monkeypatch.setattr("penfold.document.saving._write_labels", broken)
+    make_change(window)
+    start_saving(window, held_save)
+    window.close()
+    process_pending_events()
+    assert window.get_visible_dialog() is None
+    held_save.release.set()
+    wait_until(lambda: window.get_visible_dialog() is not None)
+    dialog = window.get_visible_dialog()
+    assert isinstance(dialog, Adw.AlertDialog)
+    assert dialog.get_heading() == "Could not save “five.pdf”"
+    dialog.force_close()
+    process_pending_events()
+    assert window.get_visible()
+    assert window.get_visible_dialog() is None
+
+
+def test_closing_while_saving_a_copy_waits_for_it(window: "PenfoldWindow", held_save: HeldSave, tmp_path: Path) -> None:
+    """Without changes, too: the copy (Save As) is being written."""
+    document = window.document
+    assert document is not None
+    window.document_saving._write(document.save_plan(tmp_path / "copy.pdf"), None)
+    wait_until(lambda: held_save.running == 1)
+    window.close()
+    process_pending_events()
+    assert window.get_visible()
+    held_save.release.set()
+    wait_until(lambda: not window.get_visible())
+    assert (tmp_path / "copy.pdf").exists()
+
+
+def test_quitting_while_saving_waits_for_the_save(window: "PenfoldWindow", held_save: HeldSave) -> None:
+    application = window.get_application()
+    assert application is not None
+    make_change(window)
+    start_saving(window, held_save)
+    application.activate_action("quit", None)
+    process_pending_events()
+    assert window.get_visible_dialog() is None
+    assert window.get_visible()
+    held_save.release.set()
+    wait_until(lambda: not window.get_visible())
+    assert held_save.most_at_once == 1
+
+
+def test_asked_twice_while_saving_only_the_last_goes_on(window: "PenfoldWindow", held_save: HeldSave) -> None:
+    """Opening another PDF, then closing the window, for example: the window closes."""
+    answers: list[str] = []
+    make_change(window)
+    start_saving(window, held_save)
+    window.document_saving.confirm_discard(lambda proceed: answers.append(f"first {proceed}"))
+    window.document_saving.confirm_discard(lambda proceed: answers.append(f"last {proceed}"))
+    process_pending_events()
+    assert answers == ["first False"]
+    assert window.get_visible_dialog() is None
+    held_save.release.set()
+    wait_until(lambda: len(answers) == 2)
+    assert answers == ["first False", "last True"]
+
+
+def close_and_save_from_the_question(window: "PenfoldWindow", held_save: HeldSave) -> None:
+    """Ctrl+W with a change, and Save in the question: the save still writing."""
+    make_change(window)
+    window.close()
+    answer(unsaved_question(window), "save")
+    wait_until(lambda: held_save.running == 1)
+
+
+def test_asked_while_the_question_saves_only_the_last_goes_on(
+    window: "PenfoldWindow", held_save: HeldSave, tmp_path: Path
+) -> None:
+    """What Save in the question went on to waits for the save as the rest: a PDF dropped meanwhile replaces it."""
+    from gi.repository import Gdk, Gio
+
+    other = make_pdf(tmp_path / "other.pdf", page_count=2)
+    close_and_save_from_the_question(window, held_save)
+    files = Gdk.FileList.new_from_list([Gio.File.new_for_path(str(other))])
+    assert window.document_opening._on_drop(Gtk.DropTarget(), files, 0, 0)
+    process_pending_events()
+    assert window.document is not None
+    assert window.document.file_name == "five.pdf"
+    held_save.release.set()
+    wait_until(lambda: window.document is not None and window.document.file_name == "other.pdf")
+    assert window.get_visible()
+
+
+def test_quitting_again_while_the_question_saves_goes_on_quitting(
+    window: "PenfoldWindow", held_save: HeldSave, tmp_path: Path
+) -> None:
+    """Ctrl+Q, Save in the first window, and Ctrl+Q again while it is written: the second window asks, as usual."""
+    from penfold.ui.window import PenfoldWindow
+
+    application = window.get_application()
+    assert application is not None
+    other = PenfoldWindow(application)
+    other.present()
+    open_and_wait(other, make_pdf(tmp_path / "other.pdf"))
+    make_change(window)
+    make_change(other)
+    first, last = (each for each in application.get_windows() if isinstance(each, PenfoldWindow))
+    application.activate_action("quit", None)
+    process_pending_events()
+    answer(unsaved_question(first), "save")
+    wait_until(lambda: held_save.running == 1)
+    application.activate_action("quit", None)
+    process_pending_events()
+    held_save.release.set()
+    wait_until(lambda: not first.get_visible())
+    process_pending_events()
+    answer(unsaved_question(last), "discard")
+    assert not last.get_visible()
+    other.destroy()
+
+
+def test_changed_while_the_question_saves_asks_again_once_saved(window: "PenfoldWindow", held_save: HeldSave) -> None:
+    """A page turned while Save in the question writes is not lost: closing asks about it."""
+    close_and_save_from_the_question(window, held_save)
+    make_change(window)
+    held_save.release.set()
+    wait_until(lambda: window.get_visible_dialog() is not None or not window.get_visible())
+    assert window.get_visible()
+    answer(unsaved_question(window), "cancel")
+    assert window.get_visible()
+    assert window.document is not None
+    assert window.document.is_modified
+
+
 def test_quitting_asks_in_each_window_with_changes_and_cancel_stops(window: "PenfoldWindow", tmp_path: Path) -> None:
     from penfold.ui.window import PenfoldWindow
 
@@ -427,6 +643,355 @@ def test_quitting_with_a_dialogue_open_closes_the_dialogue_and_the_window_stays(
     process_pending_events()
     answer(unsaved_question(window), "cancel")
     assert window.get_visible()
+
+
+def properties_with_a_title(window: "PenfoldWindow") -> Adw.Dialog:
+    """Properties open, with a title written in it: it becomes a change of the document when the dialogue closes."""
+    from penfold.ui.dialogs.properties_dialog import PenfoldPropertiesDialog
+
+    window.activate_action("win.properties", None)
+    process_pending_events()
+    dialog = window.get_visible_dialog()
+    assert isinstance(dialog, PenfoldPropertiesDialog)
+    dialog.document_group._entries["title"].set_text("New title")
+    return dialog
+
+
+def title_kept_unsaved(window: "PenfoldWindow", document: "OpenDocument") -> None:
+    """The window still shows the document, with the title written in Properties as a change, and nothing asked."""
+    wait_until(lambda: window.get_visible_dialog() is None)
+    process_pending_events()
+    assert window.get_visible()
+    assert window.get_visible_dialog() is None
+    assert window.document is document
+    assert (document.title, document.is_modified) == ("New title", True)
+
+
+def test_a_pdf_dropped_with_a_dialogue_open_closes_the_dialogue_and_the_document_stays(
+    window: "PenfoldWindow", tmp_path: Path
+) -> None:
+    """As closing the window does: the dialogue closes, keeping what was written in it; dropping again asks."""
+    from gi.repository import Gdk, Gio
+
+    document = window.document
+    assert document is not None
+    other = make_pdf(tmp_path / "other.pdf", page_count=2)
+    files = Gdk.FileList.new_from_list([Gio.File.new_for_path(str(other))])
+    properties_with_a_title(window)
+    assert window.document_opening._on_drop(Gtk.DropTarget(), files, 0, 0)
+    assert window.document is document
+    title_kept_unsaved(window, document)
+    assert window.document_opening._on_drop(Gtk.DropTarget(), files, 0, 0)
+    answer(unsaved_question(window), "cancel")
+    assert window.document is document
+
+
+def test_open_with_a_dialogue_open_closes_the_dialogue_and_chooses_nothing(
+    application: "PenfoldApplication", window: "PenfoldWindow", monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Ctrl+O reaches the window while Properties has no cursor: as above, and Open… again asks first."""
+    from tests.test_open_windows import Chooser
+
+    shown: list[str] = []
+    monkeypatch.setattr("penfold.application.pdf_file_dialog", lambda _title: Chooser(shown))
+    monkeypatch.setattr(application, "get_active_window", lambda: window)
+    document = window.document
+    assert document is not None
+    properties_with_a_title(window)
+    application.activate_action("open", None)
+    process_pending_events()
+    assert shown == []
+    title_kept_unsaved(window, document)
+    application.activate_action("open", None)
+    process_pending_events()
+    answer(unsaved_question(window), "cancel")
+    assert shown == []
+
+
+def saved_with_properties_open(window: "PenfoldWindow", held_save: HeldSave) -> Adw.Dialog:
+    """Properties opened, and a title written, while the save is written; then the save ends."""
+    dialog = properties_with_a_title(window)
+    held_save.release.set()
+    wait_until(lambda: window.document is not None and not window.document.is_modified)
+    process_pending_events()
+    return dialog
+
+
+def test_closing_while_saving_does_not_close_over_a_dialogue_opened_meanwhile(
+    window: "PenfoldWindow", held_save: HeldSave
+) -> None:
+    """Ctrl+S, Ctrl+W (it waits), then Properties: once saved, the window stays, and the dialogue; closing asks."""
+    document = window.document
+    assert document is not None
+    make_change(window)
+    start_saving(window, held_save)
+    window.close()
+    process_pending_events()
+    dialog = saved_with_properties_open(window, held_save)
+    assert window.get_visible()
+    assert window.get_visible_dialog() is dialog
+    dialog.close()
+    title_kept_unsaved(window, document)
+    window.close()
+    process_pending_events()
+    answer(unsaved_question(window), "cancel")
+    assert window.get_visible()
+
+
+def test_save_in_the_question_does_not_close_over_a_dialogue_opened_meanwhile(
+    window: "PenfoldWindow", held_save: HeldSave
+) -> None:
+    document = window.document
+    assert document is not None
+    close_and_save_from_the_question(window, held_save)
+    wait_until(lambda: window.get_visible_dialog() is None)
+    dialog = saved_with_properties_open(window, held_save)
+    assert window.get_visible_dialog() is dialog
+    dialog.close()
+    title_kept_unsaved(window, document)
+
+
+def test_quitting_while_saving_stops_at_a_dialogue_opened_meanwhile(
+    window: "PenfoldWindow", held_save: HeldSave, tmp_path: Path
+) -> None:
+    """As Cancel in the question: quitting stops, and the next window is not asked."""
+    from penfold.ui.window import PenfoldWindow
+
+    application = window.get_application()
+    assert application is not None
+    other = PenfoldWindow(application)
+    other.present()
+    open_and_wait(other, make_pdf(tmp_path / "other.pdf"))
+    first, last = (each for each in application.get_windows() if isinstance(each, PenfoldWindow))
+    document = first.document
+    assert document is not None
+    make_change(first)
+    make_change(last)
+    start_saving(first, held_save)
+    application.activate_action("quit", None)
+    process_pending_events()
+    dialog = saved_with_properties_open(first, held_save)
+    assert first.get_visible_dialog() is dialog
+    dialog.close()
+    title_kept_unsaved(first, document)
+    assert last.get_visible()
+    assert last.get_visible_dialog() is None
+    other.destroy()
+
+
+def extracting(window: "PenfoldWindow", held_save: HeldSave, monkeypatch: pytest.MonkeyPatch, folder: Path) -> None:
+    """Pages 1 and 2 extracted, and deleted after, into a folder (chosen at once): the file still being written."""
+    from penfold.ui.dialogs.extract_pages_dialog import PagesToExtract
+    from penfold.ui.extraction import PageExtraction
+
+    monkeypatch.setattr(PageExtraction, "start", lambda job: job.extract_into(folder))
+    window.page_actions.extract_pages(PagesToExtract([0, 1], separate=False, delete_after=True))
+    wait_until(lambda: held_save.running == 1)
+
+
+def test_closing_while_extracting_pages_waits_for_the_file_and_asks_about_the_pages_deleted(
+    window: "PenfoldWindow", held_save: HeldSave, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """As for a save: closing at once left the file unwritten, and the pages to delete after were not deleted."""
+    extracting(window, held_save, monkeypatch, tmp_path)
+    window.close()
+    process_pending_events()
+    assert window.get_visible()
+    assert window.get_visible_dialog() is None
+    held_save.release.set()
+    wait_until(lambda: window.get_visible_dialog() is not None or not window.get_visible())
+    answer(unsaved_question(window), "cancel")
+    assert window.get_visible()
+    assert window.document is not None
+    assert window.document.page_count == 3
+    assert (tmp_path / "five_extracted.pdf").exists()
+
+
+def test_closing_while_extracting_pages_that_cannot_be_written_says_so_and_keeps_the_window(
+    window: "PenfoldWindow", held_save: HeldSave, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    def broken(*_arguments: object) -> None:
+        raise RuntimeError("unexpected")
+
+    monkeypatch.setattr("penfold.document.saving._write_labels", broken)
+    extracting(window, held_save, monkeypatch, tmp_path)
+    window.close()
+    process_pending_events()
+    assert window.get_visible()
+    held_save.release.set()
+    wait_until(lambda: window.get_visible_dialog() is not None)
+    dialog = window.get_visible_dialog()
+    assert isinstance(dialog, Adw.AlertDialog)
+    assert dialog.get_heading() == "Could not save “five_extracted.pdf”"
+    dialog.force_close()
+    process_pending_events()
+    assert window.get_visible()
+    assert window.document is not None
+    assert window.document.page_count == 5
+
+
+def test_closing_while_printing_waits_for_the_printing(
+    window: "PenfoldWindow", held_save: HeldSave, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Closing at once closed what the PDF to print was read from: the print dialogue never came, without a word."""
+    from penfold.ui.printing import DocumentPrinting
+
+    printings: list[DocumentPrinting] = []
+    monkeypatch.setattr(DocumentPrinting, "_show_print_dialog", lambda printing, _path: printings.append(printing))
+    window.activate_action("win.print", None)  # Without annotations nothing is asked: the PDF is prepared at once
+    wait_until(lambda: held_save.running == 1)
+    window.close()
+    process_pending_events()
+    assert window.get_visible()
+    held_save.release.set()
+    wait_until(lambda: bool(printings))
+    process_pending_events()
+    assert window.get_visible()  # The print dialogue is open
+    printings[0]._on_done(Gtk.PrintOperation(), Gtk.PrintOperationResult.APPLY)
+    wait_until(lambda: not window.get_visible())
+
+
+@pytest.mark.parametrize("failing", ["folder", "plan"])
+def test_closing_after_a_print_that_could_not_start_closes(
+    window: "PenfoldWindow", monkeypatch: pytest.MonkeyPatch, failing: str
+) -> None:
+    """The folder for the PDF to print not made (a full disk), or the PDF not taken: closing waited for ever for it."""
+    import errno
+    import tempfile
+
+    from penfold.document.document import OpenDocument
+
+    def fails(*_arguments: object, **_keywords: object) -> None:
+        raise OSError(errno.ENOSPC, "No space left on device")
+
+    if failing == "folder":
+        monkeypatch.setattr(tempfile, "mkdtemp", fails)
+    else:
+        monkeypatch.setattr(OpenDocument, "print_plan", fails)
+    with pytest.raises(OSError, match="No space"):
+        window.document_saving.open_print_dialog()  # As Print does: it only logs the error.
+    monkeypatch.undo()
+    window.close()
+    process_pending_events()
+    assert not window.get_visible()
+
+
+def reader_acts(window: "PenfoldWindow", kind: Gdk.EventType = Gdk.EventType.BUTTON_PRESS) -> None:
+    """A click (or a key pressed…) in the window, as the window sees it first, before anything in it answers it."""
+    event = SimpleNamespace(get_event_type=lambda: kind)
+    watching = SimpleNamespace(get_current_event=lambda: event)  # As the window's controller gives it.
+    window.document_saving._on_event(watching, None)  # type: ignore[arg-type]
+
+
+def test_the_window_sees_every_key_and_click_before_anything_in_it(window: "PenfoldWindow") -> None:
+    assert any(
+        isinstance(controller, Gtk.EventControllerLegacy)
+        and controller.get_propagation_phase() == Gtk.PropagationPhase.CAPTURE
+        for controller in window.observe_controllers()
+    )
+
+
+def saved(window: "PenfoldWindow", held_save: HeldSave) -> None:
+    """The save held back ends, and the window has heard it."""
+    held_save.release.set()
+    wait_until(lambda: window.document is not None and not window.document.is_modified)
+    process_pending_events()
+
+
+def test_closing_while_saving_does_not_close_over_a_comment_being_written(
+    window: "PenfoldWindow", held_save: HeldSave
+) -> None:
+    """Ctrl+S, Ctrl+W (it waits), then a click with Comment and a note being written: once saved, the window stays."""
+    from gi.repository import GLib
+
+    from penfold.ui.annotation_toolbar import Tool
+    from tests.test_comments import click
+
+    make_change(window)
+    start_saving(window, held_save)
+    window.close()
+    process_pending_events()
+    window.activate_action("win.annotation-tool", GLib.Variant.new_string(Tool.COMMENT.value))
+    reader_acts(window)
+    popover = click(window, 0, 200, 300)
+    popover.text_view.get_buffer().set_text("A note being written")
+    saved(window, held_save)
+    assert window.get_visible()
+    assert popover.get_visible()
+
+
+def test_closing_while_saving_does_not_close_over_a_folder_being_chosen(
+    window: "PenfoldWindow", held_save: HeldSave, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """Ctrl+S, Ctrl+W (it waits), then Extract Pages…: once saved, the window stays; the folder chosen after gets them.
+
+    Closing went on with the folder chooser open: the pages were never written, and the error went to the closed window.
+    """
+    from penfold.ui.dialogs.extract_pages_dialog import PagesToExtract
+    from penfold.ui.extraction import PageExtraction
+
+    jobs: list[PageExtraction] = []
+
+    def choosing(job: PageExtraction) -> None:
+        jobs.append(job)  # The folder chooser is open.
+
+    monkeypatch.setattr(PageExtraction, "start", choosing)
+    make_change(window)
+    start_saving(window, held_save)
+    window.close()
+    process_pending_events()
+    reader_acts(window)  # The click on Extract Pages…
+    window.page_actions.extract_pages(PagesToExtract([0, 1], separate=False, delete_after=False))
+    saved(window, held_save)
+    assert window.get_visible()
+    jobs[0].extract_into(tmp_path)
+    wait_until((tmp_path / "five_extracted.pdf").exists)
+
+
+def test_quitting_while_saving_stops_once_the_reader_acts_in_the_window(
+    window: "PenfoldWindow", held_save: HeldSave, tmp_path: Path
+) -> None:
+    """As Cancel in the question: the window stays, and the next one is not asked."""
+    from penfold.ui.window import PenfoldWindow
+
+    application = window.get_application()
+    assert application is not None
+    other = PenfoldWindow(application)
+    other.present()
+    open_and_wait(other, make_pdf(tmp_path / "other.pdf"))
+    first, last = (each for each in application.get_windows() if isinstance(each, PenfoldWindow))
+    make_change(first)
+    make_change(last)
+    start_saving(first, held_save)
+    application.activate_action("quit", None)
+    process_pending_events()
+    reader_acts(first, Gdk.EventType.KEY_PRESS)
+    saved(first, held_save)
+    assert first.get_visible()
+    assert first.get_visible_dialog() is None
+    assert last.get_visible()
+    assert last.get_visible_dialog() is None
+    other.destroy()
+
+
+def test_closing_while_saving_goes_on_over_what_is_not_the_reader_acting(
+    window: "PenfoldWindow", held_save: HeldSave
+) -> None:
+    """A click before Ctrl+W, a key or a button released, the pointer moved, the wheel: once saved, it closes."""
+    make_change(window)
+    start_saving(window, held_save)
+    reader_acts(window)
+    window.close()
+    process_pending_events()
+    for kind in (
+        Gdk.EventType.KEY_RELEASE,
+        Gdk.EventType.BUTTON_RELEASE,
+        Gdk.EventType.MOTION_NOTIFY,
+        Gdk.EventType.SCROLL,
+    ):
+        reader_acts(window, kind)
+    held_save.release.set()
+    wait_until(lambda: not window.get_visible())
 
 
 def test_a_pdf_dropped_on_a_changed_document_asks_first(window: "PenfoldWindow", tmp_path: Path) -> None:

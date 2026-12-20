@@ -26,18 +26,36 @@ logger = logging.getLogger(__name__)
 class DocumentPrinting:
     """One print job, from the PDF prepared to the system's print dialogue; on_failed is told what went wrong."""
 
-    def __init__(self, parent: Gtk.Window, document: OpenDocument, on_failed: Callable[[str], None]) -> None:
-        """Prepare to print a document from a window."""
+    def __init__(
+        self,
+        parent: Gtk.Window,
+        document: OpenDocument,
+        on_failed: Callable[[str], None],
+        *,
+        writing: Callable[[], Callable[[bool], object]],
+    ) -> None:
+        """Prepare to print a document from a window.
+
+        Writing is called as the printing starts (closing the window waits for it); what it returns, once it is over,
+        with whether it went well.
+        """
         self._parent = parent
         self._document = document
         self._on_failed = on_failed
+        self._writing = writing
+        self._over: Callable[[bool], object] | None = None
         self._folder: Path | None = None
         self._poppler: Poppler.Document | None = None
 
     def start(self, left_out: frozenset[AnnotationGroup]) -> None:
-        """Write the PDF to print in a worker thread; the print dialogue opens when it is ready."""
+        """Write the PDF to print in a worker thread; the print dialogue opens when it is ready.
+
+        The printing counts as written (closing the window waits for it) once nothing can stop it from starting: if its
+        folder cannot be made or the PDF to print cannot be taken, there is nothing to wait for.
+        """
         self._folder = Path(tempfile.mkdtemp(prefix="penfold-print-"))
         plan = self._document.print_plan(self._folder / self._document.file_name, left_out)
+        self._over = self._writing()
 
         def work() -> None:
             try:
@@ -102,15 +120,24 @@ class DocumentPrinting:
             page.render_for_printing(cairo_context)
 
     def _on_done(self, _operation: Gtk.PrintOperation, result: Gtk.PrintOperationResult) -> None:
-        if result is Gtk.PrintOperationResult.ERROR:
+        failed = result is Gtk.PrintOperationResult.ERROR
+        if failed:
             logger.error("Printing %s failed", self._document.file_name)
             self._on_failed(_("Could not print “{name}”").format(name=self._document.file_name))
         self._clean_up()
+        self._end(went_well=not failed)
 
     def _fail(self) -> bool:
         self._clean_up()
         self._on_failed(_("Could not print “{name}”").format(name=self._document.file_name))
+        self._end(went_well=False)
         return GLib.SOURCE_REMOVE
+
+    def _end(self, *, went_well: bool) -> None:
+        """The printing is over (also cancelled, in the print dialogue): closing the window need not wait for it."""
+        over, self._over = self._over, None
+        if over is not None:
+            over(went_well)
 
     def _clean_up(self) -> None:
         self._poppler = None

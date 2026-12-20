@@ -109,7 +109,8 @@ def test_a_pdf_opened_with_its_password_can_be_printed(window: "PenfoldWindow", 
     assert document is not None
     to_print = tmp_path / "print.pdf"
     save(document.print_plan(to_print, frozenset()))
-    assert DocumentPrinting(window, document, pytest.fail).make_operation(to_print) is not None
+    printing = DocumentPrinting(window, document, pytest.fail, writing=lambda: lambda _went_well: None)
+    assert printing.make_operation(to_print) is not None
 
 
 def test_merging_asks_for_each_password_and_leaves_out_a_cancelled_file(

@@ -1085,7 +1085,19 @@ copied, searched and highlighted.
   replaced. Without unsaved changes nothing is asked. Open… asks before showing the file chooser, so that no one looks
   for a PDF, perhaps far away, only to be asked afterwards; with “Open Them in New Windows” on, it does not ask, as
   nothing is replaced. What is being edited on a page (a text box being written, an annotation being moved) is
-  accepted first, as part of the document: it counts as a change, and with Cancel it stays on the page.
+  accepted first, as part of the document: it counts as a change, and with Cancel it stays on the page. With a
+  dialog open (Properties…), it does what closing the window does: the dialog closes, as Esc closes it, keeping what
+  was chosen in it as a change, and nothing is replaced; doing it again asks as above.
+- **While a save is being written** (Save, Save As…, a flattened copy), and also while pages are being extracted or
+  something is being printed (from preparing the PDF to print until the printing is over, or cancelled in the system’s
+  print dialog), replacing the document, closing the window or quitting waits for it to end, with nothing new on
+  screen; so does what Save in the question above was asked for. Then, with everything saved, it goes ahead without
+  asking; with changes made meanwhile (the pages extracted and deleted after, for example), it asks as above; if
+  something fails, it says so and goes no further (trying again asks). Asked more than once while waiting, only the last
+  request goes ahead. If the reader goes on working in the window meanwhile (a key pressed or a click there: writing
+  a comment, choosing a folder…), it does not go ahead, and nothing says so: what they were doing stays, and doing it
+  again waits again. Nor with a dialog open then: the dialog stays, and what it applies as it closes is asked about
+  the next time.
 - Quitting (Ctrl+Q) asks in every window with changes, in turn; Cancel in any of them stops quitting. With a dialog
   open, Ctrl+Q does what closing the window does: it closes the dialog, as Esc does, keeping what was chosen in it,
   and the window stays; quitting again asks as above.

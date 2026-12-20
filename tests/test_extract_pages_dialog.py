@@ -101,7 +101,8 @@ def extraction(window: "PenfoldWindow", request: "PagesToExtract") -> tuple[obje
 
     assert window.document is not None
     finished: list[bool] = []
-    return PageExtraction(window, window.document, request, finished.append), finished
+    job = PageExtraction(window, window.document, request, finished.append, writing=lambda: lambda _went_well: None)
+    return job, finished
 
 
 def test_files_are_written_in_the_folder(window: "PenfoldWindow", tmp_path: Path) -> None:

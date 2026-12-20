@@ -36,12 +36,20 @@ class PageExtraction:
         document: OpenDocument,
         request: PagesToExtract,
         on_finished: Callable[[bool], object],
+        *,
+        writing: Callable[[], Callable[[bool], object]],
     ) -> None:
-        """Prepare to extract pages of a document, asking in a window."""
+        """Prepare to extract pages of a document, asking in a window.
+
+        Writing is called as the files start being written (closing the window waits for them); what it returns, once
+        they are, after on_finished, with whether they all were.
+        """
         self._parent = parent
         self._document = document
         self._request = request
         self._on_finished = on_finished
+        self._writing = writing
+        self._written: Callable[[bool], object] = lambda _went_well: None
         positions = request.positions
         self._groups = [[position] for position in positions] if request.separate else [positions]
 
@@ -105,6 +113,7 @@ class PageExtraction:
         plans = [
             self._document.extract_plan(group, folder / name) for group, name in zip(self._groups, names, strict=True)
         ]
+        self._written = self._writing()
         threading.Thread(target=self._work, args=(plans,), name="penfold-extract", daemon=True).start()
 
     def _work(self, plans: list[SavePlan]) -> None:
@@ -123,7 +132,9 @@ class PageExtraction:
             dialog = Adw.AlertDialog(heading=heading, default_response="ok", close_response="ok")
             dialog.add_response("ok", _("_OK"))
             dialog.present(self._parent)
+        # First what extracting goes on to (deleting the pages, a change): what waited to close then asks about it.
         self._on_finished(failed_name is None)
+        self._written(failed_name is None)
         return GLib.SOURCE_REMOVE
 
 

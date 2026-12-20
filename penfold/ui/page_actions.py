@@ -191,7 +191,7 @@ class PageActions:
             if extracted and document is window.document:
                 self._after_extracting(document, request, sources)
 
-        PageExtraction(window, document, request, finished).start()
+        PageExtraction(window, document, request, finished, writing=window.document_saving.background_write).start()
 
     def _after_extracting(self, document: OpenDocument, request: PagesToExtract, sources: list[int]) -> None:
         count = len(request.positions)
