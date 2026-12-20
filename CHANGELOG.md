@@ -5,6 +5,34 @@ All notable changes to Penfold are listed here. The format follows [Keep a Chang
 Version numbers: the second number goes up when features are added (0.5 → 0.6); the third one (0.6.1, 0.6.2…) only
 for visual polish, translations and bug fixes.
 
+## 1.8.2 — 2026-12-20
+
+### Fixed
+- Closing the window, opening another PDF in it, merging or quitting while a save was still being written asked
+  “Save Changes?” at once. Save then wrote the same file twice at the same time, and Discard (or closing while a copy
+  was being written, with Save As…) made the save fail without a word, and what was being saved was lost. They now
+  wait, with nothing new on screen, until the save is written, and then go on (asking only about what was changed
+  meanwhile), unless the window was worked in meanwhile.
+- What was changed while the save chosen in “Save Changes?” was being written was lost as the window closed, without
+  asking: on the pages, or in a dialog opened meanwhile, such as Properties. It now asks about it; with the dialog
+  still open, the window stays.
+- Closing the window or quitting while pages were being extracted, or a PDF was being prepared to print, did not
+  wait: the files to extract were left unwritten, or the print dialog never came, without a word. Closing now waits
+  for them too, and for a print until it is over or cancelled.
+- A click that accepts a text box being written (away from it) or the change made with handles (Move and Resize,
+  Adjust Ends, Move and Reshape) went on as a click on the page: moved a pixel, it selected from where the last
+  selection had started (with Highlight, it made another highlight), and let go on a link, it followed it. It now
+  does nothing else.
+- Without Continuous (one page or pair at a time), a short swipe on a touchpad went through many pages, as each of its
+  small steps at the edge of the page turned it; so did the slides, with a touchpad that tells how far it moved in
+  pixels. A page now turns after a whole step of the wheel.
+- Back on the document after choosing an image or a stamp (in the bar or in the file chooser), the frame of what is to
+  be put showed where the pointer had last left the pages, until it moved. It now shows only where the pointer is.
+- With Open Them in New Windows on, a PDF dropped on a window that was closed before it had the focus never opened,
+  and an internal error was raised. It now opens in its new window.
+- About lists Liberation Mono and iso-codes, which were missing, and THIRD-PARTY-NOTICES.md names every library
+  Penfold uses: those included in the Flatpak and those of the GNOME runtime.
+
 ## 1.8.1 — 2026-12-18
 
 ### Fixed
