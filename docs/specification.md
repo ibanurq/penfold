@@ -122,8 +122,10 @@ build-aux/                    The Flatpak manifest, scripts to set up the tools 
   `tests/test_network_use.py`, reads every file to check it), and the tests never connect: they download from a server
   of their own on the computer, or not at all.
 - **The system, only in `system/`.** No other file reads the Flatpak's description, uses fixed paths of the system
-  (`/usr`, `/run`, `/tmp`) or asks the system for its language, region or programs (a test,
-  `tests/test_system_use.py`, checks a list of them). So another system needs changes there only.
+  (`/app`, `/usr`, `/run`, `/tmp`, `/etc`…), its environment's variables or which user runs it, or asks the system for
+  its language, region or programs: a test, `tests/test_system_use.py`, lets the other files use, of Python's own
+  modules and of the GNOME libraries, only a list of what does the same on every system. So another system needs
+  changes there only.
 - **Interface in Blueprint.** Windows and dialogs are described in `.blp` files, compiled to GtkBuilder when building,
   and bound to Python classes with `@Gtk.Template`.
 - **Actions.** Every command (open, save, undo, turn pages, delete…) is a `Gio.SimpleAction` (`app.open`, `win.undo`),
