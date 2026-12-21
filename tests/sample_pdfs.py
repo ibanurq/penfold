@@ -2,6 +2,7 @@
 
 import hashlib
 import re
+from collections.abc import Sequence
 from pathlib import Path
 from typing import Literal
 
@@ -53,16 +54,35 @@ def make_pdf(
     return path
 
 
-def make_miscounted_pdf(path: Path, page_count: int = 3, counted: int = 2) -> Path:
-    """Write a PDF of blank pages whose page tree counts another number (/Count), and return its path.
+def write_by_hand(path: Path, objects: Sequence[str]) -> Path:
+    """Write a PDF of these objects as they are, numbered from 1 (the first, its catalog), and return its path.
 
-    pikepdf finds every page; Poppler believes the count.
+    For what pikepdf cannot write, or would write otherwise.
     """
-    make_pdf(path, page_count)
-    with pikepdf.open(path, allow_overwriting_input=True) as pdf:
-        pdf.Root.Pages.Count = counted
-        pdf.save(path)
+    written = b"%PDF-1.7\n"
+    offsets = []
+    for number, text in enumerate(objects, start=1):
+        offsets.append(len(written))
+        written += f"{number} 0 obj\n{text}\nendobj\n".encode()
+    table = len(written)
+    size = len(objects) + 1  # With the object 0, always free.
+    written += f"xref\n0 {size}\n0000000000 65535 f \n".encode()
+    written += b"".join(f"{offset:010d} 00000 n \n".encode() for offset in offsets)
+    written += f"trailer\n<< /Size {size} /Root 1 0 R >>\nstartxref\n{table}\n%%EOF\n".encode()
+    path.write_bytes(written)
     return path
+
+
+def make_miscounted_pdf(path: Path, page_count: int = 3, counted: int = 2) -> Path:
+    """Write a PDF of blank A4 pages whose page tree counts another number (/Count), and return its path.
+
+    pikepdf finds every page; Poppler believes the count. It is written by hand: pikepdf, with qpdf 12.4, saves the
+    right count.
+    """
+    kids = " ".join(f"{number} 0 R" for number in range(3, 3 + page_count))
+    page = f"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 {A4[0]} {A4[1]}] >>"
+    tree = f"<< /Type /Pages /Kids [{kids}] /Count {counted} >>"
+    return write_by_hand(path, ["<< /Type /Catalog /Pages 2 0 R >>", tree, *[page] * page_count])
 
 
 # The objects of make_pdf_with_odd_annotations, from 1: catalog, page tree, two pages, a note on the first page, a
@@ -85,18 +105,7 @@ def make_pdf_with_odd_annotations(path: Path) -> Path:
 
     It is written by hand: pikepdf cannot write a reference to an object that does not exist.
     """
-    written = b"%PDF-1.7\n"
-    offsets = []
-    for number, text in enumerate(ODD_ANNOTATIONS_OBJECTS, start=1):
-        offsets.append(len(written))
-        written += f"{number} 0 obj\n{text}\nendobj\n".encode()
-    table = len(written)
-    size = len(ODD_ANNOTATIONS_OBJECTS) + 1  # With the object 0, always free.
-    written += f"xref\n0 {size}\n0000000000 65535 f \n".encode()
-    written += b"".join(f"{offset:010d} 00000 n \n".encode() for offset in offsets)
-    written += f"trailer\n<< /Size {size} /Root 1 0 R >>\nstartxref\n{table}\n%%EOF\n".encode()
-    path.write_bytes(written)
-    return path
+    return write_by_hand(path, ODD_ANNOTATIONS_OBJECTS)
 
 
 # A text marked as UTF-8 that is not all UTF-8, as some programs write them: "café" in Latin-1 after the mark.
