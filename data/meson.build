@@ -19,6 +19,9 @@ blueprints = custom_target(
   ),
   output: '.',
   command: [find_program('blueprint-compiler'), 'batch-compile', '@OUTPUT@', '@CURRENT_SOURCE_DIR@', '@INPUT@'],
+  # blueprint-compiler reads the blueprints, written in UTF-8, in the system's encoding, which on Windows is another:
+  # Python's UTF-8 mode, for it alone (Penfold itself is tested without it, as people run it).
+  env: {'PYTHONUTF8': '1'},
 )
 
 gnome.compile_resources(
