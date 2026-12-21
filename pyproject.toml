@@ -71,9 +71,10 @@ no_implicit_reexport = true
 testpaths = ["tests"]
 pythonpath = ["."]
 addopts = ["-ra", "--strict-markers", "--strict-config"]
-# Every warning is an error, but one: PyGObject 3.58 reads asyncio.AbstractEventLoopPolicy, deprecated in Python 3.14
-# (MSYS2, for the experimental Windows port, has both), the first time a test runs GLib's main loop by hand.
+# Every warning is an error, but asyncio's deprecations within PyGObject 3.58 on Python 3.14 (MSYS2, for the
+# experimental Windows port, has both): its event loop uses asyncio's policies, deprecated there, whenever a test runs
+# GLib's main loop by hand.
 filterwarnings = [
     "error",
-    "ignore:'asyncio.AbstractEventLoopPolicy' is deprecated:DeprecationWarning:gi.events",
+    "ignore:'asyncio\\..+' is deprecated:DeprecationWarning:gi(\\.|$)",
 ]
