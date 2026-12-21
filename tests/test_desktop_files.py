@@ -1,9 +1,15 @@
 """The desktop entry and the AppStream card built by Meson pass their official validators."""
 
 import subprocess
+import sys
 from pathlib import Path
 
+import pytest
+
 from penfold import config
+
+# The desktop entry and the AppStream card are Linux's: their validators do not exist on Windows.
+LINUX_VALIDATORS = pytest.mark.skipif(sys.platform == "win32", reason="the validators of Linux's files are not there")
 
 
 def validate(command: list[str]) -> None:
@@ -11,10 +17,12 @@ def validate(command: list[str]) -> None:
     assert result.returncode == 0, result.stdout + result.stderr
 
 
+@LINUX_VALIDATORS
 def test_desktop_entry_is_valid(build_directory: Path) -> None:
     validate(["desktop-file-validate", str(build_directory / "data" / f"{config.APP_ID}.desktop")])
 
 
+@LINUX_VALIDATORS
 def test_appstream_card_is_valid(build_directory: Path) -> None:
     validate(["appstreamcli", "validate", "--no-net", str(build_directory / "data" / f"{config.APP_ID}.metainfo.xml")])
 

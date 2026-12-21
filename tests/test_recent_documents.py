@@ -2,6 +2,7 @@
 
 import json
 import math
+import sys
 from collections.abc import Iterator
 from pathlib import Path
 from typing import TYPE_CHECKING
@@ -118,6 +119,7 @@ def test_forgetting_a_document_takes_it_out_with_its_position(tmp_path: Path) ->
         ("/run/user/1000/report.pdf", True),
     ],
 )
+@pytest.mark.skipif(sys.platform == "win32", reason="Windows has no document portal (tests/windows/test_sandbox.py)")
 def test_documents_from_the_portal_are_not_remembered(tmp_path: Path, path: str, remembered: bool) -> None:
     assert can_remember(Path(path)) == remembered
     recent = history(tmp_path)

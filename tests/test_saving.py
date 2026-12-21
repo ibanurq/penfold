@@ -2,6 +2,7 @@
 
 import dataclasses
 import stat
+import sys
 from pathlib import Path
 
 import pikepdf
@@ -263,6 +264,7 @@ def test_save_as_writes_another_file_that_becomes_the_document(document: OpenDoc
     assert original.read_bytes() == before
 
 
+@pytest.mark.skipif(sys.platform == "win32", reason="Windows has no permission bits: chmod only makes a file read-only")
 def test_saving_over_a_file_keeps_its_permissions(document: OpenDocument) -> None:
     document.path.chmod(0o640)
     save_over(document).close()

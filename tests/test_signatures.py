@@ -1,5 +1,6 @@
 """Signed PDFs: what holds a signature, and how Penfold keeps it from breaking."""
 
+import sys
 from pathlib import Path
 
 import pikepdf
@@ -141,15 +142,24 @@ def test_a_signed_pdf_written_again_on_opening_is_saved_as_it_was(tmp_path: Path
     document.close()
 
 
-def test_a_signed_pdf_saved_over_another_file_takes_its_place_and_its_permissions(tmp_path: Path) -> None:
+def test_a_signed_pdf_saved_over_another_file_takes_its_place(tmp_path: Path) -> None:
+    opened = make_signed_pdf(tmp_path / "signed.pdf")
+    target = make_pdf(tmp_path / "other.pdf")
+    document = OpenDocument.open(opened)
+    save(document.save_plan(target))
+    assert target.read_bytes() == opened.read_bytes()
+    assert sorted(path.name for path in tmp_path.iterdir()) == ["other.pdf", "signed.pdf"]  # nothing left behind
+    document.close()
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="Windows has no permission bits: chmod only makes a file read-only")
+def test_a_signed_pdf_saved_over_another_file_takes_its_permissions(tmp_path: Path) -> None:
     opened = make_signed_pdf(tmp_path / "signed.pdf")
     target = make_pdf(tmp_path / "other.pdf")
     target.chmod(0o600)
     document = OpenDocument.open(opened)
     save(document.save_plan(target))
-    assert target.read_bytes() == opened.read_bytes()
     assert target.stat().st_mode & 0o777 == 0o600
-    assert sorted(path.name for path in tmp_path.iterdir()) == ["other.pdf", "signed.pdf"]  # nothing left behind
     document.close()
 
 
