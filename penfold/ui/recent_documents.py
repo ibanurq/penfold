@@ -20,7 +20,7 @@ from pathlib import Path
 
 from gi.repository import Gio, GLib
 
-from penfold.system.flatpak import can_reopen_documents, from_document_portal
+from penfold.system.sandbox import can_reopen_documents, from_document_portal
 from penfold.ui.document_view import Fit, ReadingPosition
 
 logger = logging.getLogger(__name__)

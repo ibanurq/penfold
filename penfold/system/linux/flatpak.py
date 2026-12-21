@@ -8,8 +8,13 @@ and nothing is taken away from Penfold.
 import configparser
 import functools
 import logging
+import sys
 from dataclasses import dataclass
 from pathlib import Path
+
+# Only for Linux, where penfold/system/ picks it: checking the types for Windows (mypy --platform win32) skips
+# the rest of this file.
+assert sys.platform != "win32"
 
 logger = logging.getLogger(__name__)
 

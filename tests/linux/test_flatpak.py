@@ -4,11 +4,16 @@ The documents can be opened again after a restart unless the Flatpak lacks the h
 to the internet unless the Flatpak was given no network.
 """
 
+import sys
 from pathlib import Path
 
 import pytest
 
-from penfold.system.flatpak import read_permissions
+from penfold.system.linux.flatpak import read_permissions
+
+# Only for Linux (tests/conftest.py leaves this folder out on Windows): checking the types for Windows skips the rest
+# of this file.
+assert sys.platform != "win32"
 
 
 def reopens_documents(flatpak_info: Path) -> bool:

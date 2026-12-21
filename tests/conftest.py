@@ -1,8 +1,9 @@
-"""Shared fixtures: a Meson build of the project, and the application running from it."""
+"""Shared fixtures (a Meson build of the project, the application running from it) and the tests each system runs."""
 
 import gettext
 import os
 import subprocess
+import sys
 import time
 from collections.abc import Callable, Iterator
 from pathlib import Path
@@ -18,9 +19,18 @@ if TYPE_CHECKING:
     from tests.model_files import FakeDownload
 
 PROJECT_DIRECTORY = Path(__file__).parent.parent
+ON_WINDOWS = sys.platform == "win32"
+
+# The tests of one system's own code (penfold/system/linux/, penfold/system/windows/) only run on that system.
+collect_ignore = ["linux" if ON_WINDOWS else "windows"]
 
 # Before any test module imports GTK or libadwaita.
 main.require_library_versions()
+
+
+def pytest_report_header() -> list[str]:
+    """Say, on Windows, which tests are left out and why: on Linux, Windows' own are not even mentioned."""
+    return ["tests/linux/ left out: they test Linux's own code"] if ON_WINDOWS else []
 
 
 @pytest.fixture(scope="session")

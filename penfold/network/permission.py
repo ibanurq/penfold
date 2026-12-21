@@ -1,10 +1,10 @@
 """Whether Penfold may connect to the internet: always, unless the Flatpak was given no network.
 
-What the Flatpak lets Penfold do is read in penfold/system/flatpak.py. Having the permission is not having a
-connection: that is only known when a download fails.
+What the sandbox Penfold may run in (the Flatpak) lets it do is read in penfold/system/sandbox.py. Having the
+permission is not having a connection: that is only known when a download fails.
 """
 
-from penfold.system.flatpak import permissions
+from penfold.system.sandbox import permissions
 
 
 def may_connect() -> bool:

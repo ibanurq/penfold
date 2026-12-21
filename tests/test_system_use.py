@@ -14,6 +14,10 @@ mistake shows (write those words otherwise).
 
 What a library does inside cannot be seen: a name accepted here may answer otherwise on another system (that is for
 whoever takes Penfold there to check).
+
+Inside penfold/system/, what only Windows has (its own modules, such as winreg, names such as ctypes.windll or
+os.startfile, its GNOME libraries and its paths: a list) is only used by Windows' own code, penfold/system/windows/.
+That each system's own code uses nothing of the other's is checked in tests/test_architecture.py.
 """
 
 import ast
@@ -27,6 +31,7 @@ import pytest
 
 PACKAGE_DIRECTORY = Path(__file__).parent.parent / "penfold"
 SYSTEM_DIRECTORY = PACKAGE_DIRECTORY / "system"
+WINDOWS_DIRECTORY = SYSTEM_DIRECTORY / "windows"
 
 # The paths that only some systems have, written as they are or as the start of a longer one: the Flatpak's own (its
 # description, and /app, where it is installed) and Linux's folders.
@@ -158,6 +163,51 @@ GNOME_LIBRARIES = frozenset(
     {"Adw", "Gdk", "Gio", "GLib", "GObject", "Graphene", "Gsk", "Gtk", "Pango", "PangoCairo", "Poppler"}
 )
 GNOME = "gi.repository"
+# What only Windows has, which only penfold/system/windows/ may use: its own modules, names in modules every system has
+# and its own GNOME libraries (and its paths, WINDOWS_PATH).
+WINDOWS_MODULES = frozenset({"_winapi", "ctypes.wintypes", "msvcrt", "nt", "winreg", "winsound"})
+WINDOWS_NAMES = {
+    "ctypes": frozenset(
+        {
+            "FormatError",
+            "GetLastError",
+            "HRESULT",
+            "OleDLL",
+            "WINFUNCTYPE",
+            "WinDLL",
+            "WinError",
+            "get_last_error",
+            "oledll",
+            "set_last_error",
+            "windll",
+        }
+    ),
+    "os": frozenset({"add_dll_directory", "startfile"}),
+    "signal": frozenset({"CTRL_BREAK_EVENT", "CTRL_C_EVENT"}),
+    "ssl": frozenset({"enum_certificates", "enum_crls"}),
+    "subprocess": frozenset(
+        {
+            "ABOVE_NORMAL_PRIORITY_CLASS",
+            "BELOW_NORMAL_PRIORITY_CLASS",
+            "CREATE_BREAKAWAY_FROM_JOB",
+            "CREATE_DEFAULT_ERROR_MODE",
+            "CREATE_NEW_CONSOLE",
+            "CREATE_NEW_PROCESS_GROUP",
+            "CREATE_NO_WINDOW",
+            "DETACHED_PROCESS",
+            "HIGH_PRIORITY_CLASS",
+            "IDLE_PRIORITY_CLASS",
+            "NORMAL_PRIORITY_CLASS",
+            "REALTIME_PRIORITY_CLASS",
+            "STARTF_USESHOWWINDOW",
+            "STARTF_USESTDHANDLES",
+            "STARTUPINFO",
+            "SW_HIDE",
+        }
+    ),
+    "sys": frozenset({"dllhandle", "getwindowsversion", "winver"}),
+}
+WINDOWS_LIBRARIES = frozenset({"GdkWin32", "GioWin32", "GLibWin32"})
 
 
 def system_uses(source: str) -> Iterator[str]:
@@ -302,6 +352,29 @@ def _is_system_path(text: str) -> bool:
     return linux or WINDOWS_PATH.match(text) is not None
 
 
+def windows_uses(source: str) -> Iterator[str]:
+    """Yield what a Python source uses that only Windows has: a module, a name in one, a GNOME library or a path."""
+    tree = ast.parse(source)
+    modules = _modules_by_name(tree)
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Constant) and isinstance(node.value, str) and WINDOWS_PATH.match(node.value):
+            yield repr(node.value)
+        elif isinstance(node, ast.Import):
+            yield from filter(_only_on_windows, (alias.name for alias in node.names))
+        elif isinstance(node, ast.ImportFrom) and node.module and node.level == 0:
+            yield from filter(_only_on_windows, (f"{node.module}.{alias.name}" for alias in node.names))
+        elif isinstance(node, ast.Attribute) and isinstance(node.value, ast.Name) and node.value.id in modules:
+            yield from filter(_only_on_windows, [f"{modules[node.value.id]}.{node.attr}"])
+
+
+def _only_on_windows(name: str) -> bool:
+    """Whether a module, or a name in one ("os.startfile", "gi.repository.GdkWin32"), only exists on Windows."""
+    module, _dot, attribute = name.rpartition(".")
+    if module == GNOME:
+        return attribute in WINDOWS_LIBRARIES
+    return name in WINDOWS_MODULES or module in WINDOWS_MODULES or attribute in WINDOWS_NAMES.get(module, frozenset())
+
+
 def test_no_file_outside_the_system_layer_depends_on_the_system() -> None:
     uses = [
         f"{source_file.relative_to(PACKAGE_DIRECTORY)} uses {used}"
@@ -313,6 +386,16 @@ def test_no_file_outside_the_system_layer_depends_on_the_system() -> None:
         "Only penfold/system/ may use what depends on the system; what does the same on every system is added to the "
         "lists of tests/test_system_use.py:\n" + "\n".join(uses)
     )
+
+
+def test_only_windows_own_code_uses_what_only_windows_has() -> None:
+    uses = [
+        f"{source_file.relative_to(PACKAGE_DIRECTORY)} uses {used}"
+        for source_file in sorted(PACKAGE_DIRECTORY.rglob("*.py"))
+        if not source_file.is_relative_to(WINDOWS_DIRECTORY)
+        for used in windows_uses(source_file.read_text(encoding="utf-8"))
+    ]
+    assert not uses, "Only penfold/system/windows/ may use what only Windows has:\n" + "\n".join(uses)
 
 
 @pytest.mark.parametrize(
@@ -436,3 +519,48 @@ def test_finds_what_depends_on_the_system(source: str) -> None:
 )
 def test_leaves_alone_what_does_not_depend_on_the_system(source: str) -> None:
     assert not list(system_uses(source))
+
+
+@pytest.mark.parametrize(
+    "source",
+    [
+        "import winreg",
+        "import winreg as registry\nregistry.OpenKey(registry.HKEY_CURRENT_USER, key)",
+        "from winreg import HKEY_CURRENT_USER",
+        "import msvcrt",
+        "import ctypes\nctypes.windll.shell32",
+        "from ctypes import windll",
+        'import ctypes\nctypes.WinDLL("kernel32")',
+        "from ctypes import wintypes",
+        "import ctypes.wintypes",
+        "import os\nos.startfile(path)",
+        "import os as system\nsystem.startfile(path)",
+        "import subprocess\nsubprocess.run(arguments, creationflags=subprocess.CREATE_NO_WINDOW)",
+        "from subprocess import STARTUPINFO",
+        'import ssl\nssl.enum_certificates("MY")',
+        "import sys\nsys.getwindowsversion()",
+        "from gi.repository import GdkWin32",
+        'Path("C:/Users")',
+        'Path("\\\\\\\\server\\\\share")',
+    ],
+)
+def test_finds_what_only_windows_has(source: str) -> None:
+    assert list(windows_uses(source))
+
+
+@pytest.mark.parametrize(
+    "source",
+    [
+        "import ctypes",
+        "import os\nos.open(path, flags)",
+        "import subprocess\nsubprocess.run(arguments)",
+        'import sys\nif sys.platform == "win32": pass',
+        "import ssl\nssl.create_default_context()",
+        "from gi.repository import Gtk",
+        "from penfold.system.windows.opening import open_with_system",
+        "windll = None",
+        'label = "C: the third column"',
+    ],
+)
+def test_leaves_alone_what_every_system_has(source: str) -> None:
+    assert not list(windows_uses(source))

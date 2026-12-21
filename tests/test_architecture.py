@@ -1,8 +1,10 @@
 """The layers only depend on each other in one direction.
 
 The system layer, which every other one may use, uses nothing of Penfold but errors and config: a list of what it may
-use, so that a new folder is not allowed to it without anyone deciding so. What a layer may not import, it may not
-reach through the modules of Penfold it imports either: the system layer uses GTK, for example.
+use, so that a new folder is not allowed to it without anyone deciding so. Inside it, each system's own code
+(penfold/system/linux/, penfold/system/windows/) uses nothing of the other's, nor what picks between them. What a layer
+may not import, it may not reach through the modules of Penfold it imports either: the system layer uses GTK, for
+example.
 """
 
 import ast
@@ -26,8 +28,12 @@ FORBIDDEN_IMPORTS = {
         "penfold.application",
     ),
 }
-# The layers that may only use some of Penfold, and what.
-ALLOWED_IMPORTS = {"system": ("penfold.system", "penfold.errors", "penfold.config")}
+# The layers that may only use some of Penfold, and what; each system's own code, as a layer of its own.
+ALLOWED_IMPORTS = {
+    "system": ("penfold.system", "penfold.errors", "penfold.config"),
+    "system/linux": ("penfold.system.linux", "penfold.errors", "penfold.config"),
+    "system/windows": ("penfold.system.windows", "penfold.errors", "penfold.config"),
+}
 
 
 def imported_modules(source_file: Path) -> Iterator[str]:
@@ -119,7 +125,7 @@ def test_what_a_layer_may_not_import_is_seen_through_other_modules_of_penfold(tm
     (tmp_path / "document" / "module.py").write_text(source, encoding="utf-8")
     violations = layer_violations(tmp_path, "document", lambda module: is_forbidden("document", module))
     expected = [f"document/module.py imports gi.repository.{name}" for name in ("Gio", "GLib", "Gtk")]
-    assert violations == [f"{violation} (through system/opening.py)" for violation in expected]
+    assert violations == [f"{violation} (through system/linux/opening.py)" for violation in expected]
 
 
 @pytest.mark.parametrize(
@@ -142,7 +148,7 @@ def test_every_way_of_importing_is_seen(tmp_path: Path, source: str, imported: l
     [
         ("penfold.config", True),
         ("penfold.errors.PenfoldError", True),
-        ("penfold.system.flatpak.in_flatpak", True),
+        ("penfold.system.linux.flatpak.in_flatpak", True),
         ("gi.repository.Gio", True),
         ("penfold.ui", False),
         ("penfold.document.document.OpenDocument", False),
@@ -152,6 +158,25 @@ def test_every_way_of_importing_is_seen(tmp_path: Path, source: str, imported: l
 )
 def test_the_system_layer_may_only_use_errors_and_config(module: str, allowed: bool) -> None:
     assert may_use("system", module) is allowed
+
+
+@pytest.mark.parametrize(
+    ("layer", "module", "allowed"),
+    [
+        ("system/linux", "penfold.system.linux.flatpak.in_flatpak", True),
+        ("system/linux", "penfold.errors.PenfoldError", True),
+        ("system/linux", "penfold.system.windows.opening", False),
+        ("system/linux", "penfold.system.opening.open_with_system", False),  # what picks, which reaches Windows'
+        ("system/linux", "penfold.system", False),
+        ("system/windows", "penfold.system.windows.opening", True),
+        ("system/windows", "penfold.config", True),
+        ("system/windows", "penfold.system.linux.flatpak", False),
+        ("system/windows", "penfold.system.sandbox", False),
+        ("system/windows", "penfold.ui", False),
+    ],
+)
+def test_each_system_uses_nothing_of_the_other(layer: str, module: str, allowed: bool) -> None:
+    assert may_use(layer, module) is allowed
 
 
 def test_relative_imports_are_not_used() -> None:
