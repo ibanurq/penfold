@@ -218,15 +218,16 @@ def test_a_file_that_cannot_be_written_is_only_logged(tmp_path: Path) -> None:
 def test_lowering_documents_to_remember_forgets_the_oldest_at_once(
     application: "PenfoldApplication",  # noqa: ARG001 (it follows the setting)
     history_file: Path,
+    tmp_path: Path,
 ) -> None:
     history_file.unlink(missing_ok=True)
     settings = Gio.Settings(schema_id=config.APP_ID)
     recent = recent_documents(settings)
     for name in ("a", "b", "c"):
-        recent.remember(Path(f"/{name}.pdf"))
+        recent.remember(tmp_path / f"{name}.pdf")
     try:
         settings.set_int("remembered-documents", 2)
-        wait_until(lambda: recent.documents() == [Path("/c.pdf"), Path("/b.pdf")])
+        wait_until(lambda: recent.documents() == [tmp_path / "c.pdf", tmp_path / "b.pdf"])
     finally:
         settings.reset("remembered-documents")
 
