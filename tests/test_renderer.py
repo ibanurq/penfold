@@ -316,7 +316,8 @@ def make_alike_annotations_pdf(path: Path) -> Path:
 def test_annotations_are_found_by_name_then_rectangle_then_place(
     tmp_path: Path, drawn: DrawnAnnotation, color: tuple[float, float, float]
 ) -> None:
-    sources = PopplerSources(lambda: source_spans(make_alike_annotations_pdf(tmp_path / "alike.pdf")))
+    spans = source_spans(make_alike_annotations_pdf(tmp_path / "alike.pdf"))  # Written once, before Poppler opens it.
+    sources = PopplerSources(lambda: spans)
     sources.hide_annotations(0, [drawn])
     annotations = [mapping.annot for mapping in sources.page(0).get_annot_mapping()]
     hidden = [annotation for annotation in annotations if annotation.get_flags() & Poppler.AnnotFlag.HIDDEN]
