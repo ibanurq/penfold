@@ -1,0 +1,38 @@
+# The experimental Windows port: Penfold's tests on Windows, with the libraries of MSYS2, on every push and pull
+# request. It takes longer than the checks on Linux (ci.yml).
+name: Windows
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    name: pytest (Windows, MSYS2)
+    runs-on: windows-latest
+    # A test that hangs on Windows stops the run instead of keeping it going for hours.
+    timeout-minutes: 90
+    defaults:
+      run:
+        shell: msys2 {0}
+    steps:
+      - name: Keep the line endings of the repository
+        # Git on Windows would write text files with Windows' line endings, which MSYS2's tools do not expect.
+        shell: pwsh
+        run: git config --global core.autocrlf input
+      - uses: actions/checkout@v7
+      - uses: msys2/setup-msys2@v2
+        with:
+          msystem: UCRT64
+          update: true
+      - name: Install the MSYS2 packages
+        run: pacman --sync --needed --noconfirm $(grep --invert-match '^#' build-aux/windows/msys2-packages.txt)
+      - name: pytest
+        # GTK draws with cairo, without a GPU, as on Linux. A test still running after ten minutes shows where every
+        # thread is.
+        env:
+          GSK_RENDERER: cairo
+        run: python -m pytest -o faulthandler_timeout=600
