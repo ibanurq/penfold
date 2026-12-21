@@ -1,0 +1,277 @@
+# Temporary, to be removed once read: a diagnosis of the fonts with which Penfold lays out, draws and saves the text of
+# its text boxes and stamps on Windows, where their tests fail (windows.yml). Pango has two ways there: Windows' own
+# (DirectWrite), which GTK uses and Penfold uses today, and FreeType with fontconfig, the one Linux uses and Poppler
+# uses on both. For each: whether it is there, how long it takes the first time and once its fonts are known, which
+# font draws the characters Liberation Sans lacks, which fonts the PDF it writes carries, how far what it paints is
+# from what Poppler paints of that PDF, and how wide it measures a stamp's word. The pictures are kept with the run.
+name: Windows diagnosis
+
+on:
+  push:
+
+permissions:
+  contents: read
+
+jobs:
+  diagnosis:
+    name: Diagnosis (Windows, MSYS2)
+    runs-on: windows-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: msys2 {0}
+    steps:
+      - uses: msys2/setup-msys2@v2
+        with:
+          msystem: UCRT64
+          update: true
+          install: >-
+            mingw-w64-ucrt-x86_64-python
+            mingw-w64-ucrt-x86_64-python-gobject
+            mingw-w64-ucrt-x86_64-python-cairo
+            mingw-w64-ucrt-x86_64-python-pikepdf
+            mingw-w64-ucrt-x86_64-poppler
+            mingw-w64-ucrt-x86_64-pango
+            mingw-w64-ucrt-x86_64-fontconfig
+            mingw-w64-ucrt-x86_64-curl
+      - name: Install the Liberation fonts
+        # As windows.yml does.
+        env:
+          FONTS_URL: https://github.com/liberationfonts/liberation-fonts/files/7261482/liberation-fonts-ttf-2.1.5.tar.gz
+          FONTS_SHA256: 7191c669bf38899f73a2094ed00f7b800553364f90e2637010a69c0e268f25d0
+        run: |
+          download=$(mktemp --directory)
+          curl --fail --location --silent --show-error --retry 3 --output "$download/fonts.tar.gz" "$FONTS_URL"
+          echo "$FONTS_SHA256  $download/fonts.tar.gz" | sha256sum --check
+          folder="$MINGW_PREFIX/share/fonts/truetype/liberation"
+          mkdir --parents "$folder"
+          tar --extract --file "$download/fonts.tar.gz" --directory "$folder" --strip-components 1 --wildcards '*.ttf'
+      - name: What fontconfig has
+        if: ${{ !cancelled() }}
+        run: |
+          pacman --query mingw-w64-ucrt-x86_64-pango mingw-w64-ucrt-x86_64-cairo mingw-w64-ucrt-x86_64-fontconfig
+          echo "Font files in Windows' folder: $(ls /c/Windows/Fonts | wc --lines)"
+          grep --line-number --extended-regexp 'dir|include' "$MINGW_PREFIX/etc/fonts/fonts.conf"
+          ls "$MINGW_PREFIX/var/cache/fontconfig" 2>&1 | head --lines 5
+      - name: Write the diagnosis
+        if: ${{ !cancelled() }}
+        run: |
+          cat > diagnosis.py <<'EOF'
+          import io
+          import os
+          import sys
+          import time
+          from pathlib import Path
+
+          import cairo
+          import gi
+          import pikepdf
+
+          gi.require_version("Pango", "1.0")
+          gi.require_version("PangoCairo", "1.0")
+          gi.require_version("Poppler", "0.18")
+          from gi.repository import GLib, Pango, PangoCairo, Poppler
+          from gi.repository import cairo as cairo_types
+
+          OUT = Path(os.environ.get("DIAGNOSIS_OUT", "diagnosis"))
+          OUT.mkdir(parents=True, exist_ok=True)
+          TEXT = "Ñandú → ✓ Ωμέγα Привет, a text long enough to need a few lines in a narrow box"
+          FONT_FOLDER = Path(os.environ["LIBERATION"])
+          FILES = ("LiberationSans-Regular.ttf", "LiberationSans-Bold.ttf", "LiberationMono-Regular.ttf")
+          SCALE = 2
+          TOLERANCE = 48
+          SIZE = (160.0, 90.0)
+
+
+          def font_map(kind: str) -> PangoCairo.FontMap:
+              start = time.perf_counter()
+              if kind == "freetype":
+                  found = PangoCairo.FontMap.new_for_font_type(cairo_types.FontType.FT)
+              else:
+                  found = PangoCairo.FontMap.get_default()
+              print(f"  map: {found and found.__gtype__.name}, made in {time.perf_counter() - start:.2f} s")
+              print(f"  pycairo: FreeType {cairo.HAS_FT_FONT}, Win32 {cairo.HAS_WIN32_FONT}, DirectWrite {cairo.HAS_DWRITE_FONT}")
+              return found
+
+
+          def layout(fonts: PangoCairo.FontMap, context: cairo.Context, text: str, family: str, size: float, antialias=None):
+              pango_context = fonts.create_context()
+              PangoCairo.update_context(context, pango_context)
+              options = cairo.FontOptions()
+              options.set_hint_metrics(cairo.HINT_METRICS_OFF)
+              options.set_hint_style(cairo.HINT_STYLE_NONE)
+              if antialias is not None:
+                  options.set_antialias(antialias)
+              PangoCairo.context_set_font_options(pango_context, options)
+              pango_context.set_round_glyph_positions(False)
+              made = Pango.Layout.new(pango_context)
+              font = Pango.FontDescription.from_string(family)
+              font.set_absolute_size(size * Pango.SCALE)
+              made.set_font_description(font)
+              made.set_width(round((SIZE[0] - 8) * Pango.SCALE))
+              made.set_wrap(Pango.WrapMode.WORD_CHAR)
+              made.set_text(text, -1)
+              return made
+
+
+          def runs(made: Pango.Layout) -> list[str]:
+              found = []
+              data = made.get_text().encode()
+              walker = made.get_iter()
+              while True:
+                  run = walker.get_run()
+                  if run is not None:
+                      item = run.item
+                      piece = data[item.offset : item.offset + item.length].decode()
+                      found.append(f"{piece!r}: {item.analysis.font.describe().to_string()}")
+                  if not walker.next_run():
+                      return found
+
+
+          def paint(fonts, context: cairo.Context, antialias=None) -> None:
+              context.set_source_rgb(0, 0, 0)
+              context.move_to(4, 4)
+              PangoCairo.show_layout(context, layout(fonts, context, TEXT, "Liberation Sans", 11, antialias))
+
+
+          def pdf(fonts) -> bytes:
+              output = io.BytesIO()
+              surface = cairo.PDFSurface(output, *SIZE)
+              paint(fonts, cairo.Context(surface))
+              surface.finish()
+              return output.getvalue()
+
+
+          def pdf_fonts(data: bytes) -> list[str]:
+              found = []
+              with pikepdf.open(io.BytesIO(data)) as document:
+                  fonts = document.pages[0].Resources.Font
+                  for name in fonts.keys():  # noqa: SIM118
+                      font = fonts[name]
+                      described = font.DescendantFonts[0] if "/DescendantFonts" in font else font
+                      descriptor = described.get("/FontDescriptor")
+                      files = [key for key in ("/FontFile", "/FontFile2", "/FontFile3") if descriptor is not None and key in descriptor]
+                      found.append(f"{name} {font.Subtype} {font.get('/BaseFont')} {files}")
+              return found
+
+
+          def white(size) -> tuple[cairo.ImageSurface, cairo.Context]:
+              surface = cairo.ImageSurface(cairo.FORMAT_RGB24, int(size[0] * SCALE), int(size[1] * SCALE))
+              context = cairo.Context(surface)
+              context.set_source_rgb(1, 1, 1)
+              context.paint()
+              context.scale(SCALE, SCALE)
+              return surface, context
+
+
+          def differing(first: cairo.ImageSurface, second: cairo.ImageSurface) -> tuple[int, int]:
+              one, other = bytes(first.get_data()), bytes(second.get_data())
+              different = painted = 0
+              for offset in range(0, len(one), 4):
+                  a, b = one[offset : offset + 3], other[offset : offset + 3]
+                  if min(a) < 250 or min(b) < 250:
+                      painted += 1
+                      different += any(abs(x - y) > TOLERANCE for x, y in zip(a, b, strict=True))
+              return different, painted
+
+
+          def compare(fonts, kind: str, saved_pdf: bytes) -> None:
+              path = OUT / f"{kind}.pdf"
+              path.write_bytes(saved_pdf)
+              saved, context = white(SIZE)
+              Poppler.Document.new_from_file(GLib.filename_to_uri(str(path.resolve()), None), None).get_page(0).render_for_printing(context)
+              saved.write_to_png(str(OUT / f"{kind}-saved.png"))
+              for name, antialias in (("default", None), ("gray", cairo.ANTIALIAS_GRAY)):
+                  painted, context = white(SIZE)
+                  paint(fonts, context, antialias)
+                  painted.write_to_png(str(OUT / f"{kind}-screen-{name}.png"))
+                  different, total = differing(painted, saved)
+                  print(f"  screen ({name} antialias) against saved: {different} of {total} differ ({different / total:.1%})")
+
+
+          def stamp(fonts) -> None:
+              for scale in (1, 100):
+                  surface = cairo.ImageSurface(cairo.FORMAT_ARGB32, 1, 1)
+                  context = cairo.Context(surface)
+                  context.scale(scale, scale)
+                  for name, antialias in (("default", None), ("none", cairo.ANTIALIAS_NONE)):
+                      made = layout(fonts, context, "APROBADO", "Liberation Sans Bold", 14, antialias)
+                      made.set_width(-1)
+                      attributes = Pango.AttrList()
+                      attributes.insert(Pango.attr_letter_spacing_new(round(1.4 * Pango.SCALE)))
+                      made.set_attributes(attributes)
+                      ink, logical = made.get_extents()
+                      print(
+                          f"  stamp at scale {scale}, {name} antialias: ink x {ink.x / Pango.SCALE:.3f} width {ink.width / Pango.SCALE:.3f}"
+                          f" y {ink.y / Pango.SCALE:.3f} height {ink.height / Pango.SCALE:.3f}; logical width {logical.width / Pango.SCALE:.3f}"
+                      )
+
+
+          def main() -> None:
+              kinds = sys.argv[1:]
+              for kind in kinds:
+                  print(f"{kind}:")
+                  fonts = font_map(kind)
+                  if fonts is None:
+                      continue
+                  start = time.perf_counter()
+                  for name in FILES:
+                      try:
+                          fonts.add_font_file(str(FONT_FOLDER / name))
+                      except GLib.Error as error:
+                          print(f"  could not add {name}: {error.message}")
+                  print(f"  fonts added in {time.perf_counter() - start:.2f} s")
+                  start = time.perf_counter()
+                  context = cairo.Context(cairo.ImageSurface(cairo.FORMAT_ARGB32, 1, 1))
+                  first = layout(fonts, context, TEXT, "Liberation Sans", 11)
+                  first.get_extents()
+                  print(f"  first text laid out in {time.perf_counter() - start:.2f} s")
+                  print(f"  families known: {len(fonts.list_families())}")
+                  for line in runs(first):
+                      print(f"  run {line}")
+                  start = time.perf_counter()
+                  saved_pdf = pdf(fonts)
+                  print(f"  PDF written in {time.perf_counter() - start:.2f} s")
+                  for line in pdf_fonts(saved_pdf):
+                      print(f"  PDF font {line}")
+                  compare(fonts, kind, saved_pdf)
+                  stamp(fonts)
+
+
+          main()
+          EOF
+      - name: A fontconfig of its own, which has not seen any font yet (as Penfold on a new computer)
+        # Windows' fonts and the user's; the Liberation fonts only as Penfold gives them, with their files.
+        if: ${{ !cancelled() }}
+        run: |
+          cache=$(cygpath --mixed "$RUNNER_TEMP/fontconfig-cache")
+          rules=$(cygpath --mixed "$MINGW_PREFIX/etc/fonts/conf.d")
+          cat > fonts.conf <<EOF
+          <?xml version="1.0"?>
+          <!DOCTYPE fontconfig SYSTEM "urn:fontconfig:fonts.dtd">
+          <fontconfig>
+            <dir>WINDOWSFONTDIR</dir>
+            <dir>WINDOWSUSERFONTDIR</dir>
+            <cachedir>$cache</cachedir>
+            <include ignore_missing="yes">$rules</include>
+          </fontconfig>
+          EOF
+          cat fonts.conf
+          export FONTCONFIG_FILE=$(cygpath --windows "$PWD/fonts.conf")
+          export LIBERATION=$(cygpath --mixed "$MINGW_PREFIX/share/fonts/truetype/liberation")
+          echo "The first time:"
+          MSYSTEM= DIAGNOSIS_OUT=diagnosis/first python diagnosis.py freetype
+          echo "The second time:"
+          MSYSTEM= DIAGNOSIS_OUT=diagnosis/second python diagnosis.py freetype
+          ls "$(cygpath --unix "$cache")" | head --lines 5
+      - name: Windows' own and MSYS2's fontconfig
+        if: ${{ !cancelled() }}
+        run: |
+          export LIBERATION=$(cygpath --mixed "$MINGW_PREFIX/share/fonts/truetype/liberation")
+          MSYSTEM= DIAGNOSIS_OUT=diagnosis/windows python diagnosis.py default
+          MSYSTEM= DIAGNOSIS_OUT=diagnosis/msys2 python diagnosis.py freetype
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: diagnosis
+          path: diagnosis
