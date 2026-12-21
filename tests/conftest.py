@@ -60,6 +60,14 @@ def settings_schemas(tmp_path_factory: pytest.TempPathFactory) -> Iterator[Path]
 
 
 @pytest.fixture(scope="session", autouse=True)
+def fonts() -> None:
+    """Tell Pango of the fonts Penfold draws with, as Penfold does when it starts (on Linux, the system has them)."""
+    from penfold.system.fonts import add_fonts
+
+    add_fonts()
+
+
+@pytest.fixture(scope="session", autouse=True)
 def history_file(tmp_path_factory: pytest.TempPathFactory) -> Iterator[Path]:
     """Keep the history of documents in a folder of the tests', never in the user's data folder."""
     from penfold.ui import recent_documents

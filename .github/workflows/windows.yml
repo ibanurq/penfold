@@ -30,6 +30,22 @@ jobs:
           update: true
       - name: Install the MSYS2 packages
         run: pacman --sync --needed --noconfirm $(grep --invert-match '^#' build-aux/windows/msys2-packages.txt)
+      - name: Install the Liberation fonts
+        # Neither Windows nor MSYS2 has them: Penfold draws text boxes and stamps with Liberation Sans and Liberation
+        # Mono, which come with it (penfold/system/windows/fonts.py), and the tests write their scanned pages with
+        # Liberation Serif. From their project, the version Debian 13 has, checked against the file read when it was
+        # chosen. Among MSYS2's shared data, where GLib finds them, in the folder Debian puts them in.
+        env:
+          FONTS_URL: https://github.com/liberationfonts/liberation-fonts/files/7261482/liberation-fonts-ttf-2.1.5.tar.gz
+          FONTS_SHA256: 7191c669bf38899f73a2094ed00f7b800553364f90e2637010a69c0e268f25d0
+        run: |
+          download=$(mktemp --directory)
+          curl --fail --location --silent --show-error --retry 3 --output "$download/fonts.tar.gz" "$FONTS_URL"
+          echo "$FONTS_SHA256  $download/fonts.tar.gz" | sha256sum --check
+          folder="$MINGW_PREFIX/share/fonts/truetype/liberation"
+          mkdir --parents "$folder"
+          tar --extract --file "$download/fonts.tar.gz" --directory "$folder" --strip-components 1 --wildcards '*.ttf'
+          ls "$folder"
       - name: Build with Meson
         # The build the tests make (tests/conftest.py), here where what Meson says can be read if it fails; with MSYSTEM
         # empty, as the tests run.
