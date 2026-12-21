@@ -82,13 +82,16 @@ def choose_recent_in(window: "PenfoldWindow", button: Gtk.MenuButton) -> RecentL
 
 
 def test_each_row_has_the_name_and_under_it_the_folder(tmp_path: Path) -> None:
+    r"""With the system's separator: "~/Documents/Home" on Linux, "~\Documents\Home" on Windows."""
     home = Path(GLib.get_home_dir())
-    assert shown_folder(home / "Documents" / "Home" / "Invoice.pdf") == "~/Documents/Home"
+    assert shown_folder(home / "Documents" / "Home" / "Invoice.pdf") == str(Path("~", "Documents", "Home"))
     assert shown_folder(home / "Invoice.pdf") == "~"
-    assert shown_folder(Path("/media/usb/Invoice.pdf")) == "/media/usb"
+    usb = Path(home.anchor, "media", "usb")  # Outside the home folder ("/media/usb" on Linux).
+    assert shown_folder(usb / "Invoice.pdf") == str(usb)
     recent_list = RecentList(RecentDocuments(lambda: 10, tmp_path / "history.json"))
     recent_list.show_documents([home / "Home" / "Invoice.pdf", home / "Work" / "Invoice.pdf"])
-    assert rows(recent_list) == [("Invoice.pdf", "~/Home"), ("Invoice.pdf", "~/Work")]  # Told apart by the folder.
+    # Told apart by the folder.
+    assert rows(recent_list) == [("Invoice.pdf", str(Path("~", "Home"))), ("Invoice.pdf", str(Path("~", "Work")))]
 
 
 def test_the_clock_shows_the_recent_documents_the_most_recent_first(

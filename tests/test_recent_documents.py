@@ -167,23 +167,29 @@ def test_a_damaged_file_remembers_nothing_and_is_replaced(tmp_path: Path, conten
 
 def test_invalid_documents_in_the_file_are_left_out(tmp_path: Path) -> None:
     good = {"page": 2, "depth": 0.5, "fit": "width", "zoom": 1}
+
+    def path(name: str) -> str:
+        """Where a document is, as the history writes it: a path that is absolute on every system."""
+        return str(tmp_path / name)
+
     documents = [
-        {"path": "/good.pdf", "position": good},
-        {"path": "/negative.pdf", "position": {**good, "page": -1}},
-        {"path": "/fit.pdf", "position": {**good, "fit": "sideways"}},
-        {"path": "/zoom.pdf", "position": {**good, "zoom": 0}},
-        {"path": "/missing.pdf", "position": {"page": 2}},
-        {"path": "/good.pdf"},  # Twice: the first one counts.
+        {"path": path("good.pdf"), "position": good},
+        {"path": path("negative.pdf"), "position": {**good, "page": -1}},
+        {"path": path("fit.pdf"), "position": {**good, "fit": "sideways"}},
+        {"path": path("zoom.pdf"), "position": {**good, "zoom": 0}},
+        {"path": path("missing.pdf"), "position": {"page": 2}},
+        {"path": path("good.pdf")},  # Twice: the first one counts.
         {"path": ""},
         {"position": good},
-        "/text.pdf",
+        path("text.pdf"),
     ]
     recent = history(tmp_path)
     recent.path.parent.mkdir()
     recent.path.write_text(json.dumps({"documents": documents}))
-    names = ("/good.pdf", "/negative.pdf", "/fit.pdf", "/zoom.pdf", "/missing.pdf")
-    assert recent.documents() == [Path(name) for name in names]  # A wrong position leaves only the position out.
-    assert [recent.position(Path(name)) for name in names] == [ReadingPosition(2, 0.5, Fit.WIDTH, 1.0)] + [None] * 4
+    names = ("good.pdf", "negative.pdf", "fit.pdf", "zoom.pdf", "missing.pdf")
+    assert recent.documents() == [tmp_path / name for name in names]  # A wrong position leaves only the position out.
+    positions = [recent.position(tmp_path / name) for name in names]
+    assert positions == [ReadingPosition(2, 0.5, Fit.WIDTH, 1.0)] + [None] * 4
 
 
 def test_a_file_that_cannot_be_written_is_only_logged(tmp_path: Path) -> None:
