@@ -91,7 +91,7 @@ class Download:
         self._finished = finished
         self._timeout = timeout
         self._cancelled = threading.Event()
-        # Guards the connection, which cancel shuts from the main thread, and the moment the file is put in place.
+        # Guards the connection, which cancel closes from the main thread, and the moment the file is put in place.
         self._lock = threading.Lock()
         self._connection: http.client.HTTPConnection | None = None
         # Its socket, kept apart: the connection lets go of it when the answer is the last one it brings.
@@ -108,10 +108,15 @@ class Download:
         with self._lock:
             self._cancelled.set()
             if self._socket is not None:
-                # The socket's own shutdown, below that of the TLS layer, so that the thread waiting to receive wakes
-                # up now, and not when the time to wait runs out.
+                # Shut and closed below the TLS layer, so that the thread waiting to receive wakes up now, and not
+                # when the time to wait runs out: on Linux, shutting it wakes it; on Windows, only closing it does.
+                # Its answer holds it too, and close() leaves it open while it does: it is let go of (detach) and
+                # closed by its number.
                 with contextlib.suppress(OSError):
                     socket.socket.shutdown(self._socket, socket.SHUT_RDWR)
+                with contextlib.suppress(OSError):
+                    socket.close(socket.socket.detach(self._socket))
+                self._socket = None
 
     def _work(self) -> None:
         # Whatever happens, finished is called (unless cancelled): whoever asked for the file waits for it.
@@ -238,7 +243,7 @@ class Download:
         return connection
 
     def _hold(self, connected: socket.socket) -> None:
-        """Keep the socket of the connection just made, for cancel to shut it.
+        """Keep the socket of the connection just made, for cancel to shut and close it.
 
         Raises:
             _CancelledError: it was cancelled while connecting.
@@ -264,7 +269,7 @@ class Download:
         return chunk
 
     def _failure(self, error: Exception) -> Exception:
-        """What a failed connection means: cancelled, if it was shut to cancel; else, a download that failed."""
+        """What a failed connection means: cancelled, if it was closed to cancel; else, a download that failed."""
         if self._cancelled.is_set():
             return _CancelledError()
         return DownloadError(str(error) or type(error).__name__)
