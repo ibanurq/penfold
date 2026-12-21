@@ -1,0 +1,330 @@
+# Temporary, to be removed once read: a diagnosis of what Windows does in some of the cases that fail in its tests
+# (windows.yml). Which PDFs with an odd page tree the newer Poppler of MSYS2 counts short; what watching a file tells
+# when it is written as the history writes it; whether a thread waiting to receive wakes up when its socket is shut;
+# the types and icons GIO gives files; and the fonts Pango has, and whether it takes a font file not installed.
+name: Windows diagnosis
+
+on:
+  push:
+
+permissions:
+  contents: read
+
+jobs:
+  diagnosis:
+    name: Diagnosis (Windows, MSYS2)
+    runs-on: windows-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: msys2 {0}
+    steps:
+      - uses: msys2/setup-msys2@v2
+        with:
+          msystem: UCRT64
+          update: true
+          install: >-
+            mingw-w64-ucrt-x86_64-python
+            mingw-w64-ucrt-x86_64-python-gobject
+            mingw-w64-ucrt-x86_64-python-pikepdf
+            mingw-w64-ucrt-x86_64-python-pillow
+            mingw-w64-ucrt-x86_64-poppler
+            mingw-w64-ucrt-x86_64-gtk4
+      - name: Pages that Poppler and pikepdf find in odd page trees
+        if: ${{ !cancelled() }}
+        run: |
+          MSYSTEM= python - <<'EOF'
+          import tempfile
+          from pathlib import Path
+
+          import gi
+          import pikepdf
+
+          gi.require_version("Poppler", "0.18")
+          from gi.repository import GLib, Poppler
+
+          PAGE = "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 200] >>"
+          INNER_PAGE = "<< /Type /Page /Parent 4 0 R /MediaBox [0 0 200 200] >>"
+          CATALOG = "<< /Type /Catalog /Pages 2 0 R >>"
+          CASES = {
+              "count 2 of 3": [CATALOG, "<< /Type /Pages /Kids [3 0 R 4 0 R 5 0 R] /Count 2 >>", PAGE, PAGE, PAGE],
+              "count 1 of 3": [CATALOG, "<< /Type /Pages /Kids [3 0 R 4 0 R 5 0 R] /Count 1 >>", PAGE, PAGE, PAGE],
+              "count a string": [CATALOG, "<< /Type /Pages /Kids [3 0 R 4 0 R 5 0 R] /Count (3) >>", PAGE, PAGE, PAGE],
+              "count missing": [CATALOG, "<< /Type /Pages /Kids [3 0 R 4 0 R 5 0 R] >>", PAGE, PAGE, PAGE],
+              "inner count 1 of 2": [
+                  CATALOG,
+                  "<< /Type /Pages /Kids [3 0 R 4 0 R] /Count 2 >>",
+                  PAGE,
+                  "<< /Type /Pages /Parent 2 0 R /Kids [5 0 R 6 0 R] /Count 1 >>",
+                  INNER_PAGE,
+                  INNER_PAGE,
+              ],
+              "contents a number on the last page": [
+                  CATALOG,
+                  "<< /Type /Pages /Kids [3 0 R 4 0 R 5 0 R] /Count 3 >>",
+                  PAGE,
+                  PAGE,
+                  "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 200] /Contents 7 >>",
+              ],
+              "contents a number on the first page": [
+                  CATALOG,
+                  "<< /Type /Pages /Kids [3 0 R 4 0 R 5 0 R] /Count 3 >>",
+                  "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 200] /Contents 7 >>",
+                  PAGE,
+                  PAGE,
+              ],
+              "contents a name": [
+                  CATALOG,
+                  "<< /Type /Pages /Kids [3 0 R 4 0 R 5 0 R] /Count 3 >>",
+                  PAGE,
+                  PAGE,
+                  "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 200] /Contents /Nothing >>",
+              ],
+              "kids not an array inside": [
+                  CATALOG,
+                  "<< /Type /Pages /Kids [3 0 R 4 0 R] /Count 2 >>",
+                  PAGE,
+                  "<< /Type /Pages /Parent 2 0 R /Kids 5 0 R /Count 1 >>",
+                  PAGE,
+              ],
+          }
+
+
+          def write(path, objects):
+              written = b"%PDF-1.7\n"
+              offsets = []
+              for number, text in enumerate(objects, start=1):
+                  offsets.append(len(written))
+                  written += f"{number} 0 obj\n{text}\nendobj\n".encode()
+              table = len(written)
+              written += f"xref\n0 {len(objects) + 1}\n0000000000 65535 f \n".encode()
+              written += b"".join(f"{offset:010d} 00000 n \n".encode() for offset in offsets)
+              written += f"trailer\n<< /Size {len(objects) + 1} /Root 1 0 R >>\nstartxref\n{table}\n%%EOF\n".encode()
+              path.write_bytes(written)
+
+
+          def poppler_pages(path):
+              try:
+                  document = Poppler.Document.new_from_file(GLib.filename_to_uri(str(path), None), None)
+              except GLib.Error as error:
+                  return f"cannot open: {error.message}"
+              found = document.get_n_pages()
+              missing = [index for index in range(found) if document.get_page(index) is None]
+              return f"{found} pages" + (f", get_page None for {missing}" if missing else "")
+
+
+          def pikepdf_pages(path):
+              try:
+                  with pikepdf.open(path) as pdf:
+                      return f"{len(pdf.pages)} pages"
+              except Exception as error:
+                  return f"cannot open: {type(error).__name__}: {error}"
+
+
+          print("Poppler", Poppler.get_version(), "pikepdf", pikepdf.__version__, "qpdf", pikepdf.__libqpdf_version__)
+          with tempfile.TemporaryDirectory() as folder:
+              for name, objects in CASES.items():
+                  path = Path(folder) / "probe.pdf"
+                  write(path, objects)
+                  print(f"{name}: pikepdf {pikepdf_pages(path)}; Poppler {poppler_pages(path)}", flush=True)
+              # As tests/sample_pdfs.py makes its miscounted PDF: does pikepdf keep the /Count it is given?
+              path = Path(folder) / "saved.pdf"
+              write(path, CASES["count 2 of 3"][:2] + [PAGE, PAGE, PAGE])
+              with pikepdf.open(path, allow_overwriting_input=True) as pdf:
+                  pdf.Root.Pages.Count = 2
+                  pdf.save(path)
+              with pikepdf.open(path) as pdf:
+                  print("saved by pikepdf with /Count 2, it has /Count", pdf.Root.Pages.Count)
+              print(f"and Poppler finds {poppler_pages(path)}")
+          EOF
+      - name: Watching a file written as the history writes it
+        if: ${{ !cancelled() }}
+        run: |
+          MSYSTEM= python - <<'EOF'
+          import tempfile
+          import time
+          from pathlib import Path
+
+          from gi.repository import Gio, GLib
+
+          folder = Path(tempfile.mkdtemp())
+          target = folder / "history.json"
+          events = []
+
+
+          def on_changed(_monitor, file, other, event, label):
+              names = " -> ".join(given.get_basename() for given in (file, other) if given is not None)
+              events.append(f"{label}: {event.value_nick} {names}")
+
+
+          monitors = []
+          for label, make in (
+              ("file, watch moves", lambda: Gio.File.new_for_path(str(target)).monitor_file(Gio.FileMonitorFlags.WATCH_MOVES, None)),
+              ("file", lambda: Gio.File.new_for_path(str(target)).monitor_file(Gio.FileMonitorFlags.NONE, None)),
+              ("folder, watch moves", lambda: Gio.File.new_for_path(str(folder)).monitor_directory(Gio.FileMonitorFlags.WATCH_MOVES, None)),
+              ("folder", lambda: Gio.File.new_for_path(str(folder)).monitor_directory(Gio.FileMonitorFlags.NONE, None)),
+          ):
+              monitor = make()
+              monitor.connect("changed", on_changed, label)
+              monitors.append(monitor)
+              print(label, "is watched by", type(monitor).__name__)
+
+
+          def wait(seconds):
+              context = GLib.MainContext.default()
+              end = time.monotonic() + seconds
+              while time.monotonic() < end:
+                  context.iteration(False)
+                  time.sleep(0.01)
+
+
+          def write_aside(text):
+              with tempfile.NamedTemporaryFile("w", dir=folder, prefix=".history-", delete=False) as written:
+                  written.write(text)
+              Path(written.name).replace(target)
+
+
+          wait(1)
+          for name, action in (
+              ("written aside and put in place, the first time", lambda: write_aside("1")),
+              ("written aside and put in place, over it", lambda: write_aside("2")),
+              ("written in place", lambda: target.write_text("3")),
+              ("deleted", target.unlink),
+          ):
+              events.clear()
+              action()
+              wait(3)
+              print(f"== {name}:")
+              for event in events:
+                  print("  ", event)
+          EOF
+      - name: A thread waiting to receive, when its socket is shut or closed
+        if: ${{ !cancelled() }}
+        run: |
+          MSYSTEM= python - <<'EOF'
+          import socket
+          import threading
+          import time
+
+          server = socket.create_server(("127.0.0.1", 0))
+          port = server.getsockname()[1]
+
+
+          def shut(client):
+              socket.socket.shutdown(client, socket.SHUT_RDWR)
+
+
+          def close(client):
+              client.close()
+
+
+          def shut_and_close(client):
+              shut(client)
+              client.close()
+
+
+          for timeout in (10.0, None):
+              for how in (shut, close, shut_and_close):
+                  client = socket.create_connection(("127.0.0.1", port), timeout=timeout)
+                  accepted, _address = server.accept()
+                  accepted.sendall(b"x")  # The first chunk arrives; the rest waits.
+                  client.recv(1)
+                  outcome = {}
+
+                  def receive(client=client, outcome=outcome):
+                      started = time.monotonic()
+                      try:
+                          outcome["outcome"] = f"returned {client.recv(1024)!r}"
+                      except OSError as error:
+                          outcome["outcome"] = f"raised {type(error).__name__}: {error}"
+                      outcome["after"] = round(time.monotonic() - started - 0.5, 2)
+
+                  thread = threading.Thread(target=receive, daemon=True)
+                  thread.start()
+                  time.sleep(0.5)
+                  how(client)
+                  thread.join(12)
+                  waiting = " (still waiting after 12 s)" if thread.is_alive() else ""
+                  print(f"timeout {timeout}, {how.__name__}: {outcome}{waiting}", flush=True)
+                  accepted.close()
+                  try:
+                      client.close()
+                  except OSError:
+                      pass
+          EOF
+      - name: Types and icons of files
+        if: ${{ !cancelled() }}
+        run: |
+          MSYSTEM= python - <<'EOF'
+          import mimetypes
+          import sys
+          from pathlib import Path
+
+          from gi.repository import Gio
+
+          for name in ("report.pdf", "Photo.png", "a sheet.xlsx", "sound.wav", "notes.txt", "clip.mp4", "model.u3d"):
+              mime = mimetypes.guess_type(name, strict=False)[0]
+              guessed, _uncertain = Gio.content_type_guess(name, None)
+              print(f"{name}: mimetypes {mime}")
+              print(f"   guessed {guessed!r}, its MIME type {Gio.content_type_get_mime_type(guessed)!r}")
+              print(f"   its icons {Gio.content_type_get_symbolic_icon(guessed).get_names()}")
+              print(f"   its generic icon {Gio.content_type_get_generic_icon_name(guessed)!r}")
+              if mime:
+                  from_mime = Gio.content_type_from_mime_type(mime)
+                  print(f"   from the MIME type {from_mime!r}", end="")
+                  if from_mime:
+                      print(f", its icons {Gio.content_type_get_symbolic_icon(from_mime).get_names()}", end="")
+                  print()
+          for name in ("application/pdf", "audio/x-wav", "model/u3d"):
+              from_mime = Gio.content_type_from_mime_type(name)
+              print(f"from {name}: {from_mime!r}, unknown: {from_mime and Gio.content_type_is_unknown(from_mime)}")
+          generic = Path(sys.prefix, "share", "mime", "generic-icons")
+          print(generic, "exists" if generic.exists() else "does not exist")
+          if generic.exists():
+              lines = generic.read_text(encoding="utf-8").splitlines()
+              print(len(lines), "lines;", [line for line in lines if line.startswith(("application/pdf", "audio/"))][:8])
+          EOF
+      - name: The fonts Pango and Pillow have, and a font file given to Pango
+        if: ${{ !cancelled() }}
+        run: |
+          cat > fonts.py <<'EOF'
+          import shutil
+          import sys
+
+          import gi
+
+          gi.require_version("Pango", "1.0")
+          gi.require_version("PangoCairo", "1.0")
+          from gi.repository import GLib, Pango, PangoCairo
+          from PIL import ImageFont
+
+          font_map = PangoCairo.FontMap.get_default()
+          print("Pango", Pango.version_string(), "font map", type(font_map).__name__, font_map.get_font_type())
+          for path in sys.argv[1:]:
+              try:
+                  print("Given to Pango:", path, font_map.add_font_file(path))
+              except (GLib.Error, AttributeError) as error:
+                  print("Could not be given to Pango:", path, error)
+          families = sorted(family.get_name() for family in font_map.list_families())
+          wanted = ("Liberation", "Arial", "Times New Roman", "Courier New", "Segoe UI", "Cantarell", "Adwaita", "DejaVu")
+          print(len(families), "families; of them", [family for family in families if family.startswith(wanted)])
+          context = font_map.create_context()
+          for name in ("Liberation Sans", "Liberation Sans Bold", "Liberation Mono", "DejaVu Sans", "Sans"):
+              font = font_map.load_font(context, Pango.FontDescription.from_string(f"{name} 11"))
+              print(f"{name} ->", font.describe().to_string() if font else None)
+          for name in ("LiberationSerif-Regular.ttf", "times.ttf", "arial.ttf"):
+              try:
+                  ImageFont.truetype(name, 20)
+                  print(name, "found by Pillow")
+              except OSError as error:
+                  print(name, "not found by Pillow:", error)
+          print("fc-list:", shutil.which("fc-list"), "fc-match:", shutil.which("fc-match"))
+          EOF
+          echo "== As the tests have them"
+          MSYSTEM= python fonts.py
+          pacman --sync --needed --noconfirm mingw-w64-ucrt-x86_64-ttf-dejavu > /dev/null
+          dejavu=$(find /ucrt64/share/fonts -name DejaVuSans.ttf | head -n 1)
+          echo "== With DejaVu installed in MSYS2, at $dejavu"
+          MSYSTEM= python fonts.py
+          echo "== And its file given to Pango"
+          MSYSTEM= python fonts.py "$(cygpath --windows "$dejavu")"
