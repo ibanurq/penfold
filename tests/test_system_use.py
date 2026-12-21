@@ -1,5 +1,7 @@
 """Only penfold/system/ uses what depends on the system Penfold runs on: no other file of Penfold does.
 
+Neither does what each system's own code shares, penfold/system/shared/: it is checked as the rest of Penfold.
+
 Outside it, the rest of Penfold may use, of Python's own modules and of the GNOME libraries, only what is accepted
 below, each checked to do the same on every system: the modules that do, whole; of those that reach the system (os,
 sys, subprocess, shutil, mimetypes, GLib, Gio), only the names in a list, however they are written (os.path.sep, from os
@@ -32,6 +34,7 @@ import pytest
 PACKAGE_DIRECTORY = Path(__file__).parent.parent / "penfold"
 SYSTEM_DIRECTORY = PACKAGE_DIRECTORY / "system"
 WINDOWS_DIRECTORY = SYSTEM_DIRECTORY / "windows"
+SHARED_DIRECTORY = SYSTEM_DIRECTORY / "shared"
 
 # The paths that only some systems have, written as they are or as the start of a longer one: the Flatpak's own (its
 # description, and /app, where it is installed) and Linux's folders.
@@ -63,6 +66,7 @@ WINDOWS_PATH = re.compile(r"[A-Za-z]:[\\/]|\\\\")
 # Python's own modules that do the same on every system, used whole.
 PORTABLE_MODULES = frozenset(
     {
+        "atexit",
         "bisect",
         "collections",
         "collections.abc",
@@ -379,7 +383,7 @@ def test_no_file_outside_the_system_layer_depends_on_the_system() -> None:
     uses = [
         f"{source_file.relative_to(PACKAGE_DIRECTORY)} uses {used}"
         for source_file in sorted(PACKAGE_DIRECTORY.rglob("*.py"))
-        if not source_file.is_relative_to(SYSTEM_DIRECTORY)
+        if not source_file.is_relative_to(SYSTEM_DIRECTORY) or source_file.is_relative_to(SHARED_DIRECTORY)
         for used in system_uses(source_file.read_text(encoding="utf-8"))
     ]
     assert not uses, (

@@ -54,6 +54,11 @@ def can_reopen_documents() -> bool:
     return permissions().home_folder
 
 
+def may_connect() -> bool:
+    """Whether Penfold may connect to the internet: not if the Flatpak was given no network."""
+    return permissions().network
+
+
 def read_permissions(flatpak_info: Path) -> Permissions:
     """The permissions in flatpak_info; without that file, it is not a Flatpak: everything."""
     info = configparser.ConfigParser(interpolation=None, strict=False)

@@ -35,7 +35,10 @@ jobs:
           .venv/bin/ruff check
           .venv/bin/ruff format --check
       - name: mypy
-        run: .venv/bin/mypy
+        # Also as on Windows, where penfold/system/ picks Windows' own code: it must give the same functions.
+        run: |
+          .venv/bin/mypy
+          .venv/bin/mypy --platform win32 --cache-dir .mypy_cache/win32
       - name: pytest
         # A virtual display and session bus for the interface tests; GTK draws with cairo, without a GPU.
         env:

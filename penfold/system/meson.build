@@ -7,4 +7,10 @@ install_data(
   install_dir: pkgdatadir / 'penfold' / 'system',
 )
 
-subdir('linux')
+subdir('shared')
+# Only the own code of the system Penfold is built for.
+if host_machine.system() == 'windows'
+  subdir('windows')
+else
+  subdir('linux')
+endif

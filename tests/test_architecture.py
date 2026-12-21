@@ -2,9 +2,9 @@
 
 The system layer, which every other one may use, uses nothing of Penfold but errors and config: a list of what it may
 use, so that a new folder is not allowed to it without anyone deciding so. Inside it, each system's own code
-(penfold/system/linux/, penfold/system/windows/) uses nothing of the other's, nor what picks between them. What a layer
-may not import, it may not reach through the modules of Penfold it imports either: the system layer uses GTK, for
-example.
+(penfold/system/linux/, penfold/system/windows/) uses nothing of the other's, nor what picks between them, but what
+they share (penfold/system/shared/), which uses neither. What a layer may not import, it may not reach through the
+modules of Penfold it imports either: the system layer uses GTK, for example.
 """
 
 import ast
@@ -31,8 +31,9 @@ FORBIDDEN_IMPORTS = {
 # The layers that may only use some of Penfold, and what; each system's own code, as a layer of its own.
 ALLOWED_IMPORTS = {
     "system": ("penfold.system", "penfold.errors", "penfold.config"),
-    "system/linux": ("penfold.system.linux", "penfold.errors", "penfold.config"),
-    "system/windows": ("penfold.system.windows", "penfold.errors", "penfold.config"),
+    "system/linux": ("penfold.system.linux", "penfold.system.shared", "penfold.errors", "penfold.config"),
+    "system/windows": ("penfold.system.windows", "penfold.system.shared", "penfold.errors", "penfold.config"),
+    "system/shared": ("penfold.system.shared", "penfold.errors", "penfold.config"),
 }
 
 
@@ -119,13 +120,16 @@ def test_layer_only_uses_what_it_may_of_penfold(layer: str) -> None:
 
 
 def test_what_a_layer_may_not_import_is_seen_through_other_modules_of_penfold(tmp_path: Path) -> None:
-    """Not through the system layer either, which every layer may use: penfold/system/opening.py uses GTK."""
+    """Not through the system layer either, which every layer may use: what penfold/system/opening.py picks uses GTK."""
     (tmp_path / "document").mkdir()
     source = "from penfold.system.opening import open_with_system\n"
     (tmp_path / "document" / "module.py").write_text(source, encoding="utf-8")
     violations = layer_violations(tmp_path, "document", lambda module: is_forbidden("document", module))
-    expected = [f"document/module.py imports gi.repository.{name}" for name in ("Gio", "GLib", "Gtk")]
-    assert violations == [f"{violation} (through system/linux/opening.py)" for violation in expected]
+    expected = [
+        *(f"imports gi.repository.{name} (through system/linux/opening.py)" for name in ("Gio", "GLib", "Gtk")),
+        "imports gi.repository.Gtk (through system/windows/opening.py)",
+    ]
+    assert sorted(violations) == sorted(f"document/module.py {violation}" for violation in expected)
 
 
 @pytest.mark.parametrize(
@@ -168,11 +172,17 @@ def test_the_system_layer_may_only_use_errors_and_config(module: str, allowed: b
         ("system/linux", "penfold.system.windows.opening", False),
         ("system/linux", "penfold.system.opening.open_with_system", False),  # what picks, which reaches Windows'
         ("system/linux", "penfold.system", False),
+        ("system/linux", "penfold.system.shared.copies", True),
         ("system/windows", "penfold.system.windows.opening", True),
         ("system/windows", "penfold.config", True),
         ("system/windows", "penfold.system.linux.flatpak", False),
         ("system/windows", "penfold.system.sandbox", False),
         ("system/windows", "penfold.ui", False),
+        ("system/windows", "penfold.system.shared.copies.folder_for_opening", True),
+        ("system/shared", "penfold.system.shared.copies", True),
+        ("system/shared", "penfold.system.linux.flatpak", False),
+        ("system/shared", "penfold.system.windows", False),
+        ("system/shared", "penfold.system.opening", False),
     ],
 )
 def test_each_system_uses_nothing_of_the_other(layer: str, module: str, allowed: bool) -> None:

@@ -112,18 +112,21 @@ def without_home_access(monkeypatch: pytest.MonkeyPatch) -> None:
 @pytest.fixture
 def time_zone() -> Iterator[Callable[[str], None]]:
     """Set the local time zone, as TZ ("CET-1": an hour east of UTC, all year); the one before again afterwards."""
-    before = os.environ.get("TZ")
-
-    def set_zone(zone: str) -> None:
-        os.environ["TZ"] = zone
-        time.tzset()
-
-    yield set_zone
-    if before is None:
-        os.environ.pop("TZ", None)
+    if sys.platform == "win32":
+        pytest.skip("Python cannot change the local time zone on Windows while it runs (it has no time.tzset)")
     else:
-        os.environ["TZ"] = before
-    time.tzset()
+        before = os.environ.get("TZ")
+
+        def set_zone(zone: str) -> None:
+            os.environ["TZ"] = zone
+            time.tzset()
+
+        yield set_zone
+        if before is None:
+            os.environ.pop("TZ", None)
+        else:
+            os.environ["TZ"] = before
+        time.tzset()
 
 
 @pytest.fixture

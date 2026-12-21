@@ -19,6 +19,13 @@ repos:
         language: system
         pass_filenames: false
         types: [python]
+      # The same check as on Windows, where penfold/system/ picks Windows' own code: it must give the same functions.
+      - id: mypy-windows
+        name: mypy (as on Windows)
+        entry: .venv/bin/mypy --platform win32 --cache-dir .mypy_cache/win32
+        language: system
+        pass_filenames: false
+        types: [python]
       # Always on the virtual display (Xwayland :97, started beforehand), never on the user's screen: without it,
       # the windows of the tests cannot open and the commit stops.
       - id: pytest

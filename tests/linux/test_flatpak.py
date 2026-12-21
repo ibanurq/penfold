@@ -9,7 +9,7 @@ from pathlib import Path
 
 import pytest
 
-from penfold.system.linux.flatpak import read_permissions
+from penfold.system.linux import flatpak
 
 # Only for Linux (tests/conftest.py leaves this folder out on Windows): checking the types for Windows skips the rest
 # of this file.
@@ -17,11 +17,11 @@ assert sys.platform != "win32"
 
 
 def reopens_documents(flatpak_info: Path) -> bool:
-    return read_permissions(flatpak_info).home_folder
+    return flatpak.read_permissions(flatpak_info).home_folder
 
 
 def connects(flatpak_info: Path) -> bool:
-    return read_permissions(flatpak_info).network
+    return flatpak.read_permissions(flatpak_info).network
 
 
 CONTEXT = """[Application]
