@@ -23,7 +23,7 @@ def document(tmp_path: Path) -> OpenDocument:
 
 
 def rectangle_on(page: int) -> Annotation:
-    return new_annotation(Kind.RECTANGLE, page, (72, 72, 200, 150), YELLOW, "Iban")
+    return new_annotation(Kind.RECTANGLE, page, (72, 72, 200, 150), YELLOW, "Alex")
 
 
 def test_an_added_annotation_can_be_undone_and_redone(document: OpenDocument) -> None:

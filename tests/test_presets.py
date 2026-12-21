@@ -152,7 +152,7 @@ def test_a_preset_is_kept_only_with_its_passwords_known(presets: Presets) -> Non
 
 
 def test_what_is_missing_is_as_by_default_and_what_is_not_known_is_left_out(presets: Presets) -> None:
-    write(presets, "Corta", {"format": 1, "initial_view": {"zoom": "fit-width", "colour": "red"}, "author": "Iban"})
+    write(presets, "Corta", {"format": 1, "initial_view": {"zoom": "fit-width", "colour": "red"}, "author": "Alex"})
     assert presets.load("Corta") == Preset(view=InitialView(zoom=Zoom.FIT_WIDTH))
 
 

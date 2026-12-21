@@ -101,9 +101,9 @@ def test_each_knows_its_place_in_its_page(annotations: list[Annotation]) -> None
 
 
 def test_a_new_annotation_is_managed_and_named() -> None:
-    first = new_annotation(Kind.RECTANGLE, 3, (10, 20, 110, 70), (1.0, 0.0, 0.0), "  Iban ")
+    first = new_annotation(Kind.RECTANGLE, 3, (10, 20, 110, 70), (1.0, 0.0, 0.0), "  Alex ")
     second = new_annotation(Kind.ARROW, 3, (10, 20, 110, 70), (1.0, 0.0, 0.0), "", line=(10, 70, 110, 20))
-    assert (first.subtype, first.page, first.author, first.managed) == ("Square", 3, "Iban", True)
+    assert (first.subtype, first.page, first.author, first.managed) == ("Square", 3, "Alex", True)
     assert first.group is AnnotationGroup.SHAPES
     assert (second.author, second.line) == ("Penfold", (10, 70, 110, 20))  # no author in the preferences
     assert first.name.startswith("penfold-")

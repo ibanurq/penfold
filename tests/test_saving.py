@@ -207,7 +207,7 @@ def test_a_changed_note_of_another_program_is_written_again(document: OpenDocume
 
 
 def test_annotations_made_and_deleted_are_not_written(document: OpenDocument) -> None:
-    made = new_annotation(Kind.RECTANGLE, 0, (10, 10, 50, 50), (1.0, 0.0, 0.0), "Iban")
+    made = new_annotation(Kind.RECTANGLE, 0, (10, 10, 50, 50), (1.0, 0.0, 0.0), "Alex")
     document.execute(AddAnnotations(document, [made]))
     document.execute(DeleteAnnotations(document, [made]))
     with save_over(document) as pdf:

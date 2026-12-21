@@ -70,7 +70,7 @@ def a_file(tmp_path: Path, name: str, data: bytes = b"content") -> Path:
 def new_attachment(document: OpenDocument, path: Path, page: int = 0) -> Annotation:
     """A file attachment made in Penfold on a page (a source index), with its file taken by the document."""
     file = document.take_file(path)
-    return new_annotation(Kind.FILE_ATTACHMENT, page, (300, 300, 320, 320), YELLOW, "Iban", file=file)
+    return new_annotation(Kind.FILE_ATTACHMENT, page, (300, 300, 320, 320), YELLOW, "Alex", file=file)
 
 
 # Reading.
@@ -160,7 +160,7 @@ def test_its_drawing_is_the_square_with_the_paperclip(document: OpenDocument, tm
 
 
 def test_a_file_attachment_needs_its_file(tmp_path: Path) -> None:
-    made = new_annotation(Kind.FILE_ATTACHMENT, 0, (10, 10, 30, 30), YELLOW, "Iban")
+    made = new_annotation(Kind.FILE_ATTACHMENT, 0, (10, 10, 30, 30), YELLOW, "Alex")
     assert made.file is None
     with pikepdf.open(make_pdf(tmp_path / "one.pdf", page_count=1)) as pdf, pytest.raises(ValueError, match="file"):
         write_annotation(pdf, made, pdf.pages[0], PageFrame.of(pdf.pages[0]))

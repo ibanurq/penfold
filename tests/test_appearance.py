@@ -47,23 +47,23 @@ MARKER_STROKES = (((350.0, 600.0), (500.0, 650.0)), ((350.0, 650.0), (500.0, 600
 
 def every_kind(page: int) -> list[Annotation]:
     return [
-        new_annotation(Kind.HIGHLIGHT, page, (72, 72, 300, 90), YELLOW, "Iban", quads=((72, 72, 300, 90),)),
-        new_annotation(Kind.UNDERLINE, page, (72, 100, 300, 118), RED, "Iban", quads=((72, 100, 300, 118),)),
-        new_annotation(Kind.SQUIGGLY, page, (72, 160, 300, 178), RED, "Iban", quads=((72, 160, 300, 178),)),
-        new_annotation(Kind.STRIKE_OUT, page, (72, 130, 300, 148), RED, "Iban", quads=((72, 130, 300, 148),)),
-        new_annotation(Kind.RECTANGLE, page, (72, 200, 200, 280), RED, "Iban"),
-        new_annotation(Kind.CIRCLE, page, (250, 200, 400, 280), RED, "Iban"),
-        new_annotation(Kind.ARROW, page, (72, 320, 300, 400), RED, "Iban", line=(72, 400, 300, 320)),
-        new_annotation(Kind.POLYLINE, page, (72, 420, 300, 500), RED, "Iban", vertices=POLYLINE_VERTICES),
-        new_annotation(Kind.FREEHAND, page, (350, 320, 500, 400), RED, "Iban", strokes=FREEHAND_STROKES),
-        new_annotation(Kind.COMMENT, page, (400, 72, 420, 92), YELLOW, "Iban", text="Ñandú → ✓ (a) \\ 😀"),
-        new_annotation(Kind.POLYGON, page, (350, 420, 500, 520), RED, "Iban", vertices=POLYGON_VERTICES),
+        new_annotation(Kind.HIGHLIGHT, page, (72, 72, 300, 90), YELLOW, "Alex", quads=((72, 72, 300, 90),)),
+        new_annotation(Kind.UNDERLINE, page, (72, 100, 300, 118), RED, "Alex", quads=((72, 100, 300, 118),)),
+        new_annotation(Kind.SQUIGGLY, page, (72, 160, 300, 178), RED, "Alex", quads=((72, 160, 300, 178),)),
+        new_annotation(Kind.STRIKE_OUT, page, (72, 130, 300, 148), RED, "Alex", quads=((72, 130, 300, 148),)),
+        new_annotation(Kind.RECTANGLE, page, (72, 200, 200, 280), RED, "Alex"),
+        new_annotation(Kind.CIRCLE, page, (250, 200, 400, 280), RED, "Alex"),
+        new_annotation(Kind.ARROW, page, (72, 320, 300, 400), RED, "Alex", line=(72, 400, 300, 320)),
+        new_annotation(Kind.POLYLINE, page, (72, 420, 300, 500), RED, "Alex", vertices=POLYLINE_VERTICES),
+        new_annotation(Kind.FREEHAND, page, (350, 320, 500, 400), RED, "Alex", strokes=FREEHAND_STROKES),
+        new_annotation(Kind.COMMENT, page, (400, 72, 420, 92), YELLOW, "Alex", text="Ñandú → ✓ (a) \\ 😀"),
+        new_annotation(Kind.POLYGON, page, (350, 420, 500, 520), RED, "Alex", vertices=POLYGON_VERTICES),
         new_annotation(
             Kind.POLYGON,
             page,
             (80, 535, 250, 590),
             RED,
-            "Iban",
+            "Alex",
             vertices=CLOUD_VERTICES,
             style=default_style(Kind.CLOUD),
         ),
@@ -74,20 +74,20 @@ def cloudy_shapes(page: int) -> list[Annotation]:
     """Shapes with a cloudy line that are not clouds (polygons): a rectangle and a circle."""
     cloudy = default_style(Kind.CLOUD)
     return [
-        new_annotation(Kind.RECTANGLE, page, (300, 535, 420, 590), RED, "Iban", style=cloudy),
-        new_annotation(Kind.CIRCLE, page, (440, 535, 560, 590), RED, "Iban", style=cloudy),
+        new_annotation(Kind.RECTANGLE, page, (300, 535, 420, 590), RED, "Alex", style=cloudy),
+        new_annotation(Kind.CIRCLE, page, (440, 535, 560, 590), RED, "Alex", style=cloudy),
     ]
 
 
 def highlighters(page: int) -> list[Annotation]:
     """A rectangle and a freehand drawing of another program made with a highlighter pen, as Penfold changes them."""
-    area = new_annotation(Kind.RECTANGLE, page, (72, 600, 200, 640), YELLOW, "Iban", style=Style(line_width=0.0))
+    area = new_annotation(Kind.RECTANGLE, page, (72, 600, 200, 640), YELLOW, "Alex", style=Style(line_width=0.0))
     marker = new_annotation(
         Kind.FREEHAND,
         page,
         (344, 594, 506, 656),
         YELLOW,
-        "Iban",
+        "Alex",
         strokes=MARKER_STROKES,
         style=Style(opacity=0.8, line_width=12.0),
     )
@@ -161,7 +161,7 @@ def test_every_type_is_written_with_the_standards_entries(document: OpenDocument
             entry = written[index]
             assert str(entry.Subtype) == f"/{annotation.subtype}"
             assert bytes(entry.T).startswith(b"\xfe\xff")  # UTF-16, whatever the text
-            assert (str(entry.T), str(entry.NM)) == ("Iban", annotation.name)
+            assert (str(entry.T), str(entry.NM)) == ("Alex", annotation.name)
             assert int(entry.F) == (20 if annotation.kind is Kind.COMMENT else 4)  # printed; comments upright
             assert str(entry.M) == str(entry.CreationDate)
             assert str(entry.M).startswith("D:")
@@ -391,7 +391,7 @@ def test_poppler_reads_them_with_their_author_and_text(document: OpenDocument, t
     assert read["text"].get_contents() == "Ñandú → ✓ (a) \\ 😀"
     square = read["square"]
     assert isinstance(square, Poppler.AnnotMarkup)
-    assert square.get_label() == "Iban"
+    assert square.get_label() == "Alex"
 
 
 def test_they_are_read_back_where_they_were_made(document: OpenDocument, tmp_path: Path) -> None:
@@ -417,7 +417,7 @@ def test_they_are_read_back_where_they_were_made(document: OpenDocument, tmp_pat
 
 
 def test_on_a_page_turned_in_penfold_they_turn_with_it(document: OpenDocument, tmp_path: Path) -> None:
-    rectangle = new_annotation(Kind.RECTANGLE, 0, (72, 200, 200, 280), RED, "Iban")
+    rectangle = new_annotation(Kind.RECTANGLE, 0, (72, 200, 200, 280), RED, "Alex")
     add(document, [rectangle])
     document.execute(RotatePages(document, [0], 90))
     target = tmp_path / "saved.pdf"
@@ -436,14 +436,14 @@ def test_saving_twice_writes_them_once(document: OpenDocument, tmp_path: Path) -
 
 def test_undone_or_on_deleted_pages_they_are_not_written(document: OpenDocument, tmp_path: Path) -> None:
     first, second = every_kind(0)[:2]
-    add(document, [first, new_annotation(Kind.RECTANGLE, 1, (72, 72, 100, 100), RED, "Iban"), second])
+    add(document, [first, new_annotation(Kind.RECTANGLE, 1, (72, 72, 100, 100), RED, "Alex"), second])
     document.undo()
     document.execute(DeletePages(document, [1]))
     assert saved(document, tmp_path / "saved.pdf") == ["/Highlight"]
 
 
 def test_extracting_and_printing_write_them_too(document: OpenDocument, tmp_path: Path) -> None:
-    add(document, [*every_kind(0)[:5], new_annotation(Kind.CIRCLE, 1, (72, 72, 100, 100), RED, "Iban")])
+    add(document, [*every_kind(0)[:5], new_annotation(Kind.CIRCLE, 1, (72, 72, 100, 100), RED, "Alex")])
     save(document.extract_plan([1], tmp_path / "extracted.pdf"))
     assert subtypes(tmp_path / "extracted.pdf") == ["/Circle"]
     save(document.print_plan(tmp_path / "print.pdf", frozenset({AnnotationGroup.TEXT_MARKUPS})))

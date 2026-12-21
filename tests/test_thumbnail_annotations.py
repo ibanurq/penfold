@@ -70,8 +70,8 @@ def thumbnail_pixel(window: "PenfoldWindow", position: int, x_points: float, y_p
 @pytest.mark.parametrize(
     "annotation",
     [
-        new_annotation(Kind.HIGHLIGHT, 1, (100, 100, 400, 200), BLUE, "Iban", quads=((100, 100, 400, 200),)),
-        new_annotation(Kind.RECTANGLE, 1, (100, 100, 400, 200), BLUE, "Iban", style=Style(filled=True)),
+        new_annotation(Kind.HIGHLIGHT, 1, (100, 100, 400, 200), BLUE, "Alex", quads=((100, 100, 400, 200),)),
+        new_annotation(Kind.RECTANGLE, 1, (100, 100, 400, 200), BLUE, "Alex", style=Style(filled=True)),
     ],
 )
 def test_a_thumbnail_shows_the_annotations_made_until_undone(
@@ -114,8 +114,8 @@ def test_a_thumbnail_leaves_out_an_annotation_of_the_pdf_deleted(window: "Penfol
 def test_the_layer_tells_which_pages_changed() -> None:
     from penfold.ui.annotation_layer import AnnotationLayer
 
-    first = new_annotation(Kind.RECTANGLE, 0, (10, 10, 50, 50), BLUE, "Iban")
-    second = new_annotation(Kind.RECTANGLE, 2, (10, 10, 50, 50), BLUE, "Iban")
+    first = new_annotation(Kind.RECTANGLE, 0, (10, 10, 50, 50), BLUE, "Alex")
+    second = new_annotation(Kind.RECTANGLE, 2, (10, 10, 50, 50), BLUE, "Alex")
     layer = AnnotationLayer()
     assert layer.update([first, second]) == {0, 2}
     assert layer.update([first, second]) == set()

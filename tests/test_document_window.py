@@ -632,7 +632,7 @@ def test_an_annotation_made_is_painted_on_its_page_and_undo_takes_it_away(window
     view.queue_draw()
     wait_until(lambda: any(key.source == 0 and key.scale == scale for key in renderer._cache))
     blue = (0.6, 0.757, 0.945)
-    highlight = new_annotation(Kind.HIGHLIGHT, 0, (40, 40, 200, 80), blue, "Iban", quads=((40, 40, 200, 80),))
+    highlight = new_annotation(Kind.HIGHLIGHT, 0, (40, 40, 200, 80), blue, "Alex", quads=((40, 40, 200, 80),))
     before = pixel_at(120, 60)
     document.execute(AddAnnotations(document, [highlight]))
     painted = pixel_at(120, 60)
@@ -641,10 +641,10 @@ def test_an_annotation_made_is_painted_on_its_page_and_undo_takes_it_away(window
     document.undo()
     assert pixel_at(120, 60) == before
     # A highlighter of another program, changed in Penfold, tints the page too: in its rectangle, or in its strokes.
-    area = new_annotation(Kind.RECTANGLE, 0, (40, 100, 200, 140), blue, "Iban", style=Style(line_width=0.0))
+    area = new_annotation(Kind.RECTANGLE, 0, (40, 100, 200, 140), blue, "Alex", style=Style(line_width=0.0))
     stroke = ((40.0, 160.0), (200.0, 160.0))
     marker = new_annotation(
-        Kind.FREEHAND, 0, (34, 154, 206, 166), blue, "Iban", strokes=(stroke,), style=Style(line_width=12.0)
+        Kind.FREEHAND, 0, (34, 154, 206, 166), blue, "Alex", strokes=(stroke,), style=Style(line_width=12.0)
     )
     document.execute(AddAnnotations(document, [replace(area, highlighter=True), replace(marker, highlighter=True)]))
     assert tuple(pixel_at(120, 120)) == pytest.approx((153, 193, 241), abs=2)  # Blue, multiplied over white.

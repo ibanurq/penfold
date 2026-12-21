@@ -58,7 +58,7 @@ def text_box(
     rectangle = (left, top, left + (height if across else width), top + (width if across else height))
     drawing = text_box_pdf(text, size, BLUE, style)
     return new_annotation(
-        Kind.TEXT_BOX, page, rectangle, BLUE, "Iban", text=text, text_turn=text_turn, drawing=drawing, style=style
+        Kind.TEXT_BOX, page, rectangle, BLUE, "Alex", text=text, text_turn=text_turn, drawing=drawing, style=style
     )
 
 

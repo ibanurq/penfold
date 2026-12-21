@@ -55,7 +55,7 @@ def test_a_video_is_read_with_its_file(document: OpenDocument) -> None:
 def test_it_is_not_drawn_nor_made_in_penfold(document: OpenDocument) -> None:
     assert not the_video(document).drawable  # The page shows the picture the PDF has for it.
     with pytest.raises(ValueError, match="does not make"):
-        new_annotation(Kind.VIDEO, 0, (10, 10, 30, 30), None, "Iban")
+        new_annotation(Kind.VIDEO, 0, (10, 10, 30, 30), None, "Alex")
 
 
 def test_it_is_not_one_of_the_files_attached_to_the_pages(document: OpenDocument) -> None:
@@ -207,7 +207,7 @@ def test_a_3d_annotation_may_have_its_stream_in_a_3d_reference(tmp_path: Path) -
 def test_multimedia_is_not_drawn_nor_made_in_penfold(tmp_path: Path) -> None:
     for kind in (Kind.SOUND, Kind.OBJECT_3D, Kind.FLASH):
         with pytest.raises(ValueError, match="does not make"):
-            new_annotation(kind, 0, (10, 10, 30, 30), None, "Iban")
+            new_annotation(kind, 0, (10, 10, 30, 30), None, "Alex")
     document = OpenDocument.open(make_pdf_with_sound(tmp_path / "sound.pdf"))
     assert not the_video(document).drawable
     document.close()

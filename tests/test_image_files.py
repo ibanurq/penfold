@@ -201,7 +201,7 @@ def _seen(stored: Image.Image, orientation: int) -> Image.Image:
 
 
 def image(drawing: bytes, rectangle: tuple[float, float, float, float]) -> Annotation:
-    return new_annotation(Kind.IMAGE, 0, rectangle, (0.0, 0.0, 0.0), "Iban", drawing=drawing)
+    return new_annotation(Kind.IMAGE, 0, rectangle, (0.0, 0.0, 0.0), "Alex", drawing=drawing)
 
 
 @pytest.mark.parametrize("rotation", [0, 90, 180, 270])

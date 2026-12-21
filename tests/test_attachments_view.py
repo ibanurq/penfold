@@ -187,7 +187,7 @@ def open_with_page_files(window: "PenfoldWindow", tmp_path: Path) -> None:
     notes = tmp_path / "notes.txt"
     notes.write_bytes(b"notes")
     made = new_annotation(
-        Kind.FILE_ATTACHMENT, 1, (300, 300, 320, 320), (1, 1, 0), "Iban", file=document.take_file(notes)
+        Kind.FILE_ATTACHMENT, 1, (300, 300, 320, 320), (1, 1, 0), "Alex", file=document.take_file(notes)
     )
     document.execute(AddAnnotations(document, [made]))
     whole = tmp_path / "whole.csv"

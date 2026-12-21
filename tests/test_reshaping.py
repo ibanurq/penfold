@@ -30,25 +30,25 @@ RED = (0.9, 0.2, 0.2)
 def shape(
     kind: Kind = Kind.RECTANGLE, rectangle: tuple[float, float, float, float] = (100, 100, 200, 150)
 ) -> Annotation:
-    return new_annotation(kind, 0, rectangle, RED, "Iban")
+    return new_annotation(kind, 0, rectangle, RED, "Alex")
 
 
 def arrow(line: tuple[float, float, float, float] = (100, 100, 200, 150)) -> Annotation:
     start_x, start_y, end_x, end_y = line
     rectangle = (min(start_x, end_x), min(start_y, end_y), max(start_x, end_x), max(start_y, end_y))
-    return new_annotation(Kind.ARROW, 0, rectangle, RED, "Iban", line=line)
+    return new_annotation(Kind.ARROW, 0, rectangle, RED, "Alex", line=line)
 
 
 def test_which_types_move_and_which_change_their_size() -> None:
-    marks = new_annotation(Kind.HIGHLIGHT, 0, (10, 10, 50, 20), RED, "Iban", quads=((10, 10, 50, 20),))
+    marks = new_annotation(Kind.HIGHLIGHT, 0, (10, 10, 50, 20), RED, "Alex", quads=((10, 10, 50, 20),))
     comment = shape(Kind.COMMENT, (10, 10, 30, 30))
-    drawn = new_annotation(Kind.FREEHAND, 0, (10, 10, 30, 30), RED, "Iban", strokes=(((10, 10), (30, 30)),))
+    drawn = new_annotation(Kind.FREEHAND, 0, (10, 10, 30, 30), RED, "Alex", strokes=(((10, 10), (30, 30)),))
     assert [can_move(item) for item in (shape(), arrow(), comment, marks, drawn)] == [True, True, True, False, True]
     assert [can_resize(item) for item in (shape(), arrow(), comment, marks, drawn)] == [True, True, False, True, True]
     assert (can_move(image()), can_resize(image())) == (True, True)
-    polyline = new_annotation(Kind.POLYLINE, 0, (10, 10, 30, 30), RED, "Iban", vertices=((10, 10), (30, 30)))
+    polyline = new_annotation(Kind.POLYLINE, 0, (10, 10, 30, 30), RED, "Alex", vertices=((10, 10), (30, 30)))
     assert (can_move(polyline), can_resize(polyline)) == (True, True)
-    polygon = new_annotation(Kind.POLYGON, 0, (10, 10, 30, 30), RED, "Iban", vertices=((10, 10), (30, 30), (10, 30)))
+    polygon = new_annotation(Kind.POLYGON, 0, (10, 10, 30, 30), RED, "Alex", vertices=((10, 10), (30, 30), (10, 30)))
     assert (can_move(polygon), can_resize(polygon)) == (True, True)
     assert moved(polygon, (5, 7), PAGE).vertices == ((15, 17), (35, 37), (15, 37))
     cloud = replace(polygon, style=default_style(Kind.CLOUD))
@@ -57,16 +57,16 @@ def test_which_types_move_and_which_change_their_size() -> None:
 
 
 def test_moving_takes_everything_along_and_keeps_the_rest() -> None:
-    marks = new_annotation(Kind.UNDERLINE, 0, (10, 10, 50, 40), RED, "Iban", quads=((10, 10, 50, 20), (10, 30, 40, 40)))
+    marks = new_annotation(Kind.UNDERLINE, 0, (10, 10, 50, 40), RED, "Alex", quads=((10, 10, 50, 20), (10, 30, 40, 40)))
     assert moved(marks, (5, 7), PAGE).quads == ((15, 17, 55, 27), (15, 37, 45, 47))
     assert moved(marks, (5, 7), PAGE).rectangle == (15, 17, 55, 47)
     original = arrow()
     pointing = moved(original, (-20, 30), PAGE)
     assert (pointing.line, pointing.rectangle) == ((80, 130, 180, 180), (80, 130, 180, 180))
     assert (pointing.name, pointing.color, pointing.style) == (original.name, original.color, original.style)
-    drawn = new_annotation(Kind.FREEHAND, 0, (10, 10, 40, 30), RED, "Iban", strokes=(((10, 10), (40, 30)), ((20, 20),)))
+    drawn = new_annotation(Kind.FREEHAND, 0, (10, 10, 40, 30), RED, "Alex", strokes=(((10, 10), (40, 30)), ((20, 20),)))
     assert moved(drawn, (5, 7), PAGE).strokes == (((15, 17), (45, 37)), ((25, 27),))
-    polyline = new_annotation(Kind.POLYLINE, 0, (10, 10, 40, 30), RED, "Iban", vertices=((10, 10), (40, 30), (20, 20)))
+    polyline = new_annotation(Kind.POLYLINE, 0, (10, 10, 40, 30), RED, "Alex", vertices=((10, 10), (40, 30), (20, 20)))
     assert moved(polyline, (5, 7), PAGE).vertices == ((15, 17), (45, 37), (25, 27))
 
 
@@ -160,7 +160,7 @@ def drawing(*strokes: tuple[tuple[float, float], ...]) -> Annotation:
     points = [point for stroke in strokes for point in stroke]
     xs, ys = [x for x, _y in points], [y for _x, y in points]
     rectangle = (min(xs) - 2, min(ys) - 2, max(xs) + 2, max(ys) + 2)
-    return new_annotation(Kind.FREEHAND, 0, rectangle, RED, "Iban", strokes=strokes, style=Style(line_width=2))
+    return new_annotation(Kind.FREEHAND, 0, rectangle, RED, "Alex", strokes=strokes, style=Style(line_width=2))
 
 
 def test_a_freehand_drawing_is_stretched_inside_its_line_and_keeps_its_width() -> None:
@@ -217,7 +217,7 @@ def test_only_the_ends_of_an_arrow_change_it() -> None:
 
 def polyline(vertices: tuple[tuple[float, float], ...] = ((100, 100), (200, 150), (300, 100))) -> Annotation:
     xs, ys = [x for x, _y in vertices], [y for _x, y in vertices]
-    return new_annotation(Kind.POLYLINE, 0, (min(xs), min(ys), max(xs), max(ys)), RED, "Iban", vertices=vertices)
+    return new_annotation(Kind.POLYLINE, 0, (min(xs), min(ys), max(xs), max(ys)), RED, "Alex", vertices=vertices)
 
 
 def test_the_handles_of_a_polyline_are_its_vertices() -> None:
@@ -235,7 +235,7 @@ def test_a_vertex_goes_where_it_is_taken_and_the_others_stay() -> None:
 
 def test_a_vertex_of_a_polygon_goes_where_it_is_taken() -> None:
     vertices = ((100.0, 100.0), (200.0, 150.0), (300.0, 100.0))
-    polygon = new_annotation(Kind.POLYGON, 0, (100, 100, 300, 150), RED, "Iban", vertices=vertices)
+    polygon = new_annotation(Kind.POLYGON, 0, (100, 100, 300, 150), RED, "Alex", vertices=vertices)
     assert vertex_handles(polygon) == {Vertex(0): (100, 100), Vertex(1): (200, 150), Vertex(2): (300, 100)}
     reshaped = with_vertex(polygon, Vertex(1), (200, 50), PAGE)  # Taken across its base: it turns over.
     assert (reshaped.vertices, reshaped.rectangle) == (((100, 100), (200, 50), (300, 100)), (100, 50, 300, 100))
@@ -252,14 +252,14 @@ def test_a_polyline_too_small_stays_as_it_was() -> None:
 
 def test_the_handles_of_a_mark_are_where_its_text_starts_and_ends() -> None:
     lines = ((72, 110, 140, 122), (72, 90, 150, 102))  # Read from the PDF, not in order.
-    marks = new_annotation(Kind.STRIKE_OUT, 0, (72, 90, 150, 122), RED, "Iban", quads=lines)
+    marks = new_annotation(Kind.STRIKE_OUT, 0, (72, 90, 150, 122), RED, "Alex", quads=lines)
     assert mark_handles(marks) == {Handle.START: (72, 96), Handle.END: (140, 116)}
     # The drops point at its first letter from above and at its last from below.
     assert mark_tips(marks) == {Handle.START: (72, 90), Handle.END: (140, 122)}
 
 
 def test_a_mark_covers_other_lines_and_its_rectangle_follows() -> None:
-    marks = new_annotation(Kind.HIGHLIGHT, 0, (72, 90, 150, 102), RED, "Iban", quads=((72, 90, 150, 102),))
+    marks = new_annotation(Kind.HIGHLIGHT, 0, (72, 90, 150, 102), RED, "Alex", quads=((72, 90, 150, 102),))
     longer = with_lines(marks, [(72, 90, 150, 102), (72, 110, 100, 122)])
     assert (longer.quads, longer.rectangle) == (((72, 90, 150, 102), (72, 110, 100, 122)), (72, 90, 150, 122))
     assert with_lines(marks, []) is marks  # No text: as it was.

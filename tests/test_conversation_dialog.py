@@ -118,9 +118,9 @@ def reply_buttons(dialog: ConversationDialog) -> list[Gtk.Button]:
 
 @pytest.fixture
 def named_iban() -> Iterator[None]:
-    """The name of the preferences is " Iban " meanwhile; none again afterwards."""
+    """The name of the preferences is " Alex " meanwhile; none again afterwards."""
     settings = Gio.Settings(schema_id=config.APP_ID)
-    settings.set_string("author-name", " Iban ")
+    settings.set_string("author-name", " Alex ")
     yield
     settings.reset("author-name")
     process_pending_events()
@@ -138,7 +138,7 @@ def test_reply_opens_a_card_under_the_replies_of_its_message_and_replies(convers
     process_pending_events()
     card = dialog.writing_card
     assert card is not None
-    assert labels(card)[0] == "Iban"
+    assert labels(card)[0] == "Alex"
     assert dialog.get_focus() is card.text_view
     content = dialog._scrolled.get_child()
     assert content is not None
@@ -152,7 +152,7 @@ def test_reply_opens_a_card_under_the_replies_of_its_message_and_replies(convers
     assert dialog.writing_card is None
     assert texts(dialog) == ["First", LONG_TEXT, "Thanks"]
     reply = document.annotations[-1]
-    assert (reply.text, reply.author, reply.in_reply_to) == ("Thanks", "Iban", first_of(conversation_window).key)
+    assert (reply.text, reply.author, reply.in_reply_to) == ("Thanks", "Alex", first_of(conversation_window).key)
     assert reply.subject == "Comment"  # The title other programs show over it.
     document.undo()
     process_pending_events()
@@ -250,7 +250,7 @@ def test_only_the_author_changes_a_text_and_anyone_deletes(conversation_window: 
     document = conversation_window.document
     assert document is not None
     first = first_of(conversation_window)
-    document.execute(AddAnnotations(document, [message("Mine", first, "Iban")]))
+    document.execute(AddAnnotations(document, [message("Mine", first, "Alex")]))
     conversation_window.annotation_editing.show_conversation(first)
     process_pending_events()
     dialog = opened(conversation_window)
@@ -345,7 +345,7 @@ def test_a_locked_message_is_answered_but_not_changed_nor_deleted(conversation_w
     document = conversation_window.document
     assert document is not None
     first = first_of(conversation_window)
-    locked = replace(message("Mine, locked", first, "Iban"), flags=LOCKED_FLAG)
+    locked = replace(message("Mine, locked", first, "Alex"), flags=LOCKED_FLAG)
     document.execute(AddAnnotations(document, [locked]))
     conversation_window.annotation_editing.show_conversation(first)
     process_pending_events()

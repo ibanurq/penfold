@@ -62,7 +62,7 @@ def square_window(window: "PenfoldWindow", tmp_path: Path) -> "PenfoldWindow":
     assert open_and_wait(window, make_pdf(tmp_path / "plain.pdf", page_count=2))
     document = window.document
     assert document is not None
-    document.execute(AddAnnotations(document, [new_annotation(Kind.RECTANGLE, 0, SQUARE, RED, "Iban")]))
+    document.execute(AddAnnotations(document, [new_annotation(Kind.RECTANGLE, 0, SQUARE, RED, "Alex")]))
     process_pending_events()
     return window
 
@@ -485,7 +485,7 @@ def text_box_window(window: "PenfoldWindow", tmp_path: Path) -> "PenfoldWindow":
         0,
         (100, 100, 300, 100 + height),
         RED,
-        "Iban",
+        "Alex",
         text=TEXT,
         drawing=text_box_pdf(TEXT, (200, height), RED),
     )
@@ -549,7 +549,7 @@ def arrow_window(window: "PenfoldWindow", tmp_path: Path) -> "PenfoldWindow":
     assert open_and_wait(window, make_pdf(tmp_path / "plain.pdf", page_count=1))
     document = window.document
     assert document is not None
-    arrow = new_annotation(Kind.ARROW, 0, (100, 300, 400, 500), RED, "Iban", line=LINE)
+    arrow = new_annotation(Kind.ARROW, 0, (100, 300, 400, 500), RED, "Alex", line=LINE)
     document.execute(AddAnnotations(document, [arrow]))
     process_pending_events()
     return window
@@ -606,7 +606,7 @@ def comment_window(window: "PenfoldWindow", tmp_path: Path) -> "PenfoldWindow":
     assert open_and_wait(window, make_pdf(tmp_path / "plain.pdf", page_count=1))
     document = window.document
     assert document is not None
-    comment = new_annotation(Kind.COMMENT, 0, COMMENT_SQUARE, RED, "Iban", text="A note")
+    comment = new_annotation(Kind.COMMENT, 0, COMMENT_SQUARE, RED, "Alex", text="A note")
     document.execute(AddAnnotations(document, [comment]))
     process_pending_events()
     return window
@@ -829,7 +829,7 @@ def test_a_mark_without_text_under_it_cannot_change(mark_window: "PenfoldWindow"
     window = mark_window
     document = window.document
     assert document is not None
-    empty = new_annotation(Kind.UNDERLINE, 0, (100, 400, 200, 412), RED, "Iban", quads=((100, 400, 200, 412),))
+    empty = new_annotation(Kind.UNDERLINE, 0, (100, 400, 200, 412), RED, "Alex", quads=((100, 400, 200, 412),))
     document.execute(AddAnnotations(document, [empty]))
     process_pending_events()
     view = window.document_view

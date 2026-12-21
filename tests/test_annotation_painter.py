@@ -110,10 +110,10 @@ def test_highlighters_are_painted_as_saved_multiplied_over_the_text(tmp_path: Pa
 
 def test_nothing_is_left_on_the_way_from_one_annotation_to_the_next() -> None:
     """A text box leaves the point where its text starts: a circle or a cloud after it draws no line from there."""
-    text_box = new_annotation(Kind.TEXT_BOX, 0, (100, 30, 300, 80), RED, "Iban", text="Text box")
-    circle = new_annotation(Kind.CIRCLE, 0, (60, 300, 160, 360), RED, "Iban")
+    text_box = new_annotation(Kind.TEXT_BOX, 0, (100, 30, 300, 80), RED, "Alex", text="Text box")
+    circle = new_annotation(Kind.CIRCLE, 0, (60, 300, 160, 360), RED, "Alex")
     cloud = new_annotation(
-        Kind.POLYGON, 0, (300, 300, 500, 380), RED, "Iban", vertices=CLOUD, style=default_style(Kind.CLOUD)
+        Kind.POLYGON, 0, (300, 300, 500, 380), RED, "Alex", vertices=CLOUD, style=default_style(Kind.CLOUD)
     )
     page = ShownPage(0, A4, 0)
     after, context = white_surface(page.size)
@@ -131,7 +131,7 @@ def test_a_file_attachment_is_painted_as_saved_upright(tmp_path: Path, rotation:
     attached.write_bytes(b"notes")
     file = document.take_file(attached)
     annotations = [
-        new_annotation(Kind.FILE_ATTACHMENT, 0, (x, 100, x + 20, 120), color, "Iban", file=file)
+        new_annotation(Kind.FILE_ATTACHMENT, 0, (x, 100, x + 20, 120), color, "Alex", file=file)
         for x, color in ((100, (0.976, 0.941, 0.42)), (200, RED), (300, (0.6, 0.757, 0.945)))
     ]
     document.execute(AddAnnotations(document, annotations))

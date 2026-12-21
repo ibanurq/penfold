@@ -29,7 +29,7 @@ def penfold_stamp(name: str, word: str, corner: tuple[float, float], rotation: i
     drawing, (width, height) = stamp_drawing(word, color, rotation, turn)
     left, top = corner
     rectangle = (left, top, left + width, top + height)
-    return new_annotation(Kind.STAMP, 0, rectangle, color, "Iban", drawing=drawing, stamp=name)
+    return new_annotation(Kind.STAMP, 0, rectangle, color, "Alex", drawing=drawing, stamp=name)
 
 
 def test_the_eight_stamps_in_three_groups_by_colour() -> None:
@@ -128,7 +128,7 @@ def painted_stamp(source_size: tuple[float, float], rotation: int, turn: int) ->
     color = STAMPS["Final"].color
     drawing, _size = stamp_drawing("Final", color, rotation, turn)
     rectangle = (min(xs), min(ys), max(xs), max(ys))
-    made = new_annotation(Kind.STAMP, 0, rectangle, color, "Iban", drawing=drawing, stamp="Final")
+    made = new_annotation(Kind.STAMP, 0, rectangle, color, "Alex", drawing=drawing, stamp="Final")
     shown_width, shown_height = page.size
     surface = cairo.ImageSurface(cairo.FORMAT_RGB24, round(shown_width), round(shown_height))
     context = cairo.Context(surface)

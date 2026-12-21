@@ -250,7 +250,7 @@ def test_the_view_filters_the_page_and_its_annotations_in_night_mode_and_follows
     open_and_wait(window, make_pdf(tmp_path / "blank.pdf", 1))
     document = window.document
     assert document is not None
-    orange = new_annotation(Kind.RECTANGLE, 0, (40, 40, 200, 120), ORANGE, "Iban", style=Style(filled=True))
+    orange = new_annotation(Kind.RECTANGLE, 0, (40, 40, 200, 120), ORANGE, "Alex", style=Style(filled=True))
     document.execute(AddAnnotations(document, [orange]))
     view = window.document_view
     renderer = view.renderer

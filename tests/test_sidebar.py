@@ -316,7 +316,7 @@ def test_a_new_annotation_is_listed_at_once_and_undo_takes_it_away(window: "Penf
     assert document is not None
     view = window.annotations_view
     assert view.shown_annotations() == []
-    comment = new_annotation(Kind.COMMENT, 1, (100, 100, 120, 120), (1.0, 0.9, 0.3), "Iban", text="Check")
+    comment = new_annotation(Kind.COMMENT, 1, (100, 100, 120, 120), (1.0, 0.9, 0.3), "Alex", text="Check")
     document.execute(AddAnnotations(document, [comment]))
     assert view.shown_annotations() == [comment]
     document.undo()
