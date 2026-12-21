@@ -184,6 +184,7 @@ def test_an_unexpected_error_is_reported(
     assert not (tmp_path / "five_extracted.pdf").exists()
 
 
+@pytest.mark.usefixtures("application")  # Its module needs the interface files, which the application loads.
 def test_files_are_named_after_the_document_without_its_last_extension() -> None:
     from penfold.ui.extraction import extracted_name
 

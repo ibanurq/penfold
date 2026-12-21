@@ -218,6 +218,7 @@ def test_view_signatures_opens_the_panel_on_them(window: "PenfoldWindow", tmp_pa
     assert window.signatures_banner.get_revealed()  # it stays: it says the document may not be changed
 
 
+@pytest.mark.usefixtures("application")  # Its module needs the interface files, which the application loads.
 def test_a_short_fingerprint_stays_in_one_line() -> None:
     from penfold.ui.dialogs.signature_dialog import in_two_lines
 

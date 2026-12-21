@@ -197,6 +197,7 @@ def test_a_document_that_no_longer_exists_says_so_and_goes_out_of_the_list(
     assert (history.documents(), window.document) == ([tmp_path / "other.pdf"], None)
 
 
+@pytest.mark.usefixtures("application")  # The menu is read from the interface files, which the application loads.
 def test_each_main_menu_has_recent_just_under_open() -> None:
     from penfold.ui.menus import main_menu
 

@@ -30,9 +30,16 @@ jobs:
           update: true
       - name: Install the MSYS2 packages
         run: pacman --sync --needed --noconfirm $(grep --invert-match '^#' build-aux/windows/msys2-packages.txt)
+      - name: Build with Meson
+        # The build the tests make (tests/conftest.py), here where what Meson says can be read if it fails.
+        run: |
+          meson setup ../build
+          meson compile -C ../build
       - name: pytest
-        # GTK draws with cairo, without a GPU, as on Linux. A test still running after ten minutes shows where every
-        # thread is.
+        # Even if the build failed: the tests that do not need it still show what fails on Windows. GTK draws with
+        # cairo, without a GPU, as on Linux. A test still running after ten minutes shows where every thread is and
+        # stops the tests: on Windows, a fatal error of GLib opens a window that waits for someone to close it.
+        if: ${{ !cancelled() }}
         env:
           GSK_RENDERER: cairo
-        run: python -m pytest -o faulthandler_timeout=600
+        run: python -m pytest -o faulthandler_timeout=600 -o faulthandler_exit_on_timeout=true

@@ -287,6 +287,7 @@ def test_the_languages_are_named_in_the_language_of_the_interface(
     assert dialog.language_row.get_selected() == names.index("Spanish" if language == "en" else "Español")
 
 
+@pytest.mark.usefixtures("application")  # Its module needs the interface files, which the application loads.
 @pytest.mark.parametrize(
     ("document_language", "interface", "expected"),
     [

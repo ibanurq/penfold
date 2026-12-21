@@ -267,6 +267,7 @@ def test_changing_the_preference_applies_to_the_next_document(
     assert window.document_view.current_page == 0  # The document being read stays as it is.
 
 
+@pytest.mark.usefixtures("application")  # Its module needs the interface files, which the application loads.
 @pytest.mark.parametrize(
     ("layout", "first_alone", "reader", "ticks"),
     [

@@ -54,8 +54,9 @@ def test_preferences_open_with_ctrl_comma(application: "PenfoldApplication") -> 
     assert application.get_accels_for_action("app.preferences") == ["<Control>comma"]
 
 
-def main_menu_actions() -> list[str]:
-    """The actions of the main menu ☰, in order."""
+@pytest.fixture
+def main_menu_actions(application: "PenfoldApplication") -> list[str]:  # noqa: ARG001 (it loads the interface files)
+    """The actions of the main menu ☰, in order: read from the interface files, which the application loads."""
     from penfold.ui.menus import main_menu
 
     menu = main_menu()
@@ -70,13 +71,12 @@ def main_menu_actions() -> list[str]:
     return actions
 
 
-def test_preferences_come_before_the_keyboard_shortcuts_in_the_main_menu() -> None:
-    actions = main_menu_actions()
-    assert actions[actions.index("app.preferences") + 1] == "app.shortcuts"
+def test_preferences_come_before_the_keyboard_shortcuts_in_the_main_menu(main_menu_actions: list[str]) -> None:
+    assert main_menu_actions[main_menu_actions.index("app.preferences") + 1] == "app.shortcuts"
 
 
-def test_donate_comes_just_before_about_which_is_last_in_the_main_menu() -> None:
-    assert main_menu_actions()[-2:] == ["app.donate", "app.about"]  # Donate, then About
+def test_donate_comes_just_before_about_which_is_last_in_the_main_menu(main_menu_actions: list[str]) -> None:
+    assert main_menu_actions[-2:] == ["app.donate", "app.about"]  # Donate, then About
 
 
 def test_the_keyboard_shortcuts_list_preferences(application: "PenfoldApplication") -> None:
