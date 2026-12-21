@@ -24,11 +24,12 @@ from penfold.ui.palette import ANNOTATION_COLORS
 from penfold.ui.tick_list import TickList
 from tests.gtk_helpers import process_pending_events, wait_until_stable
 from tests.sample_pdfs import make_pdf, make_pdf_with_permissions
-from tests.test_document_window import action_enabled, open_and_wait, window
+from tests.test_document_window import action_enabled, open_and_wait, shown_window, window
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
 
+    from penfold.application import PenfoldApplication
     from penfold.ui.window import PenfoldWindow
 
 __all__ = ["window"]
@@ -163,28 +164,31 @@ def test_the_zoom_buttons_rise_only_when_they_do_not_fit_beside_the_bar() -> Non
     assert not fits_beside_zoom_buttons(400 + ZOOM_BUTTONS_ROOM - 1, 400)
 
 
-def test_in_a_narrow_window_the_zoom_buttons_rise_above_the_bar(window: "PenfoldWindow", tmp_path: Path) -> None:
+def test_in_a_narrow_window_the_zoom_buttons_rise_above_the_bar(
+    window: "PenfoldWindow", application: "PenfoldApplication", tmp_path: Path
+) -> None:
     assert open_and_wait(window, make_pdf(tmp_path / "plain.pdf"))
-    bar, zoom = window.annotation_toolbar, window.zoom_controls
+    window.activate_action("win.annotate", None)
+    bar_width = window.annotation_toolbar.get_preferred_size()[1].width  # Measured while shown: hidden, it takes none.
+    # One pixel short of fitting, in a window made at that size (shown, on Windows, it follows no new size).
+    with shown_window(application, bar_width + ZOOM_BUTTONS_ROOM - 1, 700) as narrow:
+        assert open_and_wait(narrow, make_pdf(tmp_path / "narrow.pdf"))
+        bar, zoom = narrow.annotation_toolbar, narrow.zoom_controls
 
-    def zoom_bottom() -> float:
-        bounds = zoom.compute_bounds(window.document_overlay)[1]
-        return bounds.get_y() + bounds.get_height()
+        def zoom_bottom() -> float:
+            bounds = zoom.compute_bounds(narrow.document_overlay)[1]
+            return bounds.get_y() + bounds.get_height()
 
-    window.split_view.set_show_sidebar(False)
-    window.activate_action("win.annotate", None)
-    bar_width = bar.get_preferred_size()[1].width  # Measured while shown: hidden, it takes no room.
-    window.activate_action("win.annotate", None)
-    window.set_default_size(bar_width + ZOOM_BUTTONS_ROOM - 1, 700)  # One pixel short of fitting.
-    wait_until_stable(zoom_bottom)
-    resting = zoom_bottom()
-    window.activate_action("win.annotate", None)
-    wait_until_stable(zoom_bottom)
-    bar_top = bar.compute_bounds(window.document_overlay)[1].get_y()
-    assert zoom_bottom() == bar_top - ZOOM_LIFT_GAP
-    window.activate_action("win.annotate", None)  # Hidden: they go back down.
-    wait_until_stable(zoom_bottom)
-    assert zoom_bottom() == resting
+        narrow.split_view.set_show_sidebar(False)
+        wait_until_stable(zoom_bottom)
+        resting = zoom_bottom()
+        narrow.activate_action("win.annotate", None)
+        wait_until_stable(zoom_bottom)
+        bar_top = bar.compute_bounds(narrow.document_overlay)[1].get_y()
+        assert zoom_bottom() == bar_top - ZOOM_LIFT_GAP
+        narrow.activate_action("win.annotate", None)  # Hidden: they go back down.
+        wait_until_stable(zoom_bottom)
+        assert zoom_bottom() == resting
 
 
 def test_each_tool_has_the_icon_of_its_type_in_the_panel(window: "PenfoldWindow") -> None:

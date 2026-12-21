@@ -1,6 +1,7 @@
 """A window with a PDF: header, page box, zoom, layouts and protected PDFs."""
 
 from collections.abc import Iterator
+from contextlib import contextmanager
 from dataclasses import replace
 from pathlib import Path
 from types import SimpleNamespace
@@ -14,25 +15,37 @@ from tests.gtk_helpers import process_pending_events, wait_until, wait_until_sta
 from tests.sample_pdfs import make_pdf
 
 if TYPE_CHECKING:
-    from gi.repository import Gtk
+    from gi.repository import Gio, Gtk
 
     from penfold.application import PenfoldApplication
     from penfold.ui.window import PenfoldWindow
 
 
-@pytest.fixture
-def window(application: "PenfoldApplication") -> Iterator["PenfoldWindow"]:
+@contextmanager
+def shown_window(application: "PenfoldApplication", width: int, height: int) -> Iterator["PenfoldWindow"]:
+    """A new window of this size, shown; destroyed afterwards, with any dialogue left on it.
+
+    The size is given before it is shown: once shown, on Windows GTK no longer follows a new default size.
+    """
     from penfold.ui.window import PenfoldWindow
 
     new_window = PenfoldWindow(application)
-    new_window.set_default_size(900, 700)
+    new_window.set_default_size(width, height)
     new_window.present()
-    yield new_window
-    dialog = new_window.get_visible_dialog()
-    if dialog is not None:
-        dialog.force_close()
-    new_window.destroy()
-    process_pending_events()
+    try:
+        yield new_window
+    finally:
+        dialog = new_window.get_visible_dialog()
+        if dialog is not None:
+            dialog.force_close()
+        new_window.destroy()
+        process_pending_events()
+
+
+@pytest.fixture
+def window(application: "PenfoldApplication") -> Iterator["PenfoldWindow"]:
+    with shown_window(application, 900, 700) as new_window:
+        yield new_window
 
 
 @pytest.fixture
@@ -48,8 +61,7 @@ def book(tmp_path: Path) -> Path:
 def open_and_wait(window: "PenfoldWindow", path: Path) -> bool:
     opened = window.document_opening.open_file(path)
     if opened:
-        # The window may grow to its size with a document, or not, without a window manager: wait until the view has its
-        # pages and its width no longer changes.
+        # Wait until the view has its pages and its width no longer changes.
         view = window.document_view
         wait_until(lambda: view.get_width() > 0 and bool(view.page_placement.boxes))
         wait_until_stable(lambda: (window.get_width(), view.get_width(), view.zoom))
@@ -214,17 +226,56 @@ def test_a_pdf_whose_pages_cannot_be_prepared_for_drawing_says_so(
     assert window.document is None
 
 
-def test_window_grows_to_the_remembered_size_with_a_document(window: "PenfoldWindow", book: Path) -> None:
-    from gi.repository import Gio
+def test_a_window_starts_at_the_remembered_size(
+    application: "PenfoldApplication", remembered_size: "Gio.Settings"
+) -> None:
+    from penfold.ui.window import PenfoldWindow
 
-    from penfold import config
+    remembered_size.set_int("window-width", 1000)
+    remembered_size.set_int("window-height", 750)
+    new_window = PenfoldWindow(application)
+    assert new_window.get_default_size() == (1000, 750)  # Before it is shown: on Windows, GTK follows no new size then.
+    new_window.destroy()
 
-    settings = Gio.Settings(schema_id=config.APP_ID)
-    settings.set_int("window-width", 1000)
-    settings.set_int("window-height", 750)
-    window.set_default_size(620, 600)
+
+def test_a_window_remembered_maximized_starts_maximized(
+    application: "PenfoldApplication", remembered_size: "Gio.Settings", monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from penfold.ui.window import PenfoldWindow
+
+    maximized: list[PenfoldWindow] = []
+
+    def maximize(self: PenfoldWindow) -> None:
+        maximized.append(self)
+
+    monkeypatch.setattr(PenfoldWindow, "maximize", maximize)
+    remembered_size.set_int("window-width", 1000)
+    remembered_size.set_int("window-height", 750)
+    remembered_size.set_boolean("window-maximized", True)
+    new_window = PenfoldWindow(application)
+    assert maximized == [new_window]
+    assert new_window.get_default_size() == (1000, 750)  # Its size when unmaximized.
+    new_window.destroy()
+
+
+def test_opening_a_pdf_keeps_the_size_of_the_window(
+    window: "PenfoldWindow", book: Path, remembered_size: "Gio.Settings"
+) -> None:
+    remembered_size.set_int("window-width", 1000)
+    remembered_size.set_int("window-height", 750)
     open_and_wait(window, book)
-    assert window.get_default_size() == (1000, 750)
+    assert window.get_default_size() == (900, 700)
+
+
+def test_closing_a_window_without_a_document_remembers_its_size(
+    window: "PenfoldWindow", remembered_size: "Gio.Settings"
+) -> None:
+    remembered_size.set_boolean("window-maximized", True)
+    window.close()
+    process_pending_events()
+    assert remembered_size.get_int("window-width") == 900
+    assert remembered_size.get_int("window-height") == 700
+    assert not remembered_size.get_boolean("window-maximized")
 
 
 def test_internal_link_puts_its_height_on_the_top_third(window: "PenfoldWindow", book: Path) -> None:

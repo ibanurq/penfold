@@ -57,7 +57,6 @@ from penfold.ui.zoom_controls import PenfoldZoomControls
 
 logger = logging.getLogger(__name__)
 
-WELCOME_SIZE = (620, 600)
 # The layout, three ticks of the document menu, and how each starts in a new window.
 LAYOUT_ACTIONS = {"continuous": True, "two-pages": False, "first-page-alone": False}
 
@@ -131,6 +130,7 @@ class PenfoldWindow(Adw.ApplicationWindow):
         self.renderer: Renderer | None = None
         self._edit_toast: tuple[Adw.Toast, Command] | None = None
         self._settings = Gio.Settings(schema_id=config.APP_ID)
+        self._take_remembered_size()
         self._settings.connect(f"changed::{RESPECT_PERMISSIONS_KEY}", self._on_respect_permissions_changed)
         self.slideshow = Slideshow(self, self.document_view, self._show_around_pages)
         self.document_saving = DocumentSaving(self)
@@ -557,7 +557,6 @@ class PenfoldWindow(Adw.ApplicationWindow):
         self.document_opening.show_recent_documents()  # Its own document is not in the list of the window.
         document.respect_permissions(self._settings.get_boolean(RESPECT_PERMISSIONS_KEY))
         document.add_listener(self._on_document_changed)
-        self._grow_for_document()
         self._named_after_title = respected is not None and respected.show_title
         self._show_title()
         self.stack.set_visible_child_name("document")
@@ -568,13 +567,9 @@ class PenfoldWindow(Adw.ApplicationWindow):
             # The first time it is opened, or if positions are not remembered, where it asks.
             position = position or requested_destination(document.requested_opening, renderer.layout)
         self._show_layout_ticks(layout)
-        if panel == NO_PANEL:
-            self.split_view.set_show_sidebar(False)
-        elif respected is not None and respected.full_screen:
-            self.split_view.set_show_sidebar(True)  # For when the slides are left; they hide it at once.
-        else:
-            # The panel opens by itself when a PDF is loaded, once the window has grown to make room for it.
-            self.sidebar_control.show_when_it_fits()
+        # The panel opens by itself when a PDF is loaded, unless the PDF asks for none. Before the slides too: they hide
+        # it at once, and it is there when they are left.
+        self.split_view.set_show_sidebar(panel != NO_PANEL)
         self.document_view.set_document(document, renderer, position, layout)
         self.sidebar_control.show_document(document, renderer)
         self.attachment_editing.update_actions()
@@ -666,20 +661,19 @@ class PenfoldWindow(Adw.ApplicationWindow):
         dialog.add_response("ok", _("_OK"))
         dialog.present(self)
 
-    # Window size: small without a document; with one, the size it had the last time.
+    # Window size: the one the last window closed had, with a document or without; opening a PDF keeps it.
 
-    def _grow_for_document(self) -> None:
-        if self.document is not None and self.stack.get_visible_child_name() == "document":
-            return
+    def _take_remembered_size(self) -> None:
+        """Start at the size remembered, maximized if it was; it is also the size it takes when unmaximized.
+
+        It is given before the window is shown: once shown, on Windows GTK no longer follows a new default size.
+        """
         settings = self._settings
+        self.set_default_size(settings.get_int("window-width"), settings.get_int("window-height"))
         if settings.get_boolean("window-maximized"):
             self.maximize()
-        else:
-            self.set_default_size(settings.get_int("window-width"), settings.get_int("window-height"))
 
     def _remember_size(self) -> None:
-        if self.stack.get_visible_child_name() != "document":
-            return
         settings = self._settings
         settings.set_boolean("window-maximized", self.is_maximized())
         if not self.is_maximized():

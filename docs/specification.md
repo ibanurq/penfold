@@ -167,9 +167,9 @@ and type come from libadwaita, not from Penfold. Principles:
   by dragging its edge (the edge line grows from 1 to 3 pixels in the accent color on hover and while dragging) and
   remembered. It never grows so wide that the document loses the room its header needs, or the room of the annotation
   bar, with a margin at each side (shown or not, so that showing the bar does not narrow the panel).
-- **Size.** Without a document the window is small. When a PDF is opened it grows to the size it had the last time it
-  showed a document, or is maximized if it was. The size and the maximized state are remembered (GSettings), not the
-  position: on GNOME, apps do not choose where their windows go.
+- **Size.** Every window starts at the size the last window closed had, with a document or without (1280 × 860 the
+  first time), or maximized if it was; opening a PDF keeps it. The size and the maximized state are remembered
+  (GSettings), not the position: on GNOME, apps do not choose where their windows go.
 - **Window title** (Alt+Tab, Activities): “file.pdf — Penfold”, with “• ” in front while there are unsaved changes;
   “Penfold” without a document. A PDF that asks to show its title, opened with its initial view followed, gives
   “Title — Penfold” instead (its file name if it has no title).

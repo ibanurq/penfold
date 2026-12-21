@@ -600,7 +600,12 @@ def test_a_polygon_has_the_format_of_a_rectangle(polygon_window: "PenfoldWindow"
 
 @pytest.fixture
 def cloud_window(window: "PenfoldWindow", tmp_path: Path) -> "PenfoldWindow":
-    """A page with a cloud of another program near its top: a triangle pointing up, its base at the bottom.
+    """A page with a cloud of another program near its top (show_cloud)."""
+    return show_cloud(window, tmp_path)
+
+
+def show_cloud(window: "PenfoldWindow", tmp_path: Path) -> "PenfoldWindow":
+    """Show a page with a cloud of another program near its top: a triangle pointing up, its base at the bottom.
 
     It is 2 points wide, red, with the bigger bumps of the standard (/I 2), and not filled.
     """

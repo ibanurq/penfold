@@ -167,3 +167,12 @@ def application(build_directory: Path, settings_schemas: Path) -> Iterator["Penf
     yield penfold_application
     for window in penfold_application.get_windows():
         window.destroy()
+
+
+@pytest.fixture
+def remembered_size(settings_schemas: Path) -> Iterator[Gio.Settings]:  # noqa: ARG001
+    """The settings, with the size every window starts at back to its default afterwards (settings are shared)."""
+    settings = Gio.Settings(schema_id=config.APP_ID)
+    yield settings
+    for key in ("window-width", "window-height", "window-maximized"):
+        settings.reset(key)

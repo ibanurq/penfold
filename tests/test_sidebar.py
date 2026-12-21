@@ -14,6 +14,7 @@ from penfold.ui.tick_list import TickList
 from tests.gtk_helpers import process_pending_events, wait_until, wait_until_stable
 from tests.sample_pdfs import make_pdf
 from tests.test_bookmarks import add_outline
+from tests.test_document_window import shown_window
 from tests.test_page_content import make_text_pdf
 
 if TYPE_CHECKING:
@@ -386,25 +387,28 @@ def test_the_panel_leaves_room_for_the_document(window: "PenfoldWindow", tmp_pat
     assert window.split_view.get_max_sidebar_width() == widest  # the chosen width comes back
 
 
-def test_the_panel_leaves_room_for_the_annotation_bar_shown_or_not(window: "PenfoldWindow", tmp_path: Path) -> None:
-    open_and_wait(window, make_pdf(tmp_path / "plain.pdf"))
-    window.set_default_size(1200, 800)  # Narrower than the screen of the tests.
-    bar = window.annotation_toolbar
-    assert not bar.get_visible()
-    window.sidebar.emit("resize-started")
-    window.sidebar.emit("resized", 1300)
-    window.sidebar.emit("resize-finished")
-    widest = window.split_view.get_max_sidebar_width()
-    assert widest <= 1200 - bar.natural_width()  # Its room is kept while it is hidden.
-    bar.set_visible(True)
-    wait_until_stable(lambda: (window.get_width(), bar.get_width(), window.split_view.get_max_sidebar_width()))
-    assert window.split_view.get_max_sidebar_width() == widest  # Showing it does not narrow the panel.
-    assert bar.get_preferred_size()[1].width == bar.natural_width()
-    overlay = window.document_overlay
-    found, bounds = bar.compute_bounds(overlay)
-    assert found
-    assert bounds.get_width() == bar.natural_width()
-    assert 0 <= bounds.get_x() <= bounds.get_x() + bounds.get_width() <= overlay.get_width()  # Not cut.
+def test_the_panel_leaves_room_for_the_annotation_bar_shown_or_not(
+    application: "PenfoldApplication", tmp_path: Path
+) -> None:
+    # Narrower than the screen of the tests, and made at that size: shown, on Windows, it follows no new size.
+    with shown_window(application, 1200, 800) as window:
+        open_and_wait(window, make_pdf(tmp_path / "plain.pdf"))
+        bar = window.annotation_toolbar
+        assert not bar.get_visible()
+        window.sidebar.emit("resize-started")
+        window.sidebar.emit("resized", 1300)
+        window.sidebar.emit("resize-finished")
+        widest = window.split_view.get_max_sidebar_width()
+        assert widest <= 1200 - bar.natural_width()  # Its room is kept while it is hidden.
+        bar.set_visible(True)
+        wait_until_stable(lambda: (window.get_width(), bar.get_width(), window.split_view.get_max_sidebar_width()))
+        assert window.split_view.get_max_sidebar_width() == widest  # Showing it does not narrow the panel.
+        assert bar.get_preferred_size()[1].width == bar.natural_width()
+        overlay = window.document_overlay
+        found, bounds = bar.compute_bounds(overlay)
+        assert found
+        assert bounds.get_width() == bar.natural_width()
+        assert 0 <= bounds.get_x() <= bounds.get_x() + bounds.get_width() <= overlay.get_width()  # Not cut.
 
 
 def test_thumbnails_keep_their_size_and_the_columns_follow_the_panel(window: "PenfoldWindow", tmp_path: Path) -> None:

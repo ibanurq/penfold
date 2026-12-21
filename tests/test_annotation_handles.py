@@ -27,12 +27,14 @@ from tests.test_annotation_menu import (
     polygon_window,
     polyline_window,
     right_click,
+    show_cloud,
 )
-from tests.test_document_window import open_and_wait, window
+from tests.test_document_window import open_and_wait, shown_window, window
 from tests.test_shape_drawing import FakeDrag, drag, widget_point
 from tests.test_text_box_writing import made
 
 if TYPE_CHECKING:
+    from penfold.application import PenfoldApplication
     from penfold.ui.handle_editor import HandleEditor
     from penfold.ui.window import PenfoldWindow
 
@@ -353,15 +355,18 @@ def test_a_cloudy_rectangle_has_its_handles_at_the_corners_of_its_outline(
     assert annotation_of(window, Kind.RECTANGLE) is original
 
 
-def test_a_cloud_moves_when_its_bumps_are_dragged(cloud_window: "PenfoldWindow") -> None:
-    window = cloud_window
-    editor = start_editing(window, (250, 842 - 770))
-    assert editor.cursor_at(*widget_point(window, 0, 200, 842 - 765)) is None  # Inside it, empty: nothing is drawn.
-    drag(window, 0, (200, 842 - 745), (210, 842 - 725))
-    press_key(window, Gdk.KEY_Return)
-    moved = annotation_of(window, Kind.POLYGON)
-    assert moved.moved_as_is  # Keeping its own drawing.
-    assert [value for vertex in moved.vertices for value in vertex] == pytest.approx([110, 112, 210, 72, 310, 112])
+def test_a_cloud_moves_when_its_bumps_are_dragged(application: "PenfoldApplication", tmp_path: Path) -> None:
+    # In a window of the size every window starts at, as the points tried were chosen with its zoom: in a smaller one,
+    # the point inside the cloud is within reach of its bumps.
+    with shown_window(application, 1280, 860) as window:
+        show_cloud(window, tmp_path)
+        editor = start_editing(window, (250, 842 - 770))
+        assert editor.cursor_at(*widget_point(window, 0, 200, 842 - 765)) is None  # Inside it, empty: nothing is drawn.
+        drag(window, 0, (200, 842 - 745), (210, 842 - 725))
+        press_key(window, Gdk.KEY_Return)
+        moved = annotation_of(window, Kind.POLYGON)
+        assert moved.moved_as_is  # Keeping its own drawing.
+        assert [value for vertex in moved.vertices for value in vertex] == pytest.approx([110, 112, 210, 72, 310, 112])
 
 
 def test_a_vertex_of_a_polyline_moves_alone_as_one_edit(polyline_window: "PenfoldWindow") -> None:

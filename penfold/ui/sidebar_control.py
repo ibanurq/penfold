@@ -28,8 +28,6 @@ if TYPE_CHECKING:
 
 # Room the document keeps beside the panel, besides what its header needs.
 DOCUMENT_ROOM = 160
-# How long the panel waits, at most, for a growing window to make room for it.
-SIDEBAR_WAIT_MICROSECONDS = 500_000
 
 
 class SidebarControl:
@@ -139,29 +137,6 @@ class SidebarControl:
             ContextReader(renderer.poppler).context,
         )
         self._window.sidebar.close_search()
-
-    def show_when_it_fits(self) -> None:
-        """Show the panel as soon as the window is wide enough for it and the document (or after half a second).
-
-        A window that grows from the small welcome size takes a moment to do so; showing the panel before would ask
-        for more room than the window has.
-        """
-        if self._window.split_view.get_show_sidebar():
-            return
-        started = GLib.get_monotonic_time()
-
-        def check(_widget: Gtk.Widget, _clock: Gdk.FrameClock) -> bool:
-            content = self._window.split_view.get_content()
-            needed = self._window.split_view.get_max_sidebar_width() + (
-                content.measure(Gtk.Orientation.HORIZONTAL, -1)[0] if content is not None else 0
-            )
-            waited = GLib.get_monotonic_time() - started > SIDEBAR_WAIT_MICROSECONDS
-            if self._window.get_width() >= needed or self._window.split_view.get_collapsed() or waited:
-                self._window.split_view.set_show_sidebar(True)
-                return GLib.SOURCE_REMOVE
-            return GLib.SOURCE_CONTINUE
-
-        self._window.add_tick_callback(check)
 
     def open_find(self) -> None:
         """Show the panel with Find and put the cursor in its box (Ctrl+F)."""

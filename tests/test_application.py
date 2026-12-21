@@ -4,7 +4,7 @@ import re
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from gi.repository import Adw, Gtk
+from gi.repository import Adw, Gio, Gtk
 
 from penfold import config
 from tests.gtk_helpers import process_pending_events
@@ -12,11 +12,14 @@ from tests.gtk_helpers import process_pending_events
 if TYPE_CHECKING:
     from penfold.application import PenfoldApplication
 
-WELCOME_WINDOW_SIZE = (620, 600)
 PROJECT_DIRECTORY = Path(__file__).parent.parent
 
 
-def test_activating_opens_a_small_welcome_window(application: "PenfoldApplication") -> None:
+def test_activating_opens_a_welcome_window_at_the_remembered_size(
+    application: "PenfoldApplication", remembered_size: Gio.Settings
+) -> None:
+    remembered_size.set_int("window-width", 1000)
+    remembered_size.set_int("window-height", 750)
     application.activate()
     process_pending_events()
     from penfold.ui.window import PenfoldWindow
@@ -24,7 +27,8 @@ def test_activating_opens_a_small_welcome_window(application: "PenfoldApplicatio
     window = application.get_active_window()
     assert isinstance(window, PenfoldWindow)
     assert window.get_title() == "Penfold"
-    assert window.get_default_size() == WELCOME_WINDOW_SIZE
+    assert window.stack.get_visible_child_name() == "welcome"
+    assert window.get_default_size() == (1000, 750)
 
 
 def test_activating_again_reuses_the_window(application: "PenfoldApplication") -> None:
