@@ -97,10 +97,13 @@ def is_forbidden(layer: str, module: str) -> bool:
 
 
 def layer_violations(root: Path, layer: str, wrong: Callable[[str], bool]) -> list[str]:
-    """What the files of a layer (the folder of that name in root) use that is wrong for it (see used_modules)."""
+    """What the files of a layer (the folder of that name in root) use that is wrong for it (see used_modules).
+
+    The paths, with "/" on every system.
+    """
     return [
-        f"{source_file.relative_to(root)} imports {module}"
-        + ("" if importer == source_file else f" (through {importer.relative_to(PACKAGE_DIRECTORY)})")
+        f"{source_file.relative_to(root).as_posix()} imports {module}"
+        + ("" if importer == source_file else f" (through {importer.relative_to(PACKAGE_DIRECTORY).as_posix()})")
         for source_file in sorted((root / layer).rglob("*.py"))
         for module, importer in used_modules(source_file)
         if wrong(module)

@@ -28,7 +28,7 @@ def test_languages_are_listed() -> None:
 def test_every_file_with_translatable_texts_is_listed() -> None:
     candidates = [*PROJECT_DIRECTORY.glob("penfold/**/*.py"), *PROJECT_DIRECTORY.glob("data/ui/**/*.blp")]
     files_with_texts = {
-        str(path.relative_to(PROJECT_DIRECTORY))
+        path.relative_to(PROJECT_DIRECTORY).as_posix()  # With "/", as POTFILES.in lists them, on every system.
         for path in candidates
         if TRANSLATABLE_TEXT.search(path.read_text(encoding="utf-8"))
     }
