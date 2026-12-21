@@ -43,6 +43,12 @@ def first_letter(page: Poppler.Page) -> tuple[float, float]:
     return (box.x1 + box.x2) / 2, (box.y1 + box.y2) / 2
 
 
+def pictures(page: pikepdf.Page) -> dict[str, pikepdf.Object]:
+    """The images a page's own resources hold, by name (what Page.images gave, deprecated since pikepdf 10.9)."""
+    objects = page.Resources.XObject
+    return {str(name): objects[name] for name in objects.keys() if objects[name].get("/Subtype") == pikepdf.Name.Image}  # noqa: SIM118 (a PDF dictionary)
+
+
 def make_rotated_pdf(path: Path, own_turn: int) -> Path:
     """A blank A4 page with a turn of its own (/Rotate)."""
     make_pdf(path, page_count=1)
@@ -105,8 +111,8 @@ def test_a_page_read_straightened_is_straightened_and_keeps_its_picture(tmp_path
     assert WORD_AT[0] <= x <= WORD_AT[0] + 12
     assert WORD_AT[1] <= y <= WORD_AT[1] + 12
     with pikepdf.open(source) as before, pikepdf.open(target) as after:
-        [(name, picture)] = before.pages[0].images.items()
-        assert after.pages[0].images[name].read_raw_bytes() == picture.read_raw_bytes()
+        [(name, picture)] = pictures(before.pages[0]).items()
+        assert pictures(after.pages[0])[name].read_raw_bytes() == picture.read_raw_bytes()
 
 
 def test_the_page_looks_the_same_and_keeps_its_annotations(tmp_path: Path) -> None:
