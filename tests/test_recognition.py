@@ -38,7 +38,7 @@ from penfold.recognition.tesseract import (
 from penfold.rendering.renderer import draw_page
 from penfold.system import programs
 from tests.gtk_helpers import wait_until
-from tests.model_files import english_as
+from tests.model_files import TAKING_LONG, english_as, fake_tesseract
 from tests.sample_pdfs import make_pdf, make_scanned_pdf, make_text_only_pdf, source_spans
 
 LINES = ["Penfold reads scanned pages", "and finds their words"]
@@ -188,10 +188,7 @@ def test_a_reading_stopped_before_it_starts_reads_nothing(tmp_path: Path) -> Non
 
 def slow_program(tmp_path: Path) -> str:
     """A program that takes long, standing for Tesseract."""
-    program = tmp_path / "slow-tesseract"
-    program.write_text("#!/bin/sh\nexec sleep 30\n")
-    program.chmod(0o755)
-    return str(program)
+    return str(fake_tesseract(tmp_path, "slow-tesseract", f"{TAKING_LONG}\ntake_long()\n"))
 
 
 def test_a_reading_is_stopped_while_it_runs(tmp_path: Path) -> None:
@@ -242,9 +239,7 @@ def test_a_check_stopped_tells_nothing(tmp_path: Path) -> None:
 def test_a_check_tesseract_cannot_do_is_an_error(tmp_path: Path) -> None:
     with pytest.raises(RecognitionError, match="cannot read"):
         OrientationCheck(failing_program(tmp_path), tmp_path / "page.png", 150).run()
-    talkative = tmp_path / "talkative-tesseract"
-    talkative.write_text("#!/bin/sh\necho 'Something else'\n")
-    talkative.chmod(0o755)
+    talkative = fake_tesseract(tmp_path, "talkative-tesseract", 'print("Something else")\n')
     with pytest.raises(RecognitionError, match="Something else"):
         OrientationCheck(str(talkative), tmp_path / "page.png", 150).run()
 
@@ -385,10 +380,8 @@ def test_cancelling_keeps_what_was_read(tmp_path: Path) -> None:
 
 def failing_program(tmp_path: Path) -> str:
     """A program that fails with a message, standing for Tesseract."""
-    program = tmp_path / "failing-tesseract"
-    program.write_text("#!/bin/sh\necho 'cannot read' >&2\nexit 1\n")
-    program.chmod(0o755)
-    return str(program)
+    code = 'import sys\n\nprint("cannot read", file=sys.stderr)\nsys.exit(1)\n'
+    return str(fake_tesseract(tmp_path, "failing-tesseract", code))
 
 
 def test_when_tesseract_fails_it_says_so(tmp_path: Path) -> None:

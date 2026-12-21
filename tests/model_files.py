@@ -1,9 +1,10 @@
 """Files of languages for Tesseract, like those Penfold downloads, made from those it has (the tests never download).
 
-And a download the tests move on by hand, in place of the one that connects.
+And a download the tests move on by hand, in place of the one that connects; and programs that stand for Tesseract.
 """
 
 import subprocess
+import sys
 from collections.abc import Callable
 from pathlib import Path
 
@@ -19,6 +20,39 @@ def english_as(folder: Path, language: str) -> Path:
     folder.mkdir(parents=True, exist_ok=True)
     (folder / f"{language}.traineddata").write_bytes((own_folder / "eng.traineddata").read_bytes())
     return folder
+
+
+def fake_tesseract(folder: Path, name: str, code: str) -> Path:
+    """Write a program in Python that stands for Tesseract and return the path to run it by, as Tesseract is run.
+
+    On Linux, the script itself: its first line has it run by the Python of the tests. Windows only runs programs and
+    batch files: there, a batch file next to it runs it, and stopping the program ends the batch file, not the Python it
+    started (see TAKING_LONG).
+    """
+    script = folder / f"{name}.py"
+    script.write_text(f"#!{sys.executable}\n{code}", encoding="utf-8")
+    if sys.platform == "win32":
+        program = folder / f"{name}.cmd"
+        program.write_text(f'@"{sys.executable}" "{script}" %*\n', encoding="utf-8")
+    else:
+        program = script
+        program.chmod(0o755)
+    return program
+
+
+# For a stand-in for Tesseract that takes long: take_long() lets go of where it writes, then waits. Penfold reads what
+# Tesseract writes until it ends; on Windows, the Python a batch file started outlives the batch file stopped, and
+# would keep Penfold waiting for as long as it waits.
+TAKING_LONG = """\
+import os
+import time
+
+
+def take_long():
+    for written in (1, 2):
+        os.close(written)
+    time.sleep(30)
+"""
 
 
 class FakeDownload:

@@ -13,7 +13,7 @@ from penfold.recognition import tesseract
 from penfold.recognition.models import Accuracy, model_file
 from penfold.system import programs
 from tests.gtk_helpers import process_pending_events, wait_until
-from tests.model_files import FakeDownload, english_as
+from tests.model_files import TAKING_LONG, FakeDownload, english_as, fake_tesseract
 from tests.sample_pdfs import (
     make_pdf,
     make_pdf_with_permissions,
@@ -513,10 +513,15 @@ def test_pages_with_text_are_left_as_they_are(
 
 def slow_tesseract(tmp_path: Path, slow_page: int) -> Path:
     """Tesseract, but it never ends reading a page (counted from 1): to cancel while it reads."""
-    program = tmp_path / "slow-tesseract"
-    program.write_text(f'#!/bin/sh\ncase "$1" in *page-{slow_page}.ppm) exec sleep 30;; esac\nexec tesseract "$@"\n')
-    program.chmod(0o755)
-    return program
+    code = f"""{TAKING_LONG}
+import subprocess
+import sys
+
+if sys.argv[1].endswith("page-{slow_page}.ppm"):
+    take_long()
+sys.exit(subprocess.run(["tesseract", *sys.argv[1:]], check=False).returncode)
+"""
+    return fake_tesseract(tmp_path, "slow-tesseract", code)
 
 
 def test_cancelling_keeps_the_pages_read(
