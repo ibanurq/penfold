@@ -154,10 +154,6 @@ ACCEPTED_NAMES = {
             "SettingsBindFlags",
             "SimpleAction",
             "SimpleActionGroup",
-            "content_type_from_mime_type",
-            "content_type_get_symbolic_icon",
-            "content_type_guess",
-            "content_type_is_unknown",
             "resources_register",
         }
     ),

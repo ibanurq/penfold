@@ -15,6 +15,7 @@ from gi.repository import Gdk, Gio, GObject, Graphene, Gtk
 from penfold.document.annotations import Annotation
 from penfold.document.attachments import UNKNOWN_TYPE, Attachment
 from penfold.document.document import OpenDocument
+from penfold.system.file_types import symbolic_type_icon
 from penfold.ui.context_menu import is_menu_key, menu_gestures
 from penfold.ui.shortened_label import shortened_label
 from penfold.ui.sidebar.view_header import (
@@ -31,12 +32,7 @@ DOWNLOAD_ICON = "folder-download-symbolic"
 
 def type_icon(attachment: Attachment) -> Gio.Icon:
     """The symbolic icon of the type of an attachment's file: the type the PDF gives, or else what its name suggests."""
-    content_type = (
-        Gio.content_type_from_mime_type(attachment.mime_type) if attachment.mime_type != UNKNOWN_TYPE else None
-    )
-    if not content_type or Gio.content_type_is_unknown(content_type):
-        content_type, _uncertain = Gio.content_type_guess(attachment.name, None)
-    return Gio.content_type_get_symbolic_icon(content_type)
+    return symbolic_type_icon(attachment.mime_type if attachment.mime_type != UNKNOWN_TYPE else None, attachment.name)
 
 
 class AttachmentItem(GObject.Object):
