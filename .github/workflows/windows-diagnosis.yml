@@ -1,0 +1,216 @@
+# Temporary, to be removed once read: a diagnosis of two things that the tests on Windows (windows.yml) showed. Whether
+# a window already shown takes another size, and how; and what takes MSYSTEM away from MSYS2's Python, which with it
+# writes paths with "/".
+name: Windows diagnosis
+
+on:
+  push:
+
+permissions:
+  contents: read
+
+jobs:
+  diagnosis:
+    name: Diagnosis (Windows, MSYS2)
+    runs-on: windows-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: msys2 {0}
+    steps:
+      - uses: msys2/setup-msys2@v2
+        id: msys2
+        with:
+          msystem: UCRT64
+          update: true
+          install: >-
+            mingw-w64-ucrt-x86_64-python-gobject
+            mingw-w64-ucrt-x86_64-gtk4
+            mingw-w64-ucrt-x86_64-libadwaita
+      - name: Enlarge the screen
+        # As for the tests.
+        shell: pwsh
+        run: Set-DisplayResolution -Width 1920 -Height 1080 -Force
+      - name: A window already shown, given another size
+        if: ${{ !cancelled() }}
+        env:
+          GSK_RENDERER: cairo
+        run: |
+          python - <<'EOF'
+          import ctypes
+          import time
+          from collections.abc import Callable
+          from ctypes import wintypes
+
+          import gi
+
+          gi.require_version("Adw", "1")
+          gi.require_version("Gdk", "4.0")
+          gi.require_version("Gtk", "4.0")
+          from gi.repository import Adw, Gdk, GLib, Gtk
+
+          Adw.init()
+          print(
+              f"GTK {Gtk.get_major_version()}.{Gtk.get_minor_version()}.{Gtk.get_micro_version()}, "
+              f"libadwaita {Adw.get_major_version()}.{Adw.get_minor_version()}.{Adw.get_micro_version()}"
+          )
+
+          user32 = ctypes.WinDLL("user32")
+          user32.FindWindowW.argtypes = (wintypes.LPCWSTR, wintypes.LPCWSTR)
+          user32.FindWindowW.restype = wintypes.HWND
+          user32.GetWindowRect.argtypes = (wintypes.HWND, ctypes.POINTER(wintypes.RECT))
+          user32.SetWindowPos.argtypes = (
+              wintypes.HWND, wintypes.HWND, ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_int, wintypes.UINT
+          )
+          SWP_NOMOVE, SWP_NOZORDER, SWP_NOACTIVATE = 0x0002, 0x0004, 0x0010
+
+
+          def run(seconds: float) -> None:
+              context = GLib.MainContext.default()
+              end = time.monotonic() + seconds
+              while time.monotonic() < end:
+                  context.iteration(may_block=False)
+                  time.sleep(0.005)
+
+
+          def show(what: str, window: Gtk.Window) -> None:
+              width, height = window.get_default_size()
+              print(f"  {what}: {window.get_width()}x{window.get_height()}, by default {width}x{height}", flush=True)
+
+
+          def new_window(title: str) -> Gtk.Window:
+              print(title, flush=True)
+              window = Adw.Window(title=title, content=Gtk.Label(label=title))
+              window.set_default_size(900, 700)
+              return window
+
+
+          def shown(title: str) -> Gtk.Window:
+              window = new_window(title)
+              window.present()
+              run(1.5)
+              show("shown at 900x700", window)
+              return window
+
+
+          def outer_size(hwnd: int) -> tuple[int, int]:
+              rect = wintypes.RECT()
+              user32.GetWindowRect(hwnd, ctypes.byref(rect))
+              return rect.right - rect.left, rect.bottom - rect.top
+
+
+          def before_shown() -> None:
+              window = new_window("1. Asked for 1200x800 before being shown (the control)")
+              window.set_default_size(1200, 800)
+              window.present()
+              run(1.5)
+              show("shown", window)
+              window.destroy()
+
+
+          def default_size() -> None:
+              window = shown("2. Asked for 1200x800 once shown (what Penfold does)")
+              window.set_default_size(1200, 800)
+              for waited, wait in ((0.25, 0.25), (1, 0.75), (3, 2)):
+                  run(wait)
+                  show(f"after {waited} s", window)
+              window.destroy()
+
+
+          def presented_again() -> None:
+              window = shown("3. Asked for 1200x800 once shown, then presented again")
+              window.set_default_size(1200, 800)
+              window.present()
+              run(1.5)
+              show("after 1.5 s", window)
+              window.destroy()
+
+
+          def toplevel_presented() -> None:
+              window = shown("4. Asked for 1200x800 once shown, then its surface presented again")
+              window.set_default_size(1200, 800)
+              layout = Gdk.ToplevelLayout.new()
+              layout.set_resizable(True)
+              window.get_surface().present(layout)
+              run(1.5)
+              show("after 1.5 s", window)
+              window.destroy()
+
+
+          def hidden_and_shown() -> None:
+              window = shown("5. Hidden, asked for 1200x800, shown again")
+              window.set_visible(False)
+              run(0.5)
+              window.set_default_size(1200, 800)
+              window.present()
+              run(1.5)
+              show("after 1.5 s", window)
+              window.destroy()
+
+
+          def size_request() -> None:
+              window = shown("6. A size request of 1200x800, then none")
+              window.set_size_request(1200, 800)
+              run(1.5)
+              show("with the request", window)
+              window.set_size_request(-1, -1)
+              run(1.5)
+              show("without it", window)
+              window.destroy()
+
+
+          def set_window_pos() -> None:
+              title = "7. Its Windows window given 1200x800 (SetWindowPos)"
+              window = shown(title)
+              hwnd = user32.FindWindowW(None, title)
+              outer_width, outer_height = outer_size(hwnd)
+              print(f"  its Windows window: {hwnd}, {outer_width}x{outer_height}", flush=True)
+              width = 1200 + outer_width - window.get_width()
+              height = 800 + outer_height - window.get_height()
+              user32.SetWindowPos(hwnd, None, 0, 0, width, height, SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE)
+              run(1.5)
+              show("after 1.5 s", window)
+              print(f"  its Windows window: {outer_size(hwnd)}", flush=True)
+              window.destroy()
+
+
+          experiments: list[Callable[[], None]] = [
+              before_shown, default_size, presented_again, toplevel_presented, hidden_and_shown, size_request,
+              set_window_pos,
+          ]
+          for experiment in experiments:
+              try:
+                  experiment()
+              except Exception as error:
+                  print(f"  failed: {error!r}", flush=True)
+              run(0.5)
+          EOF
+      - name: MSYSTEM in MSYS2's terminal
+        if: ${{ !cancelled() }}
+        run: |
+          cat > /tmp/probe.py <<'EOF'
+          import os
+          import sys
+
+          print(f"  os.sep {os.sep!r}, MSYSTEM {os.environ.get('MSYSTEM')!r}, {sys.executable}")
+          EOF
+          echo "As it is:"
+          python /tmp/probe.py
+          echo "With env -u MSYSTEM:"
+          env -u MSYSTEM python /tmp/probe.py
+          echo "With unset MSYSTEM:"
+          (unset MSYSTEM; python /tmp/probe.py)
+          echo "With MSYSTEM empty:"
+          MSYSTEM= python /tmp/probe.py
+          echo "What MSYS2's programs see with env -u MSYSTEM:"
+          env -u MSYSTEM printenv MSYSTEM || echo "  (not there)"
+          echo "What Windows' programs see with env -u MSYSTEM:"
+          env -u MSYSTEM cmd //c "set MSYSTEM" || true
+      - name: MSYSTEM outside MSYS2's terminal
+        if: ${{ !cancelled() }}
+        shell: pwsh
+        run: |
+          "MSYSTEM in PowerShell: $env:MSYSTEM"
+          Remove-Item Env:MSYSTEM
+          "Without it:"
+          & "${{ steps.msys2.outputs.msys2-location }}\ucrt64\bin\python.exe" "${{ steps.msys2.outputs.msys2-location }}\tmp\probe.py"
