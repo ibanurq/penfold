@@ -2,6 +2,7 @@
 
 import hashlib
 import re
+import sys
 from collections.abc import Sequence
 from pathlib import Path
 from typing import Literal
@@ -9,6 +10,9 @@ from typing import Literal
 import pikepdf
 
 from penfold.document.sources import SourceSpan, Spans
+
+if sys.platform == "win32":
+    from penfold.system.windows.fonts import font_file
 
 A4 = (595, 842)
 PERMISSIONS = (
@@ -657,7 +661,12 @@ def make_text_only_pdf(path: Path, size: tuple[float, float], text: str, at: tup
     return path
 
 
-SCAN_FONT = Path("/usr/share/fonts/truetype/liberation/LiberationSerif-Regular.ttf")
+# Liberation Serif, given to Pillow by its file: the system's on Linux (Debian's fonts-liberation). Windows does not
+# have it: the tests download it with the fonts that come with Penfold, among its shared data (windows.yml).
+if sys.platform == "win32":
+    SCAN_FONT = font_file("LiberationSerif-Regular.ttf")
+else:
+    SCAN_FONT = Path("/usr/share/fonts/truetype/liberation/LiberationSerif-Regular.ttf")
 
 
 def make_scanned_pdf(  # noqa: PLR0913 (what the pages say, and how they were scanned)
