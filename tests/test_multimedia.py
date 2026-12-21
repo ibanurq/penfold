@@ -1,6 +1,7 @@
 """Multimedia on pages: read from a PDF with their file, opened or downloaded as an attachment's, locked and deleted."""
 
 import io
+import mimetypes
 import wave
 from collections.abc import Iterator
 from dataclasses import replace
@@ -156,7 +157,8 @@ def test_a_sound_annotation_is_a_sound_made_a_wav_file(tmp_path: Path) -> None:
     assert (found.file.name, found.file.made, found.file.mime_type, found.file.embedded) == (
         "",  # It has no name of its own: the interface names it after its type.
         ".wav",
-        "audio/x-wav",
+        # As the system names the type of WAV files: "audio/x-wav" on Debian, "audio/wav" on Windows.
+        mimetypes.guess_type("sound.wav", strict=False)[0],
         True,
     )
     with wave.open(io.BytesIO(document.attachment_data(found.file))) as made:
