@@ -17,7 +17,7 @@ from penfold.document.pdf_values import numbers
 from penfold.document.saving import save
 from penfold.document.sources import SourceFile
 from penfold.errors import SaveError
-from tests.sample_pdfs import make_pdf, make_pdf_with_odd_annotations, make_pdf_with_permissions
+from tests.sample_pdfs import make_pdf, make_pdf_with_odd_annotations, make_pdf_with_permissions, syntax_problems
 
 PAGE_WIDTHS = [100, 101, 102, 103, 104]
 URI = "https://example.org/"
@@ -108,7 +108,7 @@ def test_pages_are_saved_in_their_order_and_turn(document: OpenDocument) -> None
     with save_over(document) as pdf:
         assert widths(pdf) == [103, 100, 102, 104]
         assert [page.obj.get("/Rotate") for page in pdf.pages] == [180, None, None, None]
-        assert not pdf.check()
+        assert not syntax_problems(pdf)
     assert not document.is_modified
 
 
@@ -141,7 +141,7 @@ def test_the_outline_keeps_destinations_actions_and_style(document: OpenDocument
         assert (chapter.is_closed, int(chapter.obj.Count)) == (True, -2)
         assert web.action.URI == URI
         assert "/PageMode" not in pdf.Root  # Only chosen in Protection and Initial View.
-        assert not pdf.check()
+        assert not syntax_problems(pdf)
 
 
 def test_bookmarks_of_deleted_pages_are_left_out(document: OpenDocument) -> None:
@@ -230,7 +230,7 @@ def test_form_fields_of_deleted_pages_are_removed(document: OpenDocument) -> Non
     with save_over(document) as pdf:
         fields = pdf.Root.AcroForm.Fields
         assert [str(fields[index].T) for index in range(len(fields))] == ["kept"]
-        assert not pdf.check()
+        assert not syntax_problems(pdf)
 
 
 def test_saving_again_starts_from_the_pdf_as_it_was_opened(document: OpenDocument) -> None:

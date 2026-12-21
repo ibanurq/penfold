@@ -143,6 +143,16 @@ def source_spans(*paths: Path) -> Spans:
     return tuple(spans)
 
 
+def syntax_problems(pdf: pikepdf.Pdf) -> list[str]:
+    """What qpdf finds wrong in the syntax and structure of the PDF, as `qpdf --check` does: an empty list if nothing.
+
+    pikepdf 9.10 deprecated check() for check_pdf_syntax(), and 10 dropped it: Debian 13 has 9.5, with only check();
+    MSYS2, for the experimental Windows port, has 10.
+    """
+    problems: list[str] = pdf.check_pdf_syntax() if hasattr(pdf, "check_pdf_syntax") else pdf.check()
+    return problems
+
+
 def allowing(*permissions: str) -> pikepdf.Permissions:
     """Permissions of an encrypted PDF that allow only these (pikepdf names, as in PERMISSIONS)."""
     return pikepdf.Permissions(**{name: name in permissions for name in PERMISSIONS})

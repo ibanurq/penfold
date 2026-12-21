@@ -38,7 +38,7 @@ from penfold.document.document import OpenDocument  # noqa: E402
 from penfold.document.reshaping import can_move, can_resize, moved  # noqa: E402
 from penfold.document.saving import save  # noqa: E402
 from penfold.rendering.text_box import redrawn, text_box_pdf, text_height, with_text  # noqa: E402
-from tests.sample_pdfs import make_pdf  # noqa: E402
+from tests.sample_pdfs import make_pdf, syntax_problems  # noqa: E402
 from tests.test_appearance import floats  # noqa: E402
 
 RED = (0.965, 0.38, 0.318)
@@ -190,7 +190,7 @@ def test_it_is_saved_as_the_standard_keeps_it(tmp_path: Path) -> None:
         assert str(entry.DA) == "0 g /Helv 11 Tf"
         assert "/IC" in entry
         assert entry.AP.N.read_bytes().decode().endswith("/Box Do Q")  # The box over its line.
-    assert pikepdf.open(target).check() == []
+    assert syntax_problems(pikepdf.open(target)) == []
     with pikepdf.open(target) as pdf:
         (read,) = read_annotations(pdf)
     assert (read.kind, read.foreign_look) == (Kind.CALLOUT, ())
@@ -290,7 +290,7 @@ def test_a_cloudy_one_has_its_bumps_round_its_box_and_its_line_beside(tmp_path: 
         (read,) = read_annotations(pdf)
     assert (read.kind, read.style.cloudy, read.foreign_look) == (Kind.CALLOUT, True, ())
     assert read.rectangle == pytest.approx((left, top, right, bottom), abs=1e-3)
-    assert pikepdf.open(target).check() == []
+    assert syntax_problems(pikepdf.open(target)) == []
 
 
 def test_its_tip_goes_anywhere_in_its_page() -> None:

@@ -28,7 +28,7 @@ from penfold.document.commands.pages import DeletePages, RotatePages  # noqa: E4
 from penfold.document.document import OpenDocument  # noqa: E402
 from penfold.document.geometry import turn_rectangle  # noqa: E402
 from penfold.document.saving import save  # noqa: E402
-from tests.sample_pdfs import make_pdf  # noqa: E402
+from tests.sample_pdfs import make_pdf, syntax_problems  # noqa: E402
 
 YELLOW = (0.976, 0.941, 0.42)
 RED = (0.965, 0.38, 0.318)
@@ -217,7 +217,7 @@ def test_every_type_is_written_with_the_standards_entries(document: OpenDocument
             False,
             28,
         )
-    assert pikepdf.open(target).check() == []
+    assert syntax_problems(pikepdf.open(target)) == []
 
 
 def test_a_comment_is_drawn_with_three_lines_of_text(document: OpenDocument, tmp_path: Path) -> None:
@@ -256,7 +256,7 @@ def test_a_cloud_is_written_as_a_polygon_with_its_bumps(document: OpenDocument, 
         cloud_drawing = cloud.AP.N.read_bytes().decode()
         assert " c " in cloud_drawing.replace("\n", " ")  # Its bumps, curves.
         assert cloud_drawing.endswith(" h\nS")
-    assert pikepdf.open(target).check() == []
+    assert syntax_problems(pikepdf.open(target)) == []
 
 
 def test_a_cloud_whose_line_is_no_longer_cloudy_is_written_as_a_polygon(document: OpenDocument, tmp_path: Path) -> None:
@@ -291,7 +291,7 @@ def test_a_cloudy_rectangle_has_its_bumps_in_its_inner_margins(document: OpenDoc
         (read,) = read_annotations(pdf)
     assert (read.kind, read.style.cloudy, read.foreign_look) == (Kind.RECTANGLE, True, ())
     assert read.rectangle == pytest.approx((300, 535, 420, 590), abs=1e-3)  # Its outline, as it was made.
-    assert pikepdf.open(target).check() == []
+    assert syntax_problems(pikepdf.open(target)) == []
 
 
 def test_a_cloudy_circle_has_its_bumps_round_its_ellipse_in_its_inner_margins(
@@ -314,7 +314,7 @@ def test_a_cloudy_circle_has_its_bumps_round_its_ellipse_in_its_inner_margins(
         (read,) = read_annotations(pdf)
     assert (read.kind, read.style.cloudy, read.foreign_look) == (Kind.CIRCLE, True, ())
     assert read.rectangle == pytest.approx((440, 535, 560, 590), abs=1e-3)
-    assert pikepdf.open(target).check() == []
+    assert syntax_problems(pikepdf.open(target)) == []
 
 
 def test_highlighters_are_written_multiplied_over_the_text(document: OpenDocument, tmp_path: Path) -> None:
@@ -334,7 +334,7 @@ def test_highlighters_are_written_multiplied_over_the_text(document: OpenDocumen
         for written in (area, marker):
             assert str(written.AP.N.Resources.ExtGState.Look.BM) == "/Multiply"
         assert marker.AP.N.read_bytes().decode().split("\n").count("S") == 1  # One line: crossed, not darker.
-        assert pdf.check() == []
+        assert syntax_problems(pdf) == []
     read = OpenDocument.open(target).annotations  # From the top: the freehand drawing first.
     assert [(item.kind, item.highlighter, item.color, item.foreign_look) for item in read] == [
         (Kind.FREEHAND, True, YELLOW, ()),
@@ -492,7 +492,7 @@ def test_their_format_is_written_as_the_standard_keeps_it(document: OpenDocument
         assert (float(freehand.BS.W), str(freehand.BS.S), float(freehand.CA)) == (4.0, "/S", 0.5)
         assert "/CA" not in line  # opaque
         assert "/CA" not in comment
-    assert pikepdf.open(target).check() == []
+    assert syntax_problems(pikepdf.open(target)) == []
 
 
 @pytest.mark.parametrize("formatted", [False, True])

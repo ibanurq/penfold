@@ -37,7 +37,7 @@ from penfold.rendering.text_box import (  # noqa: E402
     written_frame,
     written_height,
 )
-from tests.sample_pdfs import make_pdf  # noqa: E402
+from tests.sample_pdfs import make_pdf, syntax_problems  # noqa: E402
 from tests.test_appearance import floats  # noqa: E402
 
 BLUE = (0.6, 0.757, 0.945)
@@ -95,7 +95,7 @@ def test_it_is_saved_with_its_entries_and_its_fonts_inside(tmp_path: Path) -> No
         fonts = entry.AP.N.Resources.Font
         names = [font_name(fonts[name]) for name in fonts.keys() if "/FontFile2" in font_descriptor(fonts[name])]  # noqa: SIM118 (a PDF dictionary)
         assert any("LiberationSans" in name for name in names)  # Inside, only with the characters used.
-    assert pikepdf.open(target).check() == []
+    assert syntax_problems(pikepdf.open(target)) == []
 
 
 def test_its_format_is_saved(tmp_path: Path) -> None:
@@ -134,7 +134,7 @@ def test_a_cloudy_border_goes_round_its_box_in_its_inner_margins(tmp_path: Path)
         (read,) = read_annotations(pdf)
     assert (read.kind, read.style.cloudy, read.foreign_look) == (Kind.TEXT_BOX, True, ())
     assert read.rectangle == pytest.approx(made.rectangle, abs=1e-3)  # Its box, as it was made.
-    assert pikepdf.open(target).check() == []
+    assert syntax_problems(pikepdf.open(target)) == []
 
 
 def test_one_in_liberation_mono_is_saved_and_read_again(tmp_path: Path) -> None:

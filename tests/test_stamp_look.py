@@ -16,7 +16,7 @@ from penfold.document.stamps import BLUE, GREEN, RED, STAMP_GROUPS, STAMPS
 from penfold.rendering.annotation_painter import paint_annotations
 from penfold.rendering.layout import ShownPage
 from penfold.rendering.stamp_look import HEIGHT, stamp_drawing, stamp_size
-from tests.sample_pdfs import make_pdf
+from tests.sample_pdfs import make_pdf, syntax_problems
 from tests.test_images import near, only, pixel, render
 
 CENTIMETRE = 72 / 2.54
@@ -89,7 +89,7 @@ def test_it_is_saved_with_its_name_its_colour_and_its_drawing(tmp_path: Path) ->
         (again,) = read_annotations(pdf)
     assert (again.kind, again.stamp, again.managed) == (Kind.STAMP, "Approved", False)
     assert again.color == pytest.approx(GREEN, abs=0.001)
-    assert pikepdf.open(target).check() == []
+    assert syntax_problems(pikepdf.open(target)) == []
 
 
 def test_its_letters_go_inside(tmp_path: Path) -> None:
