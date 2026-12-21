@@ -31,12 +31,11 @@ jobs:
       - name: Install the MSYS2 packages
         run: pacman --sync --needed --noconfirm $(grep --invert-match '^#' build-aux/windows/msys2-packages.txt)
       - name: Build with Meson
-        # The build the tests make (tests/conftest.py), here where what Meson says can be read if it fails; without
-        # MSYSTEM, as the tests run.
+        # The build the tests make (tests/conftest.py), here where what Meson says can be read if it fails; with MSYSTEM
+        # empty, as the tests run.
         run: |
-          unset MSYSTEM
-          meson setup ../build
-          meson compile -C ../build
+          MSYSTEM= meson setup ../build
+          MSYSTEM= meson compile -C ../build
       - name: Enlarge the screen
         # It is 1024x768, and Windows keeps every window within the screen: the tests that size the window (the
         # 1280x860 it takes with a document, the 1400 pixels for the side panel) need more room, as they have on Linux.
@@ -64,9 +63,10 @@ jobs:
         # Even if the build failed: the tests that do not need it still show what fails on Windows. GTK draws with
         # cairo, without a GPU, as on Linux. A test still running after ten minutes shows where every thread is and
         # stops the tests: on Windows, a fatal error of GLib opens a window that waits for someone to close it.
-        # Without MSYSTEM, which MSYS2's terminal sets and Penfold will not have: with it, MSYS2's Python writes paths
-        # with "/", the folders it reads give them with "\", and two equal paths compare different.
+        # MSYSTEM empty, which MSYS2's Python takes as not set, as it will be for Penfold: set, that Python writes
+        # paths with "/", the folders it reads give them with "\", and two equal paths compare different. Empty, not
+        # taken away: MSYS2 sets it again in the programs it starts.
         if: ${{ !cancelled() }}
         env:
           GSK_RENDERER: cairo
-        run: env -u MSYSTEM python -m pytest -o faulthandler_timeout=600 -o faulthandler_exit_on_timeout=true
+        run: MSYSTEM= python -m pytest -o faulthandler_timeout=600 -o faulthandler_exit_on_timeout=true
