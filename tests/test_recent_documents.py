@@ -192,6 +192,23 @@ def test_invalid_documents_in_the_file_are_left_out(tmp_path: Path) -> None:
     assert positions == [ReadingPosition(2, 0.5, Fit.WIDTH, 1.0)] + [None] * 4
 
 
+def test_watching_tells_the_changes_of_the_history_and_not_of_others_in_its_folder(tmp_path: Path) -> None:
+    recent = history(tmp_path)
+    told: list[bool] = []
+    monitor = recent.watch(lambda: told.append(True))
+    try:
+        (recent.path.parent / "other.json").write_text("{}", encoding="utf-8")
+        wait_until_stable(lambda: len(told), settle=1.0)
+        assert told == []
+        recent.remember(tmp_path / "a.pdf")  # The first time: a file takes the place of none.
+        wait_until(lambda: bool(told))
+        told.clear()
+        recent.remember(tmp_path / "b.pdf")  # Then, the place of the one before.
+        wait_until(lambda: bool(told))
+    finally:
+        monitor.cancel()
+
+
 def test_a_file_that_cannot_be_written_is_only_logged(tmp_path: Path) -> None:
     blocked = tmp_path / "blocked"
     blocked.write_text("a file where the folder should be")

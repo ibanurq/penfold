@@ -82,10 +82,7 @@ class PenfoldPreferencesDialog(Adw.PreferencesDialog):
         self._bind_history_option(self.last_document_row, OPEN_LAST_DOCUMENT_KEY)
         # The history may change while the dialogue is open (lowering the number, another window): the button follows
         # its file.
-        self._history_monitor = Gio.File.new_for_path(str(self._history.path)).monitor_file(
-            Gio.FileMonitorFlags.WATCH_MOVES, None
-        )
-        self._history_monitor.connect("changed", lambda *_args: self._show_clear_history())
+        self._history_monitor = self._history.watch(self._show_clear_history)
         self.connect("closed", lambda _dialog: self._history_monitor.cancel())
         self.clear_history_row.connect("activated", self._on_clear_history_activated)
         self._show_clear_history()

@@ -227,13 +227,7 @@ class DocumentOpening:
         self._recent_action = Gio.SimpleAction(name="recent-documents")
         self._recent_action.connect("activate", lambda _action, _parameter: GLib.idle_add(self._show_menu_recent))
         window.add_action(self._recent_action)
-        try:  # Watching a file needs its folder: the history makes it only when it first writes.
-            self._history.path.parent.mkdir(parents=True, exist_ok=True)
-        except OSError:
-            logger.warning("Could not make the folder of the history", exc_info=True)
-        monitor = Gio.File.new_for_path(str(self._history.path)).monitor_file(Gio.FileMonitorFlags.WATCH_MOVES, None)
-        monitor.connect("changed", lambda *_args: self._on_history_changed())
-        self._history_monitor = monitor
+        self._history_monitor = self._history.watch(self._on_history_changed)
         self.show_recent_documents()
 
     def _new_recent_popover(self) -> RecentPopover:

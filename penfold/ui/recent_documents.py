@@ -125,6 +125,29 @@ class RecentDocuments:
         except OSError:
             logger.warning("Could not clear the history in %s", self.path, exc_info=True)
 
+    def watch(self, changed: Callable[[], None]) -> Gio.FileMonitor:
+        """Call changed whenever the file with the history changes (another window remembers a document, say).
+
+        Return what watches it, to cancel it. Its folder is watched, made first if need be (it cannot be watched
+        otherwise), and not the file: each change puts a new file in its place, and on Windows a watcher of the file
+        is not told when a file takes its place.
+        """
+        try:
+            self.path.parent.mkdir(parents=True, exist_ok=True)
+        except OSError:
+            logger.warning("Could not make the folder of the history", exc_info=True)
+        folder = Gio.File.new_for_path(str(self.path.parent))
+        monitor = folder.monitor_directory(Gio.FileMonitorFlags.WATCH_MOVES, None)
+        name = self.path.name
+
+        def on_changed(_monitor: Gio.FileMonitor, file: Gio.File, other: Gio.File | None, _event: object) -> None:
+            # Put in place, the file written aside is renamed to it: the history is then the other file.
+            if name in (file.get_basename(), other.get_basename() if other is not None else None):
+                changed()
+
+        monitor.connect("changed", on_changed)
+        return monitor
+
     def _read(self) -> list[_Entry]:
         try:
             content = json.loads(self.path.read_text(encoding="utf-8"))
