@@ -50,10 +50,13 @@ def test_with_files_of_the_log_it_says_where_they_are_without_the_users_folder(
 ) -> None:
     from penfold.ui.debug_info import debug_info
 
-    log = SessionLog("/home/alex")
-    log.folder = Path("/home/alex/.local/state/penfold/logs")
+    # Both written as the system writes paths: on Windows, with backslashes.
+    home = Path("/home/alex")
+    log = SessionLog(str(home))
+    log.folder = home / ".local" / "state" / "penfold" / "logs"
     penfold_and_system = debug_info(open_window(application), log).split("\n\n")[0].split("\n")
-    assert penfold_and_system[-1] == "Log files: ~/.local/state/penfold/logs (this session and the 4 before)"
+    folder = Path("~", ".local", "state", "penfold", "logs")
+    assert penfold_and_system[-1] == f"Log files: {folder} (this session and the 4 before)"
 
 
 def test_without_files_of_the_log_it_does_not_say_where_they_are(application: "PenfoldApplication") -> None:
