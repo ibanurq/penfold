@@ -89,9 +89,15 @@ analysis = Analysis(
 )
 
 # The settings of GTK and Penfold together, compiled by build-installer.sh, in place of GTK's alone. And no list of the
-# icons of a theme: made in MSYS2, it does not have Penfold's.
+# icons of a theme: made in MSYS2, it does not have Penfold's. Nor the icons of MSYS2's own programs (its terminal),
+# which PyInstaller finds in their folder, next to that of the packages Penfold uses.
 left_out = {"gschemas.compiled", "icon-theme.cache"}
-analysis.datas = [entry for entry in analysis.datas if Path(entry[0]).name not in left_out]
+own_programs = msys2.parent / "usr"
+analysis.datas = [
+    entry
+    for entry in analysis.datas
+    if Path(entry[0]).name not in left_out and not Path(entry[1]).is_relative_to(own_programs)
+]
 schemas = "glib-2.0/schemas/gschemas.compiled"
 analysis.datas.append((f"share/{schemas}", str(staged_data / schemas), "DATA"))
 
