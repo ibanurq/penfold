@@ -1,7 +1,10 @@
-"""What Penfold tells of Windows to whoever looks into a problem."""
+"""What Penfold tells of Windows to whoever looks into a problem, and where it keeps the log of a session."""
 
 import platform
 import sys
+from pathlib import Path
+
+from gi.repository import GLib
 
 # Only for Windows, where penfold/system/ picks it: checking the types for Linux skips the rest of this file.
 assert sys.platform == "win32"
@@ -17,3 +20,11 @@ def system_name() -> str:
 def package_name() -> str | None:
     """None: run from its code, with MSYS2's libraries."""
     return None
+
+
+def log_folder() -> Path | None:
+    r"""Penfold's own, in the user's local application data (%LOCALAPPDATA%\penfold\logs).
+
+    Windows has no terminal for the programs started from it: the log of each session goes to a file there too.
+    """
+    return Path(GLib.get_user_state_dir()) / "penfold" / "logs"

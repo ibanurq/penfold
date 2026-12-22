@@ -1,4 +1,4 @@
-"""What Penfold tells of Linux to whoever looks into a problem: the names of the system and its desktop, its package."""
+"""What Penfold tells of Linux to whoever looks into a problem (the system, its desktop, its package); no log files."""
 
 import sys
 from pathlib import Path
@@ -53,3 +53,7 @@ def test_the_package_is_the_flatpak_only_in_it(monkeypatch: pytest.MonkeyPatch) 
     assert diagnostics.package_name() == "Flatpak"
     monkeypatch.setattr(flatpak, "in_flatpak", lambda: False)
     assert diagnostics.package_name() is None
+
+
+def test_the_log_of_a_session_is_kept_in_no_file_there_is_the_terminal() -> None:
+    assert diagnostics.log_folder() is None

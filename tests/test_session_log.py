@@ -10,7 +10,7 @@ from pathlib import Path
 
 import pytest
 
-from penfold import session_log
+from penfold import config, session_log
 from penfold.errors import PenfoldError
 from penfold.session_log import KeptMessages, PathHider, SessionLog
 
@@ -144,6 +144,76 @@ def test_nothing_is_kept_before_a_message(log: SessionLog) -> None:
     assert log.text() == ""
 
 
+def test_the_file_of_a_session_starts_with_penfold_the_system_and_when_then_what_was_kept(
+    log: SessionLog, logger: logging.Logger, tmp_path: Path
+) -> None:
+    logger.warning("Could not save %s", Path("/home/alex/Facturas/factura.pdf"))
+    handler = log.open_file(tmp_path)
+    handler.stream.close()
+    heading, message = (tmp_path / "penfold.log").read_text(encoding="utf-8").splitlines()
+    started = r"\d{4}-\d\d-\d\d \d\d:\d\d:\d\d"
+    assert re.fullmatch(rf"Penfold {re.escape(config.VERSION)} on .+, started {started}", heading)
+    assert message.endswith("WARNING penfold.test: Could not save <file 1.pdf>")
+
+
+def test_the_messages_after_go_to_the_file_too_without_names(
+    log: SessionLog, logger: logging.Logger, tmp_path: Path
+) -> None:
+    handler = log.open_file(tmp_path)
+    logger.addHandler(handler)
+    try:
+        logger.warning("Could not save %s", Path("/home/alex/Facturas/factura.pdf"))
+        logger.warning("Could not open %s again", Path("/home/alex/Facturas/factura.pdf"))
+    finally:
+        logger.removeHandler(handler)
+        handler.stream.close()
+    lines = (tmp_path / "penfold.log").read_text(encoding="utf-8").splitlines()
+    messages = [line.split(": ", 1)[1] for line in lines[1:]]
+    assert messages == ["Could not save <file 1.pdf>", "Could not open <file 1.pdf> again"]
+
+
+def test_the_files_of_the_sessions_before_move_back_and_the_oldest_goes(log: SessionLog, tmp_path: Path) -> None:
+    names = ["penfold.log", *(f"penfold.{number}.log" for number in range(1, session_log.KEPT_SESSIONS))]
+    for number, name in enumerate(names):
+        (tmp_path / name).write_text(f"session {number}", encoding="utf-8")
+    log.open_file(tmp_path).stream.close()
+    assert sorted(path.name for path in tmp_path.iterdir()) == sorted(names)
+    assert [(tmp_path / name).read_text(encoding="utf-8") for name in names[1:]] == [
+        f"session {number}" for number in range(session_log.KEPT_SESSIONS - 1)
+    ]
+    assert (tmp_path / "penfold.log").read_text(encoding="utf-8").startswith("Penfold ")
+
+
+def test_the_folder_of_the_files_is_made_if_it_is_not_there(log: SessionLog, tmp_path: Path) -> None:
+    log.open_file(tmp_path / "penfold" / "logs").stream.close()
+    assert (tmp_path / "penfold" / "logs" / "penfold.log").is_file()
+
+
+def test_a_folder_that_cannot_be_made_is_an_error(log: SessionLog, tmp_path: Path) -> None:
+    (tmp_path / "penfold").write_text("a file, not a folder", encoding="utf-8")
+    with pytest.raises((NotADirectoryError, FileExistsError)):  # Linux's error, and Windows'
+        log.open_file(tmp_path / "penfold" / "logs")
+
+
+def test_a_file_too_big_says_that_the_rest_is_left_out(
+    log: SessionLog, logger: logging.Logger, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(session_log, "FILE_LIMIT", 300)
+    handler = log.open_file(tmp_path)
+    logger.addHandler(handler)
+    try:
+        for number in range(20):
+            logger.warning("message %d", number)
+    finally:
+        logger.removeHandler(handler)
+        handler.stream.close()
+    lines = (tmp_path / "penfold.log").read_text(encoding="utf-8").splitlines()
+    assert lines[-1] == session_log.LEFT_OUT
+    assert re.search(r"message \d+$", lines[-2])
+    assert "message 19" not in lines
+    assert sum(len(line.encode()) + 1 for line in lines[:-1]) <= session_log.FILE_LIMIT
+
+
 # Run apart: GLib takes its writer once in a process, and Penfold's way of logging stays for the rest of it.
 SESSION = """
 import logging
@@ -220,3 +290,34 @@ def test_the_terminal_shows_them_as_before_with_their_names(session: subprocess.
     assert "Gtk-WARNING **" in terminal
     assert "ValueError: in a callback" in terminal
     assert "what GLib only shows when asked to" not in terminal
+
+
+# Run apart too: Penfold ends in a crash, after writing its log in a file.
+CRASH = """
+import faulthandler
+import logging
+import sys
+from pathlib import Path
+
+from gi.repository import GLib
+
+from penfold import session_log
+
+session_log.start()
+logging.getLogger("penfold.test").warning("Before the file: %s", Path(GLib.get_home_dir()) / "factura.pdf")
+session_log.current().keep_in_file(Path(sys.argv[1]))
+fields = {"MESSAGE": GLib.Variant("s", "a warning of GTK")}
+GLib.log_variant("Gtk", GLib.LogLevelFlags.LEVEL_WARNING, GLib.Variant("a{sv}", fields))
+faulthandler._sigsegv()
+"""
+
+
+def test_the_file_has_what_came_before_and_after_and_where_penfold_crashed(tmp_path: Path) -> None:
+    arguments = [sys.executable, "-c", CRASH, str(tmp_path)]
+    crashed = subprocess.run(arguments, cwd=PROJECT_DIRECTORY, capture_output=True, timeout=60, check=False)
+    assert crashed.returncode != 0
+    lines = (tmp_path / "penfold.log").read_text(encoding="utf-8", errors="replace").splitlines()
+    assert lines[0].startswith(f"Penfold {config.VERSION} on ")
+    assert lines[1].endswith(" WARNING penfold.test: Before the file: <file 1.pdf>")
+    assert lines[2].endswith(" WARNING Gtk: a warning of GTK")
+    assert "Fatal Python error: Segmentation fault" in lines[3:]

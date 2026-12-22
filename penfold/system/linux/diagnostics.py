@@ -1,4 +1,4 @@
-"""What Penfold tells of Linux to whoever looks into a problem."""
+"""What Penfold tells of Linux to whoever looks into a problem; the log of a session is in the terminal there."""
 
 import os
 import shlex
@@ -26,6 +26,11 @@ def system_name() -> str:
 def package_name() -> str | None:
     """The package Penfold came in, "Flatpak"; None run from its code."""
     return "Flatpak" if flatpak.in_flatpak() else None
+
+
+def log_folder() -> Path | None:
+    """None: the log of a session is in the terminal, as for any program of GNOME, or in the journal."""
+    return None
 
 
 def release_name(release_file: Path) -> str | None:

@@ -14,7 +14,7 @@ from gi.repository import Adw, Gdk, GLib, Gtk, Poppler
 
 from penfold import config
 from penfold.recognition import tesseract
-from penfold.session_log import SessionLog
+from penfold.session_log import KEPT_SESSIONS, SessionLog
 from penfold.system import diagnostics
 
 # The name of the file it is saved in, as libadwaita offers it.
@@ -23,11 +23,14 @@ FILE_NAME = "penfold-debug-info.txt"
 
 def debug_info(window: Gtk.Window | None, log: SessionLog) -> str:
     """What About shows for a window: Penfold and the system, the versions of the libraries, and the log so far."""
-    return "\n\n".join((_penfold_and_system(window), _library_versions(), _session(log)))
+    return "\n\n".join((_penfold_and_system(window, log), _library_versions(), _session(log)))
 
 
-def _penfold_and_system(window: Gtk.Window | None) -> str:
-    """Penfold's version and package, the system with its kind of screen, the language, and how GTK draws the window."""
+def _penfold_and_system(window: Gtk.Window | None, log: SessionLog) -> str:
+    """Penfold's version and package, the system with its kind of screen, the language, and how GTK draws the window.
+
+    Also where the files of the log are, if it has them (on Windows), with the user's folder hidden.
+    """
     package = diagnostics.package_name()
     lines = [
         f"Penfold {config.VERSION}" + (f" ({package})" if package else ""),
@@ -37,6 +40,8 @@ def _penfold_and_system(window: Gtk.Window | None) -> str:
     renderer = window.get_renderer() if window is not None else None
     if renderer is not None:
         lines.append(f"Renderer: {renderer.__gtype__.name}")
+    if log.folder is not None:
+        lines.append(f"Log files: {log.hider.hide(str(log.folder))} (this session and the {KEPT_SESSIONS - 1} before)")
     return "\n".join(lines)
 
 

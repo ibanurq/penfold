@@ -45,6 +45,23 @@ def test_it_gives_the_version_of_each_library(application: "PenfoldApplication")
     assert all(re.fullmatch(r"\S+ \d+\.\d+\S*", line) for line in versions), versions
 
 
+def test_with_files_of_the_log_it_says_where_they_are_without_the_users_folder(
+    application: "PenfoldApplication",
+) -> None:
+    from penfold.ui.debug_info import debug_info
+
+    log = SessionLog("/home/alex")
+    log.folder = Path("/home/alex/.local/state/penfold/logs")
+    penfold_and_system = debug_info(open_window(application), log).split("\n\n")[0].split("\n")
+    assert penfold_and_system[-1] == "Log files: ~/.local/state/penfold/logs (this session and the 4 before)"
+
+
+def test_without_files_of_the_log_it_does_not_say_where_they_are(application: "PenfoldApplication") -> None:
+    from penfold.ui.debug_info import debug_info
+
+    assert "Log files:" not in debug_info(open_window(application), SessionLog("/home/alex"))
+
+
 def test_without_a_window_it_does_not_say_how_one_is_drawn() -> None:
     from penfold.ui.debug_info import debug_info
 
