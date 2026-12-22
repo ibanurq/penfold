@@ -108,7 +108,8 @@ PORTABLE_MODULES = frozenset(
 ACCEPTED_NAMES = {
     "os": frozenset({"O_CREAT", "O_EXCL", "O_WRONLY", "close", "open"}),
     "sys": frozenset({"argv"}),
-    "subprocess": frozenset({"CalledProcessError", "CompletedProcess", "PIPE", "Popen", "run"}),
+    # Not starting a program: on Windows, it needs to be told not to open a window (penfold/system/programs.py).
+    "subprocess": frozenset({"CompletedProcess"}),
     "shutil": frozenset({"copy2", "copyfile", "copymode", "move", "rmtree"}),
     "mimetypes": frozenset({"guess_type"}),
     "GLib": frozenset(
@@ -453,6 +454,8 @@ def test_only_windows_own_code_uses_what_only_windows_has() -> None:
         "import os\nos.startfile(path)",
         "import subprocess\nsubprocess.run(arguments, creationflags=subprocess.CREATE_NO_WINDOW)",
         "import subprocess\nsubprocess.STARTUPINFO()",
+        "import subprocess\nsubprocess.Popen(arguments, stdout=subprocess.PIPE)",
+        "from subprocess import run",
         'import ctypes\nctypes.WinDLL("shell32")',
         "import sys\nsys.getwindowsversion()",
         "import os\nos.add_dll_directory(folder)",
@@ -506,7 +509,7 @@ def test_finds_what_depends_on_the_system(source: str) -> None:
         'Path(folder).joinpath("usr", "share")',
         '"/" + name',
         "import os\nos.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL)",
-        "from subprocess import CalledProcessError, run",
+        "from subprocess import CompletedProcess",
         "import sys\nPenfoldApplication().run(sys.argv)",
         "from collections.abc import Callable",
         "from gi.repository import Adw, Gio, GLib, Gtk\nGLib.idle_add(show)",

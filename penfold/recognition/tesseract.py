@@ -63,11 +63,14 @@ def installed_languages(program: str) -> set[str]:
         RecognitionError: Tesseract does not say.
     """
     try:
-        listed = subprocess.run([program, "--list-langs"], capture_output=True, text=True, check=True)
-    except (OSError, subprocess.CalledProcessError) as error:
+        listing = programs.start_program([program, "--list-langs"])
+        listed, _errors = listing.communicate()
+    except OSError as error:
         raise RecognitionError(PROGRAM) from error
+    if listing.returncode != 0:
+        raise RecognitionError(PROGRAM)
     # The first line says where they are; then one code a line.
-    codes = {line.strip() for line in listed.stdout.splitlines()[1:]}
+    codes = {line.strip() for line in listed.decode(errors="replace").splitlines()[1:]}
     return {code for code in codes if code and code != ORIENTATION_DATA}
 
 
@@ -97,7 +100,7 @@ class _Run:
     def __init__(self, arguments: list[str]) -> None:
         """Prepare running Tesseract with these arguments (the program first)."""
         self._arguments = arguments
-        self._process: subprocess.Popen[bytes] | None = None
+        self._process: programs.RunningProgram | None = None
         self._stopped = threading.Event()
         self._lock = threading.Lock()
 
@@ -111,7 +114,7 @@ class _Run:
             if self._stopped.is_set():
                 return None
             try:
-                self._process = subprocess.Popen(self._arguments, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+                self._process = programs.start_program(self._arguments)
             except OSError as error:
                 raise RecognitionError(PROGRAM) from error
         output, errors = self._process.communicate()
