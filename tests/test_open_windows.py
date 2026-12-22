@@ -208,14 +208,31 @@ def test_open_with_a_pdf_already_open_brings_its_window_to_the_front(
     assert len(application.get_windows()) == windows
 
 
-def test_open_with_a_pdf_not_open_still_uses_an_empty_window(
-    application: "PenfoldApplication", window: "PenfoldWindow", other: "PenfoldWindow", report: Path, tmp_path: Path
-) -> None:
+@pytest.fixture
+def behind(window: "PenfoldWindow", other: "PenfoldWindow", tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Focus:
+    """The window is empty, and behind the other one, which shows notes.pdf."""
     open_and_wait(other, make_pdf(tmp_path / "notes.pdf"))
+    return Focus(monkeypatch, other, window)
+
+
+def test_open_with_a_pdf_not_open_uses_an_empty_window_brought_to_the_front(
+    application: "PenfoldApplication", window: "PenfoldWindow", behind: Focus, report: Path
+) -> None:
     application.do_open([Gio.File.new_for_path(str(report))], 1, "")
     process_pending_events()
     assert window.document is not None
     assert window.document.path == report
+    assert behind.presented == [window]
+
+
+def test_open_with_several_pdfs_merges_them_in_an_empty_window_brought_to_the_front(
+    application: "PenfoldApplication", window: "PenfoldWindow", behind: Focus, report: Path, tmp_path: Path
+) -> None:
+    files = [Gio.File.new_for_path(str(path)) for path in (report, tmp_path / "notes.pdf")]
+    application.do_open(files, len(files), "")
+    process_pending_events()
+    assert window.get_visible_dialog() is not None
+    assert behind.presented == [window]
 
 
 def test_the_pdf_of_the_window_itself_does_nothing_even_with_changes(

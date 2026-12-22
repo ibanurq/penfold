@@ -101,14 +101,14 @@ class PenfoldApplication(Adw.Application):
     def do_open(self, files: Sequence[Gio.File], _n_files: int, _hint: str) -> None:
         """Open a PDF from the desktop in an empty window, the active one first, or else in a new window.
 
-        One already open in a window is not opened twice: that window comes to the front. Several at once open Merge
-        PDFs with them in the list, in an empty window.
+        One already open in a window is not opened twice. Several at once open Merge PDFs with them in the list, in an
+        empty window. Whichever window it is, it comes to the front: from the desktop, GNOME lets it, as the file
+        manager hands over its permission.
         """
         paths = [Path(path) for file in files if (path := file.get_path()) is not None]
         if len(paths) > 1:
             self._empty_window().document_opening.merge_files(paths)
         elif paths:
-            # From the desktop, GNOME lets the window come forward: the file manager hands over its permission.
             showing = window_showing(self, paths[0])
             if showing is not None:
                 showing.present()
@@ -122,12 +122,14 @@ class PenfoldApplication(Adw.Application):
         return window
 
     def _empty_window(self) -> PenfoldWindow:
+        """Bring an empty window to the front, the active one first, or else open a new one, and return it."""
         windows = [window for window in self.get_windows() if isinstance(window, PenfoldWindow) and window.is_empty]
+        if not windows:
+            return self.new_window()
         active = self.get_active_window()
-        if active in windows:
-            assert isinstance(active, PenfoldWindow)
-            return active
-        return windows[0] if windows else self.new_window()
+        window = next((window for window in windows if window is active), windows[0])
+        window.present()
+        return window
 
     def _show_style(self) -> None:
         """Dark in night mode, as the pages; otherwise the style of the system."""
