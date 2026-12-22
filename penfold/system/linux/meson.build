@@ -2,6 +2,7 @@ install_data(
   '__init__.py',
   'file_types.py',
   'flatpak.py',
+  'folders.py',
   'fonts.py',
   'localization.py',
   'opening.py',

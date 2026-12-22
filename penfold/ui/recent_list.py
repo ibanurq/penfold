@@ -7,8 +7,9 @@ from collections.abc import Callable
 from gettext import gettext as _
 from pathlib import Path
 
-from gi.repository import GLib, GObject, Gtk
+from gi.repository import GObject, Gtk
 
+from penfold.system.folders import shown_folder
 from penfold.ui.recent_documents import RecentDocuments
 from penfold.ui.shortened_label import shortened_label
 
@@ -16,17 +17,6 @@ from penfold.ui.shortened_label import shortened_label
 # not fit is shortened in the middle, and shown whole on hovering it. Beyond its height, the list scrolls.
 LIST_WIDTH = 360
 LIST_MAX_HEIGHT = 560
-
-
-def shown_folder(document: Path) -> str:
-    """The folder of a document as the list shows it, with the home folder as "~" ("~/Documents/Home")."""
-    folder = document.absolute().parent
-    home = Path(GLib.get_home_dir())
-    if folder == home:
-        return "~"
-    if folder.is_relative_to(home):
-        return str(Path("~") / folder.relative_to(home))
-    return str(folder)
 
 
 class RecentList(Gtk.ListBox):
@@ -66,7 +56,8 @@ class RecentList(Gtk.ListBox):
 
     def _row(self, document: Path) -> Gtk.ListBoxRow:
         name = shortened_label(document.name)
-        folder = shortened_label(shown_folder(document))
+        # Its folder, as the system writes folders: on Linux, "~/Documents/Home"; on Windows, whole.
+        folder = shortened_label(shown_folder(document.absolute().parent))
         folder.add_css_class("caption")
         folder.add_css_class("dim-label")
         texts = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2, hexpand=True, valign=Gtk.Align.CENTER)

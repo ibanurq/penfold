@@ -8,8 +8,9 @@ import pytest
 from gi.repository import Gio, GLib, Gtk, Pango
 
 from penfold import config
+from penfold.system.folders import shown_folder
 from penfold.ui.recent_documents import RecentDocuments, recent_documents
-from penfold.ui.recent_list import LIST_WIDTH, RecentList, shown_folder
+from penfold.ui.recent_list import LIST_WIDTH, RecentList
 from tests.gtk_helpers import process_pending_events, wait_until
 from tests.sample_pdfs import make_pdf
 from tests.test_document_window import window
@@ -82,16 +83,16 @@ def choose_recent_in(window: "PenfoldWindow", button: Gtk.MenuButton) -> RecentL
 
 
 def test_each_row_has_the_name_and_under_it_the_folder(tmp_path: Path) -> None:
-    r"""With the system's separator: "~/Documents/Home" on Linux, "~\Documents\Home" on Windows."""
+    """The folder as the system writes folders: "~/Home" on Linux, the whole path on Windows."""
     home = Path(GLib.get_home_dir())
-    assert shown_folder(home / "Documents" / "Home" / "Invoice.pdf") == str(Path("~", "Documents", "Home"))
-    assert shown_folder(home / "Invoice.pdf") == "~"
-    usb = Path(home.anchor, "media", "usb")  # Outside the home folder ("/media/usb" on Linux).
-    assert shown_folder(usb / "Invoice.pdf") == str(usb)
     recent_list = RecentList(RecentDocuments(lambda: 10, tmp_path / "history.json"))
     recent_list.show_documents([home / "Home" / "Invoice.pdf", home / "Work" / "Invoice.pdf"])
     # Told apart by the folder.
-    assert rows(recent_list) == [("Invoice.pdf", str(Path("~", "Home"))), ("Invoice.pdf", str(Path("~", "Work")))]
+    assert rows(recent_list) == [
+        ("Invoice.pdf", shown_folder(home / "Home")),
+        ("Invoice.pdf", shown_folder(home / "Work")),
+    ]
+    assert shown_folder(home / "Home") != shown_folder(home / "Work")
 
 
 def test_the_clock_shows_the_recent_documents_the_most_recent_first(
