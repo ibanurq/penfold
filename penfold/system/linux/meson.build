@@ -4,6 +4,7 @@ install_data(
   'file_types.py',
   'files.py',
   'flatpak.py',
+  'focus.py',
   'folders.py',
   'fonts.py',
   'localization.py',

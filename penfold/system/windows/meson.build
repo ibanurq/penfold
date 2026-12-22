@@ -3,6 +3,7 @@ install_data(
   'diagnostics.py',
   'file_types.py',
   'files.py',
+  'focus.py',
   'folders.py',
   'fonts.py',
   'installation.py',

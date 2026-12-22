@@ -7,6 +7,7 @@ from pathlib import Path
 from gi.repository import Adw, Gio, GLib, Gtk
 
 from penfold import config, session_log
+from penfold.system.focus import hand_over_focus
 from penfold.ui.about import DONATION_URL, present_about_dialog
 from penfold.ui.dark_pages import NIGHT_MODE_KEY
 from penfold.ui.file_dialogs import pdf_file_dialog
@@ -72,9 +73,15 @@ class PenfoldApplication(Adw.Application):
         self._show_style()
 
     def do_handle_local_options(self, options: GLib.VariantDict) -> int:
-        """Open an empty window with --new-window (New Window in the dock's menu), even from a second launch."""
+        """Open an empty window with --new-window (New Window in the dock's menu), even from a second launch.
+
+        A second launch hands over the focus before anything else, so that the window that shows what it asks for, of
+        the Penfold running, comes to the front.
+        """
+        self.register(None)
+        if self.get_is_remote():
+            hand_over_focus()
         if options.contains("new-window"):
-            self.register(None)
             self.activate_action("new-window", None)
             return 0
         return -1

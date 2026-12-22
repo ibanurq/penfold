@@ -4,7 +4,8 @@ import re
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from gi.repository import Adw, Gio, Gtk
+import pytest
+from gi.repository import Adw, Gio, GLib, Gtk
 
 from penfold import config
 from tests.gtk_helpers import process_pending_events
@@ -36,6 +37,18 @@ def test_activating_again_reuses_the_window(application: "PenfoldApplication") -
     application.activate()
     process_pending_events()
     assert len(application.get_windows()) == 1
+
+
+@pytest.mark.parametrize("started_again", [True, False])
+def test_only_a_penfold_started_again_hands_over_the_focus(
+    application: "PenfoldApplication", monkeypatch: pytest.MonkeyPatch, *, started_again: bool
+) -> None:
+    handed_over: list[bool] = []
+    monkeypatch.setattr("penfold.application.hand_over_focus", lambda: handed_over.append(True))
+    monkeypatch.setattr(application, "get_is_remote", lambda: started_again)
+    # Without options of its own, it goes on: it opens the files it was started with, if any.
+    assert application.do_handle_local_options(GLib.VariantDict()) == -1
+    assert handed_over == ([True] if started_again else [])
 
 
 def test_menu_actions_are_enabled(application: "PenfoldApplication") -> None:
