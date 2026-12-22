@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+  <title>PDF document</title>
+  <!-- The icon of the PDF documents opened with Penfold on Windows, not Penfold's own. Colours from the GNOME palette.
+       The sheet, with a darker edge below it, its corner folded and lines of text -->
+  <path transform="translate(0 3)" d="M30 6h46l28 28v80a8 8 0 0 1-8 8H30a8 8 0 0 1-8-8V14a8 8 0 0 1 8-8z" fill="#9a9996"/>
+  <path d="M30 6h46l28 28v80a8 8 0 0 1-8 8H30a8 8 0 0 1-8-8V14a8 8 0 0 1 8-8z" fill="#ffffff" stroke="#c0bfbc" stroke-width="2"/>
+  <path d="M76 6v20a8 8 0 0 0 8 8h20z" fill="#deddda" stroke="#c0bfbc" stroke-width="2" stroke-linejoin="round"/>
+  <rect x="34" y="44" width="58" height="6" rx="3" fill="#c0bfbc"/>
+  <rect x="34" y="56" width="58" height="6" rx="3" fill="#c0bfbc"/>
+  <rect x="34" y="68" width="40" height="6" rx="3" fill="#c0bfbc"/>
+  <!-- The label, with its letters as shapes: no font is needed -->
+  <rect x="10" y="79" width="76" height="36" rx="7" fill="#a51d2d"/>
+  <rect x="10" y="76" width="76" height="36" rx="7" fill="#e01b24"/>
+  <g fill="none" stroke="#ffffff" stroke-width="5.6">
+    <path d="M19.76 106V84.8h7.064a5.336 5.336 0 0 1 0 10.67H19.76"/>
+    <path d="M42.52 84.8h3.2a9.2 9.2 0 0 1 9.2 9.2a9.2 9.2 0 0 1 -9.2 9.2H42.52z"/>
+    <path d="M79.04 84.8H65.28V106M65.28 95.47h10.16"/>
+  </g>
+</svg>

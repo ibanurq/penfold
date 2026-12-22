@@ -1,5 +1,5 @@
-# The experimental Windows port: Penfold's tests on Windows, with the libraries of MSYS2, on every push and pull
-# request. It takes longer than the checks on Linux (ci.yml).
+# Penfold on Windows, with the libraries of MSYS2, on every push and pull request: its tests, and its installer, built
+# and tried. It takes longer than the checks on Linux (ci.yml).
 name: Windows
 
 on:
@@ -31,21 +31,7 @@ jobs:
       - name: Install the MSYS2 packages
         run: pacman --sync --needed --noconfirm $(grep --invert-match '^#' build-aux/windows/msys2-packages.txt)
       - name: Install the Liberation fonts
-        # Neither Windows nor MSYS2 has them: Penfold draws text boxes and stamps with Liberation Sans and Liberation
-        # Mono, which come with it (penfold/system/windows/fonts.py), and the tests write their scanned pages with
-        # Liberation Serif. From their project, the version Debian 13 has, checked against the file read when it was
-        # chosen. Among MSYS2's shared data, where GLib finds them, in the folder Debian puts them in.
-        env:
-          FONTS_URL: https://github.com/liberationfonts/liberation-fonts/files/7261482/liberation-fonts-ttf-2.1.5.tar.gz
-          FONTS_SHA256: 7191c669bf38899f73a2094ed00f7b800553364f90e2637010a69c0e268f25d0
-        run: |
-          download=$(mktemp --directory)
-          curl --fail --location --silent --show-error --retry 3 --output "$download/fonts.tar.gz" "$FONTS_URL"
-          echo "$FONTS_SHA256  $download/fonts.tar.gz" | sha256sum --check
-          folder="$MINGW_PREFIX/share/fonts/truetype/liberation"
-          mkdir --parents "$folder"
-          tar --extract --file "$download/fonts.tar.gz" --directory "$folder" --strip-components 1 --wildcards '*.ttf'
-          ls "$folder"
+        run: build-aux/windows/install-fonts.sh
       - name: Build with Meson
         # The build the tests make (tests/conftest.py), here where what Meson says can be read if it fails; with MSYSTEM
         # empty, as the tests run.
@@ -86,3 +72,64 @@ jobs:
         env:
           GSK_RENDERER: cairo
         run: MSYSTEM= python -m pytest -o faulthandler_timeout=600 -o faulthandler_exit_on_timeout=true
+
+  installer:
+    name: Installer (Windows)
+    runs-on: windows-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        shell: msys2 {0}
+    steps:
+      - name: Keep the line endings of the repository
+        # As for the tests, above.
+        shell: pwsh
+        run: git config --global core.autocrlf input
+      - uses: actions/checkout@v7
+      - uses: msys2/setup-msys2@v2
+        with:
+          msystem: UCRT64
+          update: true
+      - name: Install the MSYS2 packages
+        run: pacman --sync --needed --noconfirm $(grep --invert-match '^#' build-aux/windows/msys2-packages.txt)
+      - name: Install the Liberation fonts
+        run: build-aux/windows/install-fonts.sh
+      - name: Build the installer
+        run: |
+          build-aux/windows/build-installer.sh
+          du --summarize --human-readable _windows/Penfold _windows/penfold-*-setup.exe
+      - name: Check the folder it carries
+        # Without MSYS2 at hand, and in a folder with letters such as those the user's own may have.
+        run: |
+          local_data=$(cygpath --unix "$LOCALAPPDATA")
+          system=$(cygpath --unix "$SYSTEMROOT")
+          folder="$local_data/Temp/Iñaki Peñalver"
+          mkdir "$folder"
+          cp --recursive _windows/Penfold "$folder"
+          cd "$folder"
+          env --ignore-environment MSYSTEM= PATH="$system/System32:$system" SYSTEMROOT="$SYSTEMROOT" \
+            USERPROFILE="$USERPROFILE" LOCALAPPDATA="$LOCALAPPDATA" APPDATA="$APPDATA" \
+            TEMP="$LOCALAPPDATA\\Temp" TMP="$LOCALAPPDATA\\Temp" "$folder/Penfold/penfold-check.exe"
+      - name: Enlarge the screen
+        if: ${{ !cancelled() }}
+        shell: pwsh
+        run: Set-DisplayResolution -Width 1920 -Height 1080 -Force
+      - name: Try the installer
+        # Even if something is missing in the folder: how far it goes says more.
+        if: ${{ !cancelled() }}
+        run: MSYSTEM= python build-aux/windows/try-installer.py _windows/penfold-*-setup.exe _windows/pictures
+      - name: Keep the installer
+        # To download and install it: as it is, not in a .zip.
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          path: _windows/penfold-*-setup.exe
+          archive: false
+      - name: Keep the pictures and the licenses
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: installer-pictures-and-licenses
+          path: |
+            _windows/pictures
+            _windows/Penfold/licenses

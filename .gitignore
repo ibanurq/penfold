@@ -17,6 +17,9 @@ po/penfold.pot
 .flatpak-builder/
 _flatpak/
 
+# Windows installers built on this computer
+_windows/
+
 # Editor and system files
 .vscode/
 .idea/
