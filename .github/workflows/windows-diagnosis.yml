@@ -52,7 +52,6 @@ jobs:
           pacman --query mingw-w64-ucrt-x86_64-pango mingw-w64-ucrt-x86_64-cairo mingw-w64-ucrt-x86_64-fontconfig
           echo "Font files in Windows' folder: $(ls /c/Windows/Fonts | wc --lines)"
           grep --line-number --extended-regexp 'dir|include' "$MINGW_PREFIX/etc/fonts/fonts.conf"
-          ls "$MINGW_PREFIX/var/cache/fontconfig" 2>&1 | head --lines 5
       - name: Write the diagnosis
         if: ${{ !cancelled() }}
         run: |
@@ -72,6 +71,9 @@ jobs:
           gi.require_version("Poppler", "0.18")
           from gi.repository import GLib, Pango, PangoCairo, Poppler
           from gi.repository import cairo as cairo_types
+
+          # Windows' console writes in its own code page (cp1252), which lacks some of the characters printed.
+          sys.stdout.reconfigure(encoding="utf-8")
 
           OUT = Path(os.environ.get("DIAGNOSIS_OUT", "diagnosis"))
           OUT.mkdir(parents=True, exist_ok=True)
@@ -226,7 +228,9 @@ jobs:
                   first = layout(fonts, context, TEXT, "Liberation Sans", 11)
                   first.get_extents()
                   print(f"  first text laid out in {time.perf_counter() - start:.2f} s")
-                  print(f"  families known: {len(fonts.list_families())}")
+                  start = time.perf_counter()
+                  families = fonts.list_families()
+                  print(f"  {len(families)} families known in {time.perf_counter() - start:.2f} s")
                   for line in runs(first):
                       print(f"  run {line}")
                   start = time.perf_counter()
@@ -263,7 +267,7 @@ jobs:
           MSYSTEM= DIAGNOSIS_OUT=diagnosis/first python diagnosis.py freetype
           echo "The second time:"
           MSYSTEM= DIAGNOSIS_OUT=diagnosis/second python diagnosis.py freetype
-          ls "$(cygpath --unix "$cache")" | head --lines 5
+          if [ -d "$(cygpath --unix "$cache")" ]; then ls "$(cygpath --unix "$cache")"; else echo "No cache written"; fi
       - name: Windows' own and MSYS2's fontconfig
         if: ${{ !cancelled() }}
         run: |
