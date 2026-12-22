@@ -14,6 +14,7 @@ from gi.repository import Gdk, GLib, Graphene, Gsk, Gtk
 from penfold.document.annotations import WHITE, Style
 from penfold.document.appearance import background_color
 from penfold.rendering.text_box import BORDER, PADDING, Color, text_height
+from penfold.system.fonts import font_map
 from penfold.ui.palette import color_to_hex
 
 
@@ -44,6 +45,9 @@ class TextBoxEditor:
         self._zoom = 0.0
         self.on_done: Callable[[str | None], object] = lambda _text: None
         self.text_view = Gtk.TextView(wrap_mode=Gtk.WrapMode.WORD_CHAR, accepts_tab=False)
+        # With the fonts the text box will be drawn with (rendering/text_box.py): on Windows, not those of the rest of
+        # Penfold's text (system/fonts.py).
+        self.text_view.set_font_map(font_map())
         # Its look depends on its colour and the zoom: rules of its own, for a class of its own.
         self._class = f"text-box-editor-{id(self)}"
         self.text_view.add_css_class(self._class)

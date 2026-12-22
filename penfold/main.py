@@ -48,9 +48,7 @@ def main(pkgdatadir: str, localedir: str) -> int:
     set_up_translations(localedir)
     load_resources(pkgdatadir)
     # The window templates are read when their modules are imported, and the library versions must be known before:
-    # these imports have to come last (the fonts', too: it imports Pango).
+    # this import has to come last.
     from penfold.application import PenfoldApplication  # noqa: PLC0415
-    from penfold.system.fonts import add_fonts  # noqa: PLC0415
 
-    add_fonts()
     return PenfoldApplication().run(sys.argv)

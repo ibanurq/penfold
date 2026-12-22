@@ -2,6 +2,7 @@
 
 from pathlib import Path
 
+import cairo
 import gi
 import pikepdf
 import pytest
@@ -159,6 +160,18 @@ def test_a_typewriter_s_text_keeps_its_line_in_its_grown_box() -> None:
     one_line = text_height("E", 300, 12, Typeface.MONO)
     assert text_height(text, width, 12, Typeface.MONO) > one_line  # Its own box would break it.
     assert text_height(text, width + 2 * TYPEWRITER_MARGIN, 12, Typeface.MONO) == pytest.approx(one_line)
+
+
+@pytest.mark.parametrize("typeface", list(Typeface))
+def test_what_its_font_lacks_is_drawn_with_another_font(typeface: Typeface) -> None:
+    """The ✓ of the text, which the Liberation fonts lack: not as a box with its code (Pango's for what it cannot draw).
+
+    The same in the box where it is written (tests/test_text_box_writing.py).
+    """
+    from penfold.rendering.text_box import _layout
+
+    context = cairo.Context(cairo.ImageSurface(cairo.FORMAT_ARGB32, 1, 1))
+    assert _layout(context, TEXT, 160, 11, typeface).get_unknown_glyphs_count() == 0
 
 
 def test_liberation_mono_is_wider_than_liberation_sans() -> None:

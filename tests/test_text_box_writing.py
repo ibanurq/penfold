@@ -87,6 +87,23 @@ def test_the_box_grows_down_as_the_text_grows(box_window: "PenfoldWindow") -> No
     wait_until(lambda: editor.text_view.get_height() > 2 * one_line - 20)
 
 
+def test_it_shows_the_text_with_the_fonts_it_is_drawn_with(box_window: "PenfoldWindow") -> None:
+    """On Windows, not those of the rest of Penfold's text; also what its font lacks, the ✓, not as a box with its code.
+
+    That it is drawn so too, in tests/test_text_box.py.
+    """
+    from penfold.system.fonts import font_map
+
+    editor = editor_after(box_window, (100, 100), (250, 100))
+    process_pending_events()
+    shown = editor.text_view.create_pango_layout("Signed ✓")
+    assert shown.get_context().get_font_map() is font_map()
+    font = shown.get_context().get_font_description()
+    assert font is not None
+    assert font.get_family() == "Liberation Sans"
+    assert shown.get_unknown_glyphs_count() == 0
+
+
 def test_on_a_turned_page_it_is_written_upright(box_window: "PenfoldWindow") -> None:
     window = box_window
     assert window.document is not None

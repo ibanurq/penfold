@@ -8,8 +8,9 @@ cloudy rectangle's (rendering/annotation_painter.py, document/appearance.py), fi
 itself then has only its text.
 
 The same drawing is shown on the screen and saved in the PDF: Pango lays out the text in both, with the same font and
-the same measures, so the lines break in the same places. Characters Liberation Sans lacks are drawn with other fonts
-of the system (fallback); in the PDF, every font used goes inside it, only with the characters used.
+the same measures, so the lines break in the same places, and with the fonts Penfold draws its own text with
+(system/fonts.py). Characters Liberation Sans lacks are drawn with other fonts of the system (fallback); in the PDF,
+every font used goes inside it, only with the characters used.
 """
 
 import io
@@ -31,6 +32,7 @@ from penfold.document.callouts import rejoined
 from penfold.document.geometry import Size, turn_point, turned_size
 from penfold.document.reshaping import Handle, Point
 from penfold.rendering.layout import ShownPage
+from penfold.system.fonts import font_map
 
 FONT_SIZE = TEXT_BOX_FONT_SIZE
 # Measures in points: inner space and border.
@@ -184,7 +186,8 @@ def _layout(context: cairo.Context, text: str, width: float, font_size: float, t
     # Measures that do not depend on the screen, so that the lines break as in the PDF at any zoom.
     options.set_hint_metrics(cairo.HINT_METRICS_OFF)
     options.set_hint_style(cairo.HINT_STYLE_NONE)
-    layout = PangoCairo.create_layout(context)
+    layout = Pango.Layout.new(font_map().create_context())
+    PangoCairo.update_context(context, layout.get_context())
     PangoCairo.context_set_font_options(layout.get_context(), options)
     # Glyphs placed to the fraction of a point, not rounded to whole units (points, in the PDF).
     layout.get_context().set_round_glyph_positions(False)

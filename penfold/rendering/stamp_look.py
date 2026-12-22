@@ -20,6 +20,7 @@ from penfold.document.images import upright_drawing
 from penfold.document.reshaping import placed
 from penfold.document.stamps import Stamp
 from penfold.rendering.layout import ShownPage
+from penfold.system.fonts import font_map
 
 FONT = "Liberation Sans Bold"
 # Measures in points: the letters, the height of every stamp, the space at each side of the word, the borders (outside,
@@ -128,7 +129,8 @@ def _layout(context: cairo.Context, word: str) -> Pango.Layout:
     options = cairo.FontOptions()
     options.set_hint_metrics(cairo.HINT_METRICS_OFF)
     options.set_hint_style(cairo.HINT_STYLE_NONE)
-    layout = PangoCairo.create_layout(context)
+    layout = Pango.Layout.new(font_map().create_context())
+    PangoCairo.update_context(context, layout.get_context())
     PangoCairo.context_set_font_options(layout.get_context(), options)
     layout.get_context().set_round_glyph_positions(False)
     layout.context_changed()
