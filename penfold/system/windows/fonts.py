@@ -15,6 +15,7 @@ A map is used by one thread only: each thread that lays out text gets one of its
 The interface is in GNOME's font, Adwaita Sans, which comes with Penfold too: its windows are GNOME's, made for it.
 """
 
+import functools
 import logging
 import sys
 import threading
@@ -37,6 +38,7 @@ FONT_FILES = ("LiberationSans-Regular.ttf", "LiberationSans-Bold.ttf", "Liberati
 # The font of the interface. Each file has every weight; some text is in italics (a bookmark can be).
 INTERFACE_FONT = "Adwaita Sans"
 INTERFACE_FONT_FILES = ("AdwaitaSans-Regular.ttf", "AdwaitaSans-Italic.ttf")
+INTERFACE_FONT_STYLES = ("Regular", "Bold", "Italic")
 # How much bigger than Windows' font it is: the interface is made for 11 points, GNOME's size, and Windows' is 9.
 INTERFACE_FONT_SCALE = 11 / 9
 
@@ -59,19 +61,17 @@ def use_interface_font() -> None:
     """Show the interface in GNOME's font, once GTK has started, in the thread it runs in.
 
     It is bigger if Windows' own is, for whoever needs it so, and Windows' font stays after it, for the letters it lacks
-    (Arabic, Hebrew). If its files cannot be read, the interface stays in Windows' font.
+    (Arabic, Hebrew). If it cannot be used, the interface stays in Windows' font, at its own size.
     """
     settings = Gtk.Settings.get_default()
     if settings is None:
         return
     font = Pango.FontDescription.from_string(settings.get_property("gtk-font-name"))
     windows_family = font.get_family() or ""
-    if windows_family.startswith(INTERFACE_FONT):
-        return  # It is already in use: it must not grow again.
-    font_map = PangoCairo.FontMap.get_default()
-    if not all(_add_font(font_map, font_file(name, INTERFACE_FONT_FOLDER)) for name in INTERFACE_FONT_FILES):
-        return
-    font.set_family(f"{INTERFACE_FONT},{windows_family}")
+    family = _interface_family()
+    if family is None or windows_family.startswith(f"{family},"):
+        return  # It cannot be used, or it already is: it must not grow again.
+    font.set_family(f"{family},{windows_family}")
     font.set_size(round(font.get_size() * INTERFACE_FONT_SCALE))
     settings.set_property("gtk-font-name", font.to_string())
 
@@ -83,6 +83,52 @@ def font_file(name: str, fonts: Path = FONT_FOLDER) -> Path:
     """
     places = (Path(folder) / fonts / name for folder in GLib.get_system_data_dirs())
     return next((place for place in places if place.is_file()), fonts / name)
+
+
+@functools.cache
+def _interface_family() -> str | None:
+    """Give GTK's map GNOME's font, once; the name of the family Windows has it in, or None if it cannot be used.
+
+    Windows tells the fonts of a family apart by their weight, width and slant only. Whatever else sets them apart, such
+    as the size they are drawn for, goes into the name of the family, which may not be the font's own ("Adwaita Sans
+    Text"): it is looked for among the families that come with its files.
+    """
+    font_map = PangoCairo.FontMap.get_default()
+    before = _family_names(font_map)
+    if not all(_add_font(font_map, font_file(name, INTERFACE_FONT_FOLDER)) for name in INTERFACE_FONT_FILES):
+        return None
+    # Its own name too, for whoever has it installed: then it comes with nothing new.
+    families = {name for name in _family_names(font_map) if name not in before or name.startswith(INTERFACE_FONT)}
+    # The shortest name first: the others have a weight in theirs.
+    for family in sorted(families, key=lambda name: (len(name), name)):
+        if _has_every_style(font_map, family, families):
+            return family
+    logger.warning(
+        "Could not use GNOME's font: the interface stays in Windows'. The families that came with it: %s",
+        ", ".join(sorted(families)) or "none",
+    )
+    return None
+
+
+def _family_names(font_map: Pango.FontMap) -> set[str]:
+    """The names of the families of fonts in a map."""
+    return {family.get_name() for family in font_map.list_families()}
+
+
+def _has_every_style(font_map: Pango.FontMap, family: str, families: set[str]) -> bool:
+    """Whether Pango finds in a family every style the interface uses, and not in one other than these."""
+    context = font_map.create_context()
+    for style in INTERFACE_FONT_STYLES:
+        asked = Pango.FontDescription.from_string(f"{family}, {style} 11")
+        loaded = font_map.load_font(context, asked)
+        if loaded is None:
+            return False
+        found = loaded.describe()
+        if found.get_family() not in families:
+            return False
+        if (found.get_weight(), found.get_style()) != (asked.get_weight(), asked.get_style()):
+            return False
+    return True
 
 
 def _new_font_map() -> Pango.FontMap:
