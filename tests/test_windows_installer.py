@@ -3,10 +3,14 @@
 import importlib.util
 import json
 import re
+import shutil
+import subprocess
+import sys
 from pathlib import Path
 from types import ModuleType
 
 import pytest
+from PIL import Image
 
 from penfold import config
 from penfold.recognition import models
@@ -120,6 +124,34 @@ def test_every_text_of_the_installer_is_in_english_and_in_spanish() -> None:
     assert texts["ENGLISH"] == texts["SPANISH"]
     used = set(re.findall(r"\$\((\w+)\)", source))
     assert used == texts["ENGLISH"]
+
+
+@pytest.mark.skipif(
+    sys.platform == "win32" or shutil.which("makensis") is None,
+    reason="NSIS is not there, or it is Windows, where GitHub Actions makes the whole installer",
+)
+def test_nsis_makes_the_installer_without_a_warning(tmp_path: Path) -> None:
+    """With a program in place of Penfold's folder: a mistake in the script is seen before it gets to Windows."""
+    folder = tmp_path / "Penfold"
+    folder.mkdir()
+    (folder / "Penfold.exe").write_bytes(b"a program")
+    (folder / "penfold-check.exe").write_bytes(b"left out")
+    prepare = script("prepare")
+    prepare.write_version(tmp_path, config.VERSION)
+    for name in prepare.ICONS:
+        Image.new("RGBA", (32, 32)).save(tmp_path / name)
+    installer = tmp_path / "penfold-setup.exe"
+    defined = [f"-D{name}={path}" for name, path in (("FOLDER", folder), ("PREPARED", tmp_path), ("OUTPUT", installer))]
+    made = subprocess.run(
+        ["makensis", "-WX", "-V4", "-INPUTCHARSET", "UTF8", *defined, str(SCRIPTS / "installer.nsi")],
+        capture_output=True,
+        encoding="utf-8",
+        check=False,
+    )
+    assert made.returncode == 0, made.stdout + made.stderr
+    assert installer.is_file()
+    assert '"Penfold.exe"' in made.stdout
+    assert '"penfold-check.exe"' not in made.stdout
 
 
 def test_the_check_and_the_recipe_name_penfolds_own_files() -> None:

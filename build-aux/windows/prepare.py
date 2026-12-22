@@ -44,6 +44,7 @@ VSVersionInfo(
         StringStruct("CompanyName", "ibanurq"),
         StringStruct("FileDescription", "Penfold"),
         StringStruct("FileVersion", "{version}"),
+        StringStruct("LegalCopyright", "© 2026 ibanurq"),
         StringStruct("OriginalFilename", "Penfold.exe"),
         StringStruct("ProductName", "Penfold"),
         StringStruct("ProductVersion", "{version}"),

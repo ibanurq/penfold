@@ -41,6 +41,7 @@ VIAddVersionKey /LANG=0 "ProductVersion" "${VERSION}"
 VIAddVersionKey /LANG=0 "FileDescription" "Penfold"
 VIAddVersionKey /LANG=0 "FileVersion" "${VERSION}"
 VIAddVersionKey /LANG=0 "CompanyName" "ibanurq"
+VIAddVersionKey /LANG=0 "LegalCopyright" "© 2026 ibanurq"
 
 ; The pages: welcome, installing, and the end, which offers to open Penfold.
 !define MUI_ICON "${PREPARED}\penfold.ico"
