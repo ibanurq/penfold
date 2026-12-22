@@ -36,6 +36,7 @@ from penfold.ui.document_opening import DocumentOpening
 from penfold.ui.document_saving import DocumentSaving
 from penfold.ui.document_view import DocumentView, LayoutTicks, Start
 from penfold.ui.menus import attach_main_menu
+from penfold.ui.open_failure import damaged_pdf
 from penfold.ui.page_actions import PageActions
 from penfold.ui.preferences_dialog import (
     AUTHOR_NAME_KEY,
@@ -588,7 +589,7 @@ class PenfoldWindow(Adw.ApplicationWindow):
     def _cannot_show(self, document: OpenDocument, *, quiet: bool) -> bool:
         """Close a document that cannot be shown and return False; say so, unless quiet."""
         if not quiet:
-            self.show_message(_("Could not open “{name}”").format(name=document.file_name))
+            self.show_message(damaged_pdf())
         document.close()
         return False
 

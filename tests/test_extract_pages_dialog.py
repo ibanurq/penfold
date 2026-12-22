@@ -179,7 +179,10 @@ def test_an_unexpected_error_is_reported(
     assert finished == [False]
     dialog = window.get_visible_dialog()
     assert isinstance(dialog, Adw.AlertDialog)
-    assert (dialog.get_heading(), dialog.get_body()) == ("Could not save “five_extracted.pdf”", "")
+    assert (dialog.get_heading(), dialog.get_body()) == (
+        "Could not extract the pages",
+        "Could not save “five_extracted.pdf”.",
+    )
     dialog.force_close()
     assert not (tmp_path / "five_extracted.pdf").exists()
 
@@ -204,8 +207,8 @@ def test_a_file_another_program_has_open_is_reported_with_what_to_do(
     dialog = window.get_visible_dialog()
     assert isinstance(dialog, Adw.AlertDialog)
     assert (dialog.get_heading(), dialog.get_body()) == (
-        "Could not save “five_extracted.pdf”",
-        "Another program has it open. Close it in that program and save again.",
+        "Could not extract the pages",
+        "Could not save “five_extracted.pdf”. Another program has it open. Close it in that program and save again.",
     )
     dialog.force_close()
 

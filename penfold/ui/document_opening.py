@@ -19,6 +19,7 @@ from penfold.errors import DocumentOpenError, PasswordRequiredError, PenfoldErro
 from penfold.ui.dialogs.merge_dialog import PdfsToMerge, PenfoldMergeDialog
 from penfold.ui.dialogs.password_question import password_question
 from penfold.ui.document_view import ReadingPosition
+from penfold.ui.open_failure import damaged_pdf, open_failure
 from penfold.ui.preferences_dialog import OPEN_IN_NEW_WINDOWS_KEY, REMEMBER_POSITION_KEY, RESPECT_PERMISSIONS_KEY
 from penfold.ui.recent_documents import recent_documents
 from penfold.ui.recent_list import RecentPopover
@@ -99,7 +100,7 @@ class DocumentOpening:
         if window.show_document(document, quiet=True):
             return True
         window.destroy()
-        self._window.show_message(_("Could not open “{name}”").format(name=document.file_name))
+        self._window.show_message(damaged_pdf())
         return False
 
     def open_last_document(self) -> bool:
@@ -292,7 +293,7 @@ class DocumentOpening:
 
     def _cannot_open(self, path: Path, error: DocumentOpenError) -> None:
         logger.warning("Could not open %s (%s)", path, type(error).__name__)
-        self._window.show_message(_("Could not open “{name}”").format(name=path.name))
+        self._window.show_message(*open_failure(error))
 
     def merge_files(self, paths: list[Path]) -> None:
         """Open Merge PDFs, with these files in the list, asking first about unsaved changes."""

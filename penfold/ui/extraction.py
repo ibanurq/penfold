@@ -19,7 +19,7 @@ from penfold.document.names import free_name
 from penfold.document.saving import SavePlan, save
 from penfold.errors import FileInUseError, SaveError
 from penfold.ui.dialogs.extract_pages_dialog import PagesToExtract
-from penfold.ui.save_failure import save_failure
+from penfold.ui.save_failure import save_cause
 
 logger = logging.getLogger(__name__)
 
@@ -132,8 +132,11 @@ class PageExtraction:
         GLib.idle_add(self._finish, None, None)
 
     def _finish(self, failed_name: str | None, error: SaveError | None) -> bool:
+        """Say which file could not be saved, if one could not, and why if the user can remedy it."""
         if failed_name is not None and error is not None:
-            heading, body = save_failure(failed_name, error)
+            failed = _("Could not save “{name}”.").format(name=failed_name)
+            body = f"{failed} {cause}" if (cause := save_cause(error)) else failed
+            heading = _("Could not extract the pages")
             dialog = Adw.AlertDialog(heading=heading, body=body, default_response="ok", close_response="ok")
             dialog.add_response("ok", _("_OK"))
             dialog.present(self._parent)

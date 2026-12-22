@@ -28,10 +28,23 @@ import pikepdf
 
 from penfold.document.access_permissions import AccessPermissions
 from penfold.document.forms import signed_fields
-from penfold.errors import AssemblyNotAllowedError, DocumentOpenError, PasswordRequiredError
+from penfold.errors import (
+    AssemblyNotAllowedError,
+    DamagedPdfError,
+    DocumentOpenError,
+    EmptyFileError,
+    MissingFileError,
+    NotPdfError,
+    PasswordRequiredError,
+    ReadNotAllowedError,
+)
 
 COPY_NAME = "source.pdf"
 UNTOUCHED_NAME = "untouched.pdf"
+# What every PDF starts with, its header, which readers look for in its first kilobyte (a PDF may have something before
+# it): pikepdf fails in the same way on a damaged PDF and on a file that is not one, and this tells them apart.
+PDF_HEADER = b"%PDF-"
+HEADER_SEARCH = 1024
 
 logger = logging.getLogger(__name__)
 
@@ -51,8 +64,8 @@ class SourceFile:
 
         Raises:
             PasswordRequiredError: the PDF needs a password to be opened, and this one is missing or wrong.
-            DocumentOpenError: the file is missing, unreadable or not a PDF, or reading it went wrong for a reason not
-                foreseen (unforeseen_open_error).
+            DocumentOpenError: the file cannot be read or is not a PDF, or reading it went wrong for a reason not
+                foreseen (unforeseen_open_error); a subclass says why, as far as it is known (open_error).
         """
         folder = Path(tempfile.mkdtemp(prefix="penfold-"))
         self._remove_folder = weakref.finalize(self, shutil.rmtree, folder, ignore_errors=True)
@@ -79,7 +92,7 @@ class SourceFile:
             raise
         except OSError as error:
             self._remove_folder()
-            raise DocumentOpenError(str(path)) from error
+            raise read_error(path, error) from error
         except Exception as error:
             self._remove_folder()
             raise unforeseen_open_error(path) from error
@@ -95,14 +108,14 @@ class SourceFile:
         It keeps the encryption, the passwords and the permissions of the file. A signed PDF keeps its first copy too.
 
         Raises:
-            DocumentOpenError: the PDF cannot be written again.
+            DamagedPdfError: the PDF cannot be written again.
         """
         written = self.path.with_name(f"written-{COPY_NAME}")
         try:
             # The XMP metadata as it is: pikepdf would empty one that cannot be read (properties.settle_metadata).
             self.pdf.save(written, encryption=self.pdf.is_encrypted, fix_metadata_version=False)
         except pikepdf.PdfError as error:
-            raise DocumentOpenError(str(path)) from error
+            raise DamagedPdfError(str(path)) from error
         finally:
             self.pdf.close()
         if self.untouched is not None:
@@ -116,25 +129,54 @@ def open_source(path: Path, password: str = "") -> pikepdf.Pdf:
 
     Raises:
         PasswordRequiredError: the PDF needs a password to be opened, and this one is missing or wrong.
-        DocumentOpenError: the file is missing, unreadable or not a PDF.
+        DocumentOpenError: the file cannot be read or is not a PDF; a subclass says why, as far as it is known
+            (open_error).
     """
     try:
         return pikepdf.open(path, password=password)
     except pikepdf.PasswordError as error:
         raise PasswordRequiredError(str(path)) from error
     except (pikepdf.PdfError, OSError, ValueError) as error:
-        raise DocumentOpenError(str(path)) from error
+        raise open_error(path, error) from error
 
 
-def unforeseen_open_error(path: Path) -> DocumentOpenError:
+def open_error(path: Path, error: Exception) -> DocumentOpenError:
+    """The error that says why a file could not be opened as a PDF, from the one pikepdf raised: as far as it is known.
+
+    A file that can be read is told apart by how it starts: empty, not a PDF, or a damaged PDF.
+    """
+    if isinstance(error, OSError):
+        return read_error(path, error)
+    try:
+        with path.open("rb") as file:
+            start = file.read(HEADER_SEARCH)
+    except OSError as read_failure:
+        return read_error(path, read_failure)
+    if not start:
+        return EmptyFileError(str(path))
+    if PDF_HEADER not in start:
+        return NotPdfError(str(path))
+    return DamagedPdfError(str(path))
+
+
+def read_error(path: Path, error: OSError) -> DocumentOpenError:
+    """The error that says a file could not be read, and why when it is something the user can see to (missing, say)."""
+    if isinstance(error, FileNotFoundError):
+        return MissingFileError(str(path))
+    if isinstance(error, PermissionError):
+        return ReadNotAllowedError(str(path))
+    return DocumentOpenError(str(path))
+
+
+def unforeseen_open_error(path: Path) -> DamagedPdfError:
     """The error that says a PDF cannot be opened, made while handling another that reading it raised, not foreseen.
 
     That one is logged with its traceback, to be looked into: a PDF damaged in a way not tolerated yet, or a mistake of
-    Penfold's. The user is only told that the PDF could not be opened, as for any other (a PDF that cannot be opened for
-    a reason foreseen is logged in one line, without the traceback).
+    Penfold's. The user is told that the PDF is damaged (a PDF that cannot be opened for a reason foreseen is logged in
+    one line, without the traceback).
     """
     logger.warning("Could not read %s, for a reason not foreseen", path, exc_info=True)
-    return DocumentOpenError(str(path))
+    return DamagedPdfError(str(path))
 
 
 def has_broken_linearization(pdf: pikepdf.Pdf) -> bool:
@@ -239,8 +281,8 @@ def count_pages(path: Path, *, respect_permissions: bool, password: str = "") ->
     Raises:
         AssemblyNotAllowedError: the PDF's permissions, if respected, do not let it be merged.
         PasswordRequiredError: the PDF needs a password to be opened, and this one is missing or wrong.
-        DocumentOpenError: the file is missing, unreadable or not a PDF, or reading it went wrong for a reason not
-            foreseen (unforeseen_open_error).
+        DocumentOpenError: the file cannot be read or is not a PDF, or reading it went wrong for a reason not foreseen
+            (unforeseen_open_error); a subclass says why, as far as it is known (open_error).
     """
     with open_source(path, password) as pdf:
         try:

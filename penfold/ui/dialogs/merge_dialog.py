@@ -20,6 +20,7 @@ from penfold.errors import AssemblyNotAllowedError, DocumentOpenError, PasswordR
 from penfold.ui.autoscroll import DragAutoscroll
 from penfold.ui.dialogs.password_question import password_question
 from penfold.ui.file_dialogs import pdf_file_dialog
+from penfold.ui.open_failure import file_reason
 from penfold.ui.preferences_dialog import RESPECT_PERMISSIONS_KEY
 
 PDF_SUFFIX = ".pdf"
@@ -86,6 +87,7 @@ class PenfoldMergeDialog(Adw.Dialog):
         self.files: list[FileToMerge] = []
         # The files given but not added yet: one with a password waits for it, and those after it.
         self._to_add: list[Path] = []
+        # The files that could not be read, each by its name and why.
         self._unreadable: list[str] = []
         self._respect_permissions = True
         # A file dropped on another row, moved when its drag ends: its position and the one it goes before.
@@ -135,9 +137,11 @@ class PenfoldMergeDialog(Adw.Dialog):
             self._add_file(path)
         self._show_files()
         if self._unreadable:
-            heading = _("Could not open “{name}”").format(name=", ".join(self._unreadable))
+            count = len(self._unreadable)
+            heading = ngettext("Could not add {count} file", "Could not add {count} files", count).format(count=count)
+            body = "\n".join(self._unreadable)
             self._unreadable = []
-            message = Adw.AlertDialog(heading=heading, default_response="ok", close_response="ok")
+            message = Adw.AlertDialog(heading=heading, body=body, default_response="ok", close_response="ok")
             message.add_response("ok", _("_OK"))
             message.present(self)
 
@@ -149,8 +153,8 @@ class PenfoldMergeDialog(Adw.Dialog):
             return False
         except AssemblyNotAllowedError:
             self.files.append(FileToMerge(path, None))
-        except DocumentOpenError:
-            self._unreadable.append(path.name)
+        except DocumentOpenError as error:
+            self._unreadable.append(file_reason(path.name, error))
         else:
             self.files.append(FileToMerge(path, page_count, password))
         if password:

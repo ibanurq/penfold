@@ -10,7 +10,14 @@ from penfold.document.document import OpenDocument
 from penfold.document.forms import Option
 from penfold.document.history import Change
 from penfold.document.saving import save
-from penfold.errors import DocumentOpenError, PasswordRequiredError
+from penfold.errors import (
+    DamagedPdfError,
+    DocumentOpenError,
+    EmptyFileError,
+    MissingFileError,
+    NotPdfError,
+    PasswordRequiredError,
+)
 from tests.sample_pdfs import (
     BROKEN_TEXT_READ,
     PERMISSIONS,
@@ -83,12 +90,17 @@ def test_pdf_with_open_password_is_refused(tmp_path: Path) -> None:
         OpenDocument.open(path)
 
 
-@pytest.mark.parametrize("content", [None, b"", b"not a PDF at all"])
-def test_missing_or_damaged_file_is_reported(tmp_path: Path, content: bytes | None) -> None:
+@pytest.mark.parametrize(
+    ("content", "kind"),
+    [(None, MissingFileError), (b"", EmptyFileError), (b"not a PDF at all", NotPdfError)],
+)
+def test_missing_or_damaged_file_is_reported(
+    tmp_path: Path, content: bytes | None, kind: type[DocumentOpenError]
+) -> None:
     path = tmp_path / "broken.pdf"
     if content is not None:
         path.write_bytes(content)
-    with pytest.raises(DocumentOpenError):
+    with pytest.raises(kind):
         OpenDocument.open(path)
 
 
@@ -101,7 +113,7 @@ def test_anything_unexpected_while_reading_is_a_pdf_that_cannot_be_opened(
     copies = record_private_copies(monkeypatch)
     error = AttributeError("'NoneType' object has no attribute 'is_indirect'")
     monkeypatch.setattr("penfold.document.document.read_annotations", failing_with(error))
-    with pytest.raises(DocumentOpenError) as raised:
+    with pytest.raises(DamagedPdfError) as raised:
         OpenDocument.open(make_pdf(tmp_path / "plain.pdf"))
     assert raised.value.__cause__ is error
     assert copies

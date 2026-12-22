@@ -277,7 +277,7 @@ def test_a_failed_save_is_reported_and_keeps_the_changes(window: "PenfoldWindow"
     assert document.is_modified
     dialog = window.get_visible_dialog()
     assert isinstance(dialog, Adw.AlertDialog)
-    assert dialog.get_heading() == "Could not save “copy.pdf”"
+    assert dialog.get_heading() == "Could not save the file"
     dialog.force_close()
 
 
@@ -302,7 +302,7 @@ def test_an_unexpected_error_while_saving_is_reported_and_saving_can_be_tried_ag
     assert (enabled(window, "save"), enabled(window, "save-as"), enabled(window, "print")) == (True, True, True)
     dialog = window.get_visible_dialog()
     assert isinstance(dialog, Adw.AlertDialog)
-    assert (dialog.get_heading(), dialog.get_body()) == ("Could not save “five.pdf”", "")
+    assert (dialog.get_heading(), dialog.get_body()) == ("Could not save the file", "")
     dialog.force_close()
 
 
@@ -330,7 +330,7 @@ def test_saving_over_a_file_another_program_has_open_says_what_to_do(
     dialog = window.get_visible_dialog()
     assert isinstance(dialog, Adw.AlertDialog)
     assert (dialog.get_heading(), dialog.get_body()) == (
-        "Could not save “five.pdf”",
+        "Could not save the file",
         "Another program has it open. Close it in that program and save again.",
     )
     dialog.force_close()
@@ -514,7 +514,7 @@ def test_closing_while_a_save_fails_says_so_and_keeps_the_window(
     wait_until(lambda: window.get_visible_dialog() is not None)
     dialog = window.get_visible_dialog()
     assert isinstance(dialog, Adw.AlertDialog)
-    assert dialog.get_heading() == "Could not save “five.pdf”"
+    assert dialog.get_heading() == "Could not save the file"
     dialog.force_close()
     process_pending_events()
     assert window.get_visible()
@@ -852,7 +852,7 @@ def test_closing_while_extracting_pages_that_cannot_be_written_says_so_and_keeps
     wait_until(lambda: window.get_visible_dialog() is not None)
     dialog = window.get_visible_dialog()
     assert isinstance(dialog, Adw.AlertDialog)
-    assert dialog.get_heading() == "Could not save “five_extracted.pdf”"
+    assert dialog.get_heading() == "Could not extract the pages"
     dialog.force_close()
     process_pending_events()
     assert window.get_visible()

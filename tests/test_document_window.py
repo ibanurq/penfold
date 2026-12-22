@@ -203,7 +203,7 @@ def test_a_pdf_that_cannot_be_read_for_a_reason_not_foreseen_says_so(
     assert not window.document_opening.open_file(book)
     dialog = window.get_visible_dialog()
     assert isinstance(dialog, Adw.AlertDialog)
-    assert dialog.get_heading() == "Could not open “book.pdf”"
+    assert dialog.get_heading() == "This PDF is damaged"
     dialog.force_close()
     assert window.document is None
 
@@ -221,7 +221,7 @@ def test_a_pdf_whose_pages_cannot_be_prepared_for_drawing_says_so(
     assert not window.document_opening.open_file(book)
     dialog = window.get_visible_dialog()
     assert isinstance(dialog, Adw.AlertDialog)
-    assert dialog.get_heading() == "Could not open “book.pdf”"
+    assert dialog.get_heading() == "This PDF is damaged"
     dialog.force_close()
     assert window.document is None
 

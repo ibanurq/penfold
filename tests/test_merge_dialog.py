@@ -71,6 +71,28 @@ def test_the_list_shows_the_pdfs_and_which_cannot_be_merged(
     assert (request.bookmark_per_file, request.keep_bookmarks) == (True, True)
 
 
+def test_the_pdfs_that_cannot_be_read_are_told_of_together_each_with_why(
+    window: "PenfoldWindow", tmp_path: Path
+) -> None:
+    """In one message, whose heading counts them, short enough for one line; each by its name in the body."""
+    from penfold.ui.dialogs.merge_dialog import PenfoldMergeDialog
+
+    (tmp_path / "empty.pdf").write_bytes(b"")
+    (tmp_path / "page.pdf").write_text("<html><body>Not found</body></html>")
+    (tmp_path / "broken.pdf").write_bytes(b"%PDF-1.7\nnothing else")
+    dialog = PenfoldMergeDialog()
+    dialog.present(window)
+    unreadable = [tmp_path / name for name in ("empty.pdf", "page.pdf", "broken.pdf")]
+    dialog.add_files([make_pdf(tmp_path / "one.pdf"), *unreadable])
+    assert names(dialog) == ["one.pdf"]
+    message = window.get_visible_dialog()
+    assert isinstance(message, Adw.AlertDialog)
+    assert (message.get_heading(), message.get_body()) == (
+        "Could not add 3 files",
+        "“empty.pdf”: it is empty\n“page.pdf”: it is not a PDF\n“broken.pdf”: it is damaged",
+    )
+
+
 def test_files_are_reordered_and_removed(application: "PenfoldApplication", tmp_path: Path) -> None:  # noqa: ARG001
     from penfold.ui.dialogs.merge_dialog import PenfoldMergeDialog
 

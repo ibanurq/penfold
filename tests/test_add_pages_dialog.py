@@ -96,19 +96,31 @@ def test_the_window_adds_the_chosen_pages(window: "PenfoldWindow", tmp_path: Pat
     assert (window._edit_toast, dismissed) == (None, [True])  # The notice goes away with what it announced.
 
 
-@pytest.mark.parametrize("name", ["locked.pdf", "missing.pdf"])
-def test_the_window_says_why_pages_cannot_be_added(window: "PenfoldWindow", tmp_path: Path, name: str) -> None:
+@pytest.mark.parametrize(
+    ("name", "heading", "body"),
+    [
+        ("locked.pdf", "Could not add the pages", "The user access permissions of “locked.pdf” do not allow it."),
+        ("missing.pdf", "Could not read the file", "It no longer exists or has been moved."),
+        ("notes.pdf", "This file is not a PDF", ""),
+    ],
+)
+def test_the_window_says_why_pages_cannot_be_added(
+    window: "PenfoldWindow", tmp_path: Path, name: str, heading: str, body: str
+) -> None:
+    """In a heading short enough for one line, without the name of the file, which the user has just chosen."""
     from penfold.ui.dialogs.add_pages_dialog import PagesToAdd
 
     open_and_wait(window, make_pdf(tmp_path / "plain.pdf"))
     if name == "locked.pdf":
         make_pdf(tmp_path / name, passwords=("owner", ""))
+    elif name == "notes.pdf":
+        (tmp_path / name).write_text("Notes, saved with the name of a PDF")
     window.page_actions.add_pages(PagesToAdd(tmp_path / name, 0))
     assert window.document is not None
     assert window.document.page_count == 3
     message = window.get_visible_dialog()
     assert isinstance(message, Adw.AlertDialog)
-    assert name in (message.get_heading() or "")
+    assert (message.get_heading(), message.get_body()) == (heading, body)
 
 
 def test_a_pdf_whose_pages_cannot_be_prepared_for_drawing_is_not_added(window: "PenfoldWindow", tmp_path: Path) -> None:
@@ -123,7 +135,7 @@ def test_a_pdf_whose_pages_cannot_be_prepared_for_drawing_is_not_added(window: "
     assert (document.page_count, document.is_modified) == (3, False)
     message = window.get_visible_dialog()
     assert isinstance(message, Adw.AlertDialog)
-    assert message.get_heading() == "Could not open “short.pdf”"
+    assert message.get_heading() == "This PDF is damaged"
     message.force_close()
     window.page_actions.add_pages(PagesToAdd(make_pdf(tmp_path / "two.pdf", page_count=2), 3))
     assert document.page_count == 5

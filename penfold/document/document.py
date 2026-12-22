@@ -136,8 +136,8 @@ class OpenDocument:
 
         Raises:
             PasswordRequiredError: the PDF needs a password to be opened, and this one is missing or wrong.
-            DocumentOpenError: the file is missing, unreadable or not a PDF, or reading it went wrong for a reason not
-                foreseen (sources.unforeseen_open_error).
+            DocumentOpenError: the file cannot be read or is not a PDF, or reading it went wrong for a reason not
+                foreseen (sources.unforeseen_open_error); a subclass says why, as far as it is known.
         """
         source = SourceFile(path, password)
         try:
@@ -167,7 +167,7 @@ class OpenDocument:
         Raises:
             AssemblyNotAllowedError: a PDF's permissions, respected, do not let it be merged.
             PasswordRequiredError: a PDF needs a password to be opened, and its one is missing or wrong.
-            DocumentOpenError: a file is missing, unreadable or not a PDF.
+            DocumentOpenError: a file cannot be read or is not a PDF; a subclass says why, as far as it is known.
         """
         with tempfile.TemporaryDirectory(prefix="penfold-") as folder:
             empty = Path(folder) / "empty.pdf"
@@ -321,8 +321,8 @@ class OpenDocument:
         Raises:
             AssemblyNotAllowedError: the PDF's permissions, respected, do not let its pages be added.
             PasswordRequiredError: the PDF needs a password to be opened.
-            DocumentOpenError: the file is missing, unreadable or not a PDF, reading it went wrong for a reason not
-                foreseen (sources.unforeseen_open_error) or check raised; the document is left as it was.
+            DocumentOpenError: the file cannot be read or is not a PDF, reading it went wrong for a reason not foreseen
+                or check raised (a damaged PDF, sources.unforeseen_open_error); the document is left as it was.
         """
         source = SourceFile(path, password)
         start = self.sources.next_start

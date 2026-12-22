@@ -108,6 +108,6 @@ def test_an_unexpected_error_preparing_the_pdf_is_reported(
     folder = printing._folder
     assert folder is not None
     wait_until(lambda: bool(failed))
-    assert failed == ["Could not print “form.pdf”"]
+    assert failed == ["Could not print the document"]
     assert not folder.exists()  # The temporary folder goes too.
     assert over == [False]

@@ -123,13 +123,13 @@ class DocumentPrinting:
         failed = result is Gtk.PrintOperationResult.ERROR
         if failed:
             logger.error("Printing %s failed", self._document.file_name)
-            self._on_failed(_("Could not print “{name}”").format(name=self._document.file_name))
+            self._on_failed(_("Could not print the document"))
         self._clean_up()
         self._end(went_well=not failed)
 
     def _fail(self) -> bool:
         self._clean_up()
-        self._on_failed(_("Could not print “{name}”").format(name=self._document.file_name))
+        self._on_failed(_("Could not print the document"))
         self._end(went_well=False)
         return GLib.SOURCE_REMOVE
 

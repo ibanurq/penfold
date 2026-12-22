@@ -201,7 +201,7 @@ class DocumentSaving:
         if document is None or document is not window.document:
             return
         if error is not None:
-            window.show_message(*save_failure(plan.target.name, error))
+            window.show_message(*save_failure(error))
         elif plan.flatten:
             # An exported copy: the document keeps its file and its changes.
             message = _("Flattened copy saved as “{name}”").format(name=plan.target.name)

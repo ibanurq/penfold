@@ -163,7 +163,7 @@ def test_a_pdf_that_cannot_be_opened_says_so_here_and_leaves_no_window(
     process_pending_events()
     message = window.get_visible_dialog()
     assert isinstance(message, Adw.AlertDialog)
-    assert message.get_heading() == "Could not open “broken.pdf”"
+    assert message.get_heading() == "This file is not a PDF"
     assert others(application, window) == []
 
 

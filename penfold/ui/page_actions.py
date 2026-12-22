@@ -18,6 +18,7 @@ from penfold.rendering.renderer import measure
 from penfold.ui.dialogs.add_pages_dialog import PagesToAdd, PenfoldAddPagesDialog
 from penfold.ui.dialogs.extract_pages_dialog import PagesToExtract, PenfoldExtractPagesDialog
 from penfold.ui.extraction import PageExtraction
+from penfold.ui.open_failure import open_failure
 from penfold.ui.sidebar.pages_view import PagesView
 from penfold.ui.text_recognizing import TextRecognizing
 
@@ -133,11 +134,11 @@ class PageActions:
                 else document.add_source(source, choice.password, check=measure)
             )
         except AssemblyNotAllowedError:
-            message = _("The user access permissions of “{name}” do not allow adding its pages")
-            window.show_message(message.format(name=source.name))
+            body = _("The user access permissions of “{name}” do not allow it.").format(name=source.name)
+            window.show_message(_("Could not add the pages"), body)
             return
-        except DocumentOpenError:
-            window.show_message(_("Could not open “{name}”").format(name=source.name))
+        except DocumentOpenError as error:
+            window.show_message(*open_failure(error))
             return
         command = AddPages(document, added, choice.position)
         document.execute(command)

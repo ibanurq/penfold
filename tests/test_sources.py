@@ -16,8 +16,18 @@ from penfold.document.sources import (
     locate,
     needs_password,
     opens_with,
+    read_error,
 )
-from penfold.errors import AssemblyNotAllowedError, DocumentOpenError, PasswordRequiredError
+from penfold.errors import (
+    AssemblyNotAllowedError,
+    DamagedPdfError,
+    DocumentOpenError,
+    EmptyFileError,
+    MissingFileError,
+    NotPdfError,
+    PasswordRequiredError,
+    ReadNotAllowedError,
+)
 from tests.sample_pdfs import (
     OWNER_PASSWORD,
     USER_PASSWORD,
@@ -88,8 +98,57 @@ def test_a_pdf_written_again_keeps_its_password(tmp_path: Path) -> None:
 
 def test_pages_are_counted_before_merging(tmp_path: Path) -> None:
     assert count_pages(make_pdf(tmp_path / "four.pdf", page_count=4), respect_permissions=True) == 4
-    with pytest.raises(DocumentOpenError):
+    with pytest.raises(MissingFileError):
         count_pages(tmp_path / "missing.pdf", respect_permissions=True)
+
+
+@pytest.mark.parametrize(
+    ("content", "kind"),
+    [
+        (b"", EmptyFileError),
+        (b"Notes, saved with the name of a PDF", NotPdfError),
+        (b"<html><body>Not found</body></html>", NotPdfError),
+        (b"%PDF-1.7\nnothing else", DamagedPdfError),
+        (b"Something before\n%PDF-1.7\nnothing else", DamagedPdfError),
+    ],
+)
+def test_a_file_that_cannot_be_opened_says_why_by_how_it_starts(
+    tmp_path: Path, content: bytes, kind: type[DocumentOpenError]
+) -> None:
+    """The library fails in the same way on all: a PDF has its header in its first kilobyte, not always first."""
+    path = tmp_path / "file.pdf"
+    path.write_bytes(content)
+    with pytest.raises(kind):
+        SourceFile(path)
+    with pytest.raises(kind):
+        count_pages(path, respect_permissions=True)
+
+
+def test_a_file_that_is_not_there_or_cannot_be_read_says_so(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    with pytest.raises(MissingFileError):
+        SourceFile(tmp_path / "missing.pdf")
+
+    def not_allowed(*_arguments: object) -> None:
+        raise PermissionError
+
+    monkeypatch.setattr("penfold.document.sources.shutil.copyfile", not_allowed)
+    with pytest.raises(ReadNotAllowedError):
+        SourceFile(make_pdf(tmp_path / "plain.pdf"))
+
+
+@pytest.mark.parametrize(
+    ("error", "kind"),
+    [
+        (FileNotFoundError(), MissingFileError),
+        (PermissionError(), ReadNotAllowedError),
+        (IsADirectoryError(), DocumentOpenError),
+        (OSError(5, "Input/output error"), DocumentOpenError),
+    ],
+)
+def test_a_file_that_cannot_be_read_says_why_only_if_the_user_can_see_to_it(
+    error: OSError, kind: type[DocumentOpenError]
+) -> None:
+    assert type(read_error(Path("file.pdf"), error)) is kind
 
 
 def test_pdfs_that_deny_assembling_are_counted_only_with_permissions_ignored(tmp_path: Path) -> None:
@@ -147,7 +206,7 @@ def test_anything_unexpected_while_reading_a_copy_is_a_pdf_that_cannot_be_opened
     copies = record_private_copies(monkeypatch)
     error = RuntimeError("unexpected")
     monkeypatch.setattr("penfold.document.sources.signed_fields", failing_with(error))
-    with pytest.raises(DocumentOpenError) as raised:
+    with pytest.raises(DamagedPdfError) as raised:
         SourceFile(make_pdf(tmp_path / "plain.pdf"))
     assert raised.value.__cause__ is error
     assert copies
@@ -162,7 +221,7 @@ def test_a_broken_linearization_that_cannot_be_written_again_is_a_pdf_that_canno
     copies = record_private_copies(monkeypatch)
     error = RuntimeError("/Count is wrong after flattening pages tree")
     monkeypatch.setattr(pikepdf.Pdf, "save", failing_with(error))
-    with pytest.raises(DocumentOpenError) as raised:
+    with pytest.raises(DamagedPdfError) as raised:
         SourceFile(web)
     assert raised.value.__cause__ is error
     assert copies
@@ -174,6 +233,6 @@ def test_anything_unexpected_while_counting_pages_is_a_pdf_that_cannot_be_opened
 ) -> None:
     error = RuntimeError("unexpected")
     monkeypatch.setattr("penfold.document.sources.check_assembly", failing_with(error))
-    with pytest.raises(DocumentOpenError) as raised:
+    with pytest.raises(DamagedPdfError) as raised:
         count_pages(make_pdf(tmp_path / "plain.pdf"), respect_permissions=True)
     assert raised.value.__cause__ is error

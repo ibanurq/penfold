@@ -46,6 +46,7 @@ penfold/ui/extraction.py
 penfold/ui/file_dialogs.py
 penfold/ui/format_popover.py
 penfold/ui/language_names.py
+penfold/ui/open_failure.py
 penfold/ui/page_actions.py
 penfold/ui/page_entry.py
 penfold/ui/palette.py

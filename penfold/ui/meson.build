@@ -33,6 +33,7 @@ install_data(
   'language_names.py',
   'languages.py',
   'menus.py',
+  'open_failure.py',
   'page_actions.py',
   'page_entry.py',
   'page_placement.py',
