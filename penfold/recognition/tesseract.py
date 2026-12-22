@@ -94,12 +94,40 @@ def check_language(language: str, data_folder: Path | None = None) -> str:
     return program
 
 
+class _Places:
+    r"""Where Tesseract runs, and the paths it is given from there: without the folders that hold what it reads.
+
+    On Windows, Tesseract takes its arguments in the system's old code page, and then reads some of its paths as if
+    they were UTF-8: one with a letter such as the ñ of a user's own folder (C:\Users\Iñaki) fails ("Illegal byte
+    sequence"), and one with a letter that code page lacks could not even be given. The folder a program runs in goes
+    to Windows apart, with any letter: run in the deepest folder that holds all it reads and writes, Tesseract is given
+    only the paths from there, with the names Penfold gives (Temp\penfold-…\page-1.ppm and penfold\tessdata\fast).
+    """
+
+    def __init__(self, *folders: Path) -> None:
+        """Find where to run Tesseract to reach these folders."""
+        # Their long names: Windows may give the temporary folder with short ones (C:\Users\INAKIP~1).
+        resolved = [folder.resolve() for folder in folders]
+        common: Path | None = resolved[0]
+        while common is not None and not all(folder.is_relative_to(common) for folder in resolved):
+            # None past the root: on different drives, Tesseract runs in Penfold's folder, given the whole paths.
+            common = None if common.parent == common else common.parent
+        self.folder = common
+
+    def path(self, path: Path) -> str:
+        """How Tesseract, run in the folder, is given a path."""
+        if self.folder is None:
+            return str(path)
+        return str(path.resolve().relative_to(self.folder))
+
+
 class _Run:
     """Tesseract run on one image, in a process of its own that can be stopped from another thread."""
 
-    def __init__(self, arguments: list[str]) -> None:
-        """Prepare running Tesseract with these arguments (the program first)."""
+    def __init__(self, arguments: list[str], folder: Path | None) -> None:
+        """Prepare running Tesseract with these arguments (the program first), in a folder (Penfold's own if None)."""
         self._arguments = arguments
+        self._folder = folder
         self._process: programs.RunningProgram | None = None
         self._stopped = threading.Event()
         self._lock = threading.Lock()
@@ -114,7 +142,7 @@ class _Run:
             if self._stopped.is_set():
                 return None
             try:
-                self._process = programs.start_program(self._arguments)
+                self._process = programs.start_program(self._arguments, self._folder)
             except OSError as error:
                 raise RecognitionError(PROGRAM) from error
         output, errors = self._process.communicate()
@@ -147,13 +175,14 @@ class Reading(_Run):
         data_folder is where the file of the language is, if not in Tesseract's own folder (a file downloaded).
         """
         self.pdf = image.with_suffix(".pdf")
-        output = str(image.with_suffix(""))
+        places = _Places(image.parent) if data_folder is None else _Places(image.parent, data_folder)
+        output = places.path(image.with_suffix(""))
         # A PDF asked for with its setting, not with Tesseract's "pdf" configuration file, which only sets it: that file
         # is in Tesseract's own folder, and not in that of the files downloaded.
-        arguments = [program, str(image), output, "-l", language, "--dpi", str(resolution)]
+        arguments = [program, places.path(image), output, "-l", language, "--dpi", str(resolution)]
         if data_folder is not None:
-            arguments += ["--tessdata-dir", str(data_folder)]
-        super().__init__([*arguments, "-c", "textonly_pdf=1", "-c", "tessedit_create_pdf=1"])
+            arguments += ["--tessdata-dir", places.path(data_folder)]
+        super().__init__([*arguments, "-c", "textonly_pdf=1", "-c", "tessedit_create_pdf=1"], places.folder)
 
     def run(self) -> Path | None:
         """Read the image and return the text-only PDF; None if it was stopped (from another thread).
@@ -192,7 +221,8 @@ class OrientationCheck(_Run):
 
     def __init__(self, program: str, image: Path, resolution: int) -> None:
         """Prepare checking an image of some pixels per inch."""
-        super().__init__([program, str(image), "-", "--dpi", str(resolution), "--psm", "0"])
+        places = _Places(image.parent)
+        super().__init__([program, places.path(image), "-", "--dpi", str(resolution), "--psm", "0"], places.folder)
 
     def run(self) -> Orientation | None:
         """Tell how the image is turned; turned by 0 and not sure if it has too little text to tell. None if stopped.

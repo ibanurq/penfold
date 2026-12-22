@@ -4,6 +4,7 @@ import shutil
 import subprocess
 import sys
 from collections.abc import Sequence
+from pathlib import Path
 
 # Only for Linux, where penfold/system/ picks it: checking the types for Windows (mypy --platform win32) skips
 # the rest of this file.
@@ -15,10 +16,12 @@ def find_program(name: str) -> str | None:
     return shutil.which(name)
 
 
-def start_program(arguments: Sequence[str]) -> subprocess.Popen[bytes]:
+def start_program(arguments: Sequence[str], folder: Path | None = None) -> subprocess.Popen[bytes]:
     """Start a program apart (the program first, then its arguments), with what it writes and its errors to be read.
+
+    It runs in a folder, if given (Penfold's own, if not).
 
     Raises:
         OSError: it cannot be started.
     """
-    return subprocess.Popen(arguments, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+    return subprocess.Popen(arguments, stdout=subprocess.PIPE, stderr=subprocess.PIPE, cwd=folder)

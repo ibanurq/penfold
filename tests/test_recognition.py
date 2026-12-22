@@ -1,5 +1,6 @@
 """Recognizing the text of pages with Tesseract, in the background: what is read, what is left out, and stopping."""
 
+import json
 import threading
 import time
 from pathlib import Path
@@ -198,6 +199,54 @@ def test_tesseract_reads_in_folders_whose_names_have_accents(tmp_path: Path) -> 
     pdf = Reading(find_program(), image, "cat", 150, folder).run()
     assert pdf is not None
     assert "Penfold reads scanned pages" in text_of(pdf)
+
+
+# A stand-in for Tesseract that writes down the folder it runs in and what it is given, then does as Tesseract: tells
+# how the page is turned (to "-") or writes the PDF (where its second argument says).
+TELLING = """\
+import json
+import os
+import sys
+from pathlib import Path
+
+arguments = sys.argv[1:]
+Path(os.environ["TOLD"]).write_text(json.dumps([os.getcwd(), arguments]), encoding="utf-8")
+if arguments[1] == "-":
+    print("Rotate: 0\\nOrientation confidence: 9.0")
+else:
+    Path(arguments[1] + ".pdf").write_bytes(b"%PDF-1.7\\n")
+"""
+
+
+def test_tesseract_is_given_no_path_with_the_users_own_folder(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    r"""Only the folder it runs in names it: on Windows, Tesseract reads the ñ of C:\Users\Iñaki wrong in a path.
+
+    Penfold draws the page to read in the temporary folder, and keeps the languages downloaded in its data folder.
+    """
+    user = tmp_path / "Iñaki Peñalver"
+    image = user / "AppData" / "Local" / "Temp" / "penfold-1" / "page-1.ppm"
+    data_folder = user / "AppData" / "Local" / "penfold" / "tessdata" / "fast"
+    image.parent.mkdir(parents=True)
+    data_folder.mkdir(parents=True)
+    image.write_bytes(b"P6\n1 1\n255\n\xff\xff\xff")
+    told = tmp_path / "told.json"
+    monkeypatch.setenv("TOLD", str(told))
+    program = str(fake_tesseract(tmp_path, "telling-tesseract", TELLING))
+
+    def where_and_what() -> tuple[Path, list[str]]:
+        folder, arguments = json.loads(told.read_text(encoding="utf-8"))
+        assert not [argument for argument in arguments if "Iñaki" in argument]
+        return Path(folder), arguments
+
+    assert OrientationCheck(program, image, 150).run() == Orientation(0, 9.0)
+    folder, arguments = where_and_what()
+    assert (folder / arguments[0]).resolve() == image.resolve()
+    pdf = Reading(program, image, "cat", 150, data_folder).run()
+    assert pdf == image.with_suffix(".pdf")
+    assert pdf.is_file()  # Written where it was told, from the folder it ran in.
+    folder, arguments = where_and_what()
+    assert (folder / arguments[0]).resolve() == image.resolve()
+    assert (folder / arguments[arguments.index("--tessdata-dir") + 1]).resolve() == data_folder.resolve()
 
 
 def test_a_reading_stopped_before_it_starts_reads_nothing(tmp_path: Path) -> None:
