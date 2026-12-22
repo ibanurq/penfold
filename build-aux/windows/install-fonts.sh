@@ -5,7 +5,7 @@
 #
 # - Liberation, the version Debian 13 has, in the folder Debian puts it in. Penfold draws text boxes and stamps with
 #   Liberation Sans and Liberation Mono, and the tests write their scanned pages with Liberation Serif.
-# - Adwaita Sans, GNOME's font, for the interface.
+# - Adwaita Sans, GNOME's font, for the interface: a file for each style, made from the font's own.
 set -eu
 
 fonts="$MINGW_PREFIX/share/fonts/truetype"
@@ -25,9 +25,22 @@ tar --extract --file "$download/liberation.tar.gz" --directory "$fonts/liberatio
 
 fetch https://download.gnome.org/sources/adwaita-fonts/51/adwaita-fonts-51.0.tar.xz \
     fa104ae2c1b96580d322f563ffe8b2dfca5296b0eca4971efd2d8011405123d2 "$download/adwaita.tar.xz"
+tar --extract --file "$download/adwaita.tar.xz" --directory "$download" --strip-components 1 \
+    --wildcards '*/sans/*.ttf' '*/LICENSE'
 mkdir --parents "$fonts/adwaita"
-tar --extract --file "$download/adwaita.tar.xz" --directory "$fonts/adwaita" --strip-components 1 \
-    --transform 's,/sans/,/,' --wildcards '*/sans/*.ttf' '*/LICENSE'
+mv "$download/LICENSE" "$fonts/adwaita"
+
+# adwaita_style STYLE FILE WEIGHT: take a style out of a file with every weight. Windows draws the bold letters of such
+# a file, but lays them out as wide as the regular ones. The size they are drawn for (opsz) is that of the interface's
+# text, the one the font has if none is asked for.
+adwaita_style() {
+    python -m fontTools.varLib.instancer --quiet --update-name-table --output "$fonts/adwaita/AdwaitaSans-$1.ttf" \
+        "$download/sans/$2" opsz=14 "wght=$3"
+}
+adwaita_style Regular AdwaitaSans-Regular.ttf 400
+adwaita_style Bold AdwaitaSans-Regular.ttf 700
+adwaita_style Italic AdwaitaSans-Italic.ttf 400
+adwaita_style BoldItalic AdwaitaSans-Italic.ttf 700
 
 rm --recursive "$download"
 ls "$fonts/liberation" "$fonts/adwaita"

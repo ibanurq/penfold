@@ -51,7 +51,7 @@ datas = [
         (msys2 / fonts / folder / name, f"{fonts}/{folder}")
         for folder, names in (
             ("liberation", ("LiberationSans-Regular.ttf", "LiberationSans-Bold.ttf", "LiberationMono-Regular.ttf")),
-            ("adwaita", ("AdwaitaSans-Regular.ttf", "AdwaitaSans-Italic.ttf")),
+            ("adwaita", tuple(f"AdwaitaSans-{style}.ttf" for style in ("Regular", "Bold", "Italic", "BoldItalic"))),
         )
         for name in names
     ),

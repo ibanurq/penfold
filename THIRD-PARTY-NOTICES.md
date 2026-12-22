@@ -82,8 +82,10 @@ code, with the system.
 - Project: https://gitlab.gnome.org/GNOME/adwaita-fonts — GNOME’s font, a variation of Inter. Copyright 2016 The Inter
   Project Authors; 2025 Jamie Gravendeel and Florian Müllner.
 - License: SIL Open Font License 1.1.
-- Included, unchanged, in Penfold’s installer for Windows, where the interface is shown in it. On Linux, the interface
-  is in the font of the desktop.
+- Included in Penfold’s installer for Windows, where the interface is shown in it. Changed for Penfold: the font’s own
+  files have every weight, and `build-aux/windows/install-fonts.sh` takes out of them a file for each style (regular,
+  bold, italic and bold italic), named “Adwaita Sans Text”; the letters are the same. On Linux, the interface is in the
+  font of the desktop.
 
 ## Shown in the screenshots of the documentation
 

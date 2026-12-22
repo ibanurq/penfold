@@ -35,10 +35,16 @@ INTERFACE_FONT_FOLDER = Path("fonts") / "truetype" / "adwaita"
 # Text boxes are written in Liberation Sans (those of other programs in Courier New, in Liberation Mono); stamps, in
 # Liberation Sans Bold.
 FONT_FILES = ("LiberationSans-Regular.ttf", "LiberationSans-Bold.ttf", "LiberationMono-Regular.ttf")
-# The font of the interface. Each file has every weight; some text is in italics (a bookmark can be).
+# The font of the interface, with a file for each style (build-aux/windows/install-fonts.sh); some text is in italics,
+# also in bold (a bookmark can be).
 INTERFACE_FONT = "Adwaita Sans"
-INTERFACE_FONT_FILES = ("AdwaitaSans-Regular.ttf", "AdwaitaSans-Italic.ttf")
-INTERFACE_FONT_STYLES = ("Regular", "Bold", "Italic")
+INTERFACE_FONT_FILES = (
+    "AdwaitaSans-Regular.ttf",
+    "AdwaitaSans-Bold.ttf",
+    "AdwaitaSans-Italic.ttf",
+    "AdwaitaSans-BoldItalic.ttf",
+)
+INTERFACE_FONT_STYLES = ("Regular", "Bold", "Italic", "Bold Italic")
 # How much bigger than Windows' font it is: the interface is made for 11 points, GNOME's size, and Windows' is 9.
 INTERFACE_FONT_SCALE = 11 / 9
 
@@ -116,7 +122,11 @@ def _family_names(font_map: Pango.FontMap) -> set[str]:
 
 
 def _has_every_style(font_map: Pango.FontMap, family: str, families: set[str]) -> bool:
-    """Whether Pango finds in a family every style the interface uses, and not in one other than these."""
+    """Whether Pango finds in a family every style the interface uses, and not in one other than these.
+
+    Its bold letters must be laid out wider too: those of a font with every weight in one file are drawn bold, but as
+    close together as the regular ones.
+    """
     context = font_map.create_context()
     for style in INTERFACE_FONT_STYLES:
         asked = Pango.FontDescription.from_string(f"{family}, {style} 11")
@@ -128,7 +138,18 @@ def _has_every_style(font_map: Pango.FontMap, family: str, families: set[str]) -
             return False
         if (found.get_weight(), found.get_style()) != (asked.get_weight(), asked.get_style()):
             return False
-    return True
+    return all(
+        _text_width(context, f"{family}, {bold}") > _text_width(context, f"{family}, {regular}")
+        for regular, bold in (("Regular", "Bold"), ("Italic", "Bold Italic"))
+    )
+
+
+def _text_width(context: Pango.Context, font: str) -> int:
+    """How wide some text is in a font, at a size big enough for its letters to differ whatever is rounded."""
+    layout = Pango.Layout.new(context)
+    layout.set_font_description(Pango.FontDescription.from_string(f"{font} 100"))
+    layout.set_text(INTERFACE_FONT, -1)
+    return layout.get_size()[0]
 
 
 def _new_font_map() -> Pango.FontMap:

@@ -128,12 +128,12 @@ def test_the_font_of_the_interface_grows_with_windows_font_and_only_once(windows
 
 
 def test_every_style_of_the_interface_is_drawn_in_its_font(windows_font: Pango.FontDescription) -> None:  # noqa: ARG001
-    """With the letters of each: bold ones are wider. All the weights are in one file."""
+    """With the letters of each: bold ones are wider."""
     fonts.use_interface_font()
     family = interface_families()[0]
     font_map = PangoCairo.FontMap.get_default()
     widths = {}
-    for style in ("Regular", "Bold", "Italic"):
+    for style in ("Regular", "Bold", "Italic", "Bold Italic"):
         asked = Pango.FontDescription.from_string(f"{family}, {style} 11")
         loaded = font_map.load_font(font_map.create_context(), asked)
         assert loaded is not None
@@ -145,6 +145,19 @@ def test_every_style_of_the_interface_is_drawn_in_its_font(windows_font: Pango.F
         layout.set_text("Read, annotate and organize your PDFs", -1)
         widths[style] = layout.get_size()[0]
     assert widths["Bold"] > widths["Regular"]
+    assert widths["Bold Italic"] > widths["Italic"]
+
+
+def test_the_titles_bolder_than_bold_are_in_the_font_of_the_interface(
+    windows_font: Pango.FontDescription,  # noqa: ARG001
+) -> None:
+    """In bold, the nearest there is, and not in another font with their weight: libadwaita asks for extra bold."""
+    fonts.use_interface_font()
+    font_map = PangoCairo.FontMap.get_default()
+    asked = Pango.FontDescription.from_string(f"{interface_font().get_family()}, Ultra-Bold 11")
+    loaded = font_map.load_font(font_map.create_context(), asked)
+    assert loaded is not None
+    assert (loaded.describe().get_family() or "").startswith("Adwaita Sans")
 
 
 def test_without_its_font_the_interface_stays_in_windows_font(
@@ -160,8 +173,8 @@ def test_without_its_font_the_interface_stays_in_windows_font(
 def test_a_font_windows_takes_but_cannot_use_leaves_the_interface_in_its_own(
     windows_font: Pango.FontDescription, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
 ) -> None:
-    """At its own size too, and saying what families came with it, to know why."""
-    monkeypatch.setattr(fonts, "_has_every_style", lambda _font_map, _family, _families: False)
+    """At its own size too, and saying what families came with it, to know why: here, bold ones no wider than others."""
+    monkeypatch.setattr(fonts, "_text_width", lambda _context, _font: 1)
     with caplog.at_level(logging.WARNING):
         fonts.use_interface_font()
     assert interface_font().equal(windows_font)

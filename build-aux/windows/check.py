@@ -98,6 +98,7 @@ def check_interface_font() -> None:
     """The interface is in GNOME's font, which comes with Penfold, also in bold and in italics."""
     font_map = PangoCairo.FontMap.get_default()
     before = {family.get_name() for family in font_map.list_families()}
+    # Not used unless its bold letters are laid out as such: the interface would be in Windows' font.
     fonts.use_interface_font()
     # The names Windows gives it, which may not be its own ("Adwaita Sans Text"): if it fails, they say why.
     new = {family.get_name() for family in font_map.list_families()} - before
@@ -105,7 +106,7 @@ def check_interface_font() -> None:
     settings = Gtk.Settings.get_default()
     assert settings is not None
     print(f"  {settings.get_property('gtk-font-name')}")
-    for style in ("", "Bold ", "Italic "):
+    for style in ("", "Bold ", "Italic ", "Bold Italic "):
         asked = Pango.FontDescription.from_string(settings.get_property("gtk-font-name"))
         asked.merge(Pango.FontDescription.from_string(style), True)
         font = font_map.load_font(font_map.create_context(), asked)
