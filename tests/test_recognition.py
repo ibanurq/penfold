@@ -179,6 +179,27 @@ def test_tesseract_reads_with_a_language_downloaded(tmp_path: Path) -> None:
     assert "Penfold reads scanned pages" in text_of(pdf)
 
 
+def test_tesseract_reads_in_folders_whose_names_have_accents(tmp_path: Path) -> None:
+    r"""As the user's own may be named (C:\Users\Iñaki on Windows), where the pages to read and the languages are.
+
+    Penfold draws the pages to be read in the temporary folder, and keeps the languages downloaded in its data folder:
+    both are in the user's own.
+    """
+    user = tmp_path / "Iñaki Peñalver"
+    folder = english_as(user / "fast", "cat")
+    scan = make_scanned_pdf(tmp_path / "scan.pdf", [LINES])
+    page = Poppler.Document.new_from_file(GLib.filename_to_uri(str(scan), None), None).get_page(0)
+    image = user / "page-1.ppm"
+    write_picture(draw_page(page, 0, 150 / 72), image)
+    assert check_language("cat", folder) == find_program()
+    orientation = OrientationCheck(find_program(), image, 150).run()
+    assert orientation is not None
+    assert orientation.turn == 0
+    pdf = Reading(find_program(), image, "cat", 150, folder).run()
+    assert pdf is not None
+    assert "Penfold reads scanned pages" in text_of(pdf)
+
+
 def test_a_reading_stopped_before_it_starts_reads_nothing(tmp_path: Path) -> None:
     reading = Reading(find_program(), picture_of_scan(tmp_path), "eng", 150)
     reading.stop()
