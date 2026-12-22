@@ -30,7 +30,7 @@ jobs:
           update: true
       - name: Install the MSYS2 packages
         run: pacman --sync --needed --noconfirm $(grep --invert-match '^#' build-aux/windows/msys2-packages.txt)
-      - name: Install the Liberation fonts
+      - name: Install the fonts that come with Penfold
         run: build-aux/windows/install-fonts.sh
       - name: Build with Meson
         # The build the tests make (tests/conftest.py), here where what Meson says can be read if it fails; with MSYSTEM
@@ -92,7 +92,7 @@ jobs:
           update: true
       - name: Install the MSYS2 packages
         run: pacman --sync --needed --noconfirm $(grep --invert-match '^#' build-aux/windows/msys2-packages.txt)
-      - name: Install the Liberation fonts
+      - name: Install the fonts that come with Penfold
         run: build-aux/windows/install-fonts.sh
       - name: Build the installer
         run: |

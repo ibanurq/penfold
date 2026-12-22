@@ -77,6 +77,14 @@ code, with the system.
   **Liberation Mono**, which has its measures; the characters they use are embedded in the PDFs saved, and characters
   they lack are drawn, and embedded, with other fonts of the system.
 
+## Adwaita Sans
+
+- Project: https://gitlab.gnome.org/GNOME/adwaita-fonts — GNOME’s font, a variation of Inter. Copyright 2016 The Inter
+  Project Authors; 2025 Jamie Gravendeel and Florian Müllner.
+- License: SIL Open Font License 1.1.
+- Included, unchanged, in Penfold’s installer for Windows, where the interface is shown in it. On Linux, the interface
+  is in the font of the desktop.
+
 ## Shown in the screenshots of the documentation
 
 ### Dancing Script

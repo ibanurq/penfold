@@ -38,15 +38,23 @@ own_modules = sorted(
 
 # What PyInstaller does not find by itself: the files Penfold and its libraries read while they run, each with its
 # folder in Penfold's.
-fonts = "share/fonts/truetype/liberation"
+fonts = "share/fonts/truetype"
 datas = [
     (own_code / "penfold.gresource", "share/penfold"),
     (own_code / "penfold/recognition/models.json", "penfold/recognition"),
     (staged_data / "locale", "share/locale"),
     (staged_data / "icons", "share/icons"),
     (prepared / "tessdata", "share/tessdata"),
-    # The fonts Penfold draws with (penfold/system/windows/fonts.py), and where to look for the others.
-    *((msys2 / fonts / f"Liberation{name}.ttf", fonts) for name in ("Sans-Regular", "Sans-Bold", "Mono-Regular")),
+    # The fonts Penfold draws with, and that of its interface (penfold/system/windows/fonts.py), and where to look for
+    # the others.
+    *(
+        (msys2 / fonts / folder / name, f"{fonts}/{folder}")
+        for folder, names in (
+            ("liberation", ("LiberationSans-Regular.ttf", "LiberationSans-Bold.ttf", "LiberationMono-Regular.ttf")),
+            ("adwaita", ("AdwaitaSans-Regular.ttf", "AdwaitaSans-Italic.ttf")),
+        )
+        for name in names
+    ),
     (here / "fonts.conf", "etc/fonts"),
     (msys2 / "etc/fonts/conf.d", "etc/fonts/conf.d"),
     # The names of the languages, in those of the interface.

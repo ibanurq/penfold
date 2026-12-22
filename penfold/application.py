@@ -7,6 +7,7 @@ from pathlib import Path
 from gi.repository import Adw, Gio, GLib, Gtk
 
 from penfold import config, session_log
+from penfold.system.fonts import use_interface_font
 from penfold.ui.about import DONATION_URL, present_about_dialog
 from penfold.ui.dark_pages import NIGHT_MODE_KEY
 from penfold.ui.file_dialogs import pdf_file_dialog
@@ -55,13 +56,14 @@ class PenfoldApplication(Adw.Application):
         )
 
     def do_startup(self) -> None:
-        """Show night mode in the main menu, and follow it: the interface is dark while it is on.
+        """Set the font of the interface, and follow night mode, shown in the main menu: the interface is dark with it.
 
         Lowering "Documents to Remember" forgets the documents beyond it at once. Only the instance that shows the
         windows gets here: it writes the log of its session in a file too, where the system keeps them (Windows).
         """
         session_log.keep_in_file()
         Adw.Application.do_startup(self)
+        use_interface_font()
         self._settings = Gio.Settings(schema_id=config.APP_ID)
         self._settings.connect(
             f"changed::{REMEMBERED_DOCUMENTS_KEY}", lambda settings, _key: recent_documents(settings).trim()

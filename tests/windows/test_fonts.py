@@ -1,16 +1,23 @@
-"""On Windows, Penfold lays out and draws its own text with FreeType, as on Linux, with the fonts that come with it."""
+"""On Windows, Penfold lays out and draws its own text with FreeType, as on Linux, with the fonts that come with it.
+
+And its interface is in GNOME's font, which comes with it too.
+"""
 
 import logging
 import sys
 import threading
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
+from typing import TYPE_CHECKING
 
 import pytest
-from gi.repository import Pango, PangoCairo
+from gi.repository import Gtk, Pango, PangoCairo
 
 from penfold.document.annotations import Typeface
 from penfold.rendering.stamp_look import FONT as STAMP_FONT
 from penfold.system.windows import fonts
+
+if TYPE_CHECKING:
+    from penfold.application import PenfoldApplication
 
 # Only for Windows (tests/conftest.py leaves this folder out on Linux): checking the types for Linux skips the rest of
 # this file.
@@ -29,6 +36,7 @@ def in_a_new_thread(work: Callable[[], Pango.FontMap]) -> Pango.FontMap:
 
 def test_the_fonts_come_with_the_shared_data() -> None:
     assert all(fonts.font_file(name).is_file() for name in fonts.FONT_FILES)
+    assert all(fonts.font_file(name, fonts.INTERFACE_FONT_FOLDER).is_file() for name in fonts.INTERFACE_FONT_FILES)
 
 
 def test_penfold_s_text_is_laid_out_with_freetype_and_gtk_s_with_windows_fonts() -> None:
@@ -74,3 +82,64 @@ def test_without_freetype_the_text_is_laid_out_with_windows_fonts_and_penfold_s(
     loaded = font_map.load_font(font_map.create_context(), asked)
     assert loaded is not None
     assert loaded.describe().get_family() == Typeface.SANS.value
+
+
+@pytest.fixture
+def windows_font() -> Iterator[Pango.FontDescription]:
+    """The interface in Windows' font, as GTK starts; whatever font it was in comes back later."""
+    settings = Gtk.Settings.get_default()
+    assert settings is not None
+    before = settings.get_property("gtk-font-name")
+    settings.reset_property("gtk-font-name")
+    yield interface_font()
+    settings.set_property("gtk-font-name", before)
+
+
+def interface_font() -> Pango.FontDescription:
+    """The font GTK shows the interface in."""
+    settings = Gtk.Settings.get_default()
+    assert settings is not None
+    return Pango.FontDescription.from_string(settings.get_property("gtk-font-name"))
+
+
+def test_the_interface_is_in_gnome_s_font(application: "PenfoldApplication") -> None:  # noqa: ARG001
+    family = interface_font().get_family()
+    assert family is not None
+    assert family.startswith("Adwaita Sans,")
+
+
+def test_the_font_of_the_interface_grows_with_windows_font_and_only_once(windows_font: Pango.FontDescription) -> None:
+    fonts.use_interface_font()
+    fonts.use_interface_font()
+    # Windows' font comes after it, for the letters it lacks.
+    assert interface_font().get_family() == f"Adwaita Sans,{windows_font.get_family()}"
+    assert interface_font().get_size() == round(windows_font.get_size() * 11 / 9)
+
+
+def test_every_style_of_the_interface_is_drawn_in_its_font(windows_font: Pango.FontDescription) -> None:  # noqa: ARG001
+    """With the letters of each: bold ones are wider. All the weights are in one file."""
+    fonts.use_interface_font()
+    font_map = PangoCairo.FontMap.get_default()
+    widths = {}
+    for style in ("Regular", "Bold", "Italic"):
+        asked = Pango.FontDescription.from_string(f"Adwaita Sans {style} 11")
+        loaded = font_map.load_font(font_map.create_context(), asked)
+        assert loaded is not None
+        described = loaded.describe()
+        assert described.get_family() == "Adwaita Sans"
+        assert (described.get_weight(), described.get_style()) == (asked.get_weight(), asked.get_style())
+        layout = Pango.Layout.new(font_map.create_context())
+        layout.set_font_description(asked)
+        layout.set_text("Read, annotate and organize your PDFs", -1)
+        widths[style] = layout.get_size()[0]
+    assert widths["Bold"] > widths["Regular"]
+
+
+def test_without_its_font_the_interface_stays_in_windows_font(
+    windows_font: Pango.FontDescription, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    monkeypatch.setattr(fonts, "INTERFACE_FONT_FILES", ("AdwaitaSans-Missing.ttf",))
+    with caplog.at_level(logging.WARNING):
+        fonts.use_interface_font()
+    assert interface_font().equal(windows_font)
+    assert "AdwaitaSans-Missing.ttf" in caplog.text

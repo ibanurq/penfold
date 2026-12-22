@@ -16,3 +16,7 @@ assert sys.platform != "win32"
 def font_map() -> Pango.FontMap:
     """The map of fonts Penfold lays out and draws its own text with in this thread: Pango's, the one GTK uses too."""
     return PangoCairo.FontMap.get_default()
+
+
+def use_interface_font() -> None:
+    """Leave the interface in the font of the desktop, which GTK already uses."""

@@ -2,15 +2,17 @@
 
 Its own text is that of its text boxes (callouts too) and stamps, on the page and saved in the PDF, and the box where a
 text box is written (rendering/text_box.py, rendering/stamp_look.py, ui/text_box_editor.py). GTK lays out the rest of
-Penfold's text with Windows' own fonts (DirectWrite). With them, Pango draws a character the font asked for lacks as a
-box with its code, and draws the letters otherwise than Poppler, with FreeType, draws them from the PDF saved. With
-FreeType, what a font lacks is drawn with another one of Windows', as on Linux with another of the system's, and the
-screen shows what is saved. fontconfig reads the fonts of Windows the first time and keeps a list of them for the next
-ones (its cache).
+Penfold's text, the interface, as Windows does (DirectWrite). That way, Pango draws a character the font asked for
+lacks as a box with its code, and draws the letters otherwise than Poppler, with FreeType, draws them from the PDF
+saved. With FreeType, what a font lacks is drawn with another one of Windows', as on Linux with another of the
+system's, and the screen shows what is saved. fontconfig reads the fonts of Windows the first time and keeps a list of
+them for the next ones (its cache).
 
 The fonts Penfold draws with, Liberation Sans and Liberation Mono, come with it: Windows does not have them. Each map is
 given their files, among the shared data that comes with Penfold (GLib knows where), in the folder Debian puts them in.
 A map is used by one thread only: each thread that lays out text gets one of its own, as with Pango's own maps.
+
+The interface is in GNOME's font, Adwaita Sans, which comes with Penfold too: its windows are GNOME's, made for it.
 """
 
 import logging
@@ -18,7 +20,7 @@ import sys
 import threading
 from pathlib import Path
 
-from gi.repository import GLib, Pango, PangoCairo
+from gi.repository import GLib, Gtk, Pango, PangoCairo
 from gi.repository import cairo as cairo_types  # type: ignore[attr-defined]  # GObject's cairo, which has no types
 
 # Only for Windows, where penfold/system/ picks it: checking the types for Linux skips the rest of this file.
@@ -26,11 +28,17 @@ assert sys.platform == "win32"
 
 logger = logging.getLogger(__name__)
 
-# Where the fonts are among the shared data.
+# Where the fonts are among the shared data: those Penfold draws with, and that of the interface.
 FONT_FOLDER = Path("fonts") / "truetype" / "liberation"
+INTERFACE_FONT_FOLDER = Path("fonts") / "truetype" / "adwaita"
 # Text boxes are written in Liberation Sans (those of other programs in Courier New, in Liberation Mono); stamps, in
 # Liberation Sans Bold.
 FONT_FILES = ("LiberationSans-Regular.ttf", "LiberationSans-Bold.ttf", "LiberationMono-Regular.ttf")
+# The font of the interface. Each file has every weight; some text is in italics (a bookmark can be).
+INTERFACE_FONT = "Adwaita Sans"
+INTERFACE_FONT_FILES = ("AdwaitaSans-Regular.ttf", "AdwaitaSans-Italic.ttf")
+# How much bigger than Windows' font it is: the interface is made for 11 points, GNOME's size, and Windows' is 9.
+INTERFACE_FONT_SCALE = 11 / 9
 
 # Each thread's map, once made.
 _maps = threading.local()
@@ -47,13 +55,34 @@ def font_map() -> Pango.FontMap:
     return found
 
 
-def font_file(name: str) -> Path:
-    """The file of a font among the shared data that comes with Penfold ("LiberationSans-Regular.ttf").
+def use_interface_font() -> None:
+    """Show the interface in GNOME's font, once GTK has started, in the thread it runs in.
+
+    It is bigger if Windows' own is, for whoever needs it so, and Windows' font stays after it, for the letters it lacks
+    (Arabic, Hebrew). If its files cannot be read, the interface stays in Windows' font.
+    """
+    settings = Gtk.Settings.get_default()
+    if settings is None:
+        return
+    font = Pango.FontDescription.from_string(settings.get_property("gtk-font-name"))
+    windows_family = font.get_family() or ""
+    if windows_family.startswith(INTERFACE_FONT):
+        return  # It is already in use: it must not grow again.
+    font_map = PangoCairo.FontMap.get_default()
+    if not all(_add_font(font_map, font_file(name, INTERFACE_FONT_FOLDER)) for name in INTERFACE_FONT_FILES):
+        return
+    font.set_family(f"{INTERFACE_FONT},{windows_family}")
+    font.set_size(round(font.get_size() * INTERFACE_FONT_SCALE))
+    settings.set_property("gtk-font-name", font.to_string())
+
+
+def font_file(name: str, fonts: Path = FONT_FOLDER) -> Path:
+    """The file of a font among the shared data that comes with Penfold ("LiberationSans-Regular.ttf"), in its folder.
 
     If it is not there, the path alone, which cannot be read either.
     """
-    places = (Path(folder) / FONT_FOLDER / name for folder in GLib.get_system_data_dirs())
-    return next((place for place in places if place.is_file()), FONT_FOLDER / name)
+    places = (Path(folder) / fonts / name for folder in GLib.get_system_data_dirs())
+    return next((place for place in places if place.is_file()), fonts / name)
 
 
 def _new_font_map() -> Pango.FontMap:
@@ -66,9 +95,15 @@ def _new_font_map() -> Pango.FontMap:
         logger.warning("Pango cannot use FreeType: Penfold's text is laid out with Windows' own fonts")
         made = PangoCairo.FontMap.get_default()
     for name in FONT_FILES:
-        path = font_file(name)
-        try:
-            made.add_font_file(str(path))
-        except GLib.Error:
-            logger.warning("Could not use the font in %s: its text will be drawn with another one", path, exc_info=True)
+        _add_font(made, font_file(name))
     return made
+
+
+def _add_font(font_map: Pango.FontMap, path: Path) -> bool:
+    """Give a map the font in a file; whether it could take it; if not, it is only logged."""
+    try:
+        font_map.add_font_file(str(path))
+    except GLib.Error:
+        logger.warning("Could not use the font in %s: its text will be drawn with another one", path, exc_info=True)
+        return False
+    return True

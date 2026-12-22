@@ -25,8 +25,8 @@ Penfold for Windows is Penfold, under the GNU General Public License v3.0 (LICEN
 (https://www.msys2.org), unchanged, each under its own license, in the folder of its name. After each one, where its
 source code is, with the changes MSYS2 makes to it and how it is built.
 
-Besides them, the Liberation fonts (SIL Open Font License 1.1, in liberation-fonts) and the languages of Tesseract
-(Apache License 2.0, as Tesseract): THIRD-PARTY-NOTICES.md says where they come from.
+Besides them, the Liberation fonts and Adwaita Sans (SIL Open Font License 1.1, in liberation-fonts and adwaita-fonts)
+and the languages of Tesseract (Apache License 2.0, as Tesseract): THIRD-PARTY-NOTICES.md says where they come from.
 """
 
 
@@ -125,9 +125,10 @@ def main() -> None:
     (folder / LIST_NAME).write_text(text, encoding="utf-8")
     for name in ("LICENSE", "THIRD-PARTY-NOTICES.md"):
         shutil.copyfile(PROJECT / name, folder / name)
-    (folder / "liberation-fonts").mkdir(exist_ok=True)
-    font_license = Path(sys.prefix) / "share" / "fonts" / "truetype" / "liberation" / "LICENSE"
-    shutil.copyfile(font_license, folder / "liberation-fonts" / "LICENSE")
+    for name in ("liberation", "adwaita"):
+        (folder / f"{name}-fonts").mkdir(exist_ok=True)
+        font_license = Path(sys.prefix) / "share" / "fonts" / "truetype" / name / "LICENSE"
+        shutil.copyfile(font_license, folder / f"{name}-fonts" / "LICENSE")
     print(text)
 
 
