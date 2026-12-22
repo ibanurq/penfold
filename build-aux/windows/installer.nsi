@@ -2,7 +2,7 @@
 ;
 ; build-installer.sh runs it with NSIS, telling it:
 ;   FOLDER    the folder with Penfold.exe and all it needs (penfold.spec)
-;   PREPARED  the folder with the icons and the version (prepare.py)
+;   PREPARED  the folder with the icons, the picture and the version (prepare.py)
 ;   OUTPUT    the installer to write
 ;
 ; Penfold goes to one folder, always the same, so that it is known what is in it: everything in "app" is Penfold's, and
@@ -46,6 +46,8 @@ VIAddVersionKey /LANG=0 "LegalCopyright" "© 2026 ibanurq"
 ; The pages: welcome, installing, and the end, which offers to open Penfold.
 !define MUI_ICON "${PREPARED}\penfold.ico"
 !define MUI_UNICON "${PREPARED}\penfold.ico"
+; At the left of the welcome and of the end, in place of NSIS' own.
+!define MUI_WELCOMEFINISHPAGE_BITMAP "${PREPARED}\picture.bmp"
 !define MUI_WELCOMEPAGE_TITLE "$(WELCOME_TITLE)"
 !define MUI_WELCOMEPAGE_TEXT "$(WELCOME_TEXT)"
 !insertmacro MUI_PAGE_WELCOME

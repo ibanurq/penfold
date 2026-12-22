@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Make what Penfold's installer for Windows needs besides what Meson installs and what MSYS2 has.
 
-In a folder: the icons, as Windows wants them; Penfold's version, for Penfold.exe and for the installer; and the
-languages of Tesseract, those of the Flatpak. build-installer.sh runs it:
+In a folder: the icons, as Windows wants them; the picture of the installer; Penfold's version, for Penfold.exe and for
+the installer; and the languages of Tesseract, those of the Flatpak. build-installer.sh runs it:
 
     python build-aux/windows/prepare.py FOLDER
 """
@@ -16,7 +16,7 @@ from pathlib import Path
 
 import cairo
 import gi
-from PIL import Image
+from PIL import Image, ImageFilter
 
 PROJECT = Path(__file__).resolve().parent.parent.parent
 sys.path.insert(0, str(PROJECT))
@@ -33,6 +33,14 @@ ICONS = {
 }
 # The sizes Windows shows them at, in pixels, on screens of any scale.
 ICON_SIZES = (16, 20, 24, 32, 40, 48, 64, 96, 128, 256)
+# The picture at the left of the first and the last windows of the installer: Penfold's icon in the middle, on the gray
+# of the strip with the buttons. In pixels, on a screen at 100 %.
+PICTURE = "picture.bmp"
+PICTURE_SIZE = (164, 314)
+PICTURE_ICON_SIZE = 120
+PICTURE_BACKGROUND = "#f0f0f0"
+# It is made bigger, for the screens with a larger scale.
+PICTURE_SCALE = 2
 # The version of Penfold.exe, as PyInstaller reads it. Windows shows FileDescription as the name of the program (in
 # "Open with", in the Task Manager). 0x0409 is English; 1200, Unicode.
 VERSION_RESOURCE = """\
@@ -100,6 +108,19 @@ def write_icon(svg: Path, icon: Path) -> None:
     largest.save(icon, sizes=sizes, append_images=smaller, bitmap_format="bmp")
 
 
+def write_picture(file: Path) -> None:
+    """Write the picture of the installer.
+
+    NSIS fits it to the scale of the screen by leaving out pixels, or repeating them, which makes edges jagged. So each
+    pixel is mixed with those around it: at 100 %, where half of them are left out, it is as if drawn at that size.
+    """
+    width, height = (PICTURE_SCALE * side for side in PICTURE_SIZE)
+    icon = drawn(ICONS["penfold.ico"], PICTURE_SCALE * PICTURE_ICON_SIZE)
+    picture = Image.new("RGB", (width, height), PICTURE_BACKGROUND)
+    picture.paste(icon, ((width - icon.width) // 2, (height - icon.height) // 2), icon)
+    picture.filter(ImageFilter.BoxBlur((PICTURE_SCALE - 1) / 2)).save(file)
+
+
 def download_models(folder: Path) -> None:
     """Download the languages of Tesseract that come with Penfold, and check them, as the Flatpak's manifest says."""
     modules = json.loads(MANIFEST.read_text(encoding="utf-8"))["modules"]
@@ -122,6 +143,7 @@ def main() -> None:
     write_version(folder, config.VERSION)
     for name, svg in ICONS.items():
         write_icon(svg, folder / name)
+    write_picture(folder / PICTURE)
     download_models(folder / "tessdata")
 
 

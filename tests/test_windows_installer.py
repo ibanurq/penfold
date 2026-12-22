@@ -52,6 +52,23 @@ def test_the_version_is_written_for_penfold_and_for_its_installer(tmp_path: Path
     assert 'StringStruct("ProductVersion", "1.9-alpha.1")' in resource
 
 
+def test_the_picture_of_the_installer_is_the_icon_in_the_middle_of_its_gray(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """With a red square in place of the icon: what draws it is not on every computer that runs the tests."""
+    prepare = script("prepare")
+    monkeypatch.setattr(prepare, "drawn", lambda _svg, size: Image.new("RGBA", (size, size), "red"))
+    prepare.write_picture(tmp_path / prepare.PICTURE)
+    with Image.open(tmp_path / prepare.PICTURE) as picture:
+        assert (picture.format, picture.mode, picture.size) == ("BMP", "RGB", (328, 628))
+        gray, red = (240, 240, 240), (255, 0, 0)
+        # The icon takes from 44 to 284 across, and from 194 to 434 down; its edges are mixed with the gray.
+        for corner in ((0, 0), (327, 627), (42, 314), (285, 314), (164, 192), (164, 435)):
+            assert picture.getpixel(corner) == gray, corner
+        for inside in ((164, 314), (45, 195), (282, 432)):
+            assert picture.getpixel(inside) == red, inside
+
+
 def test_the_installer_brings_the_languages_penfold_counts_on() -> None:
     """Those of the Flatpak's manifest, which the installer takes too."""
     prepare = script("prepare")
@@ -140,6 +157,7 @@ def test_nsis_makes_the_installer_without_a_warning(tmp_path: Path) -> None:
     prepare.write_version(tmp_path, config.VERSION)
     for name in prepare.ICONS:
         Image.new("RGBA", (32, 32)).save(tmp_path / name)
+    Image.new("RGB", (32, 32)).save(tmp_path / prepare.PICTURE)
     installer = tmp_path / "penfold-setup.exe"
     defined = [f"-D{name}={path}" for name, path in (("FOLDER", folder), ("PREPARED", tmp_path), ("OUTPUT", installer))]
     made = subprocess.run(
@@ -151,6 +169,7 @@ def test_nsis_makes_the_installer_without_a_warning(tmp_path: Path) -> None:
     assert made.returncode == 0, made.stdout + made.stderr
     assert installer.is_file()
     assert '"Penfold.exe"' in made.stdout
+    assert prepare.PICTURE in made.stdout
     assert '"penfold-check.exe"' not in made.stdout
 
 
