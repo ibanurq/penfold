@@ -17,7 +17,8 @@ from penfold.document.pages import Page
 from penfold.document.pdf_values import numbers
 from penfold.document.saving import save
 from penfold.document.sources import SourceFile
-from penfold.errors import SaveError
+from penfold.errors import FileInUseError, SaveError
+from penfold.system import files
 from tests.sample_pdfs import make_pdf, make_pdf_with_odd_annotations, make_pdf_with_permissions, syntax_problems
 
 PAGE_WIDTHS = [100, 101, 102, 103, 104]
@@ -284,6 +285,23 @@ def test_a_failed_save_leaves_the_file_as_it_was(document: OpenDocument, monkeyp
     assert document.path.read_bytes() == before
     assert [path.name for path in document.path.parent.iterdir()] == [document.path.name]
     assert document.is_modified
+
+
+def test_a_file_another_program_has_open_is_left_as_it_was_and_said_so(
+    document: OpenDocument, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """As the system tells (on Windows, penfold/system/windows/files.py): whoever saves can tell the user."""
+    before = document.path.read_bytes()
+    document.execute(DeletePages(document, [0]))
+
+    def in_use(_new: Path, target: Path) -> None:
+        raise FileInUseError(str(target))
+
+    monkeypatch.setattr(files, "replace_file", in_use)
+    with pytest.raises(FileInUseError):
+        save(document.save_plan())
+    assert document.path.read_bytes() == before
+    assert [path.name for path in document.path.parent.iterdir()] == [document.path.name]
 
 
 @pytest.mark.parametrize(

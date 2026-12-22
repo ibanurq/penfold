@@ -302,7 +302,37 @@ def test_an_unexpected_error_while_saving_is_reported_and_saving_can_be_tried_ag
     assert (enabled(window, "save"), enabled(window, "save-as"), enabled(window, "print")) == (True, True, True)
     dialog = window.get_visible_dialog()
     assert isinstance(dialog, Adw.AlertDialog)
-    assert dialog.get_heading() == "Could not save “five.pdf”"
+    assert (dialog.get_heading(), dialog.get_body()) == ("Could not save “five.pdf”", "")
+    dialog.force_close()
+
+
+def test_saving_over_a_file_another_program_has_open_says_what_to_do(
+    window: "PenfoldWindow", monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """On Windows, while another program has it open: closing it there remedies it."""
+    from penfold.errors import FileInUseError
+    from penfold.system import files
+    from tests.gtk_helpers import wait_until
+
+    def in_use(_new: Path, target: Path) -> None:
+        raise FileInUseError(str(target))
+
+    monkeypatch.setattr(files, "replace_file", in_use)
+    document = window.document
+    assert document is not None
+    select(window, 0)
+    window.activate_action("win.rotate-pages-right", None)
+    saved: list[bool] = []
+    window.document_saving._write(document.save_plan(), saved.append)
+    wait_until(lambda: bool(saved))
+    assert saved == [False]
+    assert document.is_modified
+    dialog = window.get_visible_dialog()
+    assert isinstance(dialog, Adw.AlertDialog)
+    assert (dialog.get_heading(), dialog.get_body()) == (
+        "Could not save “five.pdf”",
+        "Another program has it open. Close it in that program and save again.",
+    )
     dialog.force_close()
 
 

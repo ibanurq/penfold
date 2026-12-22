@@ -47,6 +47,7 @@ from penfold.document.properties import EditableInformation, settle_metadata, wr
 from penfold.document.protection import Protection
 from penfold.document.sources import Spans, locate
 from penfold.errors import SaveError
+from penfold.system import files
 
 # Keys of an outline item that tie it into the tree; the others (destination, action…) are kept on saving.
 OUTLINE_LINKS = frozenset({"/Parent", "/Prev", "/Next", "/First", "/Last", "/Count"})
@@ -136,6 +137,7 @@ def save(plan: SavePlan) -> int:
     A field that fails does not stop the save.
 
     Raises:
+        FileInUseError: another program has the target open, and the system does not let it be replaced (Windows).
         SaveError: the PDF could not be written or the result is not valid, or anything else went wrong (its cause
             says what); the target is left as it was.
     """
@@ -834,15 +836,16 @@ def _copy_safely(source: Path, target: Path) -> None:
 def _put_in_place(target: Path, write: Callable[[Path], object]) -> None:
     """Write a new file next to the target and, only once it is written, put it in the target's place.
 
-    It takes the target's permissions, if the target exists. If writing fails, the new file is removed and the target
-    is left as it was.
+    It takes the target's permissions, if the target exists. If writing fails, or the new file cannot be put in place
+    (on Windows, while another program has the target open: FileInUseError), the new file is removed and the target is
+    left as it was.
     """
     temporary = _new_file_next_to(target)
     try:
         write(temporary)
         if target.exists():
             shutil.copymode(target, temporary)
-        temporary.replace(target)
+        files.replace_file(temporary, target)
     except BaseException:
         temporary.unlink(missing_ok=True)
         raise

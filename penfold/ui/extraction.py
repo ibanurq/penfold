@@ -17,8 +17,9 @@ from penfold.document.document import OpenDocument
 from penfold.document.extracting import file_names
 from penfold.document.names import free_name
 from penfold.document.saving import SavePlan, save
-from penfold.errors import SaveError
+from penfold.errors import FileInUseError, SaveError
 from penfold.ui.dialogs.extract_pages_dialog import PagesToExtract
+from penfold.ui.save_failure import save_failure
 
 logger = logging.getLogger(__name__)
 
@@ -120,16 +121,20 @@ class PageExtraction:
         for plan in plans:
             try:
                 save(plan)
-            except SaveError:
-                logger.exception("Could not extract to %s", plan.target)
-                GLib.idle_add(self._finish, plan.target.name)
+            except FileInUseError as error:
+                logger.warning("Could not extract to %s: another program has it open", plan.target)
+                GLib.idle_add(self._finish, plan.target.name, error)
                 return
-        GLib.idle_add(self._finish, None)
+            except SaveError as error:
+                logger.exception("Could not extract to %s", plan.target)
+                GLib.idle_add(self._finish, plan.target.name, error)
+                return
+        GLib.idle_add(self._finish, None, None)
 
-    def _finish(self, failed_name: str | None) -> bool:
-        if failed_name is not None:
-            heading = _("Could not save “{name}”").format(name=failed_name)
-            dialog = Adw.AlertDialog(heading=heading, default_response="ok", close_response="ok")
+    def _finish(self, failed_name: str | None, error: SaveError | None) -> bool:
+        if failed_name is not None and error is not None:
+            heading, body = save_failure(failed_name, error)
+            dialog = Adw.AlertDialog(heading=heading, body=body, default_response="ok", close_response="ok")
             dialog.add_response("ok", _("_OK"))
             dialog.present(self._parent)
         # First what extracting goes on to (deleting the pages, a change): what waited to close then asks about it.

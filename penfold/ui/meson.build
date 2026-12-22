@@ -42,6 +42,7 @@ install_data(
   'recent_documents.py',
   'recent_list.py',
   'respected_view.py',
+  'save_failure.py',
   'shortened_label.py',
   'shortcuts_dialog.py',
   'sidebar_control.py',

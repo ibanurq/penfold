@@ -179,9 +179,35 @@ def test_an_unexpected_error_is_reported(
     assert finished == [False]
     dialog = window.get_visible_dialog()
     assert isinstance(dialog, Adw.AlertDialog)
-    assert dialog.get_heading() == "Could not save “five_extracted.pdf”"
+    assert (dialog.get_heading(), dialog.get_body()) == ("Could not save “five_extracted.pdf”", "")
     dialog.force_close()
     assert not (tmp_path / "five_extracted.pdf").exists()
+
+
+def test_a_file_another_program_has_open_is_reported_with_what_to_do(
+    window: "PenfoldWindow", tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Extracting over it, on Windows."""
+    from penfold.errors import FileInUseError
+    from penfold.system import files
+    from penfold.ui.dialogs.extract_pages_dialog import PagesToExtract
+
+    def in_use(_new: Path, target: Path) -> None:
+        raise FileInUseError(str(target))
+
+    open_and_wait(window, make_pdf(tmp_path / "five.pdf", page_count=5))
+    monkeypatch.setattr(files, "replace_file", in_use)
+    job, finished = extraction(window, PagesToExtract([0], separate=False, delete_after=False))
+    job.extract_into(tmp_path)  # type: ignore[attr-defined]
+    wait_until(lambda: bool(finished))
+    assert finished == [False]
+    dialog = window.get_visible_dialog()
+    assert isinstance(dialog, Adw.AlertDialog)
+    assert (dialog.get_heading(), dialog.get_body()) == (
+        "Could not save “five_extracted.pdf”",
+        "Another program has it open. Close it in that program and save again.",
+    )
+    dialog.force_close()
 
 
 @pytest.mark.usefixtures("application")  # Its module needs the interface files, which the application loads.

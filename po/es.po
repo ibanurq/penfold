@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: penfold\n"
 "Report-Msgid-Bugs-To: https://github.com/ibanurq/penfold/issues\n"
-"POT-Creation-Date: 2026-12-20 17:18+0100\n"
+"POT-Creation-Date: 2026-12-22 07:37+0100\n"
 "PO-Revision-Date: 2026-11-18 16:00+0100\n"
 "Last-Translator: ibanurq\n"
 "Language-Team: Spanish\n"
@@ -178,8 +178,8 @@ msgid ""
 "for the click that accepts a text box or handles, and for turning pages with "
 "a touchpad."
 msgstr ""
-"Nueva versión: arreglos al cerrar mientras se guarda, se extraen páginas o se "
-"imprime, en el clic que acepta un cuadro de texto o unas asas, y al pasar "
+"Nueva versión: arreglos al cerrar mientras se guarda, se extraen páginas o "
+"se imprime, en el clic que acepta un cuadro de texto o unas asas, y al pasar "
 "páginas con el touchpad."
 
 #: data/io.github.ibanurq.Penfold.metainfo.xml.in:92
@@ -305,13 +305,13 @@ msgstr "Añadir páginas"
 #: penfold/ui/dialogs/preset_questions.py:31
 #: penfold/ui/dialogs/preset_questions.py:75
 #: penfold/ui/dialogs/protection_dialog.py:133
-#: penfold/ui/dialogs/text_question.py:72 penfold/ui/document_saving.py:363
-#: penfold/ui/extraction.py:94 penfold/ui/preferences_dialog.py:155
+#: penfold/ui/dialogs/text_question.py:72 penfold/ui/document_saving.py:376
+#: penfold/ui/extraction.py:95 penfold/ui/preferences_dialog.py:152
 msgid "_Cancel"
 msgstr "_Cancelar"
 
 #: data/ui/dialogs/add_pages_dialog.blp:27 penfold/ui/bookmark_editing.py:126
-#: penfold/ui/sidebar/attachments_view.py:127
+#: penfold/ui/sidebar/attachments_view.py:123
 #: penfold/ui/sidebar/bookmarks_view.py:195
 #: penfold/ui/sidebar/pages_view.py:298
 msgid "_Add"
@@ -599,7 +599,7 @@ msgstr "No se pudo descargar. Comprueba la conexión a internet."
 msgid "If you cancel, the pages already recognized are kept."
 msgstr "Si cancelas, se conservan las páginas ya reconocidas."
 
-#: data/ui/dialogs/save_as_dialog.blp:8 penfold/ui/document_saving.py:105
+#: data/ui/dialogs/save_as_dialog.blp:8 penfold/ui/document_saving.py:107
 msgid "Save As"
 msgstr "Guardar como"
 
@@ -632,7 +632,7 @@ msgid "Redo"
 msgstr "Rehacer"
 
 #: data/ui/document_header.blp:55 data/ui/sidebar/sidebar.blp:27
-#: data/ui/window.blp:35
+#: data/ui/window.blp:33
 msgid "Main Menu"
 msgstr "Menú principal"
 
@@ -646,7 +646,7 @@ msgstr "_Imprimir…"
 
 #: data/ui/document_header.blp:82 penfold/ui/attachment_editing.py:241
 #: penfold/ui/attachment_editing.py:260 penfold/ui/bookmark_editing.py:173
-#: penfold/ui/dialogs/preset_questions.py:32 penfold/ui/document_saving.py:365
+#: penfold/ui/dialogs/preset_questions.py:32 penfold/ui/document_saving.py:378
 msgid "_Save"
 msgstr "_Guardar"
 
@@ -816,7 +816,7 @@ msgid "Find"
 msgstr "Buscar"
 
 #: data/ui/sidebar/sidebar.blp:80 penfold/ui/dialogs/protection_dialog.py:483
-#: penfold/ui/sidebar/attachments_view.py:127
+#: penfold/ui/sidebar/attachments_view.py:123
 msgid "Attachments"
 msgstr "Adjuntos"
 
@@ -836,15 +836,15 @@ msgstr "Arrastra aquí un PDF para abrirlo, o varios para combinarlos"
 msgid "_Merge…"
 msgstr "_Combinar…"
 
-#: data/ui/window.blp:28
+#: data/ui/window.blp:26
 msgid "Recent Documents"
 msgstr "Documentos recientes"
 
-#: data/ui/window.blp:57
+#: data/ui/window.blp:55
 msgid "Document with digital signatures. Changes are not allowed"
 msgstr "Documento con firmas digitales. No se permiten cambios"
 
-#: data/ui/window.blp:58
+#: data/ui/window.blp:56
 msgid "View Signatures"
 msgstr "Ver firmas"
 
@@ -1192,8 +1192,8 @@ msgid "Programs and scripts can only be downloaded"
 msgstr "Los programas y los scripts solo se pueden descargar"
 
 #: penfold/ui/attachment_editing.py:131 penfold/ui/dialogs/merge_dialog.py:138
-#: penfold/ui/document_opening.py:102 penfold/ui/document_opening.py:301
-#: penfold/ui/page_actions.py:140 penfold/ui/window.py:596
+#: penfold/ui/document_opening.py:102 penfold/ui/document_opening.py:295
+#: penfold/ui/page_actions.py:140 penfold/ui/window.py:591
 #, python-brace-format
 msgid "Could not open “{name}”"
 msgstr "No se pudo abrir «{name}»"
@@ -1236,7 +1236,7 @@ msgstr[1] "{count} adjuntos eliminados"
 
 #: penfold/ui/bookmark_editing.py:125
 #: penfold/ui/sidebar/annotations_view.py:195
-#: penfold/ui/sidebar/attachments_view.py:129
+#: penfold/ui/sidebar/attachments_view.py:125
 #: penfold/ui/sidebar/bookmarks_view.py:655
 #: penfold/ui/sidebar/pages_view.py:276 penfold/ui/sidebar/search_view.py:108
 #, python-brace-format
@@ -1326,8 +1326,8 @@ msgstr ""
 msgid "Drag PDFs here or click “Add PDFs…”"
 msgstr "Arrastra aquí los PDF o pulsa «Añadir PDF…»"
 
-#: penfold/ui/dialogs/merge_dialog.py:141 penfold/ui/extraction.py:133
-#: penfold/ui/window.py:666
+#: penfold/ui/dialogs/merge_dialog.py:141 penfold/ui/extraction.py:138
+#: penfold/ui/window.py:661
 msgid "_OK"
 msgstr "_Aceptar"
 
@@ -1356,7 +1356,7 @@ msgid_plural "{count} pages"
 msgstr[0] "{count} página"
 msgstr[1] "{count} páginas"
 
-#: penfold/ui/dialogs/merge_dialog.py:201 penfold/ui/recent_list.py:76
+#: penfold/ui/dialogs/merge_dialog.py:201 penfold/ui/recent_list.py:67
 msgid "Remove From List"
 msgstr "Quitar de la lista"
 
@@ -1689,8 +1689,7 @@ msgstr "Ninguna"
 msgid "“{name}” could not be loaded"
 msgstr "No se ha podido cargar «{name}»"
 
-#: penfold/ui/dialogs/protection_dialog.py:414
-#: penfold/ui/document_saving.py:192 penfold/ui/extraction.py:131
+#: penfold/ui/dialogs/protection_dialog.py:414 penfold/ui/save_failure.py:13
 #, python-brace-format
 msgid "Could not save “{name}”"
 msgstr "No se pudo guardar «{name}»"
@@ -2108,30 +2107,30 @@ msgstr "Este documento ya está abierto en otra ventana"
 msgid "_Show"
 msgstr "_Mostrar"
 
-#: penfold/ui/document_opening.py:319
+#: penfold/ui/document_opening.py:313
 msgid "merged.pdf"
 msgstr "combinado.pdf"
 
-#: penfold/ui/document_opening.py:330 penfold/ui/document_opening.py:334
+#: penfold/ui/document_opening.py:324 penfold/ui/document_opening.py:328
 msgid "Could not merge the PDFs"
 msgstr "No se pudieron combinar los PDF"
 
-#: penfold/ui/document_opening.py:340
+#: penfold/ui/document_opening.py:334
 #, python-brace-format
 msgid "PDFs merged: {count} page"
 msgid_plural "PDFs merged: {count} pages"
 msgstr[0] "PDF combinados: {count} página"
 msgstr[1] "PDF combinados: {count} páginas"
 
-#: penfold/ui/document_saving.py:104
+#: penfold/ui/document_saving.py:106
 msgid "_flattened.pdf"
 msgstr "_aplanado.pdf"
 
-#: penfold/ui/document_saving.py:131
+#: penfold/ui/document_saving.py:133
 msgid "This PDF does not allow printing"
 msgstr "Este PDF no permite imprimir"
 
-#: penfold/ui/document_saving.py:179
+#: penfold/ui/document_saving.py:196
 #, python-brace-format
 msgid "The value of {count} form field could not be saved"
 msgid_plural "The values of {count} form fields could not be saved"
@@ -2139,16 +2138,16 @@ msgstr[0] "No se pudo guardar el valor de {count} campo del formulario"
 msgstr[1] "No se pudieron guardar los valores de {count} campos del formulario"
 
 #. An exported copy: the document keeps its file and its changes.
-#: penfold/ui/document_saving.py:187
+#: penfold/ui/document_saving.py:207
 #, python-brace-format
 msgid "Flattened copy saved as “{name}”"
 msgstr "Copia aplanada guardada como «{name}»"
 
-#: penfold/ui/document_saving.py:358
+#: penfold/ui/document_saving.py:371
 msgid "Save Changes?"
 msgstr "¿Guardar los cambios?"
 
-#: penfold/ui/document_saving.py:359
+#: penfold/ui/document_saving.py:372
 msgid ""
 "The document contains unsaved changes. If you don’t save them, they will be "
 "permanently lost."
@@ -2156,15 +2155,15 @@ msgstr ""
 "El documento contiene cambios sin guardar. Si no los guardas, se perderán "
 "permanentemente."
 
-#: penfold/ui/document_saving.py:364
+#: penfold/ui/document_saving.py:377
 msgid "_Discard"
 msgstr "_Descartar"
 
-#: penfold/ui/extraction.py:58
+#: penfold/ui/extraction.py:59
 msgid "Choose a Folder"
 msgstr "Elegir una carpeta"
 
-#: penfold/ui/extraction.py:88
+#: penfold/ui/extraction.py:89
 msgid ""
 "There are already files with the same name in the destination folder. Do you "
 "want to overwrite them or rename the new ones?"
@@ -2172,16 +2171,16 @@ msgstr ""
 "En la carpeta de destino ya hay archivos con el mismo nombre. ¿Quieres "
 "sobrescribirlos o renombrar los nuevos?"
 
-#: penfold/ui/extraction.py:95
+#: penfold/ui/extraction.py:96
 msgid "_Rename"
 msgstr "_Renombrar"
 
-#: penfold/ui/extraction.py:96
+#: penfold/ui/extraction.py:97
 msgid "_Overwrite"
 msgstr "_Sobrescribir"
 
 #. Translators: the name of the files of pages extracted; {name} is the document's file name without ".pdf".
-#: penfold/ui/extraction.py:147
+#: penfold/ui/extraction.py:152
 #, python-brace-format
 msgid "{name}_extracted"
 msgstr "{name}_extraído"
@@ -2881,24 +2880,24 @@ msgstr "Lila"
 msgid "Burgundy"
 msgstr "Granate"
 
-#: penfold/ui/preferences_dialog.py:118
+#: penfold/ui/preferences_dialog.py:115
 msgid "Penfold has no access to your home folder"
 msgstr "Penfold no tiene permiso para acceder a tu carpeta personal"
 
-#: penfold/ui/preferences_dialog.py:150
+#: penfold/ui/preferences_dialog.py:147
 msgid "Clear History?"
 msgstr "¿Eliminar el historial?"
 
-#: penfold/ui/preferences_dialog.py:151
+#: penfold/ui/preferences_dialog.py:148
 msgid "This cannot be undone"
 msgstr "Esta acción no se puede deshacer"
 
-#: penfold/ui/preferences_dialog.py:156
+#: penfold/ui/preferences_dialog.py:153
 msgctxt "history"
 msgid "_Clear"
 msgstr "_Eliminar"
 
-#: penfold/ui/preferences_dialog.py:174
+#: penfold/ui/preferences_dialog.py:171
 msgid "Clear"
 msgstr "Borrar"
 
@@ -2907,10 +2906,15 @@ msgstr "Borrar"
 msgid "Could not print “{name}”"
 msgstr "No se pudo imprimir «{name}»"
 
-#: penfold/ui/recent_list.py:82
+#: penfold/ui/recent_list.py:73
 #, python-brace-format
 msgid "Remove “{name}” From List"
 msgstr "Quitar «{name}» de la lista"
+
+#: penfold/ui/save_failure.py:15
+msgid "Another program has it open. Close it in that program and save again."
+msgstr ""
+"Otro programa lo tiene abierto. Ciérralo en ese programa y vuelve a guardar."
 
 #: penfold/ui/shortcuts_dialog.py:50
 msgid "Back to the text selection tool"
@@ -3061,20 +3065,20 @@ msgstr "(Externa)"
 msgid "{group} ({count})"
 msgstr "{group} ({count})"
 
-#: penfold/ui/sidebar/attachments_view.py:57
+#: penfold/ui/sidebar/attachments_view.py:53
 msgid "The file is not inside the PDF"
 msgstr "El archivo no está dentro del PDF"
 
-#: penfold/ui/sidebar/attachments_view.py:59
+#: penfold/ui/sidebar/attachments_view.py:55
 msgid "Protected with a password"
 msgstr "Protegido con contraseña"
 
-#: penfold/ui/sidebar/attachments_view.py:86
-#: penfold/ui/sidebar/attachments_view.py:89
+#: penfold/ui/sidebar/attachments_view.py:82
+#: penfold/ui/sidebar/attachments_view.py:85
 msgid "Download…"
 msgstr "Descargar…"
 
-#: penfold/ui/sidebar/attachments_view.py:145
+#: penfold/ui/sidebar/attachments_view.py:141
 msgid "No attachments"
 msgstr "Sin adjuntos"
 

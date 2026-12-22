@@ -20,13 +20,15 @@ from typing import TYPE_CHECKING
 from gi.repository import Adw, Gdk, Gio, GLib, Gtk
 
 from penfold.document.saving import SavePlan, save
-from penfold.errors import SaveError
+from penfold.errors import FileInUseError, SaveError
 from penfold.ui.dialogs.print_dialog import PenfoldPrintDialog
 from penfold.ui.dialogs.save_as_dialog import PenfoldSaveAsDialog
 from penfold.ui.file_dialogs import pdf_file_dialog
 from penfold.ui.printing import DocumentPrinting
+from penfold.ui.save_failure import save_failure
 
 if TYPE_CHECKING:
+    from penfold.document.document import OpenDocument
     from penfold.ui.window import PenfoldWindow
 
 logger = logging.getLogger(__name__)
@@ -165,36 +167,47 @@ class DocumentSaving:
         def work() -> None:
             try:
                 failed = save(plan)
-            except SaveError:
+            except FileInUseError as error:
+                logger.warning("Could not save %s: another program has it open", plan.target)
+                GLib.idle_add(finish, 0, error)
+            except SaveError as error:
                 logger.exception("Could not save %s", plan.target)
-                GLib.idle_add(finish, False, 0)
+                GLib.idle_add(finish, 0, error)
             else:
-                GLib.idle_add(finish, True, failed)
+                GLib.idle_add(finish, failed, None)
 
-        def finish(saved: bool, failed_fields: int) -> bool:
+        def finish(failed_fields: int, error: SaveError | None) -> bool:
             self._saving = False
-            if failed_fields:
-                # A field that fails does not stop the save, but the reader must know.
-                message = ngettext(
-                    "The value of {count} form field could not be saved",
-                    "The values of {count} form fields could not be saved",
-                    failed_fields,
-                )
-                window.toast_overlay.add_toast(Adw.Toast(title=message.format(count=failed_fields)))
-            if document is not None and document is window.document:
-                if saved and plan.flatten:
-                    # An exported copy: the document keeps its file and its changes.
-                    message = _("Flattened copy saved as “{name}”").format(name=plan.target.name)
-                    window.toast_overlay.add_toast(Adw.Toast(title=message))
-                elif saved:
-                    document.mark_saved(plan)
-                else:
-                    window.show_message(_("Could not save “{name}”").format(name=plan.target.name))
+            self._report(plan, document, failed_fields, error)
             self.update_actions()
-            written(saved)
+            written(error is None)
             return GLib.SOURCE_REMOVE
 
         threading.Thread(target=work, name="penfold-save", daemon=True).start()
+
+    def _report(
+        self, plan: SavePlan, document: "OpenDocument | None", failed_fields: int, error: SaveError | None
+    ) -> None:
+        """Tell how a save went (error is None if saved); the document saved is marked so, if still the window's."""
+        window = self._window
+        if failed_fields:
+            # A field that fails does not stop the save, but the reader must know.
+            message = ngettext(
+                "The value of {count} form field could not be saved",
+                "The values of {count} form fields could not be saved",
+                failed_fields,
+            )
+            window.toast_overlay.add_toast(Adw.Toast(title=message.format(count=failed_fields)))
+        if document is None or document is not window.document:
+            return
+        if error is not None:
+            window.show_message(*save_failure(plan.target.name, error))
+        elif plan.flatten:
+            # An exported copy: the document keeps its file and its changes.
+            message = _("Flattened copy saved as “{name}”").format(name=plan.target.name)
+            window.toast_overlay.add_toast(Adw.Toast(title=message))
+        else:
+            document.mark_saved(plan)
 
     def background_write(self) -> Callable[[bool], None]:
         """Count something written from the document in the background (a save, pages extracted, a print) until it ends.

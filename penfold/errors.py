@@ -27,5 +27,9 @@ class SaveError(PenfoldError):
     """The PDF could not be saved; the file that was there is left as it was."""
 
 
+class FileInUseError(SaveError):
+    """The file could not be replaced: another program has it open, and the system does not let it be (Windows)."""
+
+
 class ImageOpenError(PenfoldError):
     """The file could not be read as an image to insert (missing, unreadable, damaged, or of another format)."""
