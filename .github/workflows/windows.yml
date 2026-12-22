@@ -99,17 +99,19 @@ jobs:
           build-aux/windows/build-installer.sh
           du --summarize --human-readable _windows/Penfold _windows/penfold-*-setup.exe
       - name: Check the folder it carries
-        # Without MSYS2 at hand, and in a folder with letters such as those the user's own may have.
+        # Without MSYS2 at hand, and with everything, also the temporary files, in a folder with letters such as those
+        # the user's own may have. Even if the installer could not be made from it.
+        if: ${{ !cancelled() }}
         run: |
-          local_data=$(cygpath --unix "$LOCALAPPDATA")
           system=$(cygpath --unix "$SYSTEMROOT")
-          folder="$local_data/Temp/Iñaki Peñalver"
-          mkdir "$folder"
-          cp --recursive _windows/Penfold "$folder"
-          cd "$folder"
+          user="$(cygpath --unix "$LOCALAPPDATA")/Temp/Iñaki Peñalver"
+          mkdir --parents "$user/Temp"
+          cp --recursive _windows/Penfold "$user"
+          temporary=$(cygpath --windows "$user/Temp")
+          cd "$user"
           env --ignore-environment MSYSTEM= PATH="$system/System32:$system" SYSTEMROOT="$SYSTEMROOT" \
             USERPROFILE="$USERPROFILE" LOCALAPPDATA="$LOCALAPPDATA" APPDATA="$APPDATA" \
-            TEMP="$LOCALAPPDATA\\Temp" TMP="$LOCALAPPDATA\\Temp" "$folder/Penfold/penfold-check.exe"
+            TEMP="$temporary" TMP="$temporary" "$user/Penfold/penfold-check.exe"
       - name: Enlarge the screen
         if: ${{ !cancelled() }}
         shell: pwsh

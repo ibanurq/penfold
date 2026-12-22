@@ -255,18 +255,21 @@ def test_tesseract_is_told_where_its_own_languages_are_if_it_has_to_be(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """As in the Penfold installed on Windows, in the user's own folder: it is told so whatever it is run for."""
-    folder = english_as(tmp_path / "Iñaki" / "tessdata", "eus")
+    user = tmp_path / "Iñaki"
+    temporary = user / "Temp"
+    temporary.mkdir(parents=True)
+    folder = english_as(user / "Penfold" / "tessdata", "eus")
     english_as(folder, "eng")
     monkeypatch.setattr(programs, "tessdata_folder", lambda: folder)
     assert installed_languages(find_program()) == {"eng", "eus"}  # Those of the folder, not those of Tesseract's own.
-    pdf = Reading(find_program(), picture_of_scan(tmp_path), "eus", 150).run()
+    pdf = Reading(find_program(), picture_of_scan(temporary), "eus", 150).run()
     assert pdf is not None
     assert "Penfold reads scanned pages" in text_of(pdf)
     # A language downloaded is still read from its folder.
-    downloaded = english_as(tmp_path / "fast", "cat")
-    assert Reading(find_program(), picture_of_scan(tmp_path), "cat", 150, downloaded).run() is not None
+    downloaded = english_as(user / "fast", "cat")
+    assert Reading(find_program(), picture_of_scan(temporary), "cat", 150, downloaded).run() is not None
     with pytest.raises(RecognitionError):  # Without the one that tells how a page is turned.
-        OrientationCheck(find_program(), picture_of_scan(tmp_path), 150).run()
+        OrientationCheck(find_program(), picture_of_scan(temporary), 150).run()
 
 
 def test_tesseract_says_its_version() -> None:
