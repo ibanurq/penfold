@@ -40,15 +40,18 @@ def fake_tesseract(folder: Path, name: str, code: str) -> Path:
     return program
 
 
-# For a stand-in for Tesseract that takes long: take_long() lets go of where it writes, then waits. Penfold reads what
-# Tesseract writes until it ends; on Windows, the Python a batch file started outlives the batch file stopped, and
-# would keep Penfold waiting for as long as it waits.
+# For a stand-in for Tesseract that takes long: take_long() lets go of the folder it runs in and of where it writes,
+# then waits. On Windows, the Python a batch file started outlives the batch file stopped. Penfold reads what Tesseract
+# writes until it ends: that Python would keep it waiting for as long as it waits. And Tesseract runs in Penfold's
+# temporary folder, which Windows does not let delete while a program runs in it: that Python, still there, would keep
+# Penfold from deleting it. It leaves first, so that it is gone by the time Penfold stops reading.
 TAKING_LONG = """\
 import os
 import time
 
 
 def take_long():
+    os.chdir(os.path.dirname(os.path.abspath(__file__)))
     for written in (1, 2):
         os.close(written)
     time.sleep(30)
