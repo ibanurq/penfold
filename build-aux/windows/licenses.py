@@ -66,12 +66,13 @@ def installed_packages(database: Path) -> Iterator[Package]:
     for description in sorted(database.glob("*/desc")):
         fields = read_fields(description)
         name = fields["NAME"][0]
+        # A field may be missing, or be there with nothing in it.
         yield Package(
             name=name,
-            base=fields.get("BASE", [name])[0],
+            base=(fields.get("BASE") or [name])[0],
             version=fields["VERSION"][0],
-            licenses=tuple(fields.get("LICENSE", ["unknown"])),
-            website=fields.get("URL", [""])[0],
+            licenses=tuple(fields.get("LICENSE") or ["unknown"]),
+            website=(fields.get("URL") or ["none"])[0],
             files=tuple(read_fields(description.with_name("files")).get("FILES", ())),
         )
 
