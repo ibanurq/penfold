@@ -1,1 +1,1 @@
-"""The tests of Windows' own code, penfold/system/windows/: only run on Windows."""
+"""The tests only for Windows: its own code, penfold/system/windows/, and what Penfold counts on there."""
