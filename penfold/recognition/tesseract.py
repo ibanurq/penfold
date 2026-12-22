@@ -76,13 +76,15 @@ def version(program: str) -> str | None:
 
 
 def installed_languages(program: str) -> set[str]:
-    """The languages Tesseract can read, by their codes ("eng", "spa").
+    """The languages Tesseract can read, by their codes ("eng", "spa"): those that come with it.
 
     Raises:
         RecognitionError: Tesseract does not say.
     """
+    data_folder = programs.tessdata_folder()
+    places = _Places(data_folder)
     try:
-        listing = programs.start_program([program, "--list-langs"])
+        listing = programs.start_program([program, "--list-langs", *places.data_arguments(data_folder)], places.folder)
         listed, _errors = listing.communicate()
     except OSError as error:
         raise RecognitionError(PROGRAM) from error
@@ -123,11 +125,11 @@ class _Places:
     only the paths from there, with the names Penfold gives (Temp\penfold-…\page-1.ppm and penfold\tessdata\fast).
     """
 
-    def __init__(self, *folders: Path) -> None:
-        """Find where to run Tesseract to reach these folders."""
+    def __init__(self, *folders: Path | None) -> None:
+        """Find where to run Tesseract to reach these folders, leaving out None (a folder it finds by itself)."""
         # Their long names: Windows may give the temporary folder with short ones (C:\Users\INAKIP~1).
-        resolved = [folder.resolve() for folder in folders]
-        common: Path | None = resolved[0]
+        resolved = [folder.resolve() for folder in folders if folder is not None]
+        common = resolved[0] if resolved else None
         while common is not None and not all(folder.is_relative_to(common) for folder in resolved):
             # None past the root: on different drives, Tesseract runs in Penfold's folder, given the whole paths.
             common = None if common.parent == common else common.parent
@@ -138,6 +140,10 @@ class _Places:
         if self.folder is None:
             return str(path)
         return str(path.resolve().relative_to(self.folder))
+
+    def data_arguments(self, data_folder: Path | None) -> list[str]:
+        """How Tesseract is told where the files of the languages are; nothing if it finds them by itself (None)."""
+        return [] if data_folder is None else ["--tessdata-dir", self.path(data_folder)]
 
 
 class _Run:
@@ -194,13 +200,13 @@ class Reading(_Run):
         data_folder is where the file of the language is, if not in Tesseract's own folder (a file downloaded).
         """
         self.pdf = image.with_suffix(".pdf")
-        places = _Places(image.parent) if data_folder is None else _Places(image.parent, data_folder)
+        data_folder = data_folder or programs.tessdata_folder()
+        places = _Places(image.parent, data_folder)
         output = places.path(image.with_suffix(""))
         # A PDF asked for with its setting, not with Tesseract's "pdf" configuration file, which only sets it: that file
         # is in Tesseract's own folder, and not in that of the files downloaded.
         arguments = [program, places.path(image), output, "-l", language, "--dpi", str(resolution)]
-        if data_folder is not None:
-            arguments += ["--tessdata-dir", places.path(data_folder)]
+        arguments += places.data_arguments(data_folder)
         super().__init__([*arguments, "-c", "textonly_pdf=1", "-c", "tessedit_create_pdf=1"], places.folder)
 
     def run(self) -> Path | None:
@@ -240,8 +246,10 @@ class OrientationCheck(_Run):
 
     def __init__(self, program: str, image: Path, resolution: int) -> None:
         """Prepare checking an image of some pixels per inch."""
-        places = _Places(image.parent)
-        super().__init__([program, places.path(image), "-", "--dpi", str(resolution), "--psm", "0"], places.folder)
+        data_folder = programs.tessdata_folder()
+        places = _Places(image.parent, data_folder)
+        arguments = [program, places.path(image), "-", "--dpi", str(resolution), "--psm", "0"]
+        super().__init__([*arguments, *places.data_arguments(data_folder)], places.folder)
 
     def run(self) -> Orientation | None:
         """Tell how the image is turned; turned by 0 and not sure if it has too little text to tell. None if stopped.

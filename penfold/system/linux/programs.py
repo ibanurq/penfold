@@ -16,6 +16,11 @@ def find_program(name: str) -> str | None:
     return shutil.which(name)
 
 
+def tessdata_folder() -> Path | None:
+    """Where the languages that come with Tesseract are, if it has to be told: None, it finds them."""
+    return None
+
+
 def start_program(arguments: Sequence[str], folder: Path | None = None) -> subprocess.Popen[bytes]:
     """Start a program apart (the program first, then its arguments), with what it writes and its errors to be read.
 

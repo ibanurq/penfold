@@ -5,6 +5,7 @@ install_data(
   'files.py',
   'folders.py',
   'fonts.py',
+  'installation.py',
   'localization.py',
   'opening.py',
   'programs.py',

@@ -6,6 +6,8 @@ from pathlib import Path
 
 from gi.repository import GLib
 
+from penfold.system.windows.installation import installed_folder
+
 # Only for Windows, where penfold/system/ picks it: checking the types for Linux skips the rest of this file.
 assert sys.platform == "win32"
 
@@ -18,8 +20,8 @@ def system_name() -> str:
 
 
 def package_name() -> str | None:
-    """None: run from its code, with MSYS2's libraries."""
-    return None
+    """The package Penfold came in, "Windows installer"; None run from its code, with MSYS2's libraries."""
+    return None if installed_folder() is None else "Windows installer"
 
 
 def log_folder() -> Path | None:

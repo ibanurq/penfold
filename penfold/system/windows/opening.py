@@ -9,6 +9,7 @@ from pathlib import Path
 from gi.repository import Gtk
 
 from penfold.system.shared import copies
+from penfold.system.windows.installation import without_own_variables
 
 # Only for Windows, where penfold/system/ picks it: checking the types for Linux skips the rest of this file.
 assert sys.platform == "win32"
@@ -20,7 +21,8 @@ def open_with_system(path: Path, window: Gtk.Window, on_failed: Callable[[], Non
     Without an application for its type, Windows itself asks which one. The window is not needed on Windows.
     """
     try:
-        os.startfile(path)
+        with without_own_variables():
+            os.startfile(path)
     except OSError:
         on_failed()
 
