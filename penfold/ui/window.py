@@ -747,8 +747,15 @@ def window_showing(application: Gio.Application | None, path: Path) -> PenfoldWi
 
 
 def same_file(first: Path, second: Path) -> bool:
-    """Whether two paths lead to the same file; if one cannot be read (it is gone), whether they are the same path."""
+    """Whether two paths lead to the same file; if one cannot be read (it is gone), whether they are the same path.
+
+    Each file has a number of its own, but the system may not know it (0: on Windows, in some network folders): then
+    any two files there would look the same, and only the same path is taken for the same file.
+    """
     try:
-        return first.samefile(second)
+        first_file, second_file = first.stat(), second.stat()
     except OSError:
         return first.absolute() == second.absolute()
+    if not first_file.st_ino or not second_file.st_ino:
+        return first.absolute() == second.absolute()
+    return (first_file.st_dev, first_file.st_ino) == (second_file.st_dev, second_file.st_ino)

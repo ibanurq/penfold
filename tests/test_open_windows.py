@@ -1,5 +1,6 @@
 """The windows: a PDF already open in a window is not opened twice, that window comes to the front instead."""
 
+import os
 from collections.abc import Iterator
 from pathlib import Path
 from typing import TYPE_CHECKING
@@ -243,6 +244,25 @@ def test_a_link_to_an_open_pdf_is_the_same_pdf(
     window.document_opening.open_chosen(link)
     wait_until(lambda: focus.presented == [other])
     assert window.document is None
+
+
+def test_pdfs_the_system_does_not_number_are_told_apart_by_their_paths(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """As on Windows in some network folders, where every file has 0 for its number: two PDFs there are not the same."""
+    from penfold.ui.window import same_file
+
+    first, second = make_pdf(tmp_path / "first.pdf"), make_pdf(tmp_path / "second.pdf")
+    stat = Path.stat
+
+    def unnumbered(path: Path, *, follow_symlinks: bool = True) -> os.stat_result:
+        found = stat(path, follow_symlinks=follow_symlinks)
+        return os.stat_result((found.st_mode, 0, *found[2:7], int(found.st_atime), int(found.st_mtime), 0))
+
+    monkeypatch.setattr(Path, "stat", unnumbered)
+    assert first.stat().st_ino == 0
+    assert not same_file(first, second)
+    assert same_file(first, Path(str(first)))
 
 
 class Chooser:
