@@ -1,5 +1,6 @@
 install_data(
   '__init__.py',
+  'diagnostics.py',
   'file_types.py',
   'files.py',
   'folders.py',

@@ -1,6 +1,7 @@
 """Recognizing the text of pages with Tesseract, in the background: what is read, what is left out, and stopping."""
 
 import json
+import re
 import threading
 import time
 from pathlib import Path
@@ -13,6 +14,7 @@ from gi.repository import GLib, Poppler
 from penfold.document.page_frame import PageFrame
 from penfold.document.sources import Spans
 from penfold.document.text_layers import TextLayer, write_with_text_layers
+from penfold.recognition import tesseract
 from penfold.recognition.recognition import (
     MAX_PIXELS,
     MAX_RESOLUTION,
@@ -247,6 +249,33 @@ def test_tesseract_is_given_no_path_with_the_users_own_folder(tmp_path: Path, mo
     folder, arguments = where_and_what()
     assert (folder / arguments[0]).resolve() == image.resolve()
     assert (folder / arguments[arguments.index("--tessdata-dir") + 1]).resolve() == data_folder.resolve()
+
+
+def test_tesseract_says_its_version() -> None:
+    said = tesseract.version(find_program())
+    assert said is not None
+    assert re.fullmatch(r"\d+\.\d+\S*", said)
+
+
+@pytest.mark.parametrize(
+    ("code", "expected"),
+    [
+        ("import sys\nprint('tesseract 4.1.1', file=sys.stderr)", "4.1.1"),  # Tesseract 4, in its errors
+        ("print('another 1.0')", None),
+        ("print()", None),
+    ],
+)
+def test_the_version_is_what_the_program_says_after_its_name(tmp_path: Path, code: str, expected: str | None) -> None:
+    assert tesseract.version(str(fake_tesseract(tmp_path, "tesseract", code))) == expected
+
+
+def test_a_tesseract_that_does_not_say_its_version_is_not_waited_for(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(tesseract, "VERSION_WAIT", 0.3)
+    started = time.monotonic()
+    assert tesseract.version(slow_program(tmp_path)) is None
+    assert time.monotonic() - started < 10
 
 
 def test_a_reading_stopped_before_it_starts_reads_nothing(tmp_path: Path) -> None:

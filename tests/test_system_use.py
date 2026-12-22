@@ -96,6 +96,7 @@ PORTABLE_MODULES = frozenset(
         "tempfile",
         "threading",
         "time",
+        "types",
         "typing",
         "unicodedata",
         "urllib.parse",
@@ -106,10 +107,13 @@ PORTABLE_MODULES = frozenset(
 )
 # Of the modules that reach the system, or tell the systems apart, the names that do the same on every system.
 ACCEPTED_NAMES = {
-    "os": frozenset({"O_CREAT", "O_EXCL", "O_WRONLY", "close", "open"}),
-    "sys": frozenset({"argv"}),
+    "os": frozenset({"O_CREAT", "O_EXCL", "O_WRONLY", "PathLike", "close", "fsdecode", "open"}),
+    # stderr is None if Windows starts Penfold without a console: penfold/session_log.py asks.
+    "sys": frozenset({"__excepthook__", "argv", "excepthook", "stderr", "version_info"}),
     # Not starting a program: on Windows, it needs to be told not to open a window (penfold/system/programs.py).
-    "subprocess": frozenset({"CompletedProcess"}),
+    "subprocess": frozenset({"CompletedProcess", "TimeoutExpired"}),
+    # Reading the text of a message of GLib, which it gives by where it is in memory (penfold/session_log.py).
+    "ctypes": frozenset({"string_at"}),
     "shutil": frozenset({"copy2", "copyfile", "copymode", "move", "rmtree"}),
     "mimetypes": frozenset({"guess_type"}),
     "GLib": frozenset(
@@ -117,6 +121,12 @@ ACCEPTED_NAMES = {
             "Bytes",
             "DateTime",
             "Error",
+            "LogField",
+            "LogLevelFlags",
+            "LogWriterOutput",
+            "MAJOR_VERSION",
+            "MICRO_VERSION",
+            "MINOR_VERSION",
             "OptionArg",
             "OptionFlags",
             "SOURCE_CONTINUE",
@@ -127,9 +137,12 @@ ACCEPTED_NAMES = {
             "filename_to_uri",
             "format_size",
             "get_home_dir",
+            "get_language_names",
             "get_monotonic_time",
             "get_user_data_dir",
             "idle_add",
+            "log_set_writer_func",
+            "log_writer_default",
             "markup_escape_text",
             "source_remove",
             "timeout_add",
@@ -423,7 +436,7 @@ def test_only_windows_own_code_uses_what_only_windows_has() -> None:
         "from platform import system",
         "import winreg",
         "import msvcrt",
-        "import ctypes",
+        'import ctypes\nctypes.CDLL("libintl.so.8")',
         "from ctypes import windll",
         'Path("/app/share/locale")',
         'Path("/etc/os-release")',

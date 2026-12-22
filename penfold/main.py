@@ -1,14 +1,12 @@
 """Entry point: prepares translations and resources, then runs the application."""
 
-import faulthandler
-import logging
 import sys
 from pathlib import Path
 
 import gi
 from gi.repository import Gio
 
-from penfold import config
+from penfold import config, session_log
 from penfold.system.localization import set_up_translations
 
 REQUIRED_LIBRARY_VERSIONS = {
@@ -39,11 +37,8 @@ def load_resources(pkgdatadir: str) -> None:
 
 def main(pkgdatadir: str, localedir: str) -> int:
     """Run Penfold and return its exit status."""
-    # If Penfold ever crashes in C code (GTK, Poppler, qpdf), write where every thread was, to find the cause.
-    faulthandler.enable()
-    logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
-    # pikepdf announces at INFO level that it has started; only its warnings are of interest.
-    logging.getLogger("pikepdf").setLevel(logging.WARNING)
+    # Every message, kept for About and shown in the terminal; and where every thread was, if Penfold crashes.
+    session_log.start()
     require_library_versions()
     set_up_translations(localedir)
     load_resources(pkgdatadir)

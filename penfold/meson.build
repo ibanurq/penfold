@@ -20,6 +20,7 @@ install_data(
   'config.py',
   'errors.py',
   'main.py',
+  'session_log.py',
   install_dir: pkgdatadir / 'penfold',
 )
 

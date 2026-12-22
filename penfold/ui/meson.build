@@ -15,6 +15,7 @@ install_data(
   'conversation_popover.py',
   'dark_pages.py',
   'dates.py',
+  'debug_info.py',
   'document_header.py',
   'document_opening.py',
   'document_saving.py',

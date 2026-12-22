@@ -25,6 +25,8 @@ TOO_LITTLE_TEXT = b"Too few characters"
 # inch: it got all of them right, about 2.4 sure with one line of text, 4.8 with two, 7 with three, 20 to 24 on a full
 # page; wrong only on pages drawn too small to read, and then at most 2.5 sure). A page with little text stays as is.
 SURE_ORIENTATION = 5.0
+# How long Tesseract may take to say its version, in seconds: it takes hundredths, and About waits for it.
+VERSION_WAIT = 5
 
 
 class TesseractMissingError(PenfoldError):
@@ -54,6 +56,23 @@ def find_program() -> str:
     if program is None:
         raise TesseractMissingError(PROGRAM)
     return program
+
+
+def version(program: str) -> str | None:
+    """Tesseract's version ("5.5.0"), for whoever looks into a problem; None if it does not say it."""
+    try:
+        asked = programs.start_program([program, "--version"])
+    except OSError:
+        return None
+    try:
+        written, errors = asked.communicate(timeout=VERSION_WAIT)
+    except subprocess.TimeoutExpired:
+        asked.kill()
+        asked.communicate()
+        return None
+    # "tesseract 5.5.0" first, then the versions of its libraries; in its output (Tesseract 4, in its errors).
+    words = (written or errors).decode(errors="replace").split()
+    return words[1] if len(words) > 1 and words[0] == PROGRAM else None
 
 
 def installed_languages(program: str) -> set[str]:

@@ -4,7 +4,8 @@ from gettext import gettext as _
 
 from gi.repository import Adw, Gtk
 
-from penfold import config
+from penfold import config, session_log
+from penfold.ui import debug_info
 
 WEBSITE = "https://github.com/ibanurq/penfold"
 ISSUE_URL = f"{WEBSITE}/issues"
@@ -51,7 +52,8 @@ ICON_AUTHORS = ("Jakub Steiner https://gitlab.gnome.org/Teams/Design/icon-develo
 def present_about_dialog(parent: Gtk.Window | None) -> None:
     """Show the About Penfold dialog over a window.
 
-    Without comments, so that its first row is the website itself, not a Details page leading to it.
+    Without comments, so that its first row is the website itself, not a Details page leading to it. With the
+    debugging information, which libadwaita shows in Troubleshooting, under it.
     """
     dialog = Adw.AboutDialog(
         application_icon=config.APP_ID,
@@ -62,6 +64,8 @@ def present_about_dialog(parent: Gtk.Window | None) -> None:
         issue_url=ISSUE_URL,
         copyright=COPYRIGHT,
         license_type=Gtk.License.GPL_3_0_ONLY,
+        debug_info=debug_info.debug_info(parent, session_log.current()),
+        debug_info_filename=debug_info.FILE_NAME,
     )
     dialog.add_acknowledgement_section(_("Icons"), ICON_AUTHORS)
     for library, license_type, license_text in library_licenses():
