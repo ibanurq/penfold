@@ -1,5 +1,6 @@
 """Document properties: what is read from the PDF and how the Properties dialogue shows it."""
 
+import gettext
 from collections.abc import Callable
 from datetime import UTC, datetime, timedelta, timezone
 from pathlib import Path
@@ -429,6 +430,15 @@ def test_languages_are_named_in_the_language_of_the_interface(
 
     monkeypatch.setenv("LANGUAGE", language)
     assert language_name(tag) == expected
+
+
+def test_the_names_of_languages_are_translated_where_the_system_has_their_translations() -> None:
+    """Not where Python looks by itself: on Windows, iso-codes comes with Penfold."""
+    from penfold.system.localization import language_translations
+    from penfold.ui.languages import LANGUAGE_DOMAIN, language_name
+
+    language_name("haw")
+    assert gettext.bindtextdomain(LANGUAGE_DOMAIN) == str(language_translations())
 
 
 def test_the_dialogue_shows_pdf_a_and_the_language(

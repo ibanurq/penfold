@@ -14,8 +14,10 @@ assert sys.platform != "win32"
 
 logger = logging.getLogger(__name__)
 
-# The languages (ISO 639-3), with their codes and their English names, as iso-codes lists them.
+# The languages (ISO 639-3), with their codes and their English names, as iso-codes lists them; and the folder of the
+# translations, where iso-codes puts those of their names.
 LANGUAGE_LIST = Path("/usr/share/iso-codes/json/iso_639-3.json")
+LANGUAGE_TRANSLATIONS = Path("/usr/share/locale")
 
 
 def set_up_translations(localedir: str) -> None:
@@ -39,3 +41,8 @@ def date_format() -> str:
 def language_list() -> Path:
     """The file of iso-codes that lists the languages, with their codes and their English names."""
     return LANGUAGE_LIST
+
+
+def language_translations() -> Path:
+    """The folder with iso-codes' translations of the names of languages (one folder a language, as gettext's)."""
+    return LANGUAGE_TRANSLATIONS

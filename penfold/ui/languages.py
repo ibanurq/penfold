@@ -12,7 +12,7 @@ from pathlib import Path
 from typing import NamedTuple
 
 from penfold import config
-from penfold.system.localization import language_list
+from penfold.system.localization import language_list, language_translations
 from penfold.ui.language_names import recognized_language_names
 
 LANGUAGE_DOMAIN = "iso_639-3"
@@ -64,7 +64,11 @@ def _code(tag: str) -> str:
 
 @functools.cache
 def _languages() -> _Languages:
-    """What iso-codes says of the languages; nothing if it is missing."""
+    """What iso-codes says of the languages; nothing if it is missing.
+
+    Its translations of their names are looked for where the system has them, only of use once its names are read.
+    """
+    gettext.bindtextdomain(LANGUAGE_DOMAIN, str(language_translations()))
     try:
         listed = json.loads(language_list().read_text(encoding="utf-8"))["639-3"]
     except (OSError, ValueError, KeyError):

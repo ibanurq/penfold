@@ -92,6 +92,15 @@ def language_list() -> Path:
     return next((place for place in places if place.is_file()), LANGUAGE_LIST)
 
 
+def language_translations() -> Path:
+    """The folder with iso-codes' translations of the names of languages, in the shared data its list is in.
+
+    Where they come with Penfold, not where Python would look by itself (its own shared data), which may be elsewhere.
+    If iso-codes is missing, a folder that does not have them either.
+    """
+    return language_list().parents[len(LANGUAGE_LIST.parts) - 1] / "locale"
+
+
 def _interface_languages() -> list[str]:
     """The languages chosen in Windows for its interface, in order, as gettext names them ("es_ES")."""
     count = ctypes.c_ulong()

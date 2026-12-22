@@ -78,3 +78,9 @@ def test_the_region_says_how_it_writes_dates() -> None:
 
 def test_the_list_of_languages_comes_with_the_shared_data() -> None:
     assert localization.language_list().is_file()
+
+
+def test_the_translations_of_the_names_of_languages_come_with_their_list() -> None:
+    translations = localization.language_translations()
+    assert localization.language_list().is_relative_to(translations.parent)
+    assert (translations / "es" / "LC_MESSAGES" / "iso_639-3.mo").is_file()
