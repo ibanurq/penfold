@@ -94,28 +94,6 @@ def check_fonts() -> None:
     assert "Arial" in {family.get_name() for family in font_map.list_families()}
 
 
-def check_interface_font() -> None:
-    """The interface is in GNOME's font, which comes with Penfold, also in bold and in italics."""
-    font_map = PangoCairo.FontMap.get_default()
-    before = {family.get_name() for family in font_map.list_families()}
-    # Not used unless its bold letters are laid out as such: the interface would be in Windows' font.
-    fonts.use_interface_font()
-    # The names Windows gives it, which may not be its own ("Adwaita Sans Text"): if it fails, they say why.
-    new = {family.get_name() for family in font_map.list_families()} - before
-    print(f"  Families that come with it: {', '.join(sorted(new)) or 'none'}")
-    settings = Gtk.Settings.get_default()
-    assert settings is not None
-    print(f"  {settings.get_property('gtk-font-name')}")
-    for style in ("", "Bold ", "Italic ", "Bold Italic "):
-        asked = Pango.FontDescription.from_string(settings.get_property("gtk-font-name"))
-        asked.merge(Pango.FontDescription.from_string(style), True)
-        font = font_map.load_font(font_map.create_context(), asked)
-        assert font is not None, style
-        found = font.describe()
-        assert (found.get_family() or "").startswith("Adwaita Sans"), found.to_string()
-        assert (found.get_weight(), found.get_style()) == (asked.get_weight(), asked.get_style()), found.to_string()
-
-
 def check_pdfs() -> None:
     """An old encrypted PDF is read and written, and one in Japanese without its font is understood."""
     with tempfile.TemporaryDirectory() as folder:
@@ -199,7 +177,6 @@ CHECKS: tuple[Callable[[], None], ...] = (
     check_settings_and_icons,
     check_translations,
     check_fonts,
-    check_interface_font,
     check_modules,
     check_pdfs,
     check_recognition,

@@ -1,6 +1,6 @@
-# The MSYS2 packages (UCRT64) that Penfold needs on Windows: to run it, to build it with Meson, to download and
-# prepare the fonts that come with it, to run its tests and to make its installer (.github/workflows/windows.yml). One a
-# line; lines starting with # are left out.
+# The MSYS2 packages (UCRT64) that Penfold needs on Windows: to run it, to build it with Meson, to download the fonts
+# that come with it, to run its tests and to make its installer (.github/workflows/windows.yml). One a line; lines
+# starting with # are left out.
 mingw-w64-ucrt-x86_64-python
 mingw-w64-ucrt-x86_64-python-gobject
 mingw-w64-ucrt-x86_64-python-cairo
@@ -21,7 +21,6 @@ mingw-w64-ucrt-x86_64-ninja
 mingw-w64-ucrt-x86_64-blueprint-compiler
 mingw-w64-ucrt-x86_64-gettext-tools
 mingw-w64-ucrt-x86_64-curl
-mingw-w64-ucrt-x86_64-python-fonttools
 mingw-w64-ucrt-x86_64-python-pytest
 mingw-w64-ucrt-x86_64-pyinstaller
 mingw-w64-ucrt-x86_64-nsis
