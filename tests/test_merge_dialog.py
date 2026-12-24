@@ -35,10 +35,8 @@ def window(application: "PenfoldApplication") -> Iterator["PenfoldWindow"]:
 
 
 def files(tmp_path: Path) -> list[Path]:
-    (tmp_path / "notes.txt").write_text("not a PDF")
     return [
         make_pdf(tmp_path / "one.pdf", page_count=2),
-        tmp_path / "notes.txt",
         make_pdf(tmp_path / "locked.pdf", passwords=("owner", "")),
         make_pdf(tmp_path / "two.pdf", page_count=3),
     ]
@@ -57,7 +55,7 @@ def test_the_list_shows_the_pdfs_and_which_cannot_be_merged(
     dialog = PenfoldMergeDialog()
     assert not dialog.merge_button.get_sensitive()
     dialog.add_files(files(tmp_path))
-    assert names(dialog) == ["one.pdf", "locked.pdf", "two.pdf"]  # only PDFs
+    assert names(dialog) == ["one.pdf", "locked.pdf", "two.pdf"]
     rows = [dialog.file_list.get_row_at_index(index) for index in range(3)]
     assert [row.get_subtitle() for row in rows if isinstance(row, Adw.ActionRow)] == [
         "2 pages",
@@ -91,6 +89,32 @@ def test_the_pdfs_that_cannot_be_read_are_told_of_together_each_with_why(
         "Could not add 3 files",
         "“empty.pdf”: it is empty\n“page.pdf”: it is not a PDF\n“broken.pdf”: it is damaged",
     )
+
+
+def test_the_files_that_are_not_pdfs_are_told_of_too(window: "PenfoldWindow", tmp_path: Path) -> None:
+    """None is left out in silence, among many others; one is a PDF by how it starts, whatever its name."""
+    from penfold.ui.dialogs.merge_dialog import PenfoldMergeDialog
+
+    (tmp_path / "photo.jpg").write_bytes(b"\xff\xd8\xff")
+    (tmp_path / "budget.pdf.lnk").write_bytes(b"L\0\0\0")  # A shortcut to a PDF, on Windows.
+    (tmp_path / "folder").mkdir()
+    scan = make_pdf(tmp_path / "scan.pdf").rename(tmp_path / "scan")
+    capitals = make_pdf(tmp_path / "CAPITALS.PDF")
+    given = [tmp_path / "photo.jpg", scan, tmp_path / "budget.pdf.lnk", capitals, tmp_path / "folder"]
+    dropped = [Gio.File.new_for_path(str(path)) for path in given] + [Gio.File.new_for_uri("https://example.com/a.pdf")]
+    dialog = PenfoldMergeDialog()
+    dialog.present(window)
+    assert dialog._on_files_dropped(None, Gdk.FileList.new_from_list(dropped), 0, 0)  # type: ignore[arg-type]
+    assert names(dialog) == ["scan", "CAPITALS.PDF"]
+    message = window.get_visible_dialog()
+    assert isinstance(message, Adw.AlertDialog)
+    assert message.get_heading() == "Could not add 4 files"
+    assert message.get_body().splitlines() == [
+        "“a.pdf”: it could not be read",
+        "“photo.jpg”: it is not a PDF",
+        "“budget.pdf.lnk”: it is not a PDF",
+        "“folder”: it is not a PDF",
+    ]
 
 
 def test_files_are_reordered_and_removed(application: "PenfoldApplication", tmp_path: Path) -> None:  # noqa: ARG001
@@ -164,6 +188,20 @@ def test_several_pdfs_dropped_open_merge_with_them(window: "PenfoldWindow", tmp_
     dialog = window.get_visible_dialog()
     assert isinstance(dialog, PenfoldMergeDialog)
     assert names(dialog) == ["one.pdf", "two.pdf"]
+
+
+def test_the_files_left_out_of_those_dropped_on_the_window_are_told_of_in_it(
+    window: "PenfoldWindow", tmp_path: Path
+) -> None:
+    """Not in a window apart, which could stay behind."""
+    (tmp_path / "notes.txt").write_text("not a PDF")
+    paths = [make_pdf(tmp_path / "one.pdf"), tmp_path / "notes.txt", make_pdf(tmp_path / "two.pdf")]
+    dropped = Gdk.FileList.new_from_list([Gio.File.new_for_path(str(path)) for path in paths])
+    assert window.document_opening._on_drop(None, dropped, 0, 0)  # type: ignore[arg-type]
+    message = window.get_visible_dialog()
+    assert isinstance(message, Adw.AlertDialog)
+    assert (message.get_heading(), message.get_body()) == ("Could not add 1 file", "“notes.txt”: it is not a PDF")
+    message.force_close()
 
 
 def test_merge_is_an_action_of_the_application(application: "PenfoldApplication") -> None:

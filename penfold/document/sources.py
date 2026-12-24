@@ -159,6 +159,15 @@ def open_error(path: Path, error: Exception) -> DocumentOpenError:
     return DamagedPdfError(str(path))
 
 
+def starts_as_pdf(path: Path) -> bool:
+    """Whether a file starts as a PDF, whatever its name; not a folder, nor a file that cannot be read."""
+    try:
+        with path.open("rb") as file:
+            return PDF_HEADER in file.read(HEADER_SEARCH)
+    except OSError:
+        return False
+
+
 def read_error(path: Path, error: OSError) -> DocumentOpenError:
     """The error that says a file could not be read, and why when it is something the user can see to (missing, say)."""
     if isinstance(error, FileNotFoundError):

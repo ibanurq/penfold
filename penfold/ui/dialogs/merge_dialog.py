@@ -1,9 +1,11 @@
 """The "Merge PDFs" dialogue: the files to merge, in order, and their bookmarks.
 
-Files are added with the button or dropped on the dialogue; only PDFs are listed. Encrypted PDFs stay in the list, in
-red, so it is clear that they will be left out. At least two files that can be merged are needed.
+Files are added with the button or dropped on the dialogue; only PDFs are listed, and a message names the others.
+Encrypted PDFs stay in the list, in red, so it is clear that they will be left out. At least two files that can be
+merged are needed.
 """
 
+from collections.abc import Sequence
 from dataclasses import dataclass, field
 from functools import partial
 from gettext import gettext as _
@@ -15,11 +17,12 @@ from gi.repository import Adw, Gdk, Gio, GLib, GObject, Gtk
 
 from penfold import config
 from penfold.document.document import PdfToMerge
-from penfold.document.sources import count_pages, needs_password
-from penfold.errors import AssemblyNotAllowedError, DocumentOpenError, PasswordRequiredError
+from penfold.document.sources import count_pages, needs_password, starts_as_pdf
+from penfold.errors import AssemblyNotAllowedError, DocumentOpenError, NotPdfError, PasswordRequiredError
 from penfold.ui.autoscroll import DragAutoscroll
 from penfold.ui.dialogs.password_question import password_question
 from penfold.ui.file_dialogs import pdf_file_dialog
+from penfold.ui.given_files import paths_of
 from penfold.ui.open_failure import file_reason
 from penfold.ui.preferences_dialog import RESPECT_PERMISSIONS_KEY
 
@@ -87,7 +90,7 @@ class PenfoldMergeDialog(Adw.Dialog):
         self.files: list[FileToMerge] = []
         # The files given but not added yet: one with a password waits for it, and those after it.
         self._to_add: list[Path] = []
-        # The files that could not be read, each by its name and why.
+        # The files left out because they could not be read or are not PDFs, each by its name and why.
         self._unreadable: list[str] = []
         self._respect_permissions = True
         # A file dropped on another row, moved when its drag ends: its position and the one it goes before.
@@ -116,20 +119,30 @@ class PenfoldMergeDialog(Adw.Dialog):
         files = [PdfToMerge(file.path, file.password) for file in self.files if file.page_count is not None]
         return PdfsToMerge(files, self.bookmark_per_file_row.get_active(), self.keep_bookmarks_row.get_active())
 
-    def add_files(self, paths: list[Path]) -> None:
-        """Add PDFs at the end of the list; files that are not PDFs are left out, and unreadable ones explained.
+    def add_files(self, paths: list[Path], without_path: Sequence[str] = ()) -> None:
+        """Add PDFs at the end of the list; a message says which files are left out, and why.
+
+        They are those that cannot be read, among them the ones without a path, given by their names, and those that are
+        not PDFs. With all of them told, no one takes for merged a file that is not. The dialogue must be shown already:
+        its messages show in it.
 
         A PDF whose permissions do not let it be merged is listed as such, unless they are ignored. A PDF with an open
         password is added once it is typed, one at a time; Cancel leaves it out.
         """
         self._respect_permissions = Gio.Settings(schema_id=config.APP_ID).get_boolean(RESPECT_PERMISSIONS_KEY)
-        self._to_add += [path for path in paths if path.suffix.lower() == PDF_SUFFIX]
+        self._to_add += paths
+        self._unreadable += [file_reason(name, DocumentOpenError(name)) for name in without_path]
         self._add_next()
 
     def _add_next(self) -> None:
-        """Add the files waiting, until one asks for its password; at the end, say which could not be read."""
+        """Add the files waiting, until one asks for its password; at the end, say which were left out."""
         while self._to_add:
             path = self._to_add.pop(0)
+            # Only how it starts tells of a file with another name (a PDF without extension is one): qpdf would read a
+            # long video whole, looking for a PDF in it.
+            if path.suffix.lower() != PDF_SUFFIX and not starts_as_pdf(path):
+                self._unreadable.append(file_reason(path.name, NotPdfError(str(path))))
+                continue
             if needs_password(path):
                 self._show_files()
                 password_question(path.name, partial(self._add_file, path), self._add_next).present(self)
@@ -265,8 +278,8 @@ class PenfoldMergeDialog(Adw.Dialog):
         return GLib.SOURCE_REMOVE
 
     def _on_files_dropped(self, _target: Gtk.DropTarget, value: Gdk.FileList, _x: float, _y: float) -> bool:
-        paths = [Path(path) for file in value.get_files() if (path := file.get_path()) is not None]
-        self.add_files(paths)
+        paths, without_path = paths_of(value.get_files())
+        self.add_files(paths, without_path)
         return bool(paths)
 
     @Gtk.Template.Callback()
@@ -282,7 +295,7 @@ class PenfoldMergeDialog(Adw.Dialog):
             return  # Cancelled.
         # The items are Gio.File, an interface: they cannot be checked with isinstance.
         chosen = [cast("Gio.File", files.get_item(index)) for index in range(files.get_n_items())]
-        self.add_files([Path(path) for file in chosen if (path := file.get_path()) is not None])
+        self.add_files(*paths_of(chosen))
 
     @Gtk.Template.Callback()
     def _on_cancel_clicked(self, _button: Gtk.Button) -> None:

@@ -5,7 +5,7 @@ may open in a new window, as Preferences say. The history keeps the documents op
 """
 
 import logging
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from gettext import gettext as _
 from gettext import ngettext
 from pathlib import Path
@@ -19,6 +19,7 @@ from penfold.errors import DocumentOpenError, PasswordRequiredError, PenfoldErro
 from penfold.ui.dialogs.merge_dialog import PdfsToMerge, PenfoldMergeDialog
 from penfold.ui.dialogs.password_question import password_question
 from penfold.ui.document_view import ReadingPosition
+from penfold.ui.given_files import paths_of
 from penfold.ui.open_failure import damaged_pdf, open_failure
 from penfold.ui.preferences_dialog import OPEN_IN_NEW_WINDOWS_KEY, REMEMBER_POSITION_KEY, RESPECT_PERMISSIONS_KEY
 from penfold.ui.recent_documents import recent_documents
@@ -295,16 +296,21 @@ class DocumentOpening:
         logger.warning("Could not open %s (%s)", path, type(error).__name__)
         self._window.show_message(*open_failure(error))
 
-    def merge_files(self, paths: list[Path]) -> None:
-        """Open Merge PDFs, with these files in the list, asking first about unsaved changes."""
+    def merge_files(self, paths: list[Path], without_path: Sequence[str] = ()) -> None:
+        """Open Merge PDFs, with these files in the list, asking first about unsaved changes.
+
+        It says which are left out: those that are not PDFs or cannot be read, as the ones without a path, by their
+        names.
+        """
 
         def open_dialog(proceed: bool) -> None:
             if not proceed:
                 return
             dialog = PenfoldMergeDialog()
-            dialog.add_files(paths)
             dialog.connect("merge-requested", lambda _dialog, request: self.merge(request))
+            # Shown first: what it says of the files (a password, those left out) shows in it, not in a window apart.
             dialog.present(self._window)
+            dialog.add_files(paths, without_path)
 
         self._window.document_saving.confirm_discard(open_dialog)
 
@@ -361,9 +367,9 @@ class DocumentOpening:
 
         Several at once open Merge PDFs with them in the list.
         """
-        paths = [Path(path) for file in value.get_files() if (path := file.get_path()) is not None]
+        paths, without_path = paths_of(value.get_files())
         if len(paths) > 1:
-            self.merge_files(paths)
+            self.merge_files(paths, without_path)
         elif paths:
             self.open_chosen(paths[0])
         return bool(paths)

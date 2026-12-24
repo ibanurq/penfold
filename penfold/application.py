@@ -12,6 +12,7 @@ from penfold.system.focus import bring_to_front, hand_over_focus
 from penfold.ui.about import DONATION_URL, present_about_dialog
 from penfold.ui.dark_pages import NIGHT_MODE_KEY
 from penfold.ui.file_dialogs import pdf_file_dialog
+from penfold.ui.given_files import paths_of
 from penfold.ui.preferences_dialog import OPEN_LAST_DOCUMENT_KEY, PenfoldPreferencesDialog
 from penfold.ui.recent_documents import REMEMBERED_DOCUMENTS_KEY, recent_documents
 from penfold.ui.shortcuts_dialog import present_shortcuts_dialog
@@ -125,9 +126,9 @@ class PenfoldApplication(Adw.Application):
         empty window. Whichever window it is, it comes to the front: from the desktop, the system lets it, as the file
         manager hands over its permission.
         """
-        paths = [Path(path) for file in files if (path := file.get_path()) is not None]
+        paths, without_path = paths_of(files)
         if len(paths) > 1:
-            self._empty_window().document_opening.merge_files(paths)
+            self._empty_window().document_opening.merge_files(paths, without_path)
         elif paths:
             showing = window_showing(self, paths[0])
             if showing is not None:
