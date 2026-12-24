@@ -1,8 +1,12 @@
-"""The "Merge PDFs" dialogue: the files to merge, in order, and their bookmarks.
+"""The "Merge PDFs" dialogue: the files to merge, in order, how their pages follow each other, and their bookmarks.
 
 Files are added with the button or dropped on the dialogue; only PDFs are listed, and a message names the others.
 Encrypted PDFs stay in the list, in red, so it is clear that they will be left out. At least two files that can be
 merged are needed.
+
+The pages of two files can alternate, one of each in turn: the first has the fronts of some sheets and the second their
+backs, as a scanner that reads one side leaves them, from the last sheet to the first unless told otherwise. If they do
+not have the same number of pages, a line says so, and they can be merged all the same.
 """
 
 from collections.abc import Sequence
@@ -16,7 +20,7 @@ from typing import ClassVar, cast
 from gi.repository import Adw, Gdk, Gio, GLib, GObject, Gtk
 
 from penfold import config
-from penfold.document.document import PdfToMerge
+from penfold.document.document import MergeOrder, PdfToMerge
 from penfold.document.sources import count_pages, needs_password, starts_as_pdf
 from penfold.errors import AssemblyNotAllowedError, DocumentOpenError, NotPdfError, PasswordRequiredError
 from penfold.ui.autoscroll import DragAutoscroll
@@ -29,6 +33,8 @@ from penfold.ui.preferences_dialog import RESPECT_PERMISSIONS_KEY
 PDF_SUFFIX = ".pdf"
 DROP_ABOVE = "drop-above"
 DROP_BELOW = "drop-below"
+# How many files can have their pages alternated, no more and no fewer.
+FILES_TO_ALTERNATE = 2
 
 
 @dataclass(frozen=True)
@@ -45,11 +51,12 @@ class FileToMerge:
 
 @dataclass(frozen=True)
 class PdfsToMerge:
-    """What the user chose: the files that can be merged, in order, and how their bookmarks are kept."""
+    """What the user chose: the files that can be merged, in order, and how their pages and bookmarks are kept."""
 
     files: list[PdfToMerge]
     bookmark_per_file: bool
     keep_bookmarks: bool
+    order: MergeOrder = MergeOrder.ONE_AFTER_ANOTHER
 
     @property
     def paths(self) -> list[Path]:
@@ -81,6 +88,9 @@ class PenfoldMergeDialog(Adw.Dialog):
     scrolled: Gtk.ScrolledWindow = Gtk.Template.Child()
     file_list: Gtk.ListBox = Gtk.Template.Child()
     total_label: Gtk.Label = Gtk.Template.Child()
+    pages_group: Adw.PreferencesGroup = Gtk.Template.Child()
+    alternate_row: Adw.SwitchRow = Gtk.Template.Child()
+    reverse_row: Adw.SwitchRow = Gtk.Template.Child()
     bookmark_per_file_row: Adw.SwitchRow = Gtk.Template.Child()
     keep_bookmarks_row: Adw.SwitchRow = Gtk.Template.Child()
 
@@ -93,6 +103,8 @@ class PenfoldMergeDialog(Adw.Dialog):
         # The files left out because they could not be read or are not PDFs, each by its name and why.
         self._unreadable: list[str] = []
         self._respect_permissions = True
+        # Whether to alternate the pages, as chosen: kept while there are not two files, when it is off and grey.
+        self._alternate_chosen = False
         # A file dropped on another row, moved when its drag ends: its position and the one it goes before.
         self._pending_move: tuple[int, int] | None = None
         placeholder = Gtk.Label(
@@ -117,7 +129,12 @@ class PenfoldMergeDialog(Adw.Dialog):
     def request(self) -> PdfsToMerge:
         """What is chosen now."""
         files = [PdfToMerge(file.path, file.password) for file in self.files if file.page_count is not None]
-        return PdfsToMerge(files, self.bookmark_per_file_row.get_active(), self.keep_bookmarks_row.get_active())
+        order = MergeOrder.ONE_AFTER_ANOTHER
+        if self.alternate_row.get_active():
+            order = MergeOrder.ALTERNATING_REVERSED if self.reverse_row.get_active() else MergeOrder.ALTERNATING
+        # Alternated, no file has a place of its own to lead to.
+        bookmark_per_file = self.bookmark_per_file_row.get_active() and order is MergeOrder.ONE_AFTER_ANOTHER
+        return PdfsToMerge(files, bookmark_per_file, self.keep_bookmarks_row.get_active(), order)
 
     def add_files(self, paths: list[Path], without_path: Sequence[str] = ()) -> None:
         """Add PDFs at the end of the list; a message says which files are left out, and why.
@@ -195,7 +212,7 @@ class PenfoldMergeDialog(Adw.Dialog):
         self._show_files()
 
     def _show_files(self) -> None:
-        """List the files again, with the total and the Merge button as they now are."""
+        """List the files again, with the total, what can be done with their pages and Merge as they now are."""
         self.file_list.remove_all()
         for position, file in enumerate(self.files):
             self.file_list.append(self._row(position, file))
@@ -205,6 +222,16 @@ class PenfoldMergeDialog(Adw.Dialog):
         self.total_label.set_label(f"{files} · {pages}" if mergeable else "")
         self.total_label.set_visible(bool(mergeable))
         self.merge_button.set_sensitive(len(mergeable) >= 2)  # noqa: PLR2004 (merging needs two files)
+        can_alternate = len(mergeable) == FILES_TO_ALTERNATE
+        self.alternate_row.set_sensitive(can_alternate)
+        self.alternate_row.set_active(can_alternate and self._alternate_chosen)
+        self._show_uneven_files()
+
+    def _show_uneven_files(self) -> None:
+        """Say so, under the title of the pages, if they alternate and one file has more than the other."""
+        counts = {file.page_count for file in self.files if file.page_count is not None}
+        uneven = self.alternate_row.get_active() and len(counts) > 1
+        self.pages_group.set_description(_("The files do not have the same number of pages") if uneven else None)
 
     def _row(self, position: int, file: FileToMerge) -> Adw.ActionRow:
         """A row with the handle to drag it, the file's name and pages, and a button to remove it."""
@@ -289,6 +316,13 @@ class PenfoldMergeDialog(Adw.Dialog):
         else:
             self._show_message(*unreadable_drop())
         return bool(paths)
+
+    @Gtk.Template.Callback()
+    def _on_alternate_changed(self, _row: Adw.SwitchRow, _value: GObject.ParamSpec) -> None:
+        """Remember the choice, if it is the user's: without two files, the switch goes off by itself."""
+        if self.alternate_row.get_sensitive():
+            self._alternate_chosen = self.alternate_row.get_active()
+        self._show_uneven_files()
 
     @Gtk.Template.Callback()
     def _on_add_clicked(self, _button: Gtk.Button) -> None:

@@ -5,7 +5,9 @@ is rewritten from that list only when it is saved.
 """
 
 import enum
+from collections.abc import Sequence
 from dataclasses import dataclass, replace
+from itertools import zip_longest
 from pathlib import Path
 from typing import Self
 
@@ -50,6 +52,16 @@ def initial_pages(page_count: int, labels: list[PageLabel] | None) -> list[Page]
     if labels is None:
         return [Page(index) for index in range(page_count)]
     return [Page(index, label=label) for index, label in enumerate(labels)]
+
+
+def alternated(fronts: Sequence[Page], backs: Sequence[Page], *, backwards: bool) -> list[Page]:
+    """Return one page of each in turn: the fronts and the backs of some sheets, scanned apart.
+
+    With backwards, the backs go from the last to the first: turning the stack over to scan them puts the last sheet
+    first. If there are more of one, they are paired from the first sheet, and those left over go at the end.
+    """
+    paired = zip_longest(fronts, reversed(backs) if backwards else backs)
+    return [page for sheet in paired for page in sheet if page is not None]
 
 
 class PaperSize(enum.Enum):

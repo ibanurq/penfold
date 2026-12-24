@@ -4,11 +4,11 @@ using Adw 1;
 translation-domain "penfold";
 
 // "Merge PDFs": a list of files, added with a button or dropped on it, reordered by dragging their handle
-// and removed with their button; and how their bookmarks are kept.
+// and removed with their button; whether the pages of two of them alternate; and how their bookmarks are kept.
 template $PenfoldMergeDialog: Adw.Dialog {
   title: _("Merge PDFs");
   content-width: 480;
-  content-height: 600;
+  content-height: 700;
   default-widget: merge_button;
 
   child: Adw.ToolbarView {
@@ -92,12 +92,35 @@ template $PenfoldMergeDialog: Adw.Dialog {
             }
           }
 
+          // Its description, a warning, says when the two files do not have the same number of pages.
+          Adw.PreferencesGroup pages_group {
+            title: _("Pages");
+
+            // Grey unless there are two files.
+            Adw.SwitchRow alternate_row {
+              title: _("Alternate Pages of Two Files");
+              notify::active => $_on_alternate_changed();
+            }
+
+            Adw.SwitchRow reverse_row {
+              title: _("Reverse the Order of the Pages of the Second File");
+              active: true;
+              sensitive: bind alternate_row.active;
+            }
+
+            styles [
+              "warning-description",
+            ]
+          }
+
           Adw.PreferencesGroup {
             title: _("Bookmarks");
 
+            // Grey while the pages alternate: no file has a place of its own to lead to.
             Adw.SwitchRow bookmark_per_file_row {
               title: _("Create a Bookmark for Each File");
               active: true;
+              sensitive: bind alternate_row.active inverted;
             }
 
             Adw.SwitchRow keep_bookmarks_row {

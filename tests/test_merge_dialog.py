@@ -15,6 +15,7 @@ from tests.test_document_window import open_and_wait
 
 if TYPE_CHECKING:
     from penfold.application import PenfoldApplication
+    from penfold.document.document import MergeOrder
     from penfold.ui.dialogs.merge_dialog import PenfoldMergeDialog
     from penfold.ui.window import PenfoldWindow
 
@@ -129,6 +130,123 @@ def test_files_are_reordered_and_removed(application: "PenfoldApplication", tmp_
     dialog.remove_file(2)
     assert names(dialog) == ["one.pdf", "locked.pdf"]
     assert not dialog.merge_button.get_sensitive()  # merging needs two files that can be merged
+
+
+def order(dialog: "PenfoldMergeDialog") -> "MergeOrder":
+    return dialog.request.order
+
+
+def two_sides(tmp_path: Path, fronts: int = 3, backs: int = 3) -> list[Path]:
+    return [
+        make_pdf(tmp_path / "fronts.pdf", page_count=fronts),
+        make_pdf(tmp_path / "backs.pdf", page_count=backs),
+    ]
+
+
+def test_the_pages_of_two_files_can_alternate_the_second_backwards(
+    application: "PenfoldApplication",  # noqa: ARG001
+    tmp_path: Path,
+) -> None:
+    from penfold.document.document import MergeOrder
+    from penfold.ui.dialogs.merge_dialog import PenfoldMergeDialog
+
+    dialog = PenfoldMergeDialog()
+    assert not dialog.alternate_row.get_sensitive()
+    dialog.add_files(two_sides(tmp_path))
+    assert dialog.alternate_row.get_sensitive()
+    # Off until it is asked for: the files go one after another, each with its bookmark.
+    assert not dialog.alternate_row.get_active()
+    assert not dialog.reverse_row.get_sensitive()
+    assert dialog.bookmark_per_file_row.get_sensitive()
+    assert (dialog.request.order, dialog.request.bookmark_per_file) == (MergeOrder.ONE_AFTER_ANOTHER, True)
+    dialog.alternate_row.set_active(True)
+    assert dialog.reverse_row.get_sensitive()
+    assert not dialog.bookmark_per_file_row.get_sensitive()
+    assert order(dialog) is MergeOrder.ALTERNATING_REVERSED
+    # No file has a place of its own to lead to, whatever its switch says; their own bookmarks can be kept.
+    assert dialog.bookmark_per_file_row.get_active()
+    assert (dialog.request.bookmark_per_file, dialog.request.keep_bookmarks) == (False, True)
+    dialog.reverse_row.set_active(False)
+    assert order(dialog) is MergeOrder.ALTERNATING
+
+
+def test_only_two_files_alternate_and_the_choice_comes_back_with_them(
+    application: "PenfoldApplication",  # noqa: ARG001
+    tmp_path: Path,
+) -> None:
+    """With one or with three it is off, whatever was chosen; a file that cannot be merged does not count."""
+    from penfold.document.document import MergeOrder
+    from penfold.ui.dialogs.merge_dialog import PenfoldMergeDialog
+
+    dialog = PenfoldMergeDialog()
+    dialog.add_files([*two_sides(tmp_path), make_pdf(tmp_path / "locked.pdf", passwords=("owner", ""))])
+    assert dialog.alternate_row.get_sensitive()
+    dialog.alternate_row.set_active(True)
+    dialog.add_files([make_pdf(tmp_path / "third.pdf")])
+    assert not dialog.alternate_row.get_sensitive()
+    assert not dialog.alternate_row.get_active()
+    assert dialog.bookmark_per_file_row.get_sensitive()
+    assert order(dialog) is MergeOrder.ONE_AFTER_ANOTHER
+    dialog.remove_file(3)
+    assert dialog.alternate_row.get_active()
+    dialog.remove_file(1)  # The backs were the wrong file…
+    assert not dialog.alternate_row.get_active()
+    dialog.add_files([make_pdf(tmp_path / "right.pdf")])  # …and the right one takes its place.
+    assert order(dialog) is MergeOrder.ALTERNATING_REVERSED
+    # Switched off by hand, it stays off.
+    dialog.alternate_row.set_active(False)
+    dialog.move_file(0, 2)
+    assert not dialog.alternate_row.get_active()
+
+
+def test_two_files_with_different_pages_are_told_of_only_if_they_alternate(
+    window: "PenfoldWindow", tmp_path: Path
+) -> None:
+    """In the color of a warning, not dimmed as a description is: that takes names from inside libadwaita."""
+    from penfold.ui.dialogs.merge_dialog import PenfoldMergeDialog
+
+    dialog = PenfoldMergeDialog()
+    dialog.present(window)
+    dialog.add_files(two_sides(tmp_path, fronts=3, backs=2))
+    assert not dialog.pages_group.get_description()
+    dialog.alternate_row.set_active(True)
+    warning = "The files do not have the same number of pages"
+    assert dialog.pages_group.get_description() == warning
+    assert dialog.merge_button.get_sensitive()  # they can be merged all the same
+    [label] = [label for label in labels_in(dialog.pages_group) if label.get_label() == warning]
+    assert "dimmed" in label.get_css_classes()
+    parent = label.get_parent()
+    assert parent is not None
+    assert "labels" in parent.get_css_classes()
+    dialog.remove_file(1)
+    assert not dialog.pages_group.get_description()
+    dialog.add_files([make_pdf(tmp_path / "all.pdf", page_count=3)])
+    assert dialog.alternate_row.get_active()
+    assert not dialog.pages_group.get_description()
+
+
+def labels_in(widget: Gtk.Widget) -> Iterator[Gtk.Label]:
+    """The labels inside a widget, however deep."""
+    child = widget.get_first_child()
+    while child is not None:
+        if isinstance(child, Gtk.Label):
+            yield child
+        yield from labels_in(child)
+        child = child.get_next_sibling()
+
+
+def test_the_window_shows_the_pages_alternated(window: "PenfoldWindow", tmp_path: Path) -> None:
+    from penfold.ui.dialogs.merge_dialog import PenfoldMergeDialog
+
+    window.document_opening.merge_files(two_sides(tmp_path))
+    dialog = window.get_visible_dialog()
+    assert isinstance(dialog, PenfoldMergeDialog)
+    dialog.alternate_row.set_active(True)
+    dialog.merge_button.emit("clicked")
+    document = window.document
+    assert document is not None
+    assert [page.source_index for page in document.pages] == [0, 5, 1, 4, 2, 3]
+    assert document.bookmarks == []
 
 
 def test_merging_shows_the_new_document_with_its_bookmarks(

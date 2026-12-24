@@ -1,5 +1,6 @@
 """The open document: one PDF and what Penfold knows about it."""
 
+import enum
 import tempfile
 from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass, field, replace
@@ -32,7 +33,7 @@ from penfold.document.multimedia import annotation_file, made_file
 from penfold.document.page_frame import PageFrame
 from penfold.document.page_images import picture_areas
 from penfold.document.page_labels import read_page_labels
-from penfold.document.pages import Page, PaperSize, initial_pages, write_blank_pdf, write_empty_pdf
+from penfold.document.pages import Page, PaperSize, alternated, initial_pages, write_blank_pdf, write_empty_pdf
 from penfold.document.properties import (
     DocumentProperties,
     PdfInformation,
@@ -72,6 +73,16 @@ class PdfToMerge:
 
     path: Path
     password: str = field(default="", repr=False)
+
+
+class MergeOrder(enum.Enum):
+    """How the pages of the PDFs merged follow each other."""
+
+    ONE_AFTER_ANOTHER = enum.auto()
+    ALTERNATING = enum.auto()
+    """One page of each of two PDFs in turn: the fronts and the backs of some sheets, scanned apart."""
+    ALTERNATING_REVERSED = enum.auto()
+    """The same, the second PDF from its last page to its first: the stack was turned over to scan the backs."""
 
 
 class OpenDocument:
@@ -147,11 +158,12 @@ class OpenDocument:
             raise unforeseen_open_error(path) from error
 
     @classmethod
-    def merge(
+    def merge(  # noqa: PLR0913 (what to merge, and each choice of the user)
         cls,
         files: Sequence[PdfToMerge],
         proposed: Path,
         *,
+        order: MergeOrder = MergeOrder.ONE_AFTER_ANOTHER,
         bookmark_per_file: bool,
         keep_bookmarks: bool,
         respect_permissions: bool,
@@ -160,15 +172,20 @@ class OpenDocument:
 
         It is built on a PDF of its own, so it takes nothing from the first file but its pages. With bookmark_per_file,
         each file has an unfolded bookmark named after it, holding the file's own bookmarks if keep_bookmarks; without
-        it, the files' own bookmarks, if kept, go one after another. With respect_permissions off, a PDF that does not
-        allow assembling it is merged too, and the result has no permissions. A PDF with an open password comes with it;
-        the result has none.
+        it, the files' own bookmarks, if kept, go one after another. Two files may have their pages alternated (order).
+        With respect_permissions off, a PDF that does not allow assembling it is merged too, and the result has no
+        permissions. A PDF with an open password comes with it; the result has none.
 
         Raises:
+            ValueError: the pages of more or fewer than two files were asked to alternate.
             AssemblyNotAllowedError: a PDF's permissions, respected, do not let it be merged.
             PasswordRequiredError: a PDF needs a password to be opened, and its one is missing or wrong.
             DocumentOpenError: a file cannot be read or is not a PDF; a subclass says why, as far as it is known.
         """
+        alternating = order is not MergeOrder.ONE_AFTER_ANOTHER
+        if alternating and len(files) != 2:  # noqa: PLR2004 (the fronts and the backs)
+            message = f"only the pages of two files alternate, not of {len(files)}"
+            raise ValueError(message)
         with tempfile.TemporaryDirectory(prefix="penfold-") as folder:
             empty = Path(folder) / "empty.pdf"
             write_empty_pdf(empty)
@@ -180,6 +197,13 @@ class OpenDocument:
         except PenfoldError:
             document.close()
             raise
+        if alternating:
+            _empty, fronts, _backs = document.sources.spans
+            document.pages = alternated(
+                document.pages[: fronts.page_count],
+                document.pages[fronts.page_count :],
+                backwards=order is MergeOrder.ALTERNATING_REVERSED,
+            )
         document._positions = document._index_positions()
         return document
 

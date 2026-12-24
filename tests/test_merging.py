@@ -5,8 +5,9 @@ from pathlib import Path
 import pikepdf
 import pytest
 
+from penfold.document.bookmarks import read_bookmarks
 from penfold.document.commands.pages import AddPages, DeletePages
-from penfold.document.document import OpenDocument, PdfToMerge
+from penfold.document.document import MergeOrder, OpenDocument, PdfToMerge
 from penfold.document.saving import save
 from penfold.errors import AssemblyNotAllowedError, PasswordRequiredError
 from tests.sample_pdfs import USER_PASSWORD, make_pdf, make_pdf_with_password, make_pdf_with_permissions
@@ -95,6 +96,76 @@ def test_the_bookmarks_of_the_files_as_chosen(
         assert all(bookmark.is_open for bookmark in document.bookmarks)  # unfolded
     first_children = document.bookmarks[1 if not per_file else 0].children if top else []
     assert [bookmark.title for bookmark in first_children] == under_first
+
+
+def merge_alternated(paths: list[Path], tmp_path: Path, order: MergeOrder) -> OpenDocument:
+    return OpenDocument.merge(
+        [PdfToMerge(path) for path in paths],
+        tmp_path / "merged.pdf",
+        order=order,
+        bookmark_per_file=False,
+        keep_bookmarks=True,
+        respect_permissions=True,
+    )
+
+
+def sides(path: Path, side: str, sheets: list[int]) -> Path:
+    """One side of some sheets, scanned: a page for each sheet, as wide as its number, taller for the backs."""
+    pdf = pikepdf.new()
+    for sheet in sheets:
+        pdf.add_blank_page(page_size=(100 + sheet, 200 if side == "front" else 300))
+    pdf.save(path)
+    return path
+
+
+def saved_sides(document: OpenDocument) -> list[str]:
+    """The pages of the document saved, "1f" for the front of the first sheet, "1b" for its back."""
+    with save_and_open(document) as saved:
+        boxes = [page.mediabox for page in saved.pages]
+        return [f"{int(box[2]) - 100}{'f' if int(box[3]) == 200 else 'b'}" for box in boxes]
+
+
+@pytest.mark.parametrize(
+    ("order", "fronts", "backs", "expected"),
+    [
+        # The stack turned over to scan the backs: the last sheet comes first.
+        (MergeOrder.ALTERNATING_REVERSED, [1, 2, 3], [3, 2, 1], ["1f", "1b", "2f", "2b", "3f", "3b"]),
+        (MergeOrder.ALTERNATING, [1, 2, 3], [1, 2, 3], ["1f", "1b", "2f", "2b", "3f", "3b"]),
+        # The last sheet has nothing on its back, which was left out.
+        (MergeOrder.ALTERNATING_REVERSED, [1, 2, 3], [2, 1], ["1f", "1b", "2f", "2b", "3f"]),
+        (MergeOrder.ALTERNATING, [1, 2, 3, 4], [1, 2], ["1f", "1b", "2f", "2b", "3f", "4f"]),
+        # Fewer in the first file.
+        (MergeOrder.ALTERNATING_REVERSED, [1], [3, 2, 1], ["1f", "1b", "2b", "3b"]),
+    ],
+)
+def test_the_fronts_and_the_backs_scanned_apart_are_alternated(
+    tmp_path: Path, order: MergeOrder, fronts: list[int], backs: list[int], expected: list[str]
+) -> None:
+    paths = [sides(tmp_path / "fronts.pdf", "front", fronts), sides(tmp_path / "backs.pdf", "back", backs)]
+    document = merge_alternated(paths, tmp_path, order)
+    assert [document.page_position(page.source_index) for page in document.pages] == list(range(len(expected)))
+    assert saved_sides(document) == expected
+    document.close()
+
+
+def test_the_bookmarks_kept_lead_to_their_pages_once_alternated(tmp_path: Path) -> None:
+    paths = [outlined_pdf(tmp_path / "one.pdf"), outlined_pdf(tmp_path / "two.pdf")]
+    alone = OpenDocument.open(paths[0])
+    own = [bookmark.page for bookmark in alone.bookmarks if bookmark.page is not None]
+    alone.close()
+    document = merge_alternated(paths, tmp_path, MergeOrder.ALTERNATING_REVERSED)
+    with save_and_open(document) as saved:
+        read = [bookmark.page for bookmark in read_bookmarks(saved) if bookmark.page is not None]
+    # Those of the first file go to its pages, one of every two; those of the second, to its own, backwards.
+    assert read == [2 * page for page in own] + [2 * (4 - page) + 1 for page in own]
+    document.close()
+
+
+@pytest.mark.parametrize("count", [1, 3])
+def test_only_the_pages_of_two_files_alternate(tmp_path: Path, count: int) -> None:
+    paths = [make_pdf(tmp_path / f"{index}.pdf") for index in range(count)]
+    with pytest.raises(ValueError, match="two files"):
+        merge_alternated(paths, tmp_path, MergeOrder.ALTERNATING)
 
 
 def test_a_pdf_whose_permissions_deny_assembling_cannot_be_merged(tmp_path: Path) -> None:

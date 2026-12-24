@@ -322,6 +322,7 @@ class DocumentOpening:
             document = OpenDocument.merge(
                 request.files,
                 proposed,
+                order=request.order,
                 bookmark_per_file=request.bookmark_per_file,
                 keep_bookmarks=request.keep_bookmarks,
                 respect_permissions=self._settings.get_boolean(RESPECT_PERMISSIONS_KEY),

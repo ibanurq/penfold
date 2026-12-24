@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: penfold\n"
 "Report-Msgid-Bugs-To: https://github.com/ibanurq/penfold/issues\n"
-"POT-Creation-Date: 2026-12-24 12:13+0100\n"
+"POT-Creation-Date: 2026-12-24 17:35+0100\n"
 "PO-Revision-Date: 2026-11-18 16:00+0100\n"
 "Last-Translator: ibanurq\n"
 "Language-Team: Spanish\n"
@@ -327,6 +327,7 @@ msgstr "_Añadir"
 
 #: data/ui/dialogs/add_pages_dialog.blp:39
 #: data/ui/dialogs/extract_pages_dialog.blp:43
+#: data/ui/dialogs/merge_dialog.blp:97
 #: data/ui/dialogs/recognize_text_dialog.blp:76
 #: data/ui/dialogs/recognize_text_dialog.blp:93
 #: data/ui/preferences_dialog.blp:81 data/ui/sidebar/sidebar.blp:47
@@ -437,17 +438,25 @@ msgstr "Archivos"
 msgid "_Add PDFs…"
 msgstr "_Añadir PDF…"
 
-#: data/ui/dialogs/merge_dialog.blp:96 data/ui/sidebar/sidebar.blp:58
+#: data/ui/dialogs/merge_dialog.blp:101
+msgid "Alternate Pages of Two Files"
+msgstr "Alternar páginas de dos archivos"
+
+#: data/ui/dialogs/merge_dialog.blp:106
+msgid "Reverse the Order of the Pages of the Second File"
+msgstr "Invertir el orden de las páginas del segundo archivo"
+
+#: data/ui/dialogs/merge_dialog.blp:117 data/ui/sidebar/sidebar.blp:58
 #: penfold/ui/dialogs/protection_dialog.py:483
 #: penfold/ui/sidebar/bookmarks_view.py:194
 msgid "Bookmarks"
 msgstr "Marcadores"
 
-#: data/ui/dialogs/merge_dialog.blp:99
+#: data/ui/dialogs/merge_dialog.blp:121
 msgid "Create a Bookmark for Each File"
 msgstr "Crear un marcador para cada archivo"
 
-#: data/ui/dialogs/merge_dialog.blp:104
+#: data/ui/dialogs/merge_dialog.blp:127
 msgid "Keep the Files’ Bookmarks"
 msgstr "Conservar los marcadores de los archivos"
 
@@ -1328,52 +1337,56 @@ msgstr ""
 "No puedes eliminar todas las páginas: desactiva «Eliminar las páginas "
 "después»."
 
-#: penfold/ui/dialogs/merge_dialog.py:99
+#: penfold/ui/dialogs/merge_dialog.py:111
 msgid "Drag PDFs here or click “Add PDFs…”"
 msgstr "Arrastra aquí los PDF o pulsa «Añadir PDF…»"
 
-#: penfold/ui/dialogs/merge_dialog.py:154
+#: penfold/ui/dialogs/merge_dialog.py:171
 #, python-brace-format
 msgid "Could not add {count} file"
 msgid_plural "Could not add {count} files"
 msgstr[0] "No se pudo añadir {count} archivo"
 msgstr[1] "No se pudieron añadir {count} archivos"
 
-#: penfold/ui/dialogs/merge_dialog.py:162 penfold/ui/extraction.py:141
+#: penfold/ui/dialogs/merge_dialog.py:179 penfold/ui/extraction.py:141
 #: penfold/ui/window.py:662
 msgid "_OK"
 msgstr "_Aceptar"
 
-#: penfold/ui/dialogs/merge_dialog.py:203
+#: penfold/ui/dialogs/merge_dialog.py:220
 #, python-brace-format
 msgid "{count} file"
 msgid_plural "{count} files"
 msgstr[0] "{count} archivo"
 msgstr[1] "{count} archivos"
 
-#: penfold/ui/dialogs/merge_dialog.py:204
+#: penfold/ui/dialogs/merge_dialog.py:221
 #, python-brace-format
 msgid "{count} page in total"
 msgid_plural "{count} pages in total"
 msgstr[0] "{count} página en total"
 msgstr[1] "{count} páginas en total"
 
-#: penfold/ui/dialogs/merge_dialog.py:214
+#: penfold/ui/dialogs/merge_dialog.py:234
+msgid "The files do not have the same number of pages"
+msgstr "Los archivos no tienen el mismo número de páginas"
+
+#: penfold/ui/dialogs/merge_dialog.py:241
 msgid "Cannot be merged"
 msgstr "No se puede combinar"
 
-#: penfold/ui/dialogs/merge_dialog.py:217
+#: penfold/ui/dialogs/merge_dialog.py:244
 #, python-brace-format
 msgid "{count} page"
 msgid_plural "{count} pages"
 msgstr[0] "{count} página"
 msgstr[1] "{count} páginas"
 
-#: penfold/ui/dialogs/merge_dialog.py:222 penfold/ui/recent_list.py:67
+#: penfold/ui/dialogs/merge_dialog.py:249 penfold/ui/recent_list.py:67
 msgid "Remove From List"
 msgstr "Quitar de la lista"
 
-#: penfold/ui/dialogs/merge_dialog.py:297
+#: penfold/ui/dialogs/merge_dialog.py:331
 msgid "Add PDFs"
 msgstr "Añadir PDF"
 
@@ -2124,11 +2137,11 @@ msgstr "_Mostrar"
 msgid "merged.pdf"
 msgstr "combinado.pdf"
 
-#: penfold/ui/document_opening.py:331 penfold/ui/document_opening.py:335
+#: penfold/ui/document_opening.py:332 penfold/ui/document_opening.py:336
 msgid "Could not merge the PDFs"
 msgstr "No se pudieron combinar los PDF"
 
-#: penfold/ui/document_opening.py:341
+#: penfold/ui/document_opening.py:342
 #, python-brace-format
 msgid "PDFs merged: {count} page"
 msgid_plural "PDFs merged: {count} pages"
