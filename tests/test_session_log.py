@@ -10,7 +10,7 @@ from pathlib import Path
 
 import pytest
 
-from penfold import config, session_log
+from penfold import config, main, session_log
 from penfold.errors import PenfoldError
 from penfold.session_log import KeptMessages, PathHider, SessionLog
 
@@ -214,6 +214,42 @@ def test_a_file_too_big_says_that_the_rest_is_left_out(
     assert sum(len(line.encode()) + 1 for line in lines[:-1]) <= session_log.FILE_LIMIT
 
 
+def test_the_end_is_written_also_in_a_file_too_big(
+    log: SessionLog, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(session_log, "FILE_LIMIT", 100)
+    handler = log.open_file(tmp_path)
+    handler.write("x" * 100)
+    handler.write_end()
+    handler.stream.close()
+    lines = (tmp_path / "penfold.log").read_text(encoding="utf-8").splitlines()
+    assert lines[-2] == session_log.LEFT_OUT
+    assert re.fullmatch(r"\d\d:\d\d:\d\d Penfold closed correctly", lines[-1])
+
+
+def test_the_end_without_a_file_is_nothing(log: SessionLog) -> None:
+    log.close()  # As on Linux.
+    assert log.text() == ""
+
+
+@pytest.mark.usefixtures("application")
+def test_penfold_says_that_it_closed_correctly_once_it_has_run(monkeypatch: pytest.MonkeyPatch) -> None:
+    done: list[str] = []
+
+    class Application:
+        def run(self, _arguments: list[str]) -> int:
+            done.append("run")
+            return 3
+
+    monkeypatch.setattr("penfold.application.PenfoldApplication", Application)
+    for name in ("set_up_translations", "load_resources"):
+        monkeypatch.setattr(main, name, lambda _folder: None)
+    monkeypatch.setattr(session_log, "start", lambda: done.append("start"))
+    monkeypatch.setattr(session_log, "close", lambda: done.append("close"))
+    assert main.main("", "") == 3
+    assert done == ["start", "run", "close"]
+
+
 # Run apart: GLib takes its writer once in a process, and Penfold's way of logging stays for the rest of it.
 SESSION = """
 import logging
@@ -292,6 +328,31 @@ def test_the_terminal_shows_them_as_before_with_their_names(session: subprocess.
     assert "what GLib only shows when asked to" not in terminal
 
 
+# Run apart too: Penfold closes, as main() does, after writing its log in a file.
+CLOSING = """
+import logging
+import sys
+from pathlib import Path
+
+from penfold import session_log
+
+session_log.start()
+session_log.current().keep_in_file(Path(sys.argv[1]))
+logging.getLogger("penfold.test").warning("The last message")
+session_log.close()
+"""
+
+
+def test_the_file_of_a_session_closed_correctly_ends_saying_so(tmp_path: Path) -> None:
+    arguments = [sys.executable, "-c", CLOSING, str(tmp_path)]
+    closed = subprocess.run(arguments, cwd=PROJECT_DIRECTORY, capture_output=True, timeout=60, check=True)
+    lines = (tmp_path / "penfold.log").read_text(encoding="utf-8").splitlines()
+    assert lines[1].endswith(" WARNING penfold.test: The last message")
+    assert re.fullmatch(r"\d\d:\d\d:\d\d Penfold closed correctly", lines[2])
+    assert len(lines) == 3
+    assert b"closed correctly" not in closed.stderr  # Only in the file: the terminal shows no more than before.
+
+
 # Run apart too: Penfold ends in a crash, after writing its log in a file.
 CRASH = """
 import faulthandler
@@ -321,3 +382,4 @@ def test_the_file_has_what_came_before_and_after_and_where_penfold_crashed(tmp_p
     assert lines[1].endswith(" WARNING penfold.test: Before the file: <file 1.pdf>")
     assert lines[2].endswith(" WARNING Gtk: a warning of GTK")
     assert "Fatal Python error: Segmentation fault" in lines[3:]
+    assert not any(session_log.CLOSED in line for line in lines)

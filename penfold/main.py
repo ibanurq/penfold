@@ -46,4 +46,6 @@ def main(pkgdatadir: str, localedir: str) -> int:
     # this import has to come last.
     from penfold.application import PenfoldApplication  # noqa: PLC0415
 
-    return PenfoldApplication().run(sys.argv)
+    status = PenfoldApplication().run(sys.argv)
+    session_log.close()
+    return status

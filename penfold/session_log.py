@@ -8,7 +8,8 @@ number), and the user's folder, which on Windows has their name, ~. A library co
 its own: whoever passes the log on looks at it first.
 
 On Windows, which has no terminal for the programs started from it, the log also goes to a file, one for each of the
-last sessions, with what Python knows of a crash: where every thread was.
+last sessions, with what Python knows of a crash: where every thread was. Its last line says that Penfold closed
+correctly: without it, Penfold ended in another way (a crash, or Windows shut down with it open).
 """
 
 import contextlib
@@ -44,6 +45,7 @@ FILE_NAME = "penfold.log"
 # How long the file of a session may grow, in bytes (some ten thousand lines); a crash report still goes after it.
 FILE_LIMIT = 1_000_000
 LEFT_OUT = "… The rest of the log of this session is left out: its file would grow too big."
+CLOSED = "Penfold closed correctly"
 # The messages of GLib that its own writer shows (in the terminal, as always), with the level they get in Python's
 # logging; the others (information and debugging) it only shows if asked to, with G_MESSAGES_DEBUG.
 GLIB_LEVELS = (
@@ -222,6 +224,15 @@ class SessionFile(logging.Handler):
         self.stream.flush()
         self._size += size
 
+    def write_end(self) -> None:
+        """Write that Penfold closed correctly, also in a file already full."""
+        self.acquire()
+        try:
+            self.stream.write(f"{datetime.now().strftime(KEPT_TIME_FORMAT)} {CLOSED}\n")
+            self.stream.flush()
+        finally:
+            self.release()
+
     def emit(self, record: logging.LogRecord) -> None:
         """Write a message (with the lock of the handler, which logging takes)."""
         try:
@@ -259,6 +270,7 @@ class SessionLog:
         self.kept = KeptMessages(self.hider)
         # Where the files of the sessions are, once this one writes its own.
         self.folder: Path | None = None
+        self._file: SessionFile | None = None
         self._started = False
 
     def start(self) -> None:
@@ -302,6 +314,19 @@ class SessionLog:
         logging.getLogger().addHandler(handler)
         faulthandler.enable(handler.stream)
         self.folder = folder
+        self._file = handler
+
+    def close(self) -> None:
+        """Write at the end of the file of the session, if it has one, that Penfold closed correctly.
+
+        The file stays open: Python and GTK still have to finish, and could crash.
+        """
+        if self._file is None:
+            return
+        try:
+            self._file.write_end()
+        except OSError:
+            logger.warning("Could not write the end of the log of this session", exc_info=True)
 
     def open_file(self, folder: Path) -> SessionFile:
         """Open the file of this session in a folder, with a heading and the messages kept so far.
@@ -341,6 +366,11 @@ def keep_in_file() -> None:
     folder = diagnostics.log_folder()
     if folder is not None:
         current().keep_in_file(folder)
+
+
+def close() -> None:
+    """Say in the file of this session, if it has one, that Penfold closed correctly (main(), last of all)."""
+    current().close()
 
 
 def log_uncaught(kind: type[BaseException], error: BaseException, trace: TracebackType | None) -> None:
