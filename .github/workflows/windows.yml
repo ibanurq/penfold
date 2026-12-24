@@ -3,7 +3,9 @@
 name: Windows
 
 on:
+  # Branches only: a tag goes on a commit already checked with its branch.
   push:
+    branches: ["**"]
   pull_request:
 
 permissions:
