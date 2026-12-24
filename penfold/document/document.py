@@ -44,6 +44,7 @@ from penfold.document.properties import (
 from penfold.document.protection import Protection, read_protection
 from penfold.document.saving import SavePlan
 from penfold.document.signatures import Signature, read_signatures
+from penfold.document.size_reduction import ReducePlan
 from penfold.document.sources import (
     SourceFile,
     Sources,
@@ -53,6 +54,9 @@ from penfold.document.sources import (
     unforeseen_open_error,
 )
 from penfold.errors import AssemblyNotAllowedError, PenfoldError
+
+# The PDF/A conformance whose standard, of PDF 1.4, forbids writing the objects of a PDF compressed together.
+WITHOUT_OBJECT_STREAMS = "PDF/A-1"
 
 
 @dataclass(frozen=True)
@@ -137,6 +141,8 @@ class OpenDocument:
         self.attachments: list[Attachment] = read_attachments(pdf, 0)
         self._read_attachments = tuple(self.attachments)
         self._added_files = AddedFiles()
+        # Whether its objects are written compressed together, which reducing its size chooses (size_reduction.py).
+        self.saves_compact = False
         self._positions = self._index_positions()
         self._history = History(saved=not is_new)
         self._listeners: list[Callable[[Change], None]] = []
@@ -521,9 +527,9 @@ class OpenDocument:
     def read_from(self, source: int, version: SourceFile) -> SourceFile:
         """Read the pages of a source, by its position, from another version of its PDF; return the version before.
 
-        Only for commands (commands/text.py), which make it an edit that can be undone. The version has the same pages
-        and annotations, with text recognized on some of them (text_layers.py); one read with a turn of Penfold's has
-        it as its own.
+        Only for commands (commands/text.py, commands/size.py), which make it an edit that can be undone. The version
+        has the same pages and annotations, with text recognized on some of them (text_layers.py) or smaller images
+        (size_reduction.py); a page read with a turn of Penfold's has it as its own.
         """
         before = self.sources.replace(source, version)
         span = self.sources.spans[source]
@@ -656,6 +662,28 @@ class OpenDocument:
             information=self.information.editable,
             modified=datetime.now(UTC).replace(microsecond=0),
             changed=self.is_modified or flatten,
+            compact=self.saves_compact,
+        )
+
+    def reduce_plan(self) -> ReducePlan:
+        """Take what reducing the size of the document needs, to do it in another thread (size_reduction.py).
+
+        Raises:
+            ValueError: the PDF does not allow changing its content.
+        """
+        if not self.permissions.modify:
+            message = "this PDF does not allow reducing its size"
+            raise ValueError(message)
+        conformance = None if self._merged else read_pdf_a(self.sources.pdf(0))
+        return ReducePlan(
+            self.save_plan(),
+            tuple(
+                annotation
+                for annotation in self.annotations
+                if annotation.drawing and self.page_position(annotation.page) is not None
+            ),
+            None if self.is_new or self.is_modified else _file_size(self.path),
+            may_compact=conformance is None or not conformance.startswith(WITHOUT_OBJECT_STREAMS),
         )
 
     def print_plan(self, target: Path, left_out: frozenset[AnnotationGroup]) -> SavePlan:
@@ -703,6 +731,7 @@ class OpenDocument:
             information=self.information.editable,
             modified=datetime.now(UTC).replace(microsecond=0),
             changed=True,
+            compact=self.saves_compact,
         )
 
     def _protection_to_write(self) -> Protection | None:

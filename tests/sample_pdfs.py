@@ -1,6 +1,7 @@
 """Small PDFs built on the fly for the tests, so the repository needs no binary test files for these cases."""
 
 import hashlib
+import io
 import re
 import sys
 from collections.abc import Sequence
@@ -697,4 +698,34 @@ def make_scanned_pdf(  # noqa: PLR0913 (what the pages say, and how they were sc
             picture = picture.rotate(tilt, resample=Image.Resampling.BICUBIC, fillcolor=255)
         pictures.append(picture.rotate(-turn, expand=True) if turn else picture)
     pictures[0].save(path, "PDF", resolution=resolution, save_all=True, append_images=pictures[1:])
+    return path
+
+
+def make_pdf_with_photos(path: Path, page_count: int = 1, *, side: int = 600, drawn: int = 72) -> Path:
+    """Write a PDF of A4 pages with a photo each, different, reddish and with the noise that makes a photo large.
+
+    It has some pixels a side (by default, 600) and is drawn some points wide (an inch: 600 pixels per inch).
+    """
+    from PIL import Image
+
+    with pikepdf.new() as pdf:
+        for number in range(page_count):
+            gray = Image.effect_noise((side, side), 30 + number)
+            photo = Image.merge("RGB", (gray.point(lambda value: min(value + 90, 255)), gray, gray))
+            written = io.BytesIO()
+            photo.save(written, "JPEG", quality=92)
+            image = pdf.make_stream(
+                written.getvalue(),
+                Type=pikepdf.Name.XObject,
+                Subtype=pikepdf.Name.Image,
+                Width=side,
+                Height=side,
+                BitsPerComponent=8,
+                ColorSpace=pikepdf.Name.DeviceRGB,
+                Filter=pikepdf.Name.DCTDecode,
+            )
+            page = pdf.add_blank_page(page_size=A4)
+            page.Resources = pikepdf.Dictionary(XObject=pikepdf.Dictionary(Photo=image))
+            page.Contents = pdf.make_stream(b"q %d 0 0 %d 100 400 cm /Photo Do Q" % (drawn, drawn))
+        pdf.save(path)
     return path

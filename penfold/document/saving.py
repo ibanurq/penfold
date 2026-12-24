@@ -91,6 +91,8 @@ class SavePlan:
         untouched: a signed PDF as it was opened: saving copies it byte for byte, and nothing else.
         keeps_signatures: keep the signatures that come with the pages, drawn as they are shown (printing); a file to
             keep leaves them out, as writing it breaks them.
+        compact: write the objects of the PDF that are not streams compressed together (object streams, PDF 1.5), which
+            takes less and loses nothing (size_reduction.py); if not, they are written as the PDF opened has them.
     """
 
     sources: Spans
@@ -114,6 +116,7 @@ class SavePlan:
     changed: bool = False
     untouched: Path | None = None
     keeps_signatures: bool = False
+    compact: bool = False
 
     @classmethod
     def take(
@@ -820,9 +823,10 @@ def _write_safely(
     never put in place. With update_metadata, pikepdf writes the XMP metadata again (settle_metadata); without it, the
     metadata is kept as it is.
     """
+    objects = pikepdf.ObjectStreamMode.generate if plan.compact else pikepdf.ObjectStreamMode.preserve
 
     def write(temporary: Path) -> None:
-        pdf.save(temporary, encryption=encryption, fix_metadata_version=update_metadata)
+        pdf.save(temporary, encryption=encryption, fix_metadata_version=update_metadata, object_stream_mode=objects)
         _check(temporary, len(plan.pages), password)
 
     _put_in_place(plan.target, write)

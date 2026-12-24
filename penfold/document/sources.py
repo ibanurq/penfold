@@ -20,7 +20,7 @@ import logging
 import shutil
 import tempfile
 import weakref
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field, replace
 from pathlib import Path
 
@@ -40,6 +40,7 @@ from penfold.errors import (
 )
 
 COPY_NAME = "source.pdf"
+VERSION_NAME = "version.pdf"
 UNTOUCHED_NAME = "untouched.pdf"
 # What every PDF starts with, its header, which readers look for in its first kilobyte (a PDF may have something before
 # it): pikepdf fails in the same way on a damaged PDF and on a file that is not one, and this tells them apart.
@@ -60,7 +61,7 @@ class SourceFile:
     def __init__(self, path: Path, password: str = "", *, moved: bool = False) -> None:
         """Copy a PDF and open the copy, with its password if it needs one.
 
-        A PDF that Penfold wrote for the document (a new version of a source, text_layers.py) is moved in instead.
+        A PDF that Penfold wrote for the document (a new version of a source: new_version) is moved in instead.
 
         Raises:
             PasswordRequiredError: the PDF needs a password to be opened, and this one is missing or wrong.
@@ -122,6 +123,21 @@ class SourceFile:
             self.untouched = self.path.replace(self.path.with_name(UNTOUCHED_NAME))
         written.replace(self.path)
         return open_source(self.path, self.password)
+
+
+def new_version(write: Callable[[Path], object], password: str) -> SourceFile:
+    """Open a new version of a source PDF, that write writes to the file it is given (with the password it had).
+
+    Raises:
+        DocumentOpenError: what was written cannot be read; whatever write raises, too.
+    """
+    folder = Path(tempfile.mkdtemp(prefix="penfold-"))
+    try:
+        written = folder / VERSION_NAME
+        write(written)
+        return SourceFile(written, password, moved=True)
+    finally:
+        shutil.rmtree(folder, ignore_errors=True)
 
 
 def open_source(path: Path, password: str = "") -> pikepdf.Pdf:
@@ -232,8 +248,8 @@ class Sources:
     """The source PDFs of a document: the opened one first, then the ones added, never removed while it is open.
 
     Undoing an addition takes its pages out of the document, but its source stays, so redoing it finds them. A source
-    may be read from another version of its PDF, with the same pages (with text recognized on them); the versions it had
-    stay too, so undoing goes back to them.
+    may be read from another version of its PDF, with the same pages (with text recognized on them, or their images made
+    smaller); the versions it had stay too, so undoing goes back to them.
     """
 
     def __init__(self, opened: SourceFile) -> None:

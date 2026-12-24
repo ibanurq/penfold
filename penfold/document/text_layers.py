@@ -14,8 +14,6 @@ PDF, written apart, that the document reads from then on; undoing goes back to t
 
 import contextlib
 import math
-import shutil
-import tempfile
 from collections.abc import Iterator, Mapping
 from dataclasses import dataclass
 from pathlib import Path
@@ -24,10 +22,9 @@ import pikepdf
 
 from penfold.document.page_frame import PageFrame
 from penfold.document.pages import FULL_TURN
-from penfold.document.sources import SourceFile, SourceSpan, Spans, locate
+from penfold.document.sources import SourceFile, SourceSpan, Spans, locate, new_version
 from penfold.errors import DocumentOpenError, PenfoldError
 
-VERSION_NAME = "version.pdf"
 # The invisible font of Tesseract's text-only PDFs says its letters go from the baseline up the whole size of the text
 # (/Ascent 1000, /Descent -1), so the boxes Poppler gives them leave out the tails of g, p or y and reach above the
 # capitals: an underline crossed the tails, and a highlight went too high and left them out. With these, in thousandths
@@ -89,15 +86,10 @@ def _new_version(span: SourceSpan, layers: Mapping[int, TextLayer]) -> SourceFil
     Raises:
         TextLayerError: a text-only PDF cannot be read, or the version cannot be written.
     """
-    folder = Path(tempfile.mkdtemp(prefix="penfold-"))
     try:
-        written = folder / VERSION_NAME
-        write_with_text_layers(span, layers, written)
-        return SourceFile(written, span.password, moved=True)
+        return new_version(lambda written: write_with_text_layers(span, layers, written), span.password)
     except DocumentOpenError as error:
         raise TextLayerError(str(span.path)) from error
-    finally:
-        shutil.rmtree(folder, ignore_errors=True)
 
 
 def write_with_text_layers(span: SourceSpan, layers: Mapping[int, TextLayer], target: Path) -> None:

@@ -70,6 +70,7 @@ PORTABLE_MODULES = frozenset(
         "bisect",
         "collections",
         "collections.abc",
+        "concurrent.futures",
         "contextlib",
         "copy",
         "dataclasses",

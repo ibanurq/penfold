@@ -1,13 +1,14 @@
 """Where the pictures of a page are: where its content draws images, checked against the page Poppler draws."""
 
 from pathlib import Path
+from typing import Any
 
 import cairo
 import pikepdf
 import pytest
 from gi.repository import Poppler
 
-from penfold.document.page_images import picture_areas, scan_resolution
+from penfold.document.page_images import UsedImages, picture_areas, scan_resolution
 
 RED = b"\xff\x00\x00"
 
@@ -155,6 +156,13 @@ def test_a_page_with_several_contents_and_no_image_is_not_read(tmp_path: Path) -
         assert picture_areas(page) == []
 
 
+def test_a_damaged_page_has_no_pictures(tmp_path: Path) -> None:
+    path = make_page(tmp_path / "page.pdf", b"q 120 0 0 60 150 300 cm /Red Do Q")
+    with pikepdf.open(path) as pdf:
+        pdf.pages[0].Contents = pikepdf.Stream(pdf, b"not compressed", Filter=pikepdf.Name.FlateDecode)
+        assert picture_areas(pdf.pages[0]) == []
+
+
 INCH = (0, 0, 72, 72)
 
 
@@ -193,3 +201,79 @@ def test_a_scan_without_a_size_in_pixels_has_no_resolution(tmp_path: Path) -> No
     with pikepdf.open(path) as pdf:
         pdf.pages[0].Resources.XObject.Red.Width = 2.5
         assert scan_resolution(pdf.pages[0]) is None
+
+
+# The images the pages use, and how large each is drawn at most.
+
+
+def used(pdf: pikepdf.Pdf, **options: Any) -> list[tuple[float, float] | None]:
+    """How large the images of the pages of a PDF are drawn at most, in the order they are found."""
+    images = UsedImages()
+    for page in pdf.pages:
+        images.add_page(page, **options)
+    return [found.size for found in images.images]
+
+
+def add_stamp(pdf: pikepdf.Pdf, page: pikepdf.Page, image: pikepdf.Stream) -> None:
+    """Add a stamp 200 by 100 points that draws an image in a box of 20 by 20, stretched to it."""
+    drawing = pdf.make_stream(
+        b"q 20 0 0 20 0 0 cm /Red Do Q",
+        Type=pikepdf.Name.XObject,
+        Subtype=pikepdf.Name.Form,
+        BBox=[0, 0, 20, 20],
+        Resources=pikepdf.Dictionary(XObject=pikepdf.Dictionary(Red=image)),
+    )
+    stamp = pikepdf.Dictionary(
+        Type=pikepdf.Name.Annot, Subtype=pikepdf.Name.Stamp, Rect=[300, 100, 100, 200], AP=pikepdf.Dictionary(N=drawing)
+    )
+    page.Annots = pikepdf.Array([stamp])
+
+
+def test_an_image_drawn_several_times_is_used_once_as_large_as_the_largest(tmp_path: Path) -> None:
+    content = b"q 40 0 0 90 0 0 cm /Red Do Q q 0 60 -50 0 300 0 cm /Red Do Q"
+    with pikepdf.open(make_page(tmp_path / "page.pdf", content)) as pdf:
+        assert used(pdf) == [pytest.approx((60, 90))]
+
+
+def test_an_image_is_followed_through_forms(tmp_path: Path) -> None:
+    path = make_page(tmp_path / "page.pdf", b"q 2 0 0 2 0 0 cm /Form Do Q", form=b"q 30 0 0 40 0 0 cm /Red Do Q")
+    with pikepdf.open(path) as pdf:
+        assert used(pdf) == [pytest.approx((60, 80))]
+
+
+def test_the_units_of_a_very_large_page_and_its_scale_count(tmp_path: Path) -> None:
+    with pikepdf.open(make_page(tmp_path / "page.pdf", b"q 40 0 0 90 0 0 cm /Red Do Q")) as pdf:
+        pdf.pages[0].UserUnit = 10
+        assert used(pdf) == [pytest.approx((400, 900))]
+        assert used(pdf, scale=0.5) == [pytest.approx((200, 450))]
+
+
+def test_the_image_of_a_stamp_is_as_large_as_the_stamp_stretches_it(tmp_path: Path) -> None:
+    with pikepdf.open(make_page(tmp_path / "page.pdf", b"")) as pdf:
+        page = pdf.pages[0]
+        del page.Resources.XObject.Red
+        add_stamp(pdf, page, pdf.make_indirect(red_image(pdf)))
+        assert used(pdf) == [pytest.approx((200, 100))]
+        assert used(pdf, left_out={0}) == []
+
+
+def test_an_image_that_is_not_drawn_or_is_in_a_pattern_has_no_known_size(tmp_path: Path) -> None:
+    with pikepdf.open(make_page(tmp_path / "page.pdf", b"0 0 1 rg 0 0 72 72 re f")) as pdf:
+        resources = pdf.pages[0].Resources
+        tile = pdf.make_stream(
+            b"q 9 0 0 9 0 0 cm /Tile Do Q",
+            Type=pikepdf.Name.Pattern,
+            Resources=pikepdf.Dictionary(XObject=pikepdf.Dictionary(Tile=pdf.make_indirect(red_image(pdf)))),
+        )
+        tile.Resources.Pattern = pikepdf.Dictionary(Itself=tile)  # It is not followed for ever.
+        resources.Pattern = pikepdf.Dictionary(Tile=tile)
+        assert used(pdf) == [None, None]
+
+
+def test_an_odd_page_uses_no_images(tmp_path: Path) -> None:
+    with pikepdf.open(make_page(tmp_path / "page.pdf", b"q 1 0 0 1 0 0 cm /Red Do Q")) as pdf:
+        page = pdf.pages[0]
+        page.Resources = pikepdf.Dictionary(XObject=pikepdf.Array([]))
+        flat = pikepdf.Dictionary(Subtype=pikepdf.Name.Stamp, Rect=[1, 2], AP=pikepdf.Dictionary())
+        page.Annots = pikepdf.Array([1, flat, pikepdf.Dictionary(Subtype=pikepdf.Name.Stamp, Rect=[1, 2, 3, 4])])
+        assert used(pdf) == []

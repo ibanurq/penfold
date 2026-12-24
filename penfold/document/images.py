@@ -53,7 +53,7 @@ def image_drawing(annotation: pikepdf.Dictionary, rotation: int = 0) -> bytes | 
 def stamp_drawing(annotation: pikepdf.Dictionary, rotation: int = 0) -> bytes | None:
     """The drawing of a stamp, whatever it paints, as a one-page PDF turned by rotation; None if it has none."""
     appearance = normal_appearance(annotation)
-    box = None if appearance is None else _drawn_box(appearance)
+    box = None if appearance is None else drawn_box(appearance)
     return None if appearance is None or box is None else _kept(appearance, box, rotation)
 
 
@@ -101,7 +101,7 @@ def _image_appearance(annotation: pikepdf.Dictionary) -> tuple[pikepdf.Stream, B
         return None
     if name(annotation.get("/IT")) != STAMP_IMAGE and not _paints_one_image(appearance):
         return None
-    box = _drawn_box(appearance)
+    box = drawn_box(appearance)
     return None if box is None else (appearance, box)
 
 
@@ -148,7 +148,7 @@ def _paints_one_image(form: pikepdf.Stream, depth: int = 0) -> bool:
     return images == 1
 
 
-def _drawn_box(form: pikepdf.Stream) -> Box | None:
+def drawn_box(form: pikepdf.Stream) -> Box | None:
     """The box a drawing fills: its /BBox moved by its /Matrix (left, bottom, right, top); None if it is empty."""
     box = numbers(form.get("/BBox"))
     if box is None or len(box) != RECTANGLE_SIZE:

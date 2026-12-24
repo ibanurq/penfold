@@ -137,14 +137,19 @@ def _lossless(pdf: pikepdf.Pdf, image: Image.Image) -> pikepdf.Stream:
 
 def _flate(pdf: pikepdf.Pdf, image: Image.Image) -> pikepdf.Stream:
     """An image in grey or colour compressed as PNG compresses it: Flate, each row filtered (PNG predictors)."""
-    encoded = io.BytesIO()
-    image.save(encoded, "PNG")
-    picture = _picture(pdf, _png_pixels(encoded.getvalue()), image.size, image.mode)
+    picture = _picture(pdf, flate_pixels(image), image.size, image.mode)
     picture.Filter = pikepdf.Name.FlateDecode
     picture.DecodeParms = pikepdf.Dictionary(
         Predictor=PNG_PREDICTORS, Colors=len(image.getbands()), BitsPerComponent=8, Columns=image.size[0]
     )
     return picture
+
+
+def flate_pixels(image: Image.Image) -> bytes:
+    """The pixels of an image in grey or colour compressed as PNG compresses them, to be read with PNG_PREDICTORS."""
+    encoded = io.BytesIO()
+    image.save(encoded, "PNG")
+    return _png_pixels(encoded.getvalue())
 
 
 def _png_pixels(png: bytes) -> bytes:

@@ -32,6 +32,8 @@ install_data(
   'reshaping.py',
   'saving.py',
   'signatures.py',
+  'size_reduction.py',
+  'smaller_images.py',
   'sounds.py',
   'sources.py',
   'stamps.py',
