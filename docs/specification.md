@@ -10,7 +10,8 @@ How the app is developed with an AI assistant is described in [working-with-ai.m
 ## What it is
 
 Penfold is a PDF reader for GNOME that also annotates documents, fills in forms and organizes their pages. It is a
-native GTK 4 and libadwaita app, written in Python, distributed as a Flatpak. It can read PDFs and find text in them,
+native GTK 4 and libadwaita app, written in Python, distributed as a Flatpak for Linux and with an installer for
+Windows 10 and 11: the same app, which looks and does the same on both. It can read PDFs and find text in them,
 annotate them and edit those annotations, reorganize their pages, edit their bookmarks, merge several PDFs, extract
 pages, fill in forms, set their passwords, permissions and initial view, write their title and author, manage their
 attached files, open and download their videos, sounds and 3D objects, show what their digital signatures say
@@ -72,12 +73,30 @@ could only be reopened until the next restart, and the history could not remembe
 arrive through GNOME’s portals (file chooser, “Open With”, drag and drop), and are not remembered in the history (see
 “History”).
 
+**Windows** (10 and 11, 64-bit): an installer for the user who runs it, without administrator rights, in Spanish if
+Windows is, else in English. It carries Python and every library Penfold uses, from [MSYS2](https://www.msys2.org)
+(newer versions than Debian’s), Tesseract with the same models as the Flatpak, iso-codes, Adwaita’s icons, the
+Liberation fonts, and a list of the packages, with the license of each and where its source code is.
+
+- **Installed** in `%LOCALAPPDATA%\Programs\Penfold`, always, with a shortcut in the Start menu. A new version is
+  installed over the one there is; with Penfold open, it asks for it to be closed first, and if the installation fails
+  the version there was stays. It is uninstalled from Windows’ Settings.
+- **PDF documents:** Penfold is registered among the apps that open them (“Open with”, and the default apps in
+  Settings), with an icon for them that is not the app’s. It never makes itself the default one: Windows leaves that to
+  the user.
+- **What Penfold keeps is elsewhere,** and stays when it is uninstalled: the history, the presets, the languages
+  downloaded and the log in `%LOCALAPPDATA%\penfold`, and the settings in the registry (GSettings). Penfold writes
+  nothing in its own folder.
+- **What is Windows’ own there:** the dialogs to open, save and print, the font of the interface, the app that opens an
+  attachment, the language and how dates are written.
+
 ## Code organization
 
 ```
 penfold/
 ├── main.py, application.py   Start-up, the single application instance, its windows and global actions.
 ├── config.py, errors.py      Version and app ID (filled in by Meson); the errors explained to the user.
+├── session_log.py            The log of the session, without the names of documents: for About and, on Windows, a file.
 ├── document/                 The PDF and its changes. No GTK, no Poppler: pikepdf (and Pillow, for images) only.
 │   ├── document.py           OpenDocument: an open PDF and everything that can be edited in it, with its history.
 │   ├── sources.py            The source PDFs whose pages make up the document (the opened one and those added).
@@ -98,8 +117,14 @@ penfold/
 ├── recognition/              Recognizing the text of pages with Tesseract, a program run apart, in a thread of its own;
 │                             the files of its languages (models.json: each with its size and fingerprint).
 ├── network/                  All that connects to the internet (downloading a file), and whether the Flatpak may.
-├── system/                   All that depends on the system: the Flatpak and its permissions, the language and the
-│                             region, opening a file with its program, finding a program.
+├── system/                   All that depends on the system: the sandbox and its permissions, the language and the
+│   │                         region, the fonts of Penfold's own text, how a folder is written (folders.py), putting a
+│   │                         file in the place of another (files.py), the icon of a file's type, opening a file with
+│   │                         its program, finding and starting a program (programs.py), bringing a window to the
+│   │                         front, the name of the system and the folder of the log.
+│   ├── *.py                  What the rest of Penfold uses: the same functions on every system, picked here.
+│   ├── linux/, windows/      Each system's own; linux/ has the Flatpak's too.
+│   └── shared/               The little that is the same on both.
 └── ui/                       The interface: window, headers, document view, side panel, dialogs. GTK 4 + libadwaita.
                               The window and the document view are split into pieces with one job each (saving,
                               opening, the page actions, the side panel; placing, drawing, the mouse and the keys).
@@ -109,9 +134,11 @@ data/
 ├── style.css                 The few styles libadwaita does not give.
 └── *.desktop.in, *.metainfo.xml.in, *.gschema.xml, penfold.gresource.xml
 po/                           Translations (gettext).
-tests/                        The tests, and a real form PDF they use (fixtures/form.pdf).
-build-aux/                    The Flatpak manifest, scripts to set up the tools and run from source, and the one that
-                              writes the list of Tesseract's languages from GitHub (make-model-list.py).
+tests/                        The tests, and a real form PDF they use (fixtures/form.pdf); in linux/ and windows/, those
+                              of each system's own code, which only run there.
+build-aux/                    The Flatpak manifest (flatpak/), what makes the Windows installer (windows/), scripts to
+                              set up the tools and run from source, and the one that writes the list of Tesseract's
+                              languages from GitHub (make-model-list.py).
 ```
 
 - **Layers.** `ui` uses `network`, `recognition`, `rendering` and `document`; `recognition` uses `rendering` and
@@ -125,8 +152,14 @@ build-aux/                    The Flatpak manifest, scripts to set up the tools 
 - **The system, only in `system/`.** No other file reads the Flatpak's description, uses fixed paths of the system
   (`/app`, `/usr`, `/run`, `/tmp`, `/etc`…), its environment's variables or which user runs it, or asks the system for
   its language, region or programs: a test, `tests/test_system_use.py`, lets the other files use, of Python's own
-  modules and of the GNOME libraries, only a list of what does the same on every system. So another system needs
-  changes there only.
+  modules and of the GNOME libraries, only a list of what does the same on every system. Inside it, only the files that
+  pick look at which system it is; what only Windows has is only in `system/windows/`, and neither system's code uses
+  the other's. So whoever works on Penfold on Linux does not come across anything made for Windows. The types are
+  checked as on Windows too (`mypy --platform win32`), also on Linux: a function missing there is seen at once.
+- **Penfold's own text** (text boxes, callouts and stamps, and the box where they are written) is laid out and drawn
+  with FreeType and fontconfig on both systems, as Poppler draws it from the PDF saved: on Windows, with a font map of
+  its own (`system/fonts.py`), given the Liberation fonts that come with Penfold, and not with the one GTK uses for the
+  rest. So the screen shows what is saved, and a character those fonts lack is drawn with another font.
 - **Interface in Blueprint.** Windows and dialogs are described in `.blp` files, compiled to GtkBuilder when building,
   and bound to Python classes with `@Gtk.Template`.
 - **Actions.** Every command (open, save, undo, turn pages, delete…) is a `Gio.SimpleAction` (`app.open`, `win.undo`),
@@ -169,7 +202,8 @@ and type come from libadwaita, not from Penfold. Principles:
   bar, with a margin at each side (shown or not, so that showing the bar does not narrow the panel).
 - **Size.** Every window starts at the size the last window closed had, with a document or without (1280 × 860 the
   first time), or maximized if it was; opening a PDF keeps it. The size and the maximized state are remembered
-  (GSettings), not the position: on GNOME, apps do not choose where their windows go.
+  (GSettings), not the position: on GNOME, apps do not choose where their windows go. The size is given before the
+  window is shown: on Windows, GTK does not resize one already shown.
 - **Window title** (Alt+Tab, Activities): “file.pdf — Penfold”, with “• ” in front while there are unsaved changes;
   “Penfold” without a document. A PDF that asks to show its title, opened with its initial view followed, gives
   “Title — Penfold” instead (its file name if it has no title).
@@ -463,6 +497,9 @@ What the four list views share:
 
 Enter confirms and Esc cancels.
 
+The heading of an alert about a file is short, so that it fits in a line, and does not name it. The body names it where
+it could be in doubt (merging, adding pages, extracting), and says why, if it is known.
+
 ### Icons
 
 Adwaita’s symbolic icons; where there is no suitable one, an icon from the GNOME design team’s icon-development-kit,
@@ -504,7 +541,16 @@ to every window. Only on the screen: saving, printing and extracting never chang
 - A PDF opens from Open… (Ctrl+O), the welcome page, the file manager (“Open With”), the command line, or by dropping it
   on a window. Several at once open Merge with them in the list.
 - **One instance, several windows.** A PDF from the desktop opens in an empty window if there is one, otherwise in a
-  new window. “New Window” opens an empty one.
+  new window; whichever it is, it comes to the front. “New Window” opens an empty one. On Windows it is the same: a
+  Penfold started with a PDF hands it over to the one running, with the permission to come to the front, which Windows
+  gives only to the program in use and to those it starts.
+- **A file that cannot be opened** is told of in an alert that says why, as far as Penfold knows: “This file is not a
+  PDF” (it does not start as one, whatever its name), “This file is empty”, “This PDF is damaged” (also one Poppler
+  cannot draw), or “Could not read the file”, with “It no longer exists or has been moved.” or “You do not have
+  permission to read it.”. The same goes for the PDF whose pages are to be added.
+- **Something dropped that is no file on the computer** (on Windows, what is dragged from a phone or from inside a
+  compressed file, of which Windows gives no path): “Could not read what you dropped”, “If it is on a phone or inside a
+  compressed file, copy it to a folder on the computer first.”, on the window and on Merge PDFs alike.
 - **Open Them in New Windows** (1.3, in the Documents group of Preferences, off by default). Off, a PDF chosen in a window with a
   document (Recent, Open…, or dropped on it) replaces that document, asking first about unsaved changes. On, it opens in
   a new window and the document stays in its own, with nothing asked. From the welcome page it always opens in that same
@@ -516,7 +562,8 @@ to every window. Only on the screen: saving, printing and extracting never chang
 - **A PDF is never open twice** (1.3). Opening one already open in a window, from Recent, Open…, by dropping it or with
   “Open With”, brings that window to the front instead, with no notice (two copies could each be saved over the
   other’s changes). In its own window nothing happens, not even the question about unsaved changes. The same file
-  reached through a link counts as the same PDF. GNOME (Wayland) brings a window forward only when asked from the window
+  reached through a link counts as the same PDF (but in a network folder of Windows that does not number its files,
+  where only the same path does). GNOME (Wayland) brings a window forward only when asked from the window
   with the focus right after something the user did: Recent asks before its drop-down closes, and Open… once its window
   has the focus back from the file chooser. When the window still does not come forward (a PDF dropped from the file
   manager, which keeps the focus), a toast in the window it was asked from says “This document is already open in
@@ -924,19 +971,24 @@ Delete
   at the end or after a given page. With pages selected it proposes “After page X”, the last selected; without, “At the
   End”. For a PDF with page labels the row shows the label and the position of the chosen page, “Page 2 (4 of 12)”.
   The pages of a PDF arrive with a new expanded bookmark named after the file, holding that file’s bookmarks, and its
-  attachments with them.
+  attachments with them. If its permissions, respected, do not allow it: “Could not add the pages”, “The user access
+  permissions of “name” do not allow it.”.
 - **Extract Pages:** by ranges (`1, 4, 7-10, 15, 22-`), explained under the field with that example; the selected
   pages are written in it. Options: extract as separate pages, and delete the pages afterwards (one undo step). For a
   PDF with page labels, a line warns that the numbers are positions, not labels. A folder is chosen; the files are
   named after the document, without its last extension (1.7): `report_extracted.pdf`, or `report_extracted_01.pdf`,
   `report_extracted_02.pdf`…; if a name is taken, an alert without a heading asks “There are already files with the
   same name in the destination folder. Do you want to overwrite them or rename the new ones?”: Cancel · Rename
-  (`report_extracted (2).pdf`) · Overwrite.
+  (`report_extracted (2).pdf`) · Overwrite. If a file cannot be written: “Could not extract the pages”, “Could not save
+  “name”.”, and why if another program has it open (see “Saving”).
 - **Merge PDFs:** a list where PDFs are added with a button or dropped from the file manager, reordered by dragging and
-  removed. Options: create a bookmark for each file, and keep the files’ bookmarks. At least two files that can be
-  merged are needed. Form fields brought from another PDF with a name already used are renamed (`name` → `name_2`). The
-  result has the attachments of every PDF; a name already used becomes “photo (2).png”. A merged document is new: it
-  has no file until it is saved.
+  removed. **No file is left out without a word:** once the files given are read, an alert tells of those that could
+  not be added, “Could not add 2 files”, each with its name and why (“it is not a PDF”, “it is damaged”…). A PDF whose
+  name does not end in `.pdf` is added too: how a file starts says whether it is one. A PDF whose permissions,
+  respected, do not let it be merged stays in the list, in red. Options: create a bookmark for each file, and keep the
+  files’ bookmarks. At least two files that can be merged are needed. Form fields brought from another PDF with a name
+  already used are renamed (`name` → `name_2`). The result has the attachments of every PDF; a name already used becomes
+  “photo (2).png”. A merged document is new: it has no file until it is saved.
 - **Attachments when extracting:** the files attached to the document stay out of the pages extracted; those attached
   to pages go with their pages, when extracting, merging and adding pages alike.
 - **Signatures when extracting:** the pages of a signed PDF can be extracted, merged and added to another document,
@@ -982,9 +1034,9 @@ copied, searched and highlighted.
     Penfold carries their list, with the size and the Git fingerprint (SHA-1) of each file, so that opening the page
     connects to nothing and every file downloaded is checked: what comes goes to a hidden file in the same folder and
     is put in place only if its size and fingerprint are right. A download that receives nothing for 30 seconds fails.
-    The files go in Penfold’s data folder (`~/.local/share/penfold/tessdata/fast` and `…/best`), and Tesseract reads
-    them from there (`--tessdata-dir`). Hidden files left half downloaded (by a power cut, say) are thrown away when
-    the dialog opens, if they are more than an hour old.
+    The files go in Penfold’s data folder (`~/.local/share/penfold/tessdata/fast` and `…/best`; on Windows,
+    `%LOCALAPPDATA%\penfold\tessdata\…`), and Tesseract reads them from there (`--tessdata-dir`). Hidden files left
+    half downloaded (by a power cut, say) are thrown away when the dialog opens, if they are more than an hour old.
   - **Their names are Penfold’s own,** in English and translated (those of iso-codes had some wrong or untranslated);
     Properties uses them too for those languages, so that a language is called the same in both places.
 - **Without permission to connect** (only in the Flatpak, which may be given no network, with Flatseal for example;
@@ -1056,7 +1108,11 @@ copied, searched and highlighted.
 - **Page labels:** `/PageLabels` is written again for the final order: each page keeps its label, pages without one
   (blank, or from a PDF without labels) get their number, and runs are grouped so the tree stays compact.
 - **Safe writing:** in a worker thread, to a temporary file next to the target; the result is opened again to check
-  it, and only then put in the target’s place. If anything fails, the file that was there is untouched.
+  it, and only then put in the target’s place. If anything fails, the file that was there is untouched, and an alert
+  says so: “Could not save the file”.
+- **A file another program has open** cannot be replaced on Windows (on Linux it can). Penfold tries again for about
+  three seconds, as an antivirus or the File Explorer may hold it only for a moment; if it is still open, the alert says
+  “Another program has it open. Close it in that program and save again.”. The changes stay in the document.
 - An encrypted PDF is saved with its encryption, passwords and permissions, unless another protection was chosen in
   Protection and Initial View (see there).
 - **Initial view:** only the parts chosen in Protection and Initial View differently from what the PDF had are written
@@ -1116,7 +1172,8 @@ copied, searched and highlighted.
 Print… (Ctrl+P) first shows a dialog with five switches, one per annotation group, all on; Continue opens the
 system’s print dialog. If the document has no annotations (counting those not yet saved), it goes straight to the
 system’s dialog. The PDF printed is prepared as saving does (with the form values and the annotations chosen, without
-the others), and drawn by Poppler. The signatures of a signed PDF are printed as they are shown.
+the others), and drawn by Poppler. The signatures of a signed PDF are printed as they are shown. If it fails: “Could not
+print the document”.
 
 ### Passwords and user access permissions
 
@@ -1301,8 +1358,9 @@ A **preset** keeps the passwords, the permissions and the initial view under a n
 the same ones are often given to many PDFs.
 
 - **Where:** a file each, `<name>.json`, in `penfold/presets/` of the user’s data folder (in the Flatpak, the app’s own:
-  `~/.var/app/io.github.ibanurq.Penfold/data/penfold/presets/`). A preset is passed to another computer by copying its
-  file there, and deleted by deleting it: Penfold does not delete presets. The folder is made when the dialog opens.
+  `~/.var/app/io.github.ibanurq.Penfold/data/penfold/presets/`; on Windows, `%LOCALAPPDATA%\penfold\presets`). A
+  preset is passed to another computer by copying its file there, and deleted by deleting it: Penfold does not delete
+  presets. The folder is made when the dialog opens.
 - **The file:** JSON, with the number of its format (`"format": 1`), the protection (`opening_password`,
   `permissions_password`, and `allowed`, a yes or no for each switch) and the initial view (`panel`, `full_screen`,
   `page`, `zoom`, `percentage`, `layout`, `separate_cover`, `hide_reader_controls`, `show_title`; choices as words, such
@@ -1393,9 +1451,9 @@ Main menu → Preferences (Ctrl+,): an `AdwPreferencesDialog`, one page, no OK o
   its position (the file is deleted) and greys out. The preferences do not change. The documents open at that moment
   go into the history again when they are closed.
 
-Settings are kept with **GSettings** (`data/io.github.ibanurq.Penfold.gschema.xml`): window size and maximized state,
-side panel width, thumbnail size, the tools left out of the annotation bar, author name, the switches above,
-night mode and how the pages and their images look in it.
+Settings are kept with **GSettings** (`data/io.github.ibanurq.Penfold.gschema.xml`; on Windows, in the
+registry): window size and maximized state, side panel width, thumbnail size, the tools left out of the annotation bar,
+author name, the switches above, night mode and how the pages and their images look in it.
 
 ### History
 
@@ -1420,7 +1478,7 @@ forgotten, with their positions, and with 0 nothing is kept.
   `host` among the filesystems, read-only or not; not with some folders only. Without it, the history offers nothing
   and changes nothing: no recent documents (the clock and Recent are grey), no last document at start, no positions,
   and no document goes in. What it kept stays, for when the access comes back; it can only be cleared (Clear History).
-  Outside the Flatpak (from the source, or an installer for another system) there is always access.
+  Outside the Flatpak (from the source, or on Windows) there is always access.
 
 **The list of recent documents** is a drop-down (`Gtk.Popover` with a `Gtk.ListBox`, as GNOME Text Editor’s list of
 recent documents, without its search) that opens from two places: the clock of the welcome page, and **Recent** in
@@ -1430,7 +1488,8 @@ would widen the main menu. It has the documents of the history, the most recent 
 except the one in the window itself, which is already in sight (in other windows it is listed).
 
 - **Each row** has two lines: the file name and, under it, smaller and dimmed, its folder, with the home folder as “~”
-  (“~/Documents/Home”), so documents with the same name are told apart. The drop-down has a width of its own (360 px):
+  (“~/Documents/Home”; on Windows, where no one writes “~”, whole: “C:\Users\Alex\Documents\Home”), so documents with
+  the same name are told apart. The drop-down has a width of its own (360 px):
   a name or a folder that does not fit is shortened in the middle, and shown whole on hovering it (only then). Beyond
   about eleven rows, the list scrolls. The row lights up under the pointer, and so does its X.
 - **A click** opens the document in that window, asking first about unsaved changes, as Open… does, and closes the
@@ -1468,12 +1527,28 @@ The keys without Ctrl (H, U, Delete, Esc, Page Down / Page Up) do nothing while 
 the credits for the icons, and the libraries, fonts, names of languages (iso-codes) and models of Tesseract used,
 with their licenses.
 
+**Troubleshooting** → Debugging Information (libadwaita’s own page, with its buttons to copy the text or save it) has
+what helps to look into a problem, in English:
+
+- Penfold’s version and package, the system (on Linux, with its desktop) and the kind of screen, the language, how GTK
+  draws the window, and the version of each library.
+- **The log of the session:** the last 1,000 messages of Penfold and its libraries, Python’s warnings and the errors
+  nothing caught. The terminal shows them too.
+- **Without the names of documents:** each path is written as `<file 1.pdf>`, `<file 2.pdf>`… (the same file, the same
+  number) and the user’s folder as `~`. A library could still write a name in a message of its own: whoever passes the
+  text on should look at it first.
+- **On Windows, also in files,** as there is no terminal there: `penfold.log`, this session’s, and those of the four
+  before (`penfold.1.log`…), in `%LOCALAPPDATA%\penfold\logs`, each of 1 MB at most and also without names. The
+  last line of each is “Penfold closed correctly”: without it, Penfold ended in another way (a crash, of which the file
+  says where it was, or Windows shut down with it open).
+
 ## Languages
 
 - **gettext**, as in GNOME: strings in the code are wrapped in `_()`, with `ngettext` for plurals and `pgettext` for
   contexts (the same English word translated differently). Blueprint files mark them with `_()` too.
 - **The base language is American English**, as in GNOME. Code, comments and documentation are in English.
-- Translations live in `po/` (`es.po`, Spanish). The language follows the system’s.
+- Translations live in `po/` (`es.po`, Spanish). The language follows the system’s (on Windows, the one chosen for its
+  interface).
 - **Adding a language:** add its code to `po/LINGUAS` and its `.po` file, made from the template that Meson generates
   (`po/penfold.pot`). A test checks that every string is translated into Spanish.
 - Identifiers written into PDFs are not translated, such as the default author `Penfold`. A new bookmark’s default
@@ -1489,8 +1564,8 @@ with their licenses.
   their section (`ISO 32000-1, 12.4.2`).
 - **Errors:** Penfold’s own exceptions (`PenfoldError` and its subclasses) for expected failures (damaged PDF, missing
   password, not allowed); errors that reach the interface are shown with a GNOME dialog or toast, never swallowed.
-  An unforeseen error while opening, adding pages, merging, saving, extracting or printing says the same (“Could not
-  open…”, “Could not save…”) and is logged with its traceback; expected ones are logged in one line.
+  An unforeseen error while opening, adding pages, merging, saving, extracting or printing says the same (“This PDF is
+  damaged”, “Could not save the file”…) and is logged with its traceback; expected ones are logged in one line.
 - **Tests:** pytest. The `document` layer is tested in depth (opening, changing, undoing, saving and opening again,
   checking the result with pikepdf), because that is where data can be lost. The interface tests run the real windows
   on a display without a screen. Test PDFs are made by the tests themselves, plus a real form
@@ -1500,6 +1575,14 @@ with their licenses.
   --check`, `mypy` and `pytest` on Debian 13 (with Tesseract and its Spanish), and the Flatpak build on the GNOME
   runtime. The Flatpak built there
   (`penfold.flatpak`) is the one attached to each release.
+- **On Windows, also on every push** (`.github/workflows/windows.yml`), with MSYS2: the same tests, and those of
+  Windows’ own code; and the installer (`penfold-<version>-setup.exe`, the one attached to each release), built, checked
+  (that the folder it carries has all Penfold needs) and tried: installing it, opening PDFs, installing it again and
+  uninstalling it.
+- **No test is made weaker to pass on Windows.** One that took something of Linux for granted is written so that it
+  checks the same on both; only what Windows does not have (the Flatpak’s portal, the validators of the desktop files,
+  the permission bits of files, a time zone for one program) is skipped there, with the reason; and if Penfold is what
+  fails, Penfold is corrected.
 - **Development:** `build-aux/set-up-dev-environment.sh` creates the virtual environment with the tools and installs
   the hook; `build-aux/run-from-source.sh` builds Penfold with Meson into `_build/` and runs it, without installing
   anything in the system.
@@ -1510,6 +1593,10 @@ with their licenses.
 
 - **A native GNOME app**, built from GTK 4 and libadwaita widgets as they are, rather than imitating them: it looks and
   behaves like the rest of the desktop and follows its changes.
+- **Windows, with the same rank as Linux,** and the same app: GTK and libadwaita draw it as on GNOME. What is Windows’
+  own in the code is apart, so that it is in no one’s way on Linux.
+- **An installer for each user, not a portable folder:** a PDF double-clicked opens in Penfold, in the one already open,
+  and nothing needs an administrator.
 - **Change the PDF, never rebuild it**, and keep everything Penfold does not edit: a PDF reader must not lose anything
   of a file.
 - **Own `/AP` for everything Penfold writes:** Penfold decides exactly how its annotations look, instead of leaving it
@@ -1543,5 +1630,6 @@ with their licenses.
   risk is in programs and scripts, which are only downloaded.
 - **The internet, only when the user asks:** Penfold never connects on its own, only to download a file for
   recognizing text that the user asks for, and everything that connects is in `network/`, so that it can be checked.
+- **The log leaves out the names of documents,** so that it can be passed on: they may say what is private.
 - **Original code:** everything is written from scratch for Penfold, using libraries only through their API; the
   third-party works included are listed in `THIRD-PARTY-NOTICES.md`.
