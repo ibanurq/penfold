@@ -23,7 +23,7 @@ from penfold.ui.autoscroll import DragAutoscroll
 from penfold.ui.dialogs.password_question import password_question
 from penfold.ui.file_dialogs import pdf_file_dialog
 from penfold.ui.given_files import dropped_files, paths_of
-from penfold.ui.open_failure import file_reason
+from penfold.ui.open_failure import file_reason, unreadable_drop
 from penfold.ui.preferences_dialog import RESPECT_PERMISSIONS_KEY
 
 PDF_SUFFIX = ".pdf"
@@ -154,9 +154,13 @@ class PenfoldMergeDialog(Adw.Dialog):
             heading = ngettext("Could not add {count} file", "Could not add {count} files", count).format(count=count)
             body = "\n".join(self._unreadable)
             self._unreadable = []
-            message = Adw.AlertDialog(heading=heading, body=body, default_response="ok", close_response="ok")
-            message.add_response("ok", _("_OK"))
-            message.present(self)
+            self._show_message(heading, body)
+
+    def _show_message(self, heading: str, body: str) -> None:
+        """Tell something in a message with OK, over the dialogue."""
+        message = Adw.AlertDialog(heading=heading, body=body, default_response="ok", close_response="ok")
+        message.add_response("ok", _("_OK"))
+        message.present(self)
 
     def _add_file(self, path: Path, password: str = "") -> bool:
         """Add a PDF to the list, read with its password; False if the password is wrong (then the next waits)."""
@@ -278,8 +282,12 @@ class PenfoldMergeDialog(Adw.Dialog):
         return GLib.SOURCE_REMOVE
 
     def _on_files_dropped(self, _target: Gtk.DropTarget, value: Gdk.FileList | None, _x: float, _y: float) -> bool:
+        """Add the files dropped at the end of the list; a message says when none came."""
         paths, without_path = paths_of(dropped_files(value))
-        self.add_files(paths, without_path)
+        if paths or without_path:
+            self.add_files(paths, without_path)
+        else:
+            self._show_message(*unreadable_drop())
         return bool(paths)
 
     @Gtk.Template.Callback()

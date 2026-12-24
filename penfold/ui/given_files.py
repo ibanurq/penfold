@@ -25,7 +25,7 @@ def paths_of(files: Iterable[Gio.File]) -> tuple[list[Path], list[str]]:
 def dropped_files(value: Gdk.FileList | None) -> list[Gio.File]:
     """The files dropped, from the value GTK gives; none for None, the value of a list without files.
 
-    It has been seen once, on Windows, why is not known: the log keeps it.
+    On Windows, the files dragged from a phone, which are on no disk, come so. The log keeps it.
     """
     if value is None:
         logger.warning("Something was dropped, but GTK gave no files")

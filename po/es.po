@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: penfold\n"
 "Report-Msgid-Bugs-To: https://github.com/ibanurq/penfold/issues\n"
-"POT-Creation-Date: 2026-12-22 10:38+0100\n"
+"POT-Creation-Date: 2026-12-24 10:52+0100\n"
 "PO-Revision-Date: 2026-11-18 16:00+0100\n"
 "Last-Translator: ibanurq\n"
 "Language-Team: Spanish\n"
@@ -864,11 +864,11 @@ msgstr "Acercar"
 msgid "Zoom Out"
 msgstr "Alejar"
 
-#: penfold/application.py:53
+#: penfold/application.py:62
 msgid "Open a new window"
 msgstr "Abrir una ventana nueva"
 
-#: penfold/application.py:159 penfold/ui/shortcuts_dialog.py:56
+#: penfold/application.py:189 penfold/ui/shortcuts_dialog.py:56
 msgid "Open a PDF"
 msgstr "Abrir un PDF"
 
@@ -1320,52 +1320,52 @@ msgstr ""
 "No puedes eliminar todas las páginas: desactiva «Eliminar las páginas "
 "después»."
 
-#: penfold/ui/dialogs/merge_dialog.py:96
+#: penfold/ui/dialogs/merge_dialog.py:99
 msgid "Drag PDFs here or click “Add PDFs…”"
 msgstr "Arrastra aquí los PDF o pulsa «Añadir PDF…»"
 
-#: penfold/ui/dialogs/merge_dialog.py:141
+#: penfold/ui/dialogs/merge_dialog.py:154
 #, python-brace-format
 msgid "Could not add {count} file"
 msgid_plural "Could not add {count} files"
 msgstr[0] "No se pudo añadir {count} archivo"
 msgstr[1] "No se pudieron añadir {count} archivos"
 
-#: penfold/ui/dialogs/merge_dialog.py:145 penfold/ui/extraction.py:141
+#: penfold/ui/dialogs/merge_dialog.py:162 penfold/ui/extraction.py:141
 #: penfold/ui/window.py:662
 msgid "_OK"
 msgstr "_Aceptar"
 
-#: penfold/ui/dialogs/merge_dialog.py:186
+#: penfold/ui/dialogs/merge_dialog.py:203
 #, python-brace-format
 msgid "{count} file"
 msgid_plural "{count} files"
 msgstr[0] "{count} archivo"
 msgstr[1] "{count} archivos"
 
-#: penfold/ui/dialogs/merge_dialog.py:187
+#: penfold/ui/dialogs/merge_dialog.py:204
 #, python-brace-format
 msgid "{count} page in total"
 msgid_plural "{count} pages in total"
 msgstr[0] "{count} página en total"
 msgstr[1] "{count} páginas en total"
 
-#: penfold/ui/dialogs/merge_dialog.py:197
+#: penfold/ui/dialogs/merge_dialog.py:214
 msgid "Cannot be merged"
 msgstr "No se puede combinar"
 
-#: penfold/ui/dialogs/merge_dialog.py:200
+#: penfold/ui/dialogs/merge_dialog.py:217
 #, python-brace-format
 msgid "{count} page"
 msgid_plural "{count} pages"
 msgstr[0] "{count} página"
 msgstr[1] "{count} páginas"
 
-#: penfold/ui/dialogs/merge_dialog.py:205 penfold/ui/recent_list.py:67
+#: penfold/ui/dialogs/merge_dialog.py:222 penfold/ui/recent_list.py:67
 msgid "Remove From List"
 msgstr "Quitar de la lista"
 
-#: penfold/ui/dialogs/merge_dialog.py:276
+#: penfold/ui/dialogs/merge_dialog.py:297
 msgid "Add PDFs"
 msgstr "Añadir PDF"
 
@@ -2100,27 +2100,27 @@ msgstr "Se han ignorado de acuerdo a lo indicado en Preferencias."
 msgid "They can be ignored in Preferences."
 msgstr "Se pueden ignorar desde Preferencias."
 
-#: penfold/ui/document_opening.py:133
+#: penfold/ui/document_opening.py:134
 msgid "This document no longer exists or has been moved"
 msgstr "Este documento ya no existe o se ha movido"
 
-#: penfold/ui/document_opening.py:197
+#: penfold/ui/document_opening.py:198
 msgid "This document is already open in another window"
 msgstr "Este documento ya está abierto en otra ventana"
 
-#: penfold/ui/document_opening.py:197
+#: penfold/ui/document_opening.py:198
 msgid "_Show"
 msgstr "_Mostrar"
 
-#: penfold/ui/document_opening.py:314
+#: penfold/ui/document_opening.py:320
 msgid "merged.pdf"
 msgstr "combinado.pdf"
 
-#: penfold/ui/document_opening.py:325 penfold/ui/document_opening.py:329
+#: penfold/ui/document_opening.py:331 penfold/ui/document_opening.py:335
 msgid "Could not merge the PDFs"
 msgstr "No se pudieron combinar los PDF"
 
-#: penfold/ui/document_opening.py:335
+#: penfold/ui/document_opening.py:341
 #, python-brace-format
 msgid "PDFs merged: {count} page"
 msgid_plural "PDFs merged: {count} pages"
@@ -2830,35 +2830,47 @@ msgstr "Ya no existe o se ha movido."
 msgid "You do not have permission to read it."
 msgstr "No tienes permiso para leerlo."
 
-#: penfold/ui/open_failure.py:37
+#: penfold/ui/open_failure.py:40
+msgid "Could not read what you dropped"
+msgstr "No se pudo leer lo que has soltado"
+
+#: penfold/ui/open_failure.py:41
+msgid ""
+"If it is on a phone or inside a compressed file, copy it to a folder on the "
+"computer first."
+msgstr ""
+"Si está en un móvil o dentro de un archivo comprimido, cópialo antes a una "
+"carpeta del ordenador."
+
+#: penfold/ui/open_failure.py:47
 msgid "This PDF is damaged"
 msgstr "Este PDF está dañado"
 
-#: penfold/ui/open_failure.py:43
+#: penfold/ui/open_failure.py:53
 msgid "it is not a PDF"
 msgstr "no es un PDF"
 
-#: penfold/ui/open_failure.py:45
+#: penfold/ui/open_failure.py:55
 msgid "it is empty"
 msgstr "está vacío"
 
-#: penfold/ui/open_failure.py:47
+#: penfold/ui/open_failure.py:57
 msgid "it is damaged"
 msgstr "está dañado"
 
-#: penfold/ui/open_failure.py:49
+#: penfold/ui/open_failure.py:59
 msgid "it no longer exists or has been moved"
 msgstr "ya no existe o se ha movido"
 
-#: penfold/ui/open_failure.py:51
+#: penfold/ui/open_failure.py:61
 msgid "you do not have permission to read it"
 msgstr "no tienes permiso para leerlo"
 
-#: penfold/ui/open_failure.py:52
+#: penfold/ui/open_failure.py:62
 msgid "it could not be read"
 msgstr "no se pudo leer"
 
-#: penfold/ui/open_failure.py:57
+#: penfold/ui/open_failure.py:67
 #, python-brace-format
 msgid "“{name}”: {reason}"
 msgstr "«{name}»: {reason}"

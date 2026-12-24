@@ -204,22 +204,40 @@ def test_the_files_left_out_of_those_dropped_on_the_window_are_told_of_in_it(
     message.force_close()
 
 
-def test_something_dropped_without_files_does_nothing_but_is_logged(
+def close_unreadable_drop(window: "PenfoldWindow") -> None:
+    """Check that the message shown is the one of a drop that cannot be read, and close it."""
+    message = window.get_visible_dialog()
+    assert isinstance(message, Adw.AlertDialog)
+    assert (message.get_heading(), message.get_body()) == (
+        "Could not read what you dropped",
+        "If it is on a phone or inside a compressed file, copy it to a folder on the computer first.",
+    )
+    message.force_close()
+
+
+def test_something_dropped_without_files_is_told_of_and_logged(
     window: "PenfoldWindow", caplog: pytest.LogCaptureFixture
 ) -> None:
-    """On the window or on the dialogue; GTK gives a list without files as None."""
+    """On the window or on the dialogue; GTK gives a list without files, as Windows' of a phone, as None."""
     from penfold.ui.dialogs.merge_dialog import PenfoldMergeDialog
 
     nothing = GObject.Value(Gdk.FileList.__gtype__).get_value()
     assert nothing is None
     assert not window.document_opening._on_drop(Gtk.DropTarget(), nothing, 0, 0)
-    assert window.get_visible_dialog() is None
+    close_unreadable_drop(window)
     dialog = PenfoldMergeDialog()
     dialog.present(window)
     assert not dialog._on_files_dropped(Gtk.DropTarget(), nothing, 0, 0)
+    close_unreadable_drop(window)
     assert names(dialog) == []
     assert window.get_visible_dialog() is dialog
     assert [record.getMessage() for record in caplog.records] == ["Something was dropped, but GTK gave no files"] * 2
+
+
+def test_a_file_without_a_path_dropped_on_the_window_is_told_of(window: "PenfoldWindow") -> None:
+    dropped = Gdk.FileList.new_from_list([Gio.File.new_for_uri("https://example.com/a.pdf")])
+    assert not window.document_opening._on_drop(Gtk.DropTarget(), dropped, 0, 0)
+    close_unreadable_drop(window)
 
 
 def test_merge_is_an_action_of_the_application(application: "PenfoldApplication") -> None:

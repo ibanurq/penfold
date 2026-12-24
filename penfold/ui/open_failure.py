@@ -32,6 +32,16 @@ def open_failure(error: DocumentOpenError) -> tuple[str, str]:
     return _("Could not read the file"), ""
 
 
+def unreadable_drop() -> tuple[str, str]:
+    """The heading and the body of the message for something dropped that has no file on the computer to read.
+
+    What it was, or how many files, is not known: Windows gives nothing of the files of a phone but their contents.
+    """
+    return _("Could not read what you dropped"), _(
+        "If it is on a phone or inside a compressed file, copy it to a folder on the computer first."
+    )
+
+
 def damaged_pdf() -> str:
     """The heading for a PDF that cannot be read, or that Poppler cannot draw."""
     return _("This PDF is damaged")
