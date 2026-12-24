@@ -13,8 +13,8 @@ Penfold is a PDF reader for GNOME that also annotates documents, fills in forms 
 native GTK 4 and libadwaita app, written in Python, distributed as a Flatpak for Linux and with an installer for
 Windows 10 and 11: the same app, which looks and does the same on both. It can read PDFs and find text in them,
 annotate them and edit those annotations, reorganize their pages, edit their bookmarks, merge several PDFs, extract
-pages, fill in forms, set their passwords, permissions and initial view, write their title and author, manage their
-attached files, open and download their videos, sounds and 3D objects, show what their digital signatures say
+pages, reduce their size, fill in forms, set their passwords, permissions and initial view, write their title and
+author, manage their attached files, open and download their videos, sounds and 3D objects, show what their digital signatures say
 (without checking them), show them in full screen or as slides, and print.
 
 Two principles guide what it does:
@@ -111,6 +111,8 @@ penfold/
 │   ├── multimedia.py         The multimedia on the pages (videos, sounds, 3D, Flash): what each plays, and its file.
 │   ├── sounds.py             The samples of a sound annotation as a WAV file.
 │   ├── text_layers.py        Putting recognized text on top of pages, in new versions of their source PDFs.
+│   ├── smaller_images.py     An image of a PDF made smaller: with fewer pixels, and in color, grays or black and white.
+│   ├── size_reduction.py     Reducing the size of a document, in new versions of its source PDFs; and telling it before.
 │   ├── history.py, commands/ Undo and redo, and one command class per kind of change.
 │   └── saving.py, extracting.py, names.py, page_images.py
 ├── rendering/                Drawing with Poppler and cairo: pages in worker threads, annotations, images, text boxes, stamps, search.
@@ -242,10 +244,10 @@ be typed; Enter goes to that page; Ctrl+L puts the focus in the box.
 ### Menus
 
 **Document menu ⋮:** Print… (Ctrl+P) · Save (Ctrl+S), Save As… (Shift+Ctrl+S) · Continuous, Two Pages, First Page
-Alone (three ticks; see “Document and zoom”) · Full Screen (F11, with a tick), Present as Slides (F5) · Recognize
-Text… · Protection and Initial View…, Properties. Save, Save As…, Print and Recognize Text… are grayed out when they
-cannot be used, for example Print for a PDF that does not allow printing, or Save, Recognize Text… and Protection and
-Initial View… for a signed PDF.
+Alone (three ticks; see “Document and zoom”) · Full Screen (F11, with a tick), Present as Slides (F5) · Reduce Size…,
+Recognize Text… · Protection and Initial View…, Properties. Save, Save As…, Print, Reduce Size… and Recognize Text… are
+grayed out when they cannot be used, for example Print for a PDF that does not allow printing, or Save, Reduce Size…,
+Recognize Text… and Protection and Initial View… for a signed PDF.
 
 **Main menu ☰:** Open… (Ctrl+O), Recent (the recent documents; see “History”), Merge PDFs…, New Window · Night
 Mode (Ctrl+I), with a tick while it is on · Preferences (Ctrl+,), Keyboard Shortcuts (Ctrl+?), Donate (opens the Ko-fi
@@ -488,7 +490,7 @@ What the four list views share:
 | Short messages and “Undo” | `AdwToast` at the bottom |
 | What a whole document is (signed) | `AdwBanner` under the document header |
 | Open, Save As, choosing a folder, choosing a PDF to add | The system’s file chooser (`GtkFileDialog`) |
-| Merge PDFs, Extract Pages, Add Pages, Print, Recognize Text | `AdwDialog` with Cancel at the top left and the main button at the top right |
+| Merge PDFs, Extract Pages, Add Pages, Print, Reduce Size, Recognize Text | `AdwDialog` with Cancel at the top left and the main button at the top right |
 | Preferences, Properties | `AdwPreferencesDialog`, one page (Properties: and a subpage for the fonts), 460 pixels wide |
 | What a signature says | `AdwPreferencesDialog`, one page, 520 pixels wide (issuers have long names), closed with its X |
 | Protection and Initial View | `AdwDialog` with an `AdwNavigationSplitView`: the blocks on the left under Cancel, the one chosen on the right under its title and Apply |
@@ -961,7 +963,7 @@ Delete
 - **Destinations are kept as they were.** An untouched bookmark is written back with its original destination
   (`/XYZ`, `/FitH`, `/Fit`…). A new bookmark, or one pointed at the current page, leads to the start of its page.
   A bookmark read is remembered by its place in the list, not by the PDF's object numbers, which change when the PDF
-  is rewritten (as recognizing text does).
+  is rewritten (as recognizing text and reducing the size do).
 - A new bookmark takes the selected text as title (or asks for one, “Page N” by default) and is placed in page order.
 - Expanding or collapsing a branch is not a change to save.
 
@@ -989,6 +991,15 @@ Delete
   files’ bookmarks. At least two files that can be merged are needed. Form fields brought from another PDF with a name
   already used are renamed (`name` → `name_2`). The result has the attachments of every PDF; a name already used becomes
   “photo (2).png”. A merged document is new: it has no file until it is saved.
+  - **Alternate Pages of Two Files** (group Pages; off): one page of each in turn, for sheets scanned on both sides
+    with a scanner that reads one, a file with the fronts and another with the backs. The first of the list is the
+    fronts. **Reverse the Order of the Pages of the Second File** (on) takes that file from its last page to its first,
+    as turning the stack over to scan the backs leaves them. It can be chosen with exactly two files that can be
+    merged; otherwise it is off and grayed out, and what was chosen comes back with two files again. If they do not
+    have the same number of pages, a line under Pages says so in the color of a warning, “The files do not have the
+    same number of pages”, and they can be merged all the same: paired from the first sheet, the pages left over go at
+    the end. No bookmark is made for each file then (grayed out), as neither has a place of its own; the files’ own
+    bookmarks lead to their pages, wherever they are.
 - **Attachments when extracting:** the files attached to the document stay out of the pages extracted; those attached
   to pages go with their pages, when extracting, merging and adding pages alike.
 - **Signatures when extracting:** the pages of a signed PDF can be extracted, merged and added to another document,
@@ -1084,6 +1095,48 @@ copied, searched and highlighted.
   byte, and the corners that come in show the colour of the paper. Undoing brings back the page as it was, turn and
   all. Annotations, bookmarks, forms, passwords and permissions are kept, and saving writes the pages as usual.
 
+### Reducing the size
+
+**Reduce Size…** makes the images of the document smaller, which in a scanned one are almost all its size. It works on the
+open document, not on a copy: how it looks can be checked, and undone, before saving.
+
+- **Where:** in the document menu ⋮, before Recognize Text…. Grayed out for a PDF that does not allow changing its content
+  (Modify Content, while permissions are respected) and for a signed PDF.
+- **The dialog** (“Reduce Size”, 440 pixels wide, Cancel · Reduce), everything in sight:
+  - **Estimated Size After Reduction:** “3.8 MB (-81%)”, for what is chosen; “Calculating…” until it is known, a second or
+    two, without having to wait for it. The percentage is from what the document would take saved as it is now, also with
+    changes or without a file. If nothing would be gained it says so, “0%”, with no other notice, and Reduce can be
+    pressed all the same.
+  - **Color of the Images:** In Color (by default), Grayscale, or Black and White, No Grays.
+  - **Quality of the Images:** High (“Suitable if the document will be printed”), Medium (by default; “For viewing on
+    screen”) or Low (“Letters lose sharpness”).
+- **What each quality is:** in color and in grays, 200, 150 and 100 pixels per inch, compressed as JPEG with quality 85, 75
+  and 75; in black and white, 300, 200 and 150 pixels per inch, compressed as faxes are (CCITT, group 4). The resolution of
+  an image is that of the largest place where it is drawn, wherever in the document; one with fewer pixels never gets
+  more.
+- **What changes:** the images of the pages, those inside other drawings or in the content of a page, their
+  transparency, and the images that annotations place. The text and the drawings stay as they are, in their colors.
+  - **In color,** an image is changed only if it takes less; so reducing twice the same way changes nothing the second
+    time. One for printing (CMYK) is not touched, as its tones could change.
+  - **In grays and in black and white,** every image is changed, so that none is left in color.
+  - **Black and white** is pure: a pixel is black if it is clearly darker than those around it, so that a shadow on the
+    paper stays white, or if it is very dark. Text comes out sharp; photos lose almost everything.
+  - Images of one bit are in black and white already and never change. One that is damaged, or stored in a way Penfold
+    does not read, stays as it is.
+- **Nothing is taken out of the PDF:** attachments, fonts, bookmarks, forms, annotations, passwords and permissions are
+  kept. Besides, the objects of the PDF are written compressed together if that takes less, which loses nothing, but not
+  in a PDF/A-1, whose standard forbids it. A document that was PDF/A still is.
+- **The estimate** makes smaller some of the images, the largest ones and a few of every size, and takes the rest to lose
+  as much as those of their size.
+- **Meanwhile** the dialog shows its title, “Image 12 of 20”, a bar and a Cancel button; Esc cancels too, and so does
+  closing the document. Cancelled, the document stays as it was. At the end the bar shows full for half a second before the
+  dialog closes.
+- **The result** is one change, undone at once (Ctrl+Z or the notice’s Undo): “New document size: 3.8 MB (-81%)”. If nothing
+  could be made smaller, the notice says the size, with nothing to undo. If it fails, “Could not reduce the size”.
+- **How it is kept:** as recognized text, in new private copies of the source PDFs, from which the document reads from then
+  on; undoing goes back to the previous ones. Once saved over its file and closed, the images do not get back what they
+  lost.
+
 ### Forms (AcroForm)
 
 - **Filled in on the page:** text fields (single or multiple lines, with their maximum length, alignment and font
@@ -1104,7 +1157,8 @@ copied, searched and highlighted.
 - **The PDF is changed, not rebuilt.** pikepdf takes the private copy and applies the changes: pages in their new order
   and rotation, pages added from other PDFs, pages deleted (with their form fields), annotations made, changed, moved
   or deleted, bookmarks (`/Outlines`, with their color and bold and italic flags), page labels and form values.
-  Everything else stays as it was. Unused objects are dropped and streams compressed, as qpdf does.
+  Everything else stays as it was. Unused objects are dropped and streams compressed, as qpdf does; a document whose
+  size was reduced may be written more compactly (see “Reducing the size”).
 - **Page labels:** `/PageLabels` is written again for the final order: each page keeps its label, pages without one
   (blank, or from a PDF without labels) get their number, and runs are grouped so the tree stays compact.
 - **Safe writing:** in a worker thread, to a temporary file next to the target; the result is opened again to check
@@ -1137,10 +1191,10 @@ copied, searched and highlighted.
 ### Unsaved changes and undo
 
 - **Everything can be undone.** Every change to the document (annotations, pages, bookmarks, form values, recognized
-  text) is a command with `apply()` and `revert()`, kept in the history: Undo and Redo in the header, Ctrl+Z and
+  text, a smaller size) is a command with `apply()` and `revert()`, kept in the history: Undo and Redo in the header, Ctrl+Z and
   Shift+Ctrl+Z. An action that does several things (extracting and deleting) is one command. Commands keep only what
-  they need to revert, never copies of the PDF; the one exception is recognized text, which keeps the private copies
-  it replaced (see “Recognizing text”). The history is emptied when another document is opened.
+  they need to revert, never copies of the PDF; the exceptions are recognizing text and reducing the size, which keep
+  the private copies they replaced (see “Recognizing text”). The history is emptied when another document is opened.
 - **Unsaved changes:** the history remembers the point where the document was saved; undoing back to it leaves nothing
   to save. A merged document is unsaved until it is saved.
 - **Before the document is replaced** (opening another one, merging) **or the window is closed** (also when quitting),
@@ -1571,11 +1625,11 @@ what helps to look into a problem, in English:
   on a display without a screen. Test PDFs are made by the tests themselves, plus a real form
   (`tests/fixtures/form.pdf`); the scans for recognizing text are pictures of lines of text, which Tesseract itself
   reads in the tests.
-- **Before every commit** (a pre-commit hook) and **on GitHub Actions** for every push: `ruff check`, `ruff format
+- **Before every commit** (a pre-commit hook) and **on GitHub Actions** for every push to a branch: `ruff check`, `ruff format
   --check`, `mypy` and `pytest` on Debian 13 (with Tesseract and its Spanish), and the Flatpak build on the GNOME
   runtime. The Flatpak built there
   (`penfold.flatpak`) is the one attached to each release.
-- **On Windows, also on every push** (`.github/workflows/windows.yml`), with MSYS2: the same tests, and those of
+- **On Windows, also on every push to a branch** (`.github/workflows/windows.yml`), with MSYS2: the same tests, and those of
   Windows’ own code; and the installer (`penfold-<version>-setup.exe`, the one attached to each release), built, checked
   (that the folder it carries has all Penfold needs) and tried: installing it, opening PDFs, installing it again and
   uninstalling it.
