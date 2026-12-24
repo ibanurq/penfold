@@ -132,6 +132,7 @@ ACCEPTED_NAMES = {
             "SOURCE_CONTINUE",
             "SOURCE_REMOVE",
             "Variant",
+            "VariantBuilder",
             "VariantDict",
             "VariantType",
             "filename_to_uri",

@@ -225,6 +225,35 @@ def test_open_with_a_pdf_not_open_uses_an_empty_window_brought_to_the_front(
     assert behind.presented == [window]
 
 
+@pytest.fixture
+def brought(monkeypatch: pytest.MonkeyPatch) -> list[Gtk.Window]:
+    """The windows brought to the front as each system needs it: on Windows, GTK alone may leave them behind."""
+    windows: list[Gtk.Window] = []
+    monkeypatch.setattr("penfold.application.bring_to_front", windows.append)
+    return windows
+
+
+def test_what_the_desktop_opens_is_brought_to_the_front_as_the_system_needs(
+    application: "PenfoldApplication", window: "PenfoldWindow", brought: list[Gtk.Window], report: Path
+) -> None:
+    opened = Gio.File.new_for_path(str(report))
+    application.do_open([opened], 1, "")  # In the empty window.
+    assert brought == [window]
+    application.do_open([opened], 1, "")  # Open already.
+    assert brought == [window, window]
+    new = application.new_window()  # As for another one, without an empty window.
+    assert brought == [window, window, new]
+    new.destroy()
+
+
+def test_penfold_started_again_without_files_is_brought_to_the_front_as_the_system_needs(
+    application: "PenfoldApplication", window: "PenfoldWindow", brought: list[Gtk.Window]
+) -> None:
+    application.do_activate()
+    assert brought == [application.get_active_window()]
+    assert window in application.get_windows()
+
+
 def test_open_with_several_pdfs_merges_them_in_an_empty_window_brought_to_the_front(
     application: "PenfoldApplication", window: "PenfoldWindow", behind: Focus, report: Path, tmp_path: Path
 ) -> None:

@@ -1,5 +1,6 @@
 """The application: a single instance that owns every Penfold window."""
 
+import logging
 from collections.abc import Callable, Sequence
 from gettext import gettext as _
 from pathlib import Path
@@ -7,7 +8,7 @@ from pathlib import Path
 from gi.repository import Adw, Gio, GLib, Gtk
 
 from penfold import config, session_log
-from penfold.system.focus import hand_over_focus
+from penfold.system.focus import bring_to_front, hand_over_focus
 from penfold.ui.about import DONATION_URL, present_about_dialog
 from penfold.ui.dark_pages import NIGHT_MODE_KEY
 from penfold.ui.file_dialogs import pdf_file_dialog
@@ -24,6 +25,11 @@ ACCELERATORS = {
     "app.night-mode": ["<Control>i"],
     **WINDOW_ACCELERATORS,
 }
+# What a Penfold started again tells the one running, along with what it asks for: whether the system let it hand over
+# the focus. Only for the log.
+FOCUS_ALLOWED = "penfold-focus-allowed"
+
+logger = logging.getLogger(__name__)
 
 
 class PenfoldApplication(Adw.Application):
@@ -36,6 +42,7 @@ class PenfoldApplication(Adw.Application):
         """Create the application with Penfold's identifier, its actions and its command-line options."""
         super().__init__(application_id=config.APP_ID, flags=Gio.ApplicationFlags.HANDLES_OPEN)
         self.set_resource_base_path(config.RESOURCE_BASE_PATH)
+        self._focus_allowed: bool | None = None
         self._add_action("about", self._on_about)
         self._add_action("donate", self._on_donate)
         self._add_action("preferences", self._on_preferences)
@@ -80,11 +87,24 @@ class PenfoldApplication(Adw.Application):
         """
         self.register(None)
         if self.get_is_remote():
-            hand_over_focus()
+            self._focus_allowed = hand_over_focus()
         if options.contains("new-window"):
             self.activate_action("new-window", None)
             return 0
         return -1
+
+    def do_add_platform_data(self, builder: GLib.VariantBuilder) -> None:
+        """Send to the Penfold running, with what GTK sends, the answer of the system, which only that one can log."""
+        Adw.Application.do_add_platform_data(self, builder)
+        if self._focus_allowed is not None:
+            builder.add_value(GLib.Variant("{sv}", (FOCUS_ALLOWED, GLib.Variant("b", self._focus_allowed))))
+
+    def do_before_emit(self, platform_data: GLib.Variant) -> None:
+        """Before doing what a Penfold started again asks for, log the answer it got from the system."""
+        allowed = platform_data.lookup_value(FOCUS_ALLOWED, GLib.VariantType("b"))
+        if allowed is not None:
+            logger.info("Penfold was started again; the system let it hand over the focus: %s", allowed.get_boolean())
+        Adw.Application.do_before_emit(self, platform_data)
 
     def do_activate(self) -> None:
         """Bring the open window to the front, or open the first one, with the last document if wanted.
@@ -96,13 +116,13 @@ class PenfoldApplication(Adw.Application):
             window = self.new_window()
             if self._settings.get_boolean(OPEN_LAST_DOCUMENT_KEY):
                 window.document_opening.open_last_document()
-        window.present()
+        bring_to_front(window)
 
     def do_open(self, files: Sequence[Gio.File], _n_files: int, _hint: str) -> None:
         """Open a PDF from the desktop in an empty window, the active one first, or else in a new window.
 
         One already open in a window is not opened twice. Several at once open Merge PDFs with them in the list, in an
-        empty window. Whichever window it is, it comes to the front: from the desktop, GNOME lets it, as the file
+        empty window. Whichever window it is, it comes to the front: from the desktop, the system lets it, as the file
         manager hands over its permission.
         """
         paths = [Path(path) for file in files if (path := file.get_path()) is not None]
@@ -111,14 +131,14 @@ class PenfoldApplication(Adw.Application):
         elif paths:
             showing = window_showing(self, paths[0])
             if showing is not None:
-                showing.present()
+                bring_to_front(showing)
             else:
                 self._empty_window().document_opening.open_file(paths[0])
 
     def new_window(self) -> PenfoldWindow:
         """Open an empty window and return it."""
         window = PenfoldWindow(self)
-        window.present()
+        bring_to_front(window)
         return window
 
     def _empty_window(self) -> PenfoldWindow:
@@ -128,7 +148,7 @@ class PenfoldApplication(Adw.Application):
             return self.new_window()
         active = self.get_active_window()
         window = next((window for window in windows if window is active), windows[0])
-        window.present()
+        bring_to_front(window)
         return window
 
     def _show_style(self) -> None:
