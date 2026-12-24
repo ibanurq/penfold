@@ -22,7 +22,7 @@ from penfold.errors import AssemblyNotAllowedError, DocumentOpenError, NotPdfErr
 from penfold.ui.autoscroll import DragAutoscroll
 from penfold.ui.dialogs.password_question import password_question
 from penfold.ui.file_dialogs import pdf_file_dialog
-from penfold.ui.given_files import paths_of
+from penfold.ui.given_files import dropped_files, paths_of
 from penfold.ui.open_failure import file_reason
 from penfold.ui.preferences_dialog import RESPECT_PERMISSIONS_KEY
 
@@ -277,8 +277,8 @@ class PenfoldMergeDialog(Adw.Dialog):
         self.move_file(position, before)
         return GLib.SOURCE_REMOVE
 
-    def _on_files_dropped(self, _target: Gtk.DropTarget, value: Gdk.FileList, _x: float, _y: float) -> bool:
-        paths, without_path = paths_of(value.get_files())
+    def _on_files_dropped(self, _target: Gtk.DropTarget, value: Gdk.FileList | None, _x: float, _y: float) -> bool:
+        paths, without_path = paths_of(dropped_files(value))
         self.add_files(paths, without_path)
         return bool(paths)
 

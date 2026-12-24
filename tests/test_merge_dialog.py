@@ -5,7 +5,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 import pytest
-from gi.repository import Adw, Gdk, Gio
+from gi.repository import Adw, Gdk, Gio, GObject, Gtk
 
 from penfold.document.commands.pages import RotatePages
 from tests.gtk_helpers import process_pending_events
@@ -202,6 +202,24 @@ def test_the_files_left_out_of_those_dropped_on_the_window_are_told_of_in_it(
     assert isinstance(message, Adw.AlertDialog)
     assert (message.get_heading(), message.get_body()) == ("Could not add 1 file", "“notes.txt”: it is not a PDF")
     message.force_close()
+
+
+def test_something_dropped_without_files_does_nothing_but_is_logged(
+    window: "PenfoldWindow", caplog: pytest.LogCaptureFixture
+) -> None:
+    """On the window or on the dialogue; GTK gives a list without files as None."""
+    from penfold.ui.dialogs.merge_dialog import PenfoldMergeDialog
+
+    nothing = GObject.Value(Gdk.FileList.__gtype__).get_value()
+    assert nothing is None
+    assert not window.document_opening._on_drop(Gtk.DropTarget(), nothing, 0, 0)
+    assert window.get_visible_dialog() is None
+    dialog = PenfoldMergeDialog()
+    dialog.present(window)
+    assert not dialog._on_files_dropped(Gtk.DropTarget(), nothing, 0, 0)
+    assert names(dialog) == []
+    assert window.get_visible_dialog() is dialog
+    assert [record.getMessage() for record in caplog.records] == ["Something was dropped, but GTK gave no files"] * 2
 
 
 def test_merge_is_an_action_of_the_application(application: "PenfoldApplication") -> None:

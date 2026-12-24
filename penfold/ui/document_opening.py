@@ -19,7 +19,7 @@ from penfold.errors import DocumentOpenError, PasswordRequiredError, PenfoldErro
 from penfold.ui.dialogs.merge_dialog import PdfsToMerge, PenfoldMergeDialog
 from penfold.ui.dialogs.password_question import password_question
 from penfold.ui.document_view import ReadingPosition
-from penfold.ui.given_files import paths_of
+from penfold.ui.given_files import dropped_files, paths_of
 from penfold.ui.open_failure import damaged_pdf, open_failure
 from penfold.ui.preferences_dialog import OPEN_IN_NEW_WINDOWS_KEY, REMEMBER_POSITION_KEY, RESPECT_PERMISSIONS_KEY
 from penfold.ui.recent_documents import recent_documents
@@ -362,12 +362,12 @@ class DocumentOpening:
             position = self._window.document_view.reading_position()
         self._history.remember(document.path, position)
 
-    def _on_drop(self, _target: Gtk.DropTarget, value: Gdk.FileList, _x: float, _y: float) -> bool:
+    def _on_drop(self, _target: Gtk.DropTarget, value: Gdk.FileList | None, _x: float, _y: float) -> bool:
         """A PDF dropped on the window opens as one chosen in it (see open_chosen).
 
         Several at once open Merge PDFs with them in the list.
         """
-        paths, without_path = paths_of(value.get_files())
+        paths, without_path = paths_of(dropped_files(value))
         if len(paths) > 1:
             self.merge_files(paths, without_path)
         elif paths:
