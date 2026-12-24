@@ -5,6 +5,21 @@ All notable changes to Penfold are listed here. The format follows [Keep a Chang
 Version numbers: the second number goes up when features are added (0.5 → 0.6); the third one (0.6.1, 0.6.2…) only
 for visual polish, translations and bug fixes.
 
+## 1.9-alpha.1 — 2026-12-24
+
+### Added
+- Penfold for Windows 10 and 11, with an installer for each user that needs no administrator.
+- Troubleshooting, in About: the versions of Penfold, the system and the libraries, and the log of the session, without
+  the names of documents.
+
+### Changed
+- Penfold starts at the size its last window had, also without a document, and opening a PDF keeps it.
+- The message that a file could not be opened says why: it is not a PDF, it is empty, it is damaged…
+
+### Fixed
+- Merge PDFs left out the files whose name does not end in “.pdf” without a word. It now adds those that are PDFs, and
+  names the rest.
+
 ## 1.8.2 — 2026-12-20
 
 ### Fixed

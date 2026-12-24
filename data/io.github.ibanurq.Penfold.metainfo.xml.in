@@ -82,6 +82,11 @@
   <url type="donation">https://ko-fi.com/ibanurq</url>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="1.9-alpha.1" date="2026-12-24" type="development">
+      <description>
+        <p>New version: Penfold for Windows 10 and 11, and Troubleshooting in About, with what helps to look into a problem.</p>
+      </description>
+    </release>
     <release version="1.8.2" date="2026-12-20" type="stable">
       <description>
         <p>New version: fixes for closing while saving, extracting pages or printing, for the click that accepts a text box or handles, and for turning pages with a touchpad.</p>
