@@ -7,6 +7,7 @@ blueprints = custom_target(
     'ui/dialogs/more_languages_page.blp',
     'ui/dialogs/print_dialog.blp',
     'ui/dialogs/recognize_text_dialog.blp',
+    'ui/dialogs/reduce_size_dialog.blp',
     'ui/dialogs/save_as_dialog.blp',
     'ui/document_header.blp',
     'ui/main_menu.blp',

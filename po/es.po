@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: penfold\n"
 "Report-Msgid-Bugs-To: https://github.com/ibanurq/penfold/issues\n"
-"POT-Creation-Date: 2026-12-24 17:35+0100\n"
+"POT-Creation-Date: 2026-12-24 18:16+0100\n"
 "PO-Revision-Date: 2026-11-18 16:00+0100\n"
 "Last-Translator: ibanurq\n"
 "Language-Team: Spanish\n"
@@ -307,6 +307,8 @@ msgstr "Añadir páginas"
 #: data/ui/dialogs/merge_dialog.blp:22 data/ui/dialogs/print_dialog.blp:20
 #: data/ui/dialogs/recognize_text_dialog.blp:43
 #: data/ui/dialogs/recognize_text_dialog.blp:306
+#: data/ui/dialogs/reduce_size_dialog.blp:35
+#: data/ui/dialogs/reduce_size_dialog.blp:180
 #: data/ui/dialogs/save_as_dialog.blp:22 penfold/ui/comment_popover.py:37
 #: penfold/ui/dialogs/conversation_dialog.py:90
 #: penfold/ui/dialogs/password_question.py:64
@@ -616,6 +618,70 @@ msgstr "No se pudo descargar. Comprueba la conexión a internet."
 msgid "If you cancel, the pages already recognized are kept."
 msgstr "Si cancelas, se conservan las páginas ya reconocidas."
 
+#: data/ui/dialogs/reduce_size_dialog.blp:9
+msgid "Reduce Size"
+msgstr "Reducir el tamaño"
+
+#: data/ui/dialogs/reduce_size_dialog.blp:42
+msgid "_Reduce"
+msgstr "_Reducir"
+
+#: data/ui/dialogs/reduce_size_dialog.blp:55
+msgid "Estimated Size After Reduction"
+msgstr "Tamaño estimado tras la reducción"
+
+#: data/ui/dialogs/reduce_size_dialog.blp:59
+#: penfold/ui/dialogs/reduce_size_dialog.py:96
+msgid "Calculating…"
+msgstr "Calculando…"
+
+#: data/ui/dialogs/reduce_size_dialog.blp:70
+msgid "Color of the Images"
+msgstr "Color de las imágenes"
+
+#: data/ui/dialogs/reduce_size_dialog.blp:73
+msgid "In Color"
+msgstr "En color"
+
+#: data/ui/dialogs/reduce_size_dialog.blp:84
+msgid "Grayscale"
+msgstr "Escala de grises"
+
+#: data/ui/dialogs/reduce_size_dialog.blp:95
+msgid "Black and White, No Grays"
+msgstr "Blanco y negro, sin grises"
+
+#: data/ui/dialogs/reduce_size_dialog.blp:107
+msgid "Quality of the Images"
+msgstr "Calidad de las imágenes"
+
+#: data/ui/dialogs/reduce_size_dialog.blp:110
+msgctxt "quality of the images"
+msgid "High"
+msgstr "Alta"
+
+#: data/ui/dialogs/reduce_size_dialog.blp:111
+msgid "Suitable if the document will be printed"
+msgstr "Apropiado si el documento va a ser impreso"
+
+#: data/ui/dialogs/reduce_size_dialog.blp:122
+msgctxt "quality of the images"
+msgid "Medium"
+msgstr "Media"
+
+#: data/ui/dialogs/reduce_size_dialog.blp:123
+msgid "For viewing on screen"
+msgstr "Para ver en pantalla"
+
+#: data/ui/dialogs/reduce_size_dialog.blp:134
+msgctxt "quality of the images"
+msgid "Low"
+msgstr "Baja"
+
+#: data/ui/dialogs/reduce_size_dialog.blp:135
+msgid "Letters lose sharpness"
+msgstr "Las letras pierden nitidez"
+
 #: data/ui/dialogs/save_as_dialog.blp:8 penfold/ui/document_saving.py:107
 msgid "Save As"
 msgstr "Guardar como"
@@ -692,14 +758,18 @@ msgid "Present as Sli_des"
 msgstr "Presentar como dia_positivas"
 
 #: data/ui/document_header.blp:123
+msgid "R_educe Size…"
+msgstr "Red_ucir el tamaño…"
+
+#: data/ui/document_header.blp:128
 msgid "_Recognize Text…"
 msgstr "_Reconocer texto…"
 
-#: data/ui/document_header.blp:130
+#: data/ui/document_header.blp:135
 msgid "Protection and _Initial View…"
 msgstr "Protección y vista _inicial…"
 
-#: data/ui/document_header.blp:135
+#: data/ui/document_header.blp:140
 msgid "_Properties"
 msgstr "_Propiedades"
 
@@ -2034,6 +2104,16 @@ msgstr "Descargando el archivo necesario"
 msgid "{received} of {size}"
 msgstr "{received} de {size}"
 
+#: penfold/ui/dialogs/reduce_size_dialog.py:23
+#, python-brace-format
+msgid "{size} ({percentage}%)"
+msgstr "{size} ({percentage} %)"
+
+#: penfold/ui/dialogs/reduce_size_dialog.py:81
+#, python-brace-format
+msgid "Image {number} of {count}"
+msgstr "Imagen {number} de {count}"
+
 #: penfold/ui/dialogs/signature_dialog.py:46
 #, python-brace-format
 msgid "Signature of {name}"
@@ -2896,48 +2976,48 @@ msgstr "no se pudo leer"
 msgid "“{name}”: {reason}"
 msgstr "«{name}»: {reason}"
 
-#: penfold/ui/page_actions.py:106
+#: penfold/ui/page_actions.py:111
 #, python-brace-format
 msgid "Page deleted"
 msgid_plural "{count} pages deleted"
 msgstr[0] "Página eliminada"
 msgstr[1] "{count} páginas eliminadas"
 
-#: penfold/ui/page_actions.py:137
+#: penfold/ui/page_actions.py:142
 #, python-brace-format
 msgid "The user access permissions of “{name}” do not allow it."
 msgstr "Los permisos de acceso del usuario de «{name}» no lo permiten."
 
-#: penfold/ui/page_actions.py:138
+#: penfold/ui/page_actions.py:143
 msgid "Could not add the pages"
 msgstr "No se pudieron añadir las páginas"
 
-#: penfold/ui/page_actions.py:148
+#: penfold/ui/page_actions.py:153
 msgid "Blank page added"
 msgstr "Página en blanco añadida"
 
-#: penfold/ui/page_actions.py:150
+#: penfold/ui/page_actions.py:155
 #, python-brace-format
 msgid "{count} page added"
 msgid_plural "{count} pages added"
 msgstr[0] "{count} página añadida"
 msgstr[1] "{count} páginas añadidas"
 
-#: penfold/ui/page_actions.py:201
+#: penfold/ui/page_actions.py:217
 #, python-brace-format
 msgid "{count} page extracted into its own file"
 msgid_plural "{count} pages extracted, one file each"
 msgstr[0] "{count} página extraída en su propio archivo"
 msgstr[1] "{count} páginas extraídas, cada una en su archivo"
 
-#: penfold/ui/page_actions.py:204
+#: penfold/ui/page_actions.py:220
 #, python-brace-format
 msgid "{count} page extracted"
 msgid_plural "{count} pages extracted"
 msgstr[0] "{count} página extraída"
 msgstr[1] "{count} páginas extraídas"
 
-#: penfold/ui/page_actions.py:211
+#: penfold/ui/page_actions.py:227
 #, python-brace-format
 msgid "{count} page extracted and deleted"
 msgid_plural "{count} pages extracted and deleted"
@@ -3277,6 +3357,15 @@ msgstr[1] "{count} resultados"
 #: penfold/ui/sidebar/signatures_view.py:22
 msgid "Signature without a name"
 msgstr "Firma sin nombre"
+
+#: penfold/ui/size_reducing.py:201
+msgid "Could not reduce the size"
+msgstr "No se pudo reducir el tamaño"
+
+#: penfold/ui/size_reducing.py:217
+#, python-brace-format
+msgid "New document size: {size}"
+msgstr "Nuevo tamaño del documento: {size}"
 
 #: penfold/ui/text_recognizing.py:112
 msgid "Tesseract, the program that recognizes text, is not installed."

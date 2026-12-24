@@ -49,6 +49,7 @@ install_data(
   'shortened_label.py',
   'shortcuts_dialog.py',
   'sidebar_control.py',
+  'size_reducing.py',
   'slideshow.py',
   'text_box_editor.py',
   'text_recognizing.py',

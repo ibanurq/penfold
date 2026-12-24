@@ -12,6 +12,7 @@ install_data(
   'protection_dialog.py',
   'protection_pages.py',
   'recognize_text_dialog.py',
+  'reduce_size_dialog.py',
   'save_as_dialog.py',
   'signature_dialog.py',
   'text_question.py',

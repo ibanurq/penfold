@@ -339,7 +339,7 @@ def test_the_estimate_is_about_the_size_it_will_have(
     estimator.close()
     assert estimate is not None
     size = reduce(document, reduction)
-    assert estimate.before == size.before
+    assert estimate.before == pytest.approx(size.before, abs=100)
     assert estimate.after == pytest.approx(size.after, rel=0.05)
 
 

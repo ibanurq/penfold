@@ -647,7 +647,7 @@ class PenfoldWindow(Adw.ApplicationWindow):
             self.document.respect_permissions(settings.get_boolean(key))
 
     def _close_document(self) -> None:
-        self.page_actions.stop_recognizing()
+        self.page_actions.stop_background_work()
         self.document_opening.remember_document(with_position=True)
         if self.renderer is not None:
             self.renderer.close()

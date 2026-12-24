@@ -29,6 +29,7 @@
     <file preprocess="xml-stripblanks">ui/dialogs/more_languages_page.ui</file>
     <file preprocess="xml-stripblanks">ui/dialogs/print_dialog.ui</file>
     <file preprocess="xml-stripblanks">ui/dialogs/recognize_text_dialog.ui</file>
+    <file preprocess="xml-stripblanks">ui/dialogs/reduce_size_dialog.ui</file>
     <file preprocess="xml-stripblanks">ui/dialogs/save_as_dialog.ui</file>
     <file preprocess="xml-stripblanks">ui/document_header.ui</file>
     <file preprocess="xml-stripblanks">ui/main_menu.ui</file>

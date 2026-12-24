@@ -1,0 +1,195 @@
+using Gtk 4.0;
+using Adw 1;
+
+translation-domain "penfold";
+
+// "Reduce Size": the size the document would have, the color and the quality of its images; then, while they are
+// reduced, the progress and Cancel.
+template $PenfoldReduceSizeDialog: Adw.Dialog {
+  title: _("Reduce Size");
+  // The height follows the view shown: the progress is shorter than the options.
+  follows-content-size: true;
+  default-widget: reduce_button;
+
+  // As wide as Recognize Text.
+  child: Adw.Clamp {
+    maximum-size: 440;
+    tightening-threshold: 440;
+
+    child: Stack views {
+      width-request: 440;
+      vhomogeneous: false;
+      transition-type: crossfade;
+
+      StackPage {
+        name: "options";
+
+        child: Adw.ToolbarView {
+          [top]
+          Adw.HeaderBar {
+            show-start-title-buttons: false;
+            show-end-title-buttons: false;
+
+            [start]
+            Button {
+              label: _("_Cancel");
+              use-underline: true;
+              clicked => $_on_cancel_clicked();
+            }
+
+            [end]
+            Button reduce_button {
+              label: _("_Reduce");
+              use-underline: true;
+              clicked => $_on_reduce_clicked();
+
+              styles [
+                "suggested-action",
+              ]
+            }
+          }
+
+          content: Adw.PreferencesPage options {
+            Adw.PreferencesGroup {
+              Adw.ActionRow {
+                title: _("Estimated Size After Reduction");
+
+                [suffix]
+                Label size_label {
+                  label: _("Calculating…");
+
+                  styles [
+                    "dim-label",
+                    "numeric",
+                  ]
+                }
+              }
+            }
+
+            Adw.PreferencesGroup {
+              title: _("Color of the Images");
+
+              Adw.ActionRow {
+                title: _("In Color");
+                activatable-widget: color_check;
+
+                [prefix]
+                CheckButton color_check {
+                  active: true;
+                  toggled => $_on_choice_toggled();
+                }
+              }
+
+              Adw.ActionRow {
+                title: _("Grayscale");
+                activatable-widget: grayscale_check;
+
+                [prefix]
+                CheckButton grayscale_check {
+                  group: color_check;
+                  toggled => $_on_choice_toggled();
+                }
+              }
+
+              Adw.ActionRow {
+                title: _("Black and White, No Grays");
+                activatable-widget: black_and_white_check;
+
+                [prefix]
+                CheckButton black_and_white_check {
+                  group: color_check;
+                  toggled => $_on_choice_toggled();
+                }
+              }
+            }
+
+            Adw.PreferencesGroup {
+              title: _("Quality of the Images");
+
+              Adw.ActionRow {
+                title: C_("quality of the images", "High");
+                subtitle: _("Suitable if the document will be printed");
+                activatable-widget: high_check;
+
+                [prefix]
+                CheckButton high_check {
+                  group: medium_check;
+                  toggled => $_on_choice_toggled();
+                }
+              }
+
+              Adw.ActionRow {
+                title: C_("quality of the images", "Medium");
+                subtitle: _("For viewing on screen");
+                activatable-widget: medium_check;
+
+                [prefix]
+                CheckButton medium_check {
+                  active: true;
+                  toggled => $_on_choice_toggled();
+                }
+              }
+
+              Adw.ActionRow {
+                title: C_("quality of the images", "Low");
+                subtitle: _("Letters lose sharpness");
+                activatable-widget: low_check;
+
+                [prefix]
+                CheckButton low_check {
+                  group: medium_check;
+                  toggled => $_on_choice_toggled();
+                }
+              }
+            }
+          };
+        };
+      }
+
+      StackPage {
+        name: "progress";
+
+        child: Adw.ToolbarView {
+          [top]
+          Adw.HeaderBar {
+            show-start-title-buttons: false;
+            show-end-title-buttons: false;
+          }
+
+          // As in Recognize Text.
+          content: Box {
+            orientation: vertical;
+            margin-top: 12;
+            margin-bottom: 24;
+            margin-start: 24;
+            margin-end: 24;
+
+            Label image_label {
+              xalign: 0;
+
+              styles [
+                "heading",
+              ]
+            }
+
+            ProgressBar progress_bar {
+              margin-top: 12;
+            }
+
+            Button cancel_button {
+              label: _("_Cancel");
+              use-underline: true;
+              halign: center;
+              margin-top: 24;
+              clicked => $_on_cancel_clicked();
+
+              styles [
+                "pill",
+              ]
+            }
+          };
+        };
+      }
+    };
+  };
+}

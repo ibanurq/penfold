@@ -1,7 +1,7 @@
 """The actions on the pages of a window's document: turning, deleting, moving, adding and extracting them.
 
 Most act on the pages selected in the Pages view, and each is on only while there is something for it to do and the
-PDF allows it. Recognizing their text starts here too, from its dialogue.
+PDF allows it. Recognizing their text and reducing the size of the document start here too, each from its dialogue.
 """
 
 from gettext import gettext as _
@@ -20,6 +20,7 @@ from penfold.ui.dialogs.extract_pages_dialog import PagesToExtract, PenfoldExtra
 from penfold.ui.extraction import PageExtraction
 from penfold.ui.open_failure import open_failure
 from penfold.ui.sidebar.pages_view import PagesView
+from penfold.ui.size_reducing import SizeReducing
 from penfold.ui.text_recognizing import TextRecognizing
 
 if TYPE_CHECKING:
@@ -37,6 +38,8 @@ class PageActions:
         self._window = window
         # Recognizing text, from its dialogue to the edit at the end; it stops if the document is closed meanwhile.
         self._text_recognizing: TextRecognizing | None = None
+        # Reducing its size, in the same way.
+        self._size_reducing: SizeReducing | None = None
         for name, edit in {
             "rotate-pages-left": lambda: self._rotate_selected(-QUARTER_TURN),
             "rotate-pages-right": lambda: self._rotate_selected(QUARTER_TURN),
@@ -44,6 +47,7 @@ class PageActions:
             "delete-pages": self._delete_selected,
             "add-pages": self._open_add_dialog,
             "extract-pages": self._open_extract_dialog,
+            "reduce-size": self._open_reduce_dialog,
             "recognize-text": lambda: self._open_recognize_dialog(selected=False),
             "recognize-pages-text": lambda: self._open_recognize_dialog(selected=True),
         }.items():
@@ -55,8 +59,8 @@ class PageActions:
         """Turning needs pages selected; deleting, too, and never all of them.
 
         A PDF that does not allow assembling it has all of them off. A signed PDF too, but for extracting. Recognizing
-        text changes the content of the pages: a PDF that does not allow it (and a signed one) has it off; from the
-        thumbnails, it needs pages selected.
+        text changes the content of the pages, and so does reducing the size: a PDF that does not allow it (and a signed
+        one) has both off; recognizing from the thumbnails needs pages selected.
         """
         window = self._window
         document = window.document
@@ -71,6 +75,7 @@ class PageActions:
             ("delete-pages", 0 < selected < page_count),
             ("add-pages", assemble),
             ("extract-pages", document is not None and document.can_extract),
+            ("reduce-size", modify),
             ("recognize-text", modify),
             ("recognize-pages-text", modify and bool(window.pages_view.selected_pages())),
         ):
@@ -173,11 +178,22 @@ class PageActions:
         self._text_recognizing = TextRecognizing(window, window.document, window.show_message, window.show_toast)
         self._text_recognizing.open_dialog(window.pages_view.selected_pages() if selected else None)
 
-    def stop_recognizing(self) -> None:
-        """Stop recognizing text, if it is: the document is being closed."""
+    def _open_reduce_dialog(self) -> None:
+        """Ask how to reduce the size of the document."""
+        window = self._window
+        if window.document is None:
+            return
+        self._size_reducing = SizeReducing(window, window.document, window.show_message, window.show_toast)
+        self._size_reducing.open_dialog()
+
+    def stop_background_work(self) -> None:
+        """Stop recognizing text or reducing the size, if it is: the document is being closed."""
         if self._text_recognizing is not None:
             self._text_recognizing.stop()
             self._text_recognizing = None
+        if self._size_reducing is not None:
+            self._size_reducing.stop()
+            self._size_reducing = None
 
     def extract_pages(self, request: PagesToExtract) -> None:
         """Extract the pages chosen into a folder; then say so, and delete them if asked, with Undo."""
