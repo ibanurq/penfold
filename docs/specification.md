@@ -990,7 +990,8 @@ Delete
   respected, do not let it be merged stays in the list, in red. Options: create a bookmark for each file, and keep the
   files’ bookmarks. At least two files that can be merged are needed. Form fields brought from another PDF with a name
   already used are renamed (`name` → `name_2`). The result has the attachments of every PDF; a name already used becomes
-  “photo (2).png”. A merged document is new: it has no file until it is saved.
+  “photo (2).png”. A merged document is new: it has no file until it is saved. As with any other, the side panel shows
+  its bookmarks, or its pages if it has none.
   - **Alternate Pages of Two Files** (group Pages; off): one page of each in turn, for sheets scanned on both sides
     with a scanner that reads one, a file with the fronts and another with the backs. The first of the list is the
     fronts. **Reverse the Order of the Pages of the Second File** (on) takes that file from its last page to its first,

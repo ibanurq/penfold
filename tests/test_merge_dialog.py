@@ -241,6 +241,7 @@ def test_the_window_shows_the_pages_alternated(
 ) -> None:
     """From the start, not only once a page is edited: what is done to a page seen goes to that page."""
     from penfold.ui.dialogs.merge_dialog import PenfoldMergeDialog
+    from penfold.ui.sidebar import sidebar
 
     window.document_opening.merge_files(two_sides(tmp_path))
     dialog = window.get_visible_dialog()
@@ -253,7 +254,9 @@ def test_the_window_shows_the_pages_alternated(
     assert renderer is not None
     assert [page.source_index for page in document.pages] == expected
     assert [page.source for page in renderer.layout.pages] == expected
+    # Without bookmarks, the panel shows the pages, in their new order.
     assert document.bookmarks == []
+    assert window.sidebar.visible_view == sidebar.PAGES
 
 
 def test_merging_shows_the_new_document_with_its_bookmarks(

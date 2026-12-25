@@ -24,7 +24,6 @@ from penfold.ui.open_failure import damaged_pdf, open_failure, unreadable_drop
 from penfold.ui.preferences_dialog import OPEN_IN_NEW_WINDOWS_KEY, REMEMBER_POSITION_KEY, RESPECT_PERMISSIONS_KEY
 from penfold.ui.recent_documents import recent_documents
 from penfold.ui.recent_list import RecentPopover
-from penfold.ui.sidebar import sidebar as sidebar_views
 
 if TYPE_CHECKING:
     from penfold.ui.window import PenfoldWindow
@@ -315,7 +314,7 @@ class DocumentOpening:
         self._window.document_saving.confirm_discard(open_dialog)
 
     def merge(self, request: PdfsToMerge) -> None:
-        """Show the merged PDFs, unsaved, with its bookmarks in sight; say so, or why they cannot be merged."""
+        """Show the merged PDFs, unsaved, and say so, or that they cannot be merged."""
         window = self._window
         proposed = request.paths[0].parent / _("merged.pdf")
         try:
@@ -335,7 +334,6 @@ class DocumentOpening:
         if not window.show_document(document, quiet=True):
             window.show_message(_("Could not merge the PDFs"))
             return
-        window.sidebar.show_view(sidebar_views.BOOKMARKS)
         count = document.page_count
         window.toast_overlay.add_toast(
             Adw.Toast(
