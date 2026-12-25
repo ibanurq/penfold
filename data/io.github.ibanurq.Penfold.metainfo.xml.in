@@ -82,6 +82,11 @@
   <url type="donation">https://ko-fi.com/ibanurq</url>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="1.9-alpha.2" date="2026-12-25" type="development">
+      <description>
+        <p>New version: reduce the size of the document, and alternate the pages of two files when merging.</p>
+      </description>
+    </release>
     <release version="1.9-alpha.1" date="2026-12-24" type="development">
       <description>
         <p>New version: Penfold for Windows 10 and 11, and Troubleshooting in About, with what helps to look into a problem.</p>

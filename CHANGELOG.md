@@ -5,6 +5,16 @@ All notable changes to Penfold are listed here. The format follows [Keep a Chang
 Version numbers: the second number goes up when features are added (0.5 → 0.6); the third one (0.6.1, 0.6.2…) only
 for visual polish, translations and bug fixes.
 
+## 1.9-alpha.2 — 2026-12-25
+
+### Added
+- Reduce Size, in the document menu: it makes the images of the document smaller, in color, in grayscale or in black and
+  white. It says the size it will have before, and can be undone.
+- Merge PDFs can alternate the pages of two files, for sheets scanned on both sides with a scanner that reads one.
+
+### Changed
+- A merged PDF left without bookmarks opens the side panel in Pages.
+
 ## 1.9-alpha.1 — 2026-12-24
 
 ### Added
