@@ -537,7 +537,8 @@ class PenfoldWindow(Adw.ApplicationWindow):
         Then it says so, unless quiet.
         """
         try:
-            renderer = Renderer(document.sources.spans)
+            # A document just made may have its pages in another order than their PDFs: two files alternated.
+            renderer = Renderer(document.sources.spans, document.pages)
         except GLib.Error:
             logger.warning("Poppler could not open %s", document.path)
             return self._cannot_show(document, quiet=quiet)

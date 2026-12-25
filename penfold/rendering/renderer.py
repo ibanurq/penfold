@@ -97,8 +97,8 @@ class Renderer(GObject.Object):
         "tile-rendered": (GObject.SignalFlags.RUN_FIRST, None, (int,)),
     }
 
-    def __init__(self, sources: Spans, worker_count: int = 3) -> None:
-        """Open the source PDFs for rendering, showing all their pages in order.
+    def __init__(self, sources: Spans, pages: Iterable[Page] | None = None, *, worker_count: int = 3) -> None:
+        """Open the source PDFs for rendering, showing these pages; by default, all of theirs in order, unturned.
 
         Raises:
             GLib.Error: Poppler cannot open one of them.
@@ -108,7 +108,7 @@ class Renderer(GObject.Object):
         self._main_sources = PopplerSources(lambda: self._spans)
         self._source_sizes: list[Size] = []
         self._add_sources(sources)
-        self.layout = PageLayout(self._source_sizes)
+        self.layout = PageLayout(self._source_sizes, pages)
         self._cache: OrderedDict[TileKey, Gdk.Texture] = OrderedDict()
         self._cache_bytes = 0
         # Tiles of pages whose hidden annotations changed, shown until they are drawn again.

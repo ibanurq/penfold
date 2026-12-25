@@ -235,17 +235,24 @@ def labels_in(widget: Gtk.Widget) -> Iterator[Gtk.Label]:
         child = child.get_next_sibling()
 
 
-def test_the_window_shows_the_pages_alternated(window: "PenfoldWindow", tmp_path: Path) -> None:
+@pytest.mark.parametrize(("backwards", "expected"), [(True, [0, 5, 1, 4, 2, 3]), (False, [0, 3, 1, 4, 2, 5])])
+def test_the_window_shows_the_pages_alternated(
+    window: "PenfoldWindow", tmp_path: Path, backwards: bool, expected: list[int]
+) -> None:
+    """From the start, not only once a page is edited: what is done to a page seen goes to that page."""
     from penfold.ui.dialogs.merge_dialog import PenfoldMergeDialog
 
     window.document_opening.merge_files(two_sides(tmp_path))
     dialog = window.get_visible_dialog()
     assert isinstance(dialog, PenfoldMergeDialog)
     dialog.alternate_row.set_active(True)
+    dialog.reverse_row.set_active(backwards)
     dialog.merge_button.emit("clicked")
-    document = window.document
+    document, renderer = window.document, window.renderer
     assert document is not None
-    assert [page.source_index for page in document.pages] == [0, 5, 1, 4, 2, 3]
+    assert renderer is not None
+    assert [page.source_index for page in document.pages] == expected
+    assert [page.source for page in renderer.layout.pages] == expected
     assert document.bookmarks == []
 
 
