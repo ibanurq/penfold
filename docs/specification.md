@@ -108,6 +108,10 @@ penfold/
 │   ├── attachments.py        The files attached to the document: reading them, their private copies, writing them.
 │   ├── protection.py         The passwords and permissions of a PDF, as read, chosen and written.
 │   ├── signatures.py         What the digital signatures of a PDF say, unchecked: all their reading, on its own.
+│   ├── signature_limits.py   What those who signed a PDF allow changing in it.
+│   ├── appending.py          Writing what changed in a PDF behind what it had, which stays byte for byte.
+│   ├── signed_checks.py      What is checked in a signed PDF just written, before it is put in place.
+│   ├── signed_file.py        The file each signature was made in, got back from the PDF.
 │   ├── multimedia.py         The multimedia on the pages (videos, sounds, 3D, Flash): what each plays, and its file.
 │   ├── sounds.py             The samples of a sound annotation as a WAV file.
 │   ├── text_layers.py        Putting recognized text on top of pages, in new versions of their source PDFs.
@@ -231,7 +235,7 @@ With → Penfold” in the file manager, and also with a document already open.
 - in the center, the document’s title and, under it, the file name; with only the file name when the PDF has no
   title. A “• ” in front of the title marks unsaved changes. For a PDF with user access permissions, a padlock goes in
   front: red and closed while they are respected, gray and open while they are ignored (see “Passwords and user access
-  permissions”);
+  permissions”). For a signed PDF, a certificate goes in front of all, once its banner is gone (see “Signed PDFs”);
 - the page box and, next to it, “of N” or “(n of N)”; the document menu ⋮; the window buttons.
 
 There is no Save button: saving is Ctrl+S or the document menu. Under the header of a signed PDF, a banner says so
@@ -246,8 +250,8 @@ be typed; Enter goes to that page; Ctrl+L puts the focus in the box.
 **Document menu ⋮:** Print… (Ctrl+P) · Save (Ctrl+S), Save As… (Shift+Ctrl+S) · Continuous, Two Pages, First Page
 Alone (three ticks; see “Document and zoom”) · Full Screen (F11, with a tick), Present as Slides (F5) · Reduce Size…,
 Recognize Text… · Protection and Initial View…, Properties. Save, Save As…, Print, Reduce Size… and Recognize Text… are
-grayed out when they cannot be used, for example Print for a PDF that does not allow printing, or Save, Reduce Size…,
-Recognize Text… and Protection and Initial View… for a signed PDF.
+grayed out when they cannot be used, for example Print for a PDF that does not allow printing, or Save (unless
+Preferences say otherwise), Reduce Size…, Recognize Text… and Protection and Initial View… for a signed PDF.
 
 **Main menu ☰:** Open… (Ctrl+O), Recent (the recent documents; see “History”), Merge PDFs…, New Window · Night
 Mode (Ctrl+I), with a tick while it is on · Preferences (Ctrl+,), Keyboard Shortcuts (Ctrl+?), Donate (opens the Ko-fi
@@ -1153,8 +1157,8 @@ open document, not on a copy: how it looks can be checked, and undone, before sa
 ### Saving
 
 - **Save** (Ctrl+S) writes over the file; a new (merged) document asks where, as Save As…. **Save As…** writes a new
-  file, which becomes the document’s file. A signed PDF is never saved over, and Save As… copies it byte for byte (see
-  “Signed PDFs”).
+  file, which becomes the document’s file. A signed PDF is not saved over unless Preferences say so, and it is written
+  in a way of its own (see “Signed PDFs”).
 - **The PDF is changed, not rebuilt.** pikepdf takes the private copy and applies the changes: pages in their new order
   and rotation, pages added from other PDFs, pages deleted (with their form fields), annotations made, changed, moved
   or deleted, bookmarks (`/Outlines`, with their color and bold and italic flags), page labels and form values.
@@ -1180,8 +1184,8 @@ open document, not on a copy: how it looks can be checked, and undone, before sa
   has them (an edited document, the flattened copy, extracted pages); metadata that can be read is written again with
   the same content, its PDF version updated. Every file Penfold writes (Save,
   Save As…, extracting, the flattened copy) says it was **modified** at that moment (`/ModDate`, and `xmp:ModifyDate`
-  and `xmp:MetadataDate`), and Properties shows it after saving; printing does not, and a signed PDF is copied as it
-  is. Nothing else of either changes: the producer and the creation date stay. Extracted pages take the information
+  and `xmp:MetadataDate`), and Properties shows it after saving; printing does not, and a signed PDF keeps its
+  dates. Nothing else of either changes: the producer and the creation date stay. Extracted pages take the information
   as it is now.
 - **Attachments:** untouched, the PDF’s list is kept as it was. Otherwise the name tree is written again, in order:
   those kept and renamed keep their file specification (with its description and dates; a new name changes `/F` and
@@ -1262,42 +1266,76 @@ A PDF is **signed** when a field of its form holds a digital signature. Penfold 
 counts if it holds one, valid or not. An empty signature field (a place left to sign) does not count, nor do the usage
 rights some forms carry (a signature that lets other readers fill them in).
 
-- **Nothing in it may be changed.** Saving writes the whole file again, which breaks its signatures, so everything that
-  changes the document is grayed out, as with permissions: the pencil and annotating, Undo and Redo, filling in forms,
-  turning, deleting, moving and adding pages, bookmarks, adding, renaming and deleting attachments, the title, author,
-  subject and keywords in Properties, Save and Protection and Initial View…. Turning “Respect Permissions” off does not change this: a signature is not a
-  permission, it is the proof of what was signed.
-- **A banner** (`AdwBanner`) under the document header says so as soon as it opens: “Document with digital signatures.
-  Changes are not allowed”, with a button, **View Signatures**, that shows the Signatures view of the side panel (and
-  the panel, if it is hidden). The banner stays. The padlock in front of the title still tells only the PDF’s user
-  access permissions.
+- **Only its annotations may be changed.** A signature covers exact bytes of the file. What the format allows is to add
+  to its end, which leaves them as they were, and annotating is what those who signed usually allow. The rest is grayed
+  out, as with permissions: filling in forms, turning, deleting, moving and adding pages, bookmarks, adding, renaming
+  and deleting the attachments of the document (those of the pages are annotations), the title, author, subject and
+  keywords in Properties, Reduce Size…, Recognize Text… and Protection and Initial View….
+- **The limits of those who signed** (`document/signature_limits.py`): a certification (`/DocMDP`) or the lock of a
+  signed field (`/Lock`, PDF 2.0) may say which changes are allowed. Of several, the strictest counts. If they allow
+  nothing, or only filling in forms and signing, not even annotating is possible. Turning “Respect Permissions” off
+  does not change any of this: a signature is not a permission, it is the proof of what was signed. Annotating follows
+  the PDF’s permissions too. It is not possible either in the few PDFs to which nothing can be added safely: encrypted,
+  damaged, with both kinds of cross-reference sections in one, or over 4 GB.
+- **A banner** (`AdwBanner`) under the document header says so as soon as it opens, with a button, **View Signatures**,
+  that shows the Signatures view of the side panel (and the panel, if it is hidden) and takes the banner away. A
+  certificate in front of the title takes its place, with the same text in its tooltip. The text is one of these:
+  - “Document with digital signatures. Changes are saved in a copy”;
+  - “Document with digital signatures”, if Preferences let it be saved over;
+  - “Document with digital signatures. Only annotating is allowed”, if those who signed say so;
+  - “Document with digital signatures. Changes are not allowed”, if it cannot be annotated.
+- **Its changes are saved in a copy.** Save is grayed out; Ctrl+S, with changes, asks where to save them, as Save As…,
+  which proposes “contract_annotated.pdf” (or “contract_annotated (2).pdf”, if it is taken). From then on the copy is
+  the document’s file, and Save writes over it. **Enable “Save” in Digitally Signed Documents**, in Preferences (off),
+  lets the original be saved over.
+- **How it is saved** (`document/appending.py`): the file as it was opened, byte for byte, then the objects that changed
+  (the annotations, their drawings and the lists of annotations of their pages) and a cross-reference section of the
+  same kind as the last one it had (ISO 32000-1, 7.5.6). The dates and the rest of the information stay as they were:
+  other programs could take a new date for a change in what was signed. Before the file is put in place it is opened
+  and checked (`document/signed_checks.py`): it starts with all that the original had, no object is different but those
+  of its annotations, and the fields and links on its pages are untouched. If anything else changed, it is not saved,
+  and it says so. Without changes, it is copied byte for byte. Penfold keeps a private copy of a signed PDF untouched
+  for all this: the one it reads may be written again when it opens (a broken fast web view).
+- **What is deleted stays in the file.** An annotation that was in the PDF when it was opened is no longer shown once
+  deleted, but it can still be got out of the file, so the toast says it: “The annotation is no longer shown, but it is
+  still in the file”, “The annotation and 2 replies are no longer shown, but they are still in the file”, “3 annotations
+  are no longer shown, but 1 is still in the file”; the same for a reply, for an attachment (“… still in the document”)
+  and, when a text is changed, for the one it had (“The previous text is no longer shown, but it is still in the file”).
+  All have Undo. What was made since the PDF was opened leaves nothing behind, and has the usual toasts.
 - **What its signatures say** is shown, never checked: anyone can make a certificate in anyone’s name, so it is what
   each signature claims, not proof. The Signatures view lists them; a click on one opens a window, titled “Signature of
-  …”, that first says “This signature has not been checked”, with the warning sign in gray, and then:
-  - **Signed By:** Name (the holder of its certificate, or else the name the PDF gives); Date and Time, from the PDF,
-    or else from inside the signature, “… (according to the program it was signed with)”: the clock of whatever made
-    the signature, often a web service rather than the signer’s computer; Timestamp, its time and, in brackets, who
-    issued the timestamp’s certificate, or “None”; Reason and Location, if given.
+  …”, that first says “The validity of the signature has not been verified”, with the warning sign in gray, why, and
+  that there are specific tools for it. Then:
+  - **Signed By:** Name (the holder of its certificate, or else the name the PDF gives); Date and Time According to the
+    Program It Was Signed With, from the PDF, or else from inside the signature: the clock of whatever made the
+    signature, often a web service rather than the signer’s computer; Date and Time According to the Timestamp, and
+    Timestamp Issued By (the holder of the certificate of the timestamp), or “Timestamp: None”; Reason and Location, if
+    given; and the button **View Signed File**.
   - **Certificate Details:** Holder, Issued By (the organization, or else the name), Valid From and Valid Until (days),
-    Serial Number (hexadecimal pairs) and Fingerprint (SHA-256), in two lines of sixteen pairs.
+    Serial Number (hexadecimal pairs) and Certificate Fingerprint (SHA-256), in two lines of sixteen pairs.
 
   Times are shown in the computer’s time zone, as in Properties, or as written when they cannot be in it. A row
   without a value is left out, and the certificate group too if there is none that can be read. Nothing goes to the
   network, and no list of trusted authorities is used.
+- **View Signed File** (`document/signed_file.py`) opens, in another window, the PDF as that signature left it: what was
+  added later goes behind the bytes it covers, so the file up to there is the one that was signed. The window is only to
+  be read. Its banner, which stays, says “Version signed by …, not verified. Read-only”, its title is “contract.pdf
+  (signed version)”, and Save As… writes that file apart, byte for byte, without the window changing. It is not put in
+  the history. With several signatures, each one has its own. The button is grayed out, with “The signed file cannot be
+  recovered” in its tooltip, if the bytes the signature says it covers do not end as a PDF or do not leave out exactly
+  the signature, or if their hash is not the one it states; if the hash cannot be compared (an algorithm Penfold does not
+  know), it is offered. That the hash is the same proves nothing about the signature, and nothing says that it does.
 - **How signatures are read** (`document/signatures.py`, the only code that reads them, kept apart to be audited): the
   signature dictionary of each field (time, reason, location, name, and the bytes it covers, which give the order), and
   the signature itself, a CMS structure (RFC 5652) in ASN.1, read by a small reader of Penfold’s own that accepts both
   DER and BER (some signing services write indefinite lengths): the signer’s certificate (X.509, the one the signature
-  names, never another), the signing time and the timestamp token (RFC 3161). The bytes come from the PDF, so every
-  length is checked against the data, the depth is limited, and anything unexpected leaves that value empty instead of
-  failing. A signature broken by a program that saved over it is still read: what it says is still there.
-- **What stays:** reading, finding, copying text, opening and downloading attachments (and multimedia, 1.7), the views and slides, printing
-  (with the signatures as they are shown), Properties (to read), and extracting pages (“Delete Pages After Extraction” is grayed
-  out). Printing, copying and extracting follow the PDF’s permissions as for any PDF.
-- **Save As…** copies the file byte for byte, as it was opened, as a file manager would: its signatures arrive whole.
-  The copy is written next to the target and put in place only once written, as any save. Penfold keeps a private copy
-  of a signed PDF untouched for it: the one it reads may be written again when it opens (a broken fast web view), which
-  would break the signatures.
+  names, never another), the signing time, the hash it states and the timestamp token (RFC 3161). The bytes come from
+  the PDF, so every length is checked against the data, the depth is limited, and anything unexpected leaves that value
+  empty instead of failing. A signature broken by a program that saved over it is still read: what it says is still
+  there.
+- **What stays:** reading, finding, copying text, opening and downloading attachments (and multimedia, 1.7), the views
+  and slides, printing (with the signatures as they are shown), Properties (to read), and extracting pages (“Delete Pages
+  After Extraction” is grayed out). Printing, copying and extracting follow the PDF’s permissions as for any PDF.
 - **Files made from its pages** (extracted, merged, or with its pages added) are not signed, and say so: the fields
   that hold a signature are left out with their drawing on the page, and so is what only the signatures use (the
   certification, their validation data, and the request to change the file only by adding to it). Fields left to sign
@@ -1487,7 +1525,9 @@ Main menu → Preferences (Ctrl+,): an `AdwPreferencesDialog`, one page, no OK o
 - **Annotations:** **Author**: the row is the entry itself, its title always small on top; empty, it shows “Penfold”
   as a hint, the name used when it is empty. **Show Annotation Bar at Start** (off by default).
 - **Documents:** **Respect Permissions** (on). **Respect Initial View** (1.6; off, with nothing under it): see
-  “Following the initial view”. **Open Them in New Windows** (1.3; off): see “Opening”.
+  “Following the initial view”. **Open Them in New Windows** (1.3; off): see “Opening”. **Enable “Save” in Digitally
+  Signed Documents** (1.9; off), with “It overwrites the original document. “Save As” is always available.” under it:
+  see “Signed PDFs”.
 - **Night Mode** (1.2), with no explanation under it, two drop-down lists (`AdwComboRow`): **Pages**
   (Black or Dark Gray —the default—; not Sepia, for now) and **Images** (Same as Pages —the default—, Unchanged or Dimmed): how
   they look while night mode is on (it is turned on in the main menu); see “Light and dark style”.
@@ -1670,14 +1710,16 @@ what helps to look into a problem, in English:
   keeps the passwords the user saves in it, unencrypted, as its dialog says: presets are shared by copying their files.
 - **Penfold never lifts a protection on its own:** changing the passwords or the permissions of a PDF needs its
   permissions password.
-- **A signed PDF is never changed:** Penfold cannot save without writing the whole file again, which breaks its
-  signatures, so it allows no change to it and says so when it opens (a notice when saving would come after the work
-  was done). Copies are byte for byte, and the files made from its pages leave its signatures out rather than carry a
-  broken one.
+- **In a signed PDF, only annotations, and in a copy:** adding to the end of the file leaves what was signed as it was,
+  and annotating is the change that those who sign usually allow; any other could break the signatures, or look as if it
+  did. The file that came signed stays as it is unless the user asks for it. The files made from its pages leave its
+  signatures out rather than carry a broken one.
+- **What stays in a signed PDF is told when it is deleted,** not when it is sent: it is then that a private note can be
+  taken for gone.
 - **Signatures are reported, never checked:** checking one well needs trusted lists, the network and code where a
-  mistake shows a false “valid”; showing only what a signature says, with a notice that it was not checked, cannot
-  mislead that way. There are no colors of validity, and no “has the document changed since it was signed?”: a
-  reassuring answer would read as “the signature is good”.
+  mistake shows a false “valid”; showing only what a signature says, with a notice that it was not verified, cannot
+  mislead that way. There are no colors of validity, and nothing says whether the document changed since it was signed: a
+  reassuring answer would read as “the signature is good”. The file that was signed can be seen instead.
 - **The initial view is the reader’s:** Penfold writes the one chosen, and changes a PDF’s only when it is chosen
   (saving bookmarks no longer opens a PDF on them). It follows it only if the reader turns on “Respect Initial View”,
   and then what the PDF does not ask is still the reader’s choice.
