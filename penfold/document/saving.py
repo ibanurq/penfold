@@ -3,10 +3,10 @@
 The PDF as it was opened is changed, not rebuilt: its pages are put in their new order and turn, the pages added from
 other PDFs copied in, their labels written again, the outline written from the bookmarks, and everything else is left as
 it was. The result is written to a temporary file next to the target, checked, and only then put in the target's place,
-so a failure never damages the file that was there. A signed PDF, which nothing may change, is copied byte for byte
-instead: writing it again would break its signatures. Any other file written leaves out the signatures that come with
-the pages of a signed PDF (extracted, merged or added), which it would break; only printing keeps them, as they are
-drawn.
+so a failure never damages the file that was there. A signed PDF, whose signatures writing it again would break, is
+copied byte for byte instead, and its annotations, all that may change in it, are written behind (appending.py). Any
+other file written leaves out the signatures that come with the pages of a signed PDF (extracted, merged or added),
+which it would break; only printing keeps them, as they are drawn.
 
 Saving runs in a worker thread: the main thread takes a SavePlan, a copy of all it needs, and keeps working.
 """
@@ -26,6 +26,7 @@ import pikepdf
 
 from penfold.document.annotations import Annotation, AnnotationGroup, group_of, is_state
 from penfold.document.appearance import write_annotation
+from penfold.document.appending import append_changes, check_appended
 from penfold.document.attachments import (
     Attachment,
     embedded_specification,
@@ -45,6 +46,7 @@ from penfold.document.pages import FULL_TURN, Page
 from penfold.document.pdf_values import decoded, number, numbers, pdf_date
 from penfold.document.properties import EditableInformation, settle_metadata, write_information
 from penfold.document.protection import Protection
+from penfold.document.signed_checks import check_only_annotations
 from penfold.document.sources import Spans, locate
 from penfold.errors import SaveError
 from penfold.system import files
@@ -88,7 +90,8 @@ class SavePlan:
         modified: when the document was modified, written as such; None leaves the date the PDF has (printing).
         changed: the file written has changes of its own, not only a new date (an edited document, a flattened copy,
             pages extracted): XMP metadata that cannot be read is then made again (properties.settle_metadata).
-        untouched: a signed PDF as it was opened: saving copies it byte for byte, and nothing else.
+        untouched: a signed PDF as it was opened: saving copies it byte for byte, and writes behind it only what changed
+            in its annotations.
         keeps_signatures: keep the signatures that come with the pages, drawn as they are shown (printing); a file to
             keep leaves them out, as writing it breaks them.
         compact: write the objects of the PDF that are not streams compressed together (object streams, PDF 1.5), which
@@ -144,25 +147,17 @@ def save(plan: SavePlan) -> int:
         SaveError: the PDF could not be written or the result is not valid, or anything else went wrong (its cause
             says what); the target is left as it was.
     """
-    if plan.untouched is not None:
-        try:
-            _copy_safely(plan.untouched, plan.target)
-        except OSError as error:
-            raise SaveError(str(plan.target)) from error
-        return 0
     try:
+        if plan.untouched is not None:
+            _save_signed(plan, plan.untouched)
+            return 0
         opened = plan.sources[0]
         with pikepdf.open(opened.path, password=opened.password) as pdf, _OtherSources(plan.sources) as others:
             failed = _fill_in_forms(pdf, others, plan.form_values)
             originals = list(pdf.pages)
             placed = _arrange_pages(pdf, originals, plan.pages, others)
             deleted = [original for index, original in enumerate(originals) if index not in placed]
-            _change_as_is(plan.as_is, plan.pages, placed)
-            read = _read_objects(placed)
-            _remove_annotations(pdf, plan.removed, placed)
-            written = _write_annotations(pdf, plan.annotations, plan.pages, placed, read)
-            _link_replies(plan.annotations, placed, read, written)
-            _remove_orphan_states(pdf, placed, read)
+            _change_annotations(pdf, plan, placed)
             _write_labels(pdf, plan.pages)
             _remove_fields_of_pages(pdf, deleted)
             _bring_in_forms(pdf, plan.pages, others)
@@ -193,6 +188,39 @@ def save(plan: SavePlan) -> int:
         # whoever saves must hear of it: it says so, and saving can be tried again.
         raise SaveError(str(plan.target)) from error
     return failed
+
+
+def _save_signed(plan: SavePlan, opened: Path) -> None:
+    """Write a signed PDF, as it was opened, with what changed in its annotations behind it; if nothing, only copy it.
+
+    What is written is checked before it is put in place: all that was signed is there, and nothing but annotations is
+    different.
+    """
+    if not (plan.annotations or plan.removed or plan.as_is):
+        _put_in_place(plan.target, lambda temporary: shutil.copyfile(opened, temporary))
+        return
+
+    def write(temporary: Path) -> None:
+        rewritten = append_changes(
+            opened, temporary, lambda pdf: _change_annotations(pdf, plan, dict(enumerate(pdf.pages)))
+        )
+        check_appended(opened, temporary)
+        check_only_annotations(opened, temporary, rewritten)
+
+    _put_in_place(plan.target, write)
+
+
+def _change_annotations(pdf: pikepdf.Pdf, plan: SavePlan, placed: dict[int, pikepdf.Page]) -> None:
+    """Write in the pages, by their source index, what changed in their annotations.
+
+    It runs right after the pages are placed, while their /Annots are still in the order they were read in.
+    """
+    _change_as_is(plan.as_is, plan.pages, placed)
+    read = _read_objects(placed)
+    _remove_annotations(pdf, plan.removed, placed)
+    written = _write_annotations(pdf, plan.annotations, plan.pages, placed, read)
+    _link_replies(plan.annotations, placed, read, written)
+    _remove_orphan_states(pdf, placed, read)
 
 
 class _OtherSources(contextlib.ExitStack):
@@ -830,11 +858,6 @@ def _write_safely(
         _check(temporary, len(plan.pages), password)
 
     _put_in_place(plan.target, write)
-
-
-def _copy_safely(source: Path, target: Path) -> None:
-    """Copy a file byte for byte to a new file next to the target, and put it in the target's place."""
-    _put_in_place(target, lambda temporary: shutil.copyfile(source, temporary))
 
 
 def _put_in_place(target: Path, write: Callable[[Path], object]) -> None:

@@ -2,19 +2,23 @@
 
 Nothing here is signed for real: the certificates and signatures have the right shape but no valid cryptography, which
 is all Penfold needs, as it reads what signatures say without checking them. Lengths are definite (DER) unless a
-piece is built with indefinite=True (BER), as some signing services write them.
+piece is built with indefinite=True (BER), as some signing services write them. What sign_pdf signs does say which bytes
+it covers and their hash.
 """
 
-from collections.abc import Mapping, Sequence
+import hashlib
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 
 import pikepdf
 
+from penfold.document.appending import append_changes
 from tests.sample_pdfs import A4
 
 DATA = "1.2.840.113549.1.7.1"
 SIGNED_DATA = "1.2.840.113549.1.7.2"
+MESSAGE_DIGEST = "1.2.840.113549.1.9.4"
 SIGNING_TIME = "1.2.840.113549.1.9.5"
 TIMESTAMP_TOKEN = "1.2.840.113549.1.9.16.2.14"
 TIMESTAMP_INFO = "1.2.840.113549.1.9.16.1.4"
@@ -259,4 +263,88 @@ def make_pdf_with_signatures(path: Path, *dictionaries: Mapping[str, pikepdf.Obj
     page.Annots = pdf.make_indirect(pikepdf.Array(fields))
     pdf.Root.AcroForm = pdf.make_indirect(pikepdf.Dictionary(Fields=pikepdf.Array(fields), SigFlags=3))
     pdf.save(path)
+    return path
+
+
+# The bytes left in the file for a signature, and what sign_pdf writes first where it goes and where it says what it
+# covers, as neither is known until the rest is written.
+SIGNATURE_ROOM = 4000
+_CONTENTS = b"<" + b"fe" * SIGNATURE_ROOM + b">"
+_BYTE_RANGE = b"[ 0 1111111111 1111111111 1111111111 ]"
+
+
+def signature_over(covered: bytes) -> bytes:
+    """A signature by Ana Pérez that says the hash of what it covers, as they all do."""
+    return simple_signature(signed_attributes=[attribute(MESSAGE_DIGEST, octets(hashlib.sha256(covered).digest()))])
+
+
+def sign_pdf(  # noqa: PLR0913 (each thing a signature may say)
+    path: Path,
+    field: str = "Signature1",
+    *,
+    rect: tuple[float, float, float, float] = (0, 0, 0, 0),
+    certification: int | None = None,
+    lock: int | None = None,
+    signature: Callable[[bytes], bytes] = signature_over,
+) -> Path:
+    """Sign a PDF in its place, by adding to it as signing programs do: what it had stays, other signatures too.
+
+    Args:
+        path: the PDF; it is returned.
+        field: the name of its new signature field, on the first page.
+        rect: where the signature is drawn; without a size, as many have, it is not.
+        certification: make it a certification, that allows this level of changes (DocMDP, 12.8.2.2).
+        lock: the level of changes that the field allows once signed (/Lock with /P, PDF 2.0).
+        signature: what makes the signature, from the bytes it covers.
+    """
+
+    def add(pdf: pikepdf.Pdf) -> None:
+        page = pdf.pages[0].obj
+        value = pdf.make_indirect(
+            pikepdf.Dictionary(
+                Type=pikepdf.Name.Sig,
+                Filter=pikepdf.Name("/Adobe.PPKLite"),
+                SubFilter=pikepdf.Name("/adbe.pkcs7.detached"),
+                M=pikepdf.String("D:20261211090500+01'00'"),
+                ByteRange=pikepdf.Array([0, 1111111111, 1111111111, 1111111111]),
+                Contents=pikepdf.String(b"\xfe" * SIGNATURE_ROOM),
+            )
+        )
+        widget = pikepdf.Dictionary(
+            Type=pikepdf.Name.Annot, Subtype=pikepdf.Name.Widget, FT=pikepdf.Name.Sig, T=pikepdf.String(field), F=132
+        )
+        widget.Rect, widget.V, widget.P = pikepdf.Array(rect), value, page
+        if rect[2] > rect[0]:
+            drawing = pdf.make_stream(b"0 0 1 rg 0 0 100 50 re f", Type=pikepdf.Name.XObject, Subtype=pikepdf.Name.Form)
+            drawing.BBox = pikepdf.Array([0, 0, 100, 50])
+            widget.AP = pikepdf.Dictionary(N=drawing)
+        if certification is not None:
+            limits = pikepdf.Dictionary(Type=pikepdf.Name.TransformParams, P=certification, V=pikepdf.Name("/1.2"))
+            reference = pikepdf.Dictionary(Type=pikepdf.Name.SigRef, TransformMethod=pikepdf.Name.DocMDP)
+            reference.TransformParams = limits
+            value.Reference = pikepdf.Array([reference])
+            pdf.Root.Perms = pikepdf.Dictionary(DocMDP=value)
+        if lock is not None:
+            widget.Lock = pikepdf.Dictionary(Type=pikepdf.Name.SigFieldLock, Action=pikepdf.Name.All, P=lock)
+        widget = pdf.make_indirect(widget)
+        if "/AcroForm" not in pdf.Root:
+            pdf.Root.AcroForm = pdf.make_indirect(pikepdf.Dictionary(Fields=pikepdf.Array()))
+        pdf.Root.AcroForm.SigFlags = 3
+        pdf.Root.AcroForm.Fields.append(widget)
+        if "/Annots" not in page:
+            page.Annots = pikepdf.Array()
+        page.Annots.append(widget)
+
+    unsigned = path.with_name(f"to-sign-{path.name}")
+    append_changes(path, unsigned, add)
+    data = bytearray(unsigned.read_bytes())
+    unsigned.unlink()
+    start = data.rindex(_CONTENTS)
+    end = start + len(_CONTENTS)
+    place = data.rindex(_BYTE_RANGE)
+    ranges = b"[ 0 %d %d %d ]" % (start, end, len(data) - end)
+    data[place : place + len(_BYTE_RANGE)] = ranges.ljust(len(_BYTE_RANGE))
+    made = signature(bytes(data[:start] + data[end:]))
+    data[start + 1 : end - 1] = made.hex().encode().ljust(2 * SIGNATURE_ROOM, b"0")
+    path.write_bytes(data)
     return path

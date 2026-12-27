@@ -637,7 +637,8 @@ class OpenDocument:
         own: XMP metadata that cannot be read is kept as it is (properties.settle_metadata).
 
         A PDF with permissions is saved too, keeping them: its tools only make the changes it allows. A signed PDF is
-        saved as it was opened, byte for byte: nothing in it may change, and writing it again breaks its signatures.
+        saved as it was opened, byte for byte, with what changed in its annotations behind it: writing it again breaks
+        its signatures. It keeps its date: other programs may take a new one for a change in what was signed.
 
         Raises:
             ValueError: flattening was asked of a PDF that does not allow changing its content.
@@ -649,7 +650,7 @@ class OpenDocument:
             self.sources.spans, target or self.path, self.pages, self.bookmarks, self._history.checkpoint()
         )
         if self.signed:
-            return replace(plan, untouched=self._untouched)
+            return replace(self._with_annotation_edits(plan), untouched=self._untouched)
         return replace(
             self._with_annotation_edits(plan),
             form_values=self._filled_in(),

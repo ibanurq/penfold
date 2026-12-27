@@ -50,6 +50,10 @@ class SaveError(PenfoldError):
     """The PDF could not be saved; the file that was there is left as it was."""
 
 
+class AppendError(SaveError):
+    """The PDF cannot be changed by only adding to its file (document/appending.py), as a signed one has to be."""
+
+
 class FileInUseError(SaveError):
     """The file could not be replaced: another program has it open, and the system does not let it be (Windows)."""
 

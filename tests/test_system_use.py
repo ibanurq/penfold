@@ -115,6 +115,8 @@ ACCEPTED_NAMES = {
     "subprocess": frozenset({"CompletedProcess", "TimeoutExpired"}),
     # Reading the text of a message of GLib, which it gives by where it is in memory (penfold/session_log.py).
     "ctypes": frozenset({"string_at"}),
+    # A file seen as if it were in memory, only to read it (asked with access, which every system has).
+    "mmap": frozenset({"ACCESS_READ", "mmap"}),
     "shutil": frozenset({"copy2", "copyfile", "copymode", "move", "rmtree"}),
     "mimetypes": frozenset({"guess_type"}),
     "GLib": frozenset(

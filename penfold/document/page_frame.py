@@ -12,7 +12,7 @@ from penfold.document.geometry import Rectangle, turn_point, turn_rectangle, unt
 from penfold.document.pages import FULL_TURN, QUARTER_TURN
 from penfold.document.pdf_values import number, numbers
 
-# How deep the page tree is followed to find a turn a page inherits.
+# How deep the page tree is followed to find what a page inherits.
 MAX_DEPTH = 32
 # The crop box of a page without a usable one: US Letter.
 LETTER = (0.0, 0.0, 612.0, 792.0)
@@ -28,7 +28,7 @@ class PageFrame:
     @classmethod
     def of(cls, page: pikepdf.Page) -> "PageFrame":
         """The frame of a page of a PDF."""
-        return cls(_crop_box(page), _rotation(page.obj))
+        return cls(_crop_box(page.obj), _rotation(page.obj))
 
     @property
     def size(self) -> tuple[float, float]:
@@ -58,8 +58,8 @@ class PageFrame:
         return left + unturned_x, top - unturned_y
 
 
-def _crop_box(page: pikepdf.Page) -> tuple[float, float, float, float]:
-    corners = numbers(page.cropbox) or []
+def _crop_box(page: pikepdf.Object) -> tuple[float, float, float, float]:
+    corners = numbers(_inherited(page, "/CropBox") or _inherited(page, "/MediaBox")) or []
     if len(corners) != 4:  # noqa: PLR2004 (two corners)
         return LETTER
     x1, y1, x2, y2 = corners
@@ -68,13 +68,22 @@ def _crop_box(page: pikepdf.Page) -> tuple[float, float, float, float]:
 
 
 def _rotation(page: pikepdf.Object) -> int:
-    """Return the page's own turn in degrees (0, 90, 180 or 270), which it may inherit from the page tree (7.7.3.4)."""
-    node: pikepdf.Object | None = page
+    """Return the page's own turn in degrees (0, 90, 180 or 270)."""
+    degrees = int(number(_inherited(page, "/Rotate")) or 0)
+    return degrees % FULL_TURN if degrees % QUARTER_TURN == 0 else 0
+
+
+def _inherited(page: pikepdf.Object, key: str) -> object:
+    """An entry of a page, which it may inherit from the page tree (7.7.3.4); None if it has none.
+
+    That of pikepdf (page.cropbox) writes in the page what it finds, and in a signed PDF only its annotations change.
+    """
+    node: object = page
     for _ in range(MAX_DEPTH):
         if not isinstance(node, pikepdf.Dictionary):
             break
-        if "/Rotate" in node:
-            degrees = int(number(node.get("/Rotate")) or 0)
-            return degrees % FULL_TURN if degrees % QUARTER_TURN == 0 else 0
+        found = node.get(key)
+        if found is not None:
+            return found
         node = node.get("/Parent")
-    return 0
+    return None
