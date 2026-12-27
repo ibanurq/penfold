@@ -48,6 +48,7 @@ install_data(
   'save_failure.py',
   'shortened_label.py',
   'shortcuts_dialog.py',
+  'signed_document.py',
   'sidebar_control.py',
   'size_reducing.py',
   'slideshow.py',

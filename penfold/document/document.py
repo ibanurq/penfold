@@ -12,6 +12,7 @@ import pikepdf
 
 from penfold.document.access_permissions import AccessPermissions
 from penfold.document.annotations import Annotation, AnnotationGroup, Kind, read_annotations
+from penfold.document.appending import can_append
 from penfold.document.attachments import (
     AddedFiles,
     Attachment,
@@ -43,6 +44,7 @@ from penfold.document.properties import (
 )
 from penfold.document.protection import Protection, read_protection
 from penfold.document.saving import SavePlan
+from penfold.document.signature_limits import allows_annotating, signing_limit
 from penfold.document.signatures import Signature, read_signatures
 from penfold.document.size_reduction import ReducePlan
 from penfold.document.sources import (
@@ -115,10 +117,16 @@ class OpenDocument:
         # Opened with the owner password: the PDF's permissions do not bind its owner.
         self.opened_by_owner = pdf.is_encrypted and pdf.owner_password_matched
         self._respects_permissions = True
-        # Signed: one of its fields holds a signature, which saving it would break, so nothing may change it (see
-        # permissions). A merged document, built on a PDF of its own, never is.
+        # Signed: one of its fields holds a signature, so only its annotations may change (see permissions), which are
+        # saved behind what was signed. A merged document, built on a PDF of its own, never is.
         self.signed = source.signed
         self._untouched = source.untouched
+        # The level of changes that those who signed it allow (signature_limits.py), if they say it.
+        self.signing_limit = signing_limit(pdf) if self.signed else None
+        # Known from the start, so that nobody annotates a PDF that cannot be saved then.
+        self._can_be_annotated = source.untouched is None or (allows_annotating(pdf) and can_append(source.untouched))
+        # Whether a signed PDF was already saved under the name chosen for it: its file is then no longer the original.
+        self.saved_in_copy = False
         # What its signatures say, in the order they were made, unchecked (signatures.py).
         self.signatures: list[Signature] = read_signatures(pdf)
         self.bookmarks: list[Bookmark] = read_bookmarks(pdf)
@@ -236,12 +244,14 @@ class OpenDocument:
         """What Penfold lets the user do with the document: every tool asks this.
 
         The PDF's user access permissions while they are respected; everything once they are not, or if the PDF was
-        opened with its owner password. A signed PDF may not be changed in any way, whatever its permissions say: it
-        may only be printed and its text copied, if they allow it (and its pages extracted: see can_extract).
+        opened with its owner password. In a signed PDF only the annotations may change, whatever its permissions say,
+        and not even them if those who signed it do not allow it or it cannot be saved without breaking its signatures;
+        it may be printed and its text copied, if they allow it (and its pages extracted: see can_extract).
         """
         granted = self._granted
         if self.signed:
-            return replace(granted, fill_forms=False, annotate=False, assemble=False, modify=False)
+            annotate = granted.annotate and self._can_be_annotated
+            return replace(granted, fill_forms=False, annotate=annotate, assemble=False, modify=False)
         return granted
 
     @property
@@ -795,6 +805,7 @@ class OpenDocument:
         if plan.modified is not None:
             self.information = replace(self.information, modified=plan.modified)
         self.is_new = False
+        self.saved_in_copy = self.signed
         self._history.mark_saved(plan.checkpoint)
         self._notify(Change.FILE)
 

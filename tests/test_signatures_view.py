@@ -215,7 +215,7 @@ def test_view_signatures_opens_the_panel_on_them(window: "PenfoldWindow", tmp_pa
     assert window.split_view.get_show_sidebar()
     assert window.sidebar.visible_view == "signatures"
     assert window.sidebar.signatures_button.get_active()
-    assert window.signatures_banner.get_revealed()  # it stays: it says the document may not be changed
+    assert not window.signatures_banner.get_revealed()  # An icon in the title takes its place.
 
 
 @pytest.mark.usefixtures("application")  # Its module needs the interface files, which the application loads.

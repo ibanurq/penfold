@@ -63,6 +63,7 @@ penfold/ui/sidebar/bookmarks_view.py
 penfold/ui/sidebar/pages_view.py
 penfold/ui/sidebar/search_view.py
 penfold/ui/sidebar/signatures_view.py
+penfold/ui/signed_document.py
 penfold/ui/size_reducing.py
 penfold/ui/text_recognizing.py
 penfold/ui/window.py

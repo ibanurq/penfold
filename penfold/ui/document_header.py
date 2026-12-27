@@ -28,6 +28,7 @@ class PenfoldDocumentHeader(Adw.Bin):
     __gtype_name__ = "PenfoldDocumentHeader"
 
     title_widget: Adw.WindowTitle = Gtk.Template.Child()
+    signature_icon: Gtk.Image = Gtk.Template.Child()
     protected_icon: Gtk.Image = Gtk.Template.Child()
     page_entry: PenfoldPageEntry = Gtk.Template.Child()
     main_menu_button: Gtk.MenuButton = Gtk.Template.Child()
@@ -57,6 +58,11 @@ class PenfoldDocumentHeader(Adw.Bin):
         else:
             self.title_widget.set_title(mark + document.file_name)
             self.title_widget.set_subtitle("")
+
+    def show_signed(self, notice: str) -> None:
+        """Show an icon in front of the title of a signed PDF, whose tooltip is a notice; without one, hide it."""
+        self.signature_icon.set_visible(bool(notice))
+        self.signature_icon.set_tooltip_text(notice or None)
 
 
 def describe_denied_permissions(permissions: AccessPermissions, *, ignored: bool) -> str:

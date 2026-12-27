@@ -108,7 +108,8 @@ class SidebarControl:
     def _set_up_signatures_view(self) -> None:
         """The Signatures view, offered only for a signed PDF; a click on a signature shows what it says.
 
-        "View Signatures", in the banner of a signed PDF, shows the view, opening the panel if it is hidden.
+        "View Signatures", in the banner of a signed PDF, shows the view, opening the panel if it is hidden (and takes
+        the banner away: signed_document.py).
         """
         self.signatures_view = SignaturesView()
         self.signatures_view.connect(

@@ -42,6 +42,7 @@ from penfold.ui.preferences_dialog import (
     AUTHOR_NAME_KEY,
     RESPECT_INITIAL_VIEW_KEY,
     RESPECT_PERMISSIONS_KEY,
+    SAVE_SIGNED_KEY,
     SHOW_ANNOTATION_BAR_KEY,
 )
 from penfold.ui.respected_view import NO_PANEL, requested_destination, requested_layout, requested_panel
@@ -52,6 +53,7 @@ from penfold.ui.sidebar.bookmarks_view import BookmarksView
 from penfold.ui.sidebar.pages_view import PagesView
 from penfold.ui.sidebar.sidebar import PenfoldSidebar
 from penfold.ui.sidebar_control import SidebarControl
+from penfold.ui.signed_document import SignedNotice
 from penfold.ui.slideshow import Slideshow
 from penfold.ui.welcome_page import PenfoldWelcomePage  # noqa: F401
 from penfold.ui.zoom_controls import PenfoldZoomControls
@@ -75,6 +77,8 @@ DOCUMENT_ACTIONS = {
     "find": ["<Control>f"],
     "find-next": ["<Control>g"],
     "find-previous": ["<Shift><Control>g"],
+    # Ctrl+S: saves, or in a signed PDF whose file is not saved over asks where; the menu item is win.save.
+    "save-shortcut": ["<Control>s"],
     # Ctrl+P: prints, or in a PDF that does not allow it says so; the menu item is win.print.
     "print-shortcut": ["<Control>p"],
     "slideshow": ["F5"],
@@ -87,9 +91,9 @@ EDIT_ACTIONS = {
     "undo": ["<Control>z"],
     "redo": ["<Shift><Control>z"],
 }
-# Saving and printing: on while not saving; saving over the file, unless the PDF is signed; printing, if it allows it.
+# Saving and printing: on while not saving; saving over the file, not that of a signed PDF; printing, if it allows it.
 SAVE_ACTIONS = {
-    "save": ["<Control>s"],
+    "save": [],
     "save-as": ["<Shift><Control>s"],
     "print": [],
 }
@@ -135,6 +139,8 @@ class PenfoldWindow(Adw.ApplicationWindow):
         self._settings.connect(f"changed::{RESPECT_PERMISSIONS_KEY}", self._on_respect_permissions_changed)
         self.slideshow = Slideshow(self, self.document_view, self._show_around_pages)
         self.document_saving = DocumentSaving(self)
+        self._signed_notice = SignedNotice(self)
+        self._settings.connect(f"changed::{SAVE_SIGNED_KEY}", self._on_save_signed_changed)
         # Whether the panel and the annotation bar were shown before the slides hid them.
         self._shown_around = (True, False)
         # The layout the reader chose last, for the documents that do not impose theirs ("Respect Initial View").
@@ -182,6 +188,7 @@ class PenfoldWindow(Adw.ApplicationWindow):
             "first-page": self.document_view.first_page,
             "last-page": self.document_view.last_page,
             "focus-page-entry": self.document_header.page_entry.focus,
+            "save-shortcut": self.document_saving.save_shortcut,
             "print-shortcut": self.document_saving.print_shortcut,
             "slideshow": self.slideshow.start,
             "protection": self._show_protection,
@@ -368,7 +375,9 @@ class PenfoldWindow(Adw.ApplicationWindow):
     def _set_document_actions_enabled(self, enabled: bool) -> None:
         for name in DOCUMENT_ACTIONS:
             self.enable_action(name, enabled)
-        self._show_signed()
+        self._signed_notice.show_document()
+        if self.document is not None and self.document.signed:
+            self.enable_action("protection", False)  # As anything that changes a signed PDF, but for annotating.
         self._update_layout_actions()
         self._update_zoom_actions()
         self._update_edit_actions()
@@ -376,16 +385,6 @@ class PenfoldWindow(Adw.ApplicationWindow):
         self.bookmark_editing.update_actions()
         self.annotating.update_actions()
         self.document_saving.update_actions()
-
-    def _show_signed(self) -> None:
-        """A signed PDF says so on top, as soon as it opens, and has its protection greyed out: nothing may change it.
-
-        The other tools that change it follow its permissions (OpenDocument.permissions).
-        """
-        signed = self.document is not None and self.document.signed
-        self.signatures_banner.set_revealed(signed)
-        if signed:
-            self.enable_action("protection", False)
 
     def _on_annotation_toolbar_shown(self, toolbar: AnnotationToolbar, _property: GObject.ParamSpec) -> None:
         """While the annotation bar is shown, the toasts rise above it."""
@@ -646,6 +645,11 @@ class PenfoldWindow(Adw.ApplicationWindow):
         """Turning "Respect Permissions" on or off applies at once: the lock and the tools follow."""
         if self.document is not None:
             self.document.respect_permissions(settings.get_boolean(key))
+
+    def _on_save_signed_changed(self, _settings: Gio.Settings, _key: str) -> None:
+        """Turning "Save" on or off in signed documents applies at once too."""
+        self._signed_notice.update()
+        self.document_saving.update_actions()
 
     def _close_document(self) -> None:
         self.page_actions.stop_background_work()

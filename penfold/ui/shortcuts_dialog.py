@@ -54,7 +54,7 @@ def shortcut_groups(application: Gtk.Application) -> tuple[ShortcutGroup, ...]:
             _("General"),
             shortcuts(
                 (_("Open a PDF"), "app.open"),
-                (_("Save"), "win.save"),
+                (_("Save"), "win.save-shortcut"),
                 (_("Save as"), "win.save-as"),
                 (_("Print"), "win.print-shortcut"),
                 (_("Undo"), "win.undo"),

@@ -2,6 +2,7 @@
 
 import sys
 from pathlib import Path
+from typing import Any
 
 import pikepdf
 import pytest
@@ -14,6 +15,7 @@ from penfold.document.saving import save
 from penfold.document.sources import SourceFile
 from penfold.errors import SaveError
 from tests.sample_pdfs import allowing, make_pdf, make_signed_pdf
+from tests.sample_signatures import sign_pdf
 
 
 def test_a_field_holding_a_signature_is_found(tmp_path: Path) -> None:
@@ -91,13 +93,22 @@ def test_a_document_knows_it_is_signed(tmp_path: Path) -> None:
     plain.close()
 
 
-def test_nothing_in_a_signed_pdf_may_be_changed_but_its_pages_may_be_extracted(tmp_path: Path) -> None:
+def test_only_the_annotations_of_a_signed_pdf_may_be_changed_and_its_pages_extracted(tmp_path: Path) -> None:
     document = OpenDocument.open(make_signed_pdf(tmp_path / "signed.pdf"))
-    assert document.permissions == AccessPermissions(fill_forms=False, annotate=False, assemble=False, modify=False)
+    assert document.permissions == AccessPermissions(fill_forms=False, annotate=True, assemble=False, modify=False)
     assert document.can_extract
     assert not document.denies_anything  # the lock tells the PDF's permissions only
     document.respect_permissions(False)
-    assert not document.permissions.annotate
+    assert not document.permissions.modify
+    document.close()
+
+
+@pytest.mark.parametrize("limits", [{"certification": 1}, {"certification": 2}, {"lock": 1}, {"lock": 2}])
+def test_not_even_them_if_those_who_signed_it_do_not_allow_it(tmp_path: Path, limits: dict[str, Any]) -> None:
+    document = OpenDocument.open(sign_pdf(make_pdf(tmp_path / "signed.pdf"), **limits))
+    for respected in (True, False):
+        document.respect_permissions(respected)
+        assert not document.permissions.annotate
     document.close()
 
 

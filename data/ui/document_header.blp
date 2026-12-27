@@ -36,9 +36,15 @@ template $PenfoldDocumentHeader: Adw.Bin {
 
     // In a PDF with permissions that deny something, a lock in front of the title, saying what they do not allow:
     // red and closed while they are respected, gray and open while they are ignored (PenfoldDocumentHeader).
+    // Before it, the icon of a signed PDF whose banner was taken away, saying the same (signed_document.py).
     title-widget: Box {
       spacing: 8;
       halign: center;
+
+      Image signature_icon {
+        icon-name: "penfold-certificate-symbolic";
+        visible: false;
+      }
 
       Image protected_icon {
         visible: false;
@@ -81,6 +87,7 @@ menu document_menu {
     item {
       label: _("_Save");
       action: "win.save";
+      // The keys belong to win.save-shortcut, which in a signed PDF opens Save As.
     }
 
     item {

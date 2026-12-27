@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: penfold\n"
 "Report-Msgid-Bugs-To: https://github.com/ibanurq/penfold/issues\n"
-"POT-Creation-Date: 2026-12-25 11:45+0100\n"
+"POT-Creation-Date: 2026-12-27 10:19+0100\n"
 "PO-Revision-Date: 2026-11-18 16:00+0100\n"
 "Last-Translator: ibanurq\n"
 "Language-Team: Spanish\n"
@@ -323,8 +323,8 @@ msgstr "Añadir páginas"
 #: penfold/ui/dialogs/preset_questions.py:31
 #: penfold/ui/dialogs/preset_questions.py:75
 #: penfold/ui/dialogs/protection_dialog.py:133
-#: penfold/ui/dialogs/text_question.py:72 penfold/ui/document_saving.py:376
-#: penfold/ui/extraction.py:95 penfold/ui/preferences_dialog.py:152
+#: penfold/ui/dialogs/text_question.py:72 penfold/ui/document_saving.py:393
+#: penfold/ui/extraction.py:95 penfold/ui/preferences_dialog.py:155
 msgid "_Cancel"
 msgstr "_Cancelar"
 
@@ -340,7 +340,7 @@ msgstr "_Añadir"
 #: data/ui/dialogs/merge_dialog.blp:97
 #: data/ui/dialogs/recognize_text_dialog.blp:76
 #: data/ui/dialogs/recognize_text_dialog.blp:93
-#: data/ui/preferences_dialog.blp:81 data/ui/sidebar/sidebar.blp:47
+#: data/ui/preferences_dialog.blp:87 data/ui/sidebar/sidebar.blp:47
 #: penfold/ui/dialogs/properties_dialog.py:243
 #: penfold/ui/dialogs/protection_dialog.py:499
 #: penfold/ui/sidebar/pages_view.py:297
@@ -690,7 +690,7 @@ msgstr "Baja"
 msgid "Letters lose sharpness"
 msgstr "Las letras pierden nitidez"
 
-#: data/ui/dialogs/save_as_dialog.blp:8 penfold/ui/document_saving.py:107
+#: data/ui/dialogs/save_as_dialog.blp:8 penfold/ui/document_saving.py:124
 msgid "Save As"
 msgstr "Guardar como"
 
@@ -722,62 +722,62 @@ msgstr "Deshacer"
 msgid "Redo"
 msgstr "Rehacer"
 
-#: data/ui/document_header.blp:55 data/ui/sidebar/sidebar.blp:27
+#: data/ui/document_header.blp:61 data/ui/sidebar/sidebar.blp:27
 #: data/ui/window.blp:33
 msgid "Main Menu"
 msgstr "Menú principal"
 
-#: data/ui/document_header.blp:62
+#: data/ui/document_header.blp:68
 msgid "Document Menu"
 msgstr "Menú del documento"
 
-#: data/ui/document_header.blp:73
+#: data/ui/document_header.blp:79
 msgid "_Print…"
 msgstr "_Imprimir…"
 
-#: data/ui/document_header.blp:82 penfold/ui/attachment_editing.py:241
+#: data/ui/document_header.blp:88 penfold/ui/attachment_editing.py:241
 #: penfold/ui/attachment_editing.py:260 penfold/ui/bookmark_editing.py:173
-#: penfold/ui/dialogs/preset_questions.py:32 penfold/ui/document_saving.py:378
+#: penfold/ui/dialogs/preset_questions.py:32 penfold/ui/document_saving.py:395
 msgid "_Save"
 msgstr "_Guardar"
 
-#: data/ui/document_header.blp:87
+#: data/ui/document_header.blp:94
 msgid "Save _As…"
 msgstr "Guardar _como…"
 
-#: data/ui/document_header.blp:94
+#: data/ui/document_header.blp:101
 msgid "_Continuous"
 msgstr "C_ontinuo"
 
-#: data/ui/document_header.blp:99
+#: data/ui/document_header.blp:106
 msgid "_Two Pages"
 msgstr "_Dos páginas"
 
-#: data/ui/document_header.blp:104
+#: data/ui/document_header.blp:111
 msgid "_First Page Alone"
 msgstr "Primera página _sola"
 
-#: data/ui/document_header.blp:111
+#: data/ui/document_header.blp:118
 msgid "F_ull Screen"
 msgstr "Pan_talla completa"
 
-#: data/ui/document_header.blp:116
+#: data/ui/document_header.blp:123
 msgid "Present as Sli_des"
 msgstr "Presentar como dia_positivas"
 
-#: data/ui/document_header.blp:123
+#: data/ui/document_header.blp:130
 msgid "R_educe Size…"
 msgstr "Red_ucir el tamaño…"
 
-#: data/ui/document_header.blp:128
+#: data/ui/document_header.blp:135
 msgid "_Recognize Text…"
 msgstr "_Reconocer texto…"
 
-#: data/ui/document_header.blp:135
+#: data/ui/document_header.blp:142
 msgid "Protection and _Initial View…"
 msgstr "Protección y vista _inicial…"
 
-#: data/ui/document_header.blp:140
+#: data/ui/document_header.blp:147
 msgid "_Properties"
 msgstr "_Propiedades"
 
@@ -851,57 +851,66 @@ msgstr "Respetar la vista inicial"
 msgid "Open Them in New Windows"
 msgstr "Abrirlos en ventanas nuevas"
 
+#: data/ui/preferences_dialog.blp:76
+msgid "Enable “Save” in Digitally Signed Documents"
+msgstr "Activar «Guardar» en documentos con firma digital"
+
 #: data/ui/preferences_dialog.blp:77
+msgid "It overwrites the original document. “Save As” is always available."
+msgstr ""
+"Sobrescribe el documento original. «Guardar como» está siempre disponible."
+
+#: data/ui/preferences_dialog.blp:83
 msgid "Night Mode"
 msgstr "Modo nocturno"
 
-#: data/ui/preferences_dialog.blp:85
+#: data/ui/preferences_dialog.blp:91
 msgid "Black"
 msgstr "Negro"
 
-#: data/ui/preferences_dialog.blp:86
+#: data/ui/preferences_dialog.blp:92
 msgid "Dark Gray"
 msgstr "Gris oscuro"
 
-#: data/ui/preferences_dialog.blp:93 penfold/ui/file_dialogs.py:34
+#: data/ui/preferences_dialog.blp:99 penfold/ui/file_dialogs.py:34
 msgid "Images"
 msgstr "Imágenes"
 
-#: data/ui/preferences_dialog.blp:97
+#: data/ui/preferences_dialog.blp:103
 msgid "Same as Pages"
 msgstr "Igual que las páginas"
 
-#: data/ui/preferences_dialog.blp:98
+#: data/ui/preferences_dialog.blp:104
 msgid "Unchanged"
 msgstr "Sin cambios"
 
-#: data/ui/preferences_dialog.blp:99
+#: data/ui/preferences_dialog.blp:105
 msgid "Dimmed"
 msgstr "Atenuadas"
 
 #. "History" alone is also a field of Properties, translated differently.
-#: data/ui/preferences_dialog.blp:110
+#: data/ui/preferences_dialog.blp:116
 msgctxt "preferences"
 msgid "History"
 msgstr "Historial"
 
-#: data/ui/preferences_dialog.blp:113
+#: data/ui/preferences_dialog.blp:119
 msgid "Documents to Remember"
 msgstr "Documentos a recordar"
 
-#: data/ui/preferences_dialog.blp:114
+#: data/ui/preferences_dialog.blp:120
 msgid "Set to 0 to remember none"
 msgstr "Con 0 no se recuerda ninguno"
 
-#: data/ui/preferences_dialog.blp:125
+#: data/ui/preferences_dialog.blp:131
 msgid "Remember Position"
 msgstr "Recordar posición"
 
-#: data/ui/preferences_dialog.blp:129
+#: data/ui/preferences_dialog.blp:135
 msgid "Start With Last Document"
 msgstr "Iniciar con el último documento"
 
-#: data/ui/preferences_dialog.blp:136
+#: data/ui/preferences_dialog.blp:142
 msgid "Clear History"
 msgstr "Eliminar historial"
 
@@ -934,10 +943,6 @@ msgstr "_Combinar…"
 #: data/ui/window.blp:26
 msgid "Recent Documents"
 msgstr "Documentos recientes"
-
-#: data/ui/window.blp:55
-msgid "Document with digital signatures. Changes are not allowed"
-msgstr "Documento con firmas digitales. No se permiten cambios"
 
 #: data/ui/window.blp:56
 msgid "View Signatures"
@@ -1427,7 +1432,7 @@ msgstr[0] "No se pudo añadir {count} archivo"
 msgstr[1] "No se pudieron añadir {count} archivos"
 
 #: penfold/ui/dialogs/merge_dialog.py:179 penfold/ui/extraction.py:141
-#: penfold/ui/window.py:663
+#: penfold/ui/window.py:667
 msgid "_OK"
 msgstr "_Aceptar"
 
@@ -2197,15 +2202,15 @@ msgstr "Número de serie"
 msgid "Fingerprint (SHA-256)"
 msgstr "Huella (SHA-256)"
 
-#: penfold/ui/document_header.py:65
+#: penfold/ui/document_header.py:71
 msgid "This document does not allow:"
 msgstr "Este documento no permite:"
 
-#: penfold/ui/document_header.py:66
+#: penfold/ui/document_header.py:72
 msgid "They have been ignored as set in Preferences."
 msgstr "Se han ignorado de acuerdo a lo indicado en Preferencias."
 
-#: penfold/ui/document_header.py:66
+#: penfold/ui/document_header.py:72
 msgid "They can be ignored in Preferences."
 msgstr "Se pueden ignorar desde Preferencias."
 
@@ -2236,15 +2241,15 @@ msgid_plural "PDFs merged: {count} pages"
 msgstr[0] "PDF combinados: {count} página"
 msgstr[1] "PDF combinados: {count} páginas"
 
-#: penfold/ui/document_saving.py:106
+#: penfold/ui/document_saving.py:123
 msgid "_flattened.pdf"
 msgstr "_aplanado.pdf"
 
-#: penfold/ui/document_saving.py:133
+#: penfold/ui/document_saving.py:150
 msgid "This PDF does not allow printing"
 msgstr "Este PDF no permite imprimir"
 
-#: penfold/ui/document_saving.py:196
+#: penfold/ui/document_saving.py:213
 #, python-brace-format
 msgid "The value of {count} form field could not be saved"
 msgid_plural "The values of {count} form fields could not be saved"
@@ -2252,16 +2257,16 @@ msgstr[0] "No se pudo guardar el valor de {count} campo del formulario"
 msgstr[1] "No se pudieron guardar los valores de {count} campos del formulario"
 
 #. An exported copy: the document keeps its file and its changes.
-#: penfold/ui/document_saving.py:207
+#: penfold/ui/document_saving.py:224
 #, python-brace-format
 msgid "Flattened copy saved as “{name}”"
 msgstr "Copia aplanada guardada como «{name}»"
 
-#: penfold/ui/document_saving.py:371
+#: penfold/ui/document_saving.py:388
 msgid "Save Changes?"
 msgstr "¿Guardar los cambios?"
 
-#: penfold/ui/document_saving.py:372
+#: penfold/ui/document_saving.py:389
 msgid ""
 "The document contains unsaved changes. If you don’t save them, they will be "
 "permanently lost."
@@ -2269,7 +2274,7 @@ msgstr ""
 "El documento contiene cambios sin guardar. Si no los guardas, se perderán "
 "permanentemente."
 
-#: penfold/ui/document_saving.py:377
+#: penfold/ui/document_saving.py:394
 msgid "_Discard"
 msgstr "_Descartar"
 
@@ -3072,24 +3077,24 @@ msgstr "Lila"
 msgid "Burgundy"
 msgstr "Granate"
 
-#: penfold/ui/preferences_dialog.py:115
+#: penfold/ui/preferences_dialog.py:118
 msgid "Penfold has no access to your home folder"
 msgstr "Penfold no tiene permiso para acceder a tu carpeta personal"
 
-#: penfold/ui/preferences_dialog.py:147
+#: penfold/ui/preferences_dialog.py:150
 msgid "Clear History?"
 msgstr "¿Eliminar el historial?"
 
-#: penfold/ui/preferences_dialog.py:148
+#: penfold/ui/preferences_dialog.py:151
 msgid "This cannot be undone"
 msgstr "Esta acción no se puede deshacer"
 
-#: penfold/ui/preferences_dialog.py:153
+#: penfold/ui/preferences_dialog.py:156
 msgctxt "history"
 msgid "_Clear"
 msgstr "_Eliminar"
 
-#: penfold/ui/preferences_dialog.py:171
+#: penfold/ui/preferences_dialog.py:174
 msgid "Clear"
 msgstr "Borrar"
 
@@ -3366,6 +3371,29 @@ msgstr[1] "{count} resultados"
 msgid "Signature without a name"
 msgstr "Firma sin nombre"
 
+#: penfold/ui/signed_document.py:60
+msgid "Document with digital signatures. Changes are not allowed"
+msgstr "Documento con firmas digitales. No se permiten cambios"
+
+#: penfold/ui/signed_document.py:62
+msgid "Document with digital signatures. Only annotating is allowed"
+msgstr "Documento con firmas digitales. Solo se permite anotar"
+
+#: penfold/ui/signed_document.py:64
+msgid "Document with digital signatures"
+msgstr "Documento con firmas digitales"
+
+#: penfold/ui/signed_document.py:65
+msgid "Document with digital signatures. Changes are saved in a copy"
+msgstr "Documento con firmas digitales. Los cambios se guardan en una copia"
+
+#. Translators: the name proposed for the copy of a signed PDF with its annotations; {name} is the document's file
+#. name without ".pdf".
+#: penfold/ui/signed_document.py:94
+#, python-brace-format
+msgid "{name}_annotated"
+msgstr "{name}_anotado"
+
 #: penfold/ui/size_reducing.py:201
 msgid "Could not reduce the size"
 msgstr "No se pudo reducir el tamaño"
@@ -3418,11 +3446,11 @@ msgstr[0] ""
 msgstr[1] ""
 "Se reconocieron {done} de {count} páginas; las demás no se pudieron reconocer"
 
-#: penfold/ui/window.py:276
+#: penfold/ui/window.py:283
 msgid "_Undo"
 msgstr "_Deshacer"
 
-#: penfold/ui/window.py:334
+#: penfold/ui/window.py:341
 #, python-brace-format
 msgid "{file_name} — Penfold"
 msgstr "{file_name} — Penfold"
