@@ -1305,8 +1305,8 @@ rights some forms carry (a signature that lets other readers fill them in).
   All have Undo. What was made since the PDF was opened leaves nothing behind, and has the usual toasts.
 - **What its signatures say** is shown, never checked: anyone can make a certificate in anyone’s name, so it is what
   each signature claims, not proof. The Signatures view lists them; a click on one opens a window, titled “Signature of
-  …”, that first says “The validity of the signature has not been verified”, with the warning sign in gray, why, and
-  that there are specific tools for it. Then:
+  …”, that first says “Signature not verified”, with the sign of information in gray, and under it “The details included
+  in the signature are shown, but whether it is valid is not checked. To verify it, use a validation tool.” Then:
   - **Signed By:** Name (the holder of its certificate, or else the name the PDF gives); Date and Time According to the
     Program It Was Signed With, from the PDF, or else from inside the signature: the clock of whatever made the
     signature, often a web service rather than the signer’s computer; Date and Time According to the Timestamp, and

@@ -115,7 +115,7 @@ def first_row(dialog: "PenfoldSignatureDialog") -> str:
     return next(row.get_title() for row in descendants(dialog) if isinstance(row, Adw.ActionRow))
 
 
-NOT_VERIFIED = "The validity of the signature has not been verified"
+NOT_VERIFIED = "Signature not verified"
 
 
 def test_a_click_on_a_signature_shows_what_it_says(window: "PenfoldWindow", tmp_path: Path) -> None:

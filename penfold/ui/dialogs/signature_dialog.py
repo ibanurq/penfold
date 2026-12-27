@@ -19,7 +19,8 @@ from penfold.ui.sidebar.signatures_view import signature_name
 
 # Wider than Properties: the names of certificate issuers are long.
 CONTENT_WIDTH = 520
-WARNING_ICON = "dialog-warning-symbolic"
+# An "i" in a circle: "dialog-information-symbolic" is a light bulb.
+NOTICE_ICON = "help-about-symbolic"
 
 
 class PenfoldSignatureDialog(Adw.PreferencesDialog):
@@ -32,7 +33,7 @@ class PenfoldSignatureDialog(Adw.PreferencesDialog):
         """Create the window of a signature; has_signed_file says whether the file it was made in can be shown."""
         super().__init__(title=dialog_title(signature), content_width=CONTENT_WIDTH, search_enabled=False)
         page = Adw.PreferencesPage()
-        page.add(_warning())
+        page.add(_notice())
         signed_by = _group(_("Signed By"), _signature_rows(signature))
         self.signed_file_row = Adw.ButtonRow(title=_("View Signed File"), sensitive=has_signed_file)
         if has_signed_file:
@@ -63,12 +64,17 @@ def dialog_title(signature: Signature) -> str:
     return _("Signature of {name}").format(name=signature.name)
 
 
-def _warning() -> Adw.PreferencesGroup:
-    """The notice on top, with the warning sign in a grey circle: none of it is checked, why, and what to use for it."""
-    reason = _("To be conservative, it was decided not to do so, rather than accept as valid a signature that is not.")
-    advice = _("If you need to verify it, specific signature validation tools are recommended.")
-    row = Adw.ActionRow(title=_("The validity of the signature has not been verified"), subtitle=f"{reason}\n{advice}")
-    icon = Gtk.Image(icon_name=WARNING_ICON, valign=Gtk.Align.CENTER)
+def _notice() -> Adw.PreferencesGroup:
+    """The notice on top: it shows what the signature says, unchecked, and what to use to check it.
+
+    It is how the program works, not a suspicion about the document: hence the sign of information, not of warning.
+    """
+    text = _(
+        "The details included in the signature are shown, but whether it is valid is not checked. "
+        "To verify it, use a validation tool."
+    )
+    row = Adw.ActionRow(title=_("Signature not verified"), subtitle=text)
+    icon = Gtk.Image(icon_name=NOTICE_ICON, valign=Gtk.Align.CENTER)
     icon.add_css_class("attachment-icon")
     row.add_prefix(icon)
     group = Adw.PreferencesGroup()
