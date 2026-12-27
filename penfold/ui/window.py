@@ -133,7 +133,9 @@ class PenfoldWindow(Adw.ApplicationWindow):
         super().__init__(application=application)
         self.document: OpenDocument | None = None
         self.renderer: Renderer | None = None
+        # The notice about the last edit, while it is shown, and where: in the window or over a dialogue.
         self._edit_toast: tuple[Adw.Toast, Command] | None = None
+        self._edit_toast_overlay: Adw.ToastOverlay = self.toast_overlay
         self._settings = Gio.Settings(schema_id=config.APP_ID)
         self._take_remembered_size()
         self._settings.connect(f"changed::{RESPECT_PERMISSIONS_KEY}", self._on_respect_permissions_changed)
@@ -301,7 +303,14 @@ class PenfoldWindow(Adw.ApplicationWindow):
 
         toast.connect("dismissed", forget)
         self._edit_toast = (toast, command)
-        (overlay or self.toast_overlay).add_toast(toast)
+        self._edit_toast_overlay = overlay or self.toast_overlay
+        self._edit_toast_overlay.add_toast(toast)
+
+    def keep_edit_toast(self, overlay: Adw.ToastOverlay) -> None:
+        """Go on showing in the window the notice about an edit, if it was in the overlay of a dialogue now closed."""
+        if self._edit_toast is not None and self._edit_toast_overlay is overlay:
+            toast, command = self._edit_toast
+            self.show_undo_toast(toast.get_title() or "", command)
 
     def _dismiss_stale_edit_toast(self) -> None:
         """Take away the notice about an edit once that edit was undone or another one came after it."""
@@ -485,6 +494,7 @@ class PenfoldWindow(Adw.ApplicationWindow):
             lambda: self.document,
             self.show_toast,
             lambda: self._settings.get_string(AUTHOR_NAME_KEY),
+            keep_toast=self.keep_edit_toast,
             files=self.attachment_editing,
         )
         self.document_view.connect("file-requested", lambda _view, annotation: self._open_file_of(annotation))

@@ -35,6 +35,7 @@ from penfold.document.protection import Protection
 from penfold.ui.dialogs.password_question import permissions_password_question
 from penfold.ui.dialogs.preset_questions import replace_preset_question, save_preset_question
 from penfold.ui.dialogs.protection_pages import OpeningPasswordPage, PermissionsPage, allowed_names
+from penfold.ui.dialogs.window_toasts import window_toasts
 from penfold.ui.presets import Preset, PresetError, Presets
 
 logger = logging.getLogger(__name__)
@@ -110,8 +111,8 @@ class PenfoldProtectionDialog(Adw.Dialog):
         )
         self.banner.connect("button-clicked", lambda _banner: self._ask_permissions_password())
         self.split_view = self._split_view()
-        self.toasts = Adw.ToastOverlay(child=self.split_view)
-        self.set_child(self.toasts)
+        self.set_child(self.split_view)
+        self.toasts = window_toasts(self)
         breakpoint_ = Adw.Breakpoint.new(Adw.BreakpointCondition.parse(COLLAPSE_CONDITION))
         breakpoint_.add_setter(self.split_view, "collapsed", True)
         self.add_breakpoint(breakpoint_)

@@ -112,13 +112,15 @@ class AnnotationEditing:
         show_toast: Callable[[str, Command | None, Adw.ToastOverlay | None], None],
         author: Callable[[], str],
         *,
+        keep_toast: Callable[[Adw.ToastOverlay], None],
         files: "AttachmentEditing",
     ) -> None:
         """Add the menu's actions to the window: its colour, Open Comment…, Edit Text…, Format… and Delete.
 
         Show_toast shows a notice, with Undo if it is about an edit, in the window or in the overlay given (that of the
-        conversation open); author gives the name of the preferences, which replies are written with; files opens,
-        downloads and renames the file of a file attachment.
+        conversation open); author gives the name of the preferences, which replies are written with; keep_toast goes
+        on showing in the window the notice of the overlay of a conversation that has closed; files opens, downloads and
+        renames the file of a file attachment.
         """
         self._window = window
         self._files = files
@@ -126,6 +128,7 @@ class AnnotationEditing:
         self._document_view = document_view
         self._document = document
         self._show_toast = show_toast
+        self._keep_toast = keep_toast
         # The annotation whose menu is open.
         self.annotation: Annotation | None = None
         self.menu: Gtk.PopoverMenu | None = None
@@ -397,6 +400,7 @@ class AnnotationEditing:
         if self.conversation is dialog:
             self.conversation = None
             self._conversation_key = ""
+        self._keep_toast(dialog.toast_overlay)
 
     def edit_text(self) -> None:
         """Edit the text of the text box or callout of the menu, on the page (a comment's, in its conversation)."""
@@ -591,7 +595,7 @@ class AnnotationEditing:
         self._show_toast(notice, command, self._notice_overlay())
 
     def _notice_overlay(self) -> Adw.ToastOverlay | None:
-        """Where notices go: the conversation, if one is open (the window's would be under it), or else the window."""
+        """Where notices go: that of the conversation, if one is open (the window's is under it), or the window's."""
         return None if self.conversation is None else self.conversation.toast_overlay
 
     def _write_text(self, annotation: Annotation, change: Callable[[Annotation], Annotation]) -> None:

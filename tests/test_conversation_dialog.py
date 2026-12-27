@@ -6,7 +6,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 import pytest
-from gi.repository import Gdk, Gio, Gtk
+from gi.repository import Adw, Gdk, Gio, Graphene, Gtk
 
 from penfold import config
 from penfold.document.annotations import LOCKED_FLAG, Annotation, Kind
@@ -167,7 +167,8 @@ def test_its_height_follows_the_card_of_a_reply_and_its_width_stays(window: "Pen
     process_pending_events()
     window.annotation_editing.show_conversation(alone)
     dialog = opened(window)
-    sheet = dialog.toast_overlay
+    sheet = dialog.get_child()
+    assert sheet is not None
 
     def size() -> tuple[int, int]:
         return sheet.get_width(), sheet.get_height()
@@ -338,6 +339,46 @@ def test_deleting_a_reply_keeps_the_dialogue_open_with_its_notice(conversation_w
     assert toast is not None
     assert toast[0].get_title() == "Comment deleted, with 1 reply"
     assert not [item for item in document.annotations if item.kind is Kind.COMMENT]
+
+
+@pytest.mark.parametrize("annotating", [False, True], ids=["reading", "with the annotation bar"])
+def test_its_notices_are_where_those_of_the_window(annotating: bool, conversation_window: "PenfoldWindow") -> None:
+    """At its bottom, over the dialogue, so that Undo can be clicked; and they stay when the dialogue closes."""
+    window = conversation_window
+    window.annotation_toolbar.set_visible(annotating)
+    window.annotation_editing.show_conversation(first_of(window))
+    process_pending_events()
+    dialog = opened(window)
+    footers(dialog)[1].activate_action("message.delete", None)
+    over_dialog = undo_place(window, dialog.toast_overlay)
+    dialog.close()
+    wait_until(lambda: window.annotation_editing.conversation is None)
+    assert undo_place(window, window.toast_overlay) == over_dialog
+    toast = window._edit_toast
+    assert toast is not None
+    assert toast[0].get_title() == "Reply deleted"
+    toast[0].emit("button-clicked")
+    process_pending_events()
+    assert window.document is not None
+    assert LONG_TEXT in [item.text for item in window.document.annotations]
+
+
+def undo_place(window: "PenfoldWindow", overlay: Adw.ToastOverlay) -> tuple[float, float]:
+    """Where the Undo button of the notice in an overlay is in the window, once still: a click there gets to it."""
+    process_pending_events()
+    button = next(child for child in widgets(overlay) if isinstance(child, Gtk.Button) and child.get_label() == "_Undo")
+
+    def centre() -> tuple[float, float]:
+        middle = Graphene.Point().init(button.get_width() / 2, button.get_height() / 2)
+        placed, point = button.compute_point(window, middle)
+        assert placed
+        return point.x, point.y
+
+    wait_until_stable(centre)
+    clicked = window.pick(*centre(), Gtk.PickFlags.DEFAULT)
+    assert clicked is not None
+    assert clicked is button or clicked.is_ancestor(button)
+    return centre()
 
 
 @pytest.mark.usefixtures("named_iban")

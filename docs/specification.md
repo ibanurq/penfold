@@ -491,7 +491,7 @@ What the four list views share:
 |---|---|
 | Short questions (unsaved changes, overwriting) | `AdwAlertDialog`; the destructive answer in red |
 | Asking for a text (a new bookmark’s title, renaming a bookmark) | `AdwAlertDialog` with a text box |
-| Short messages and “Undo” | `AdwToast` at the bottom |
+| Short messages and “Undo” | `AdwToast` at the bottom of the window, also those of a dialog open over it |
 | What a whole document is (signed) | `AdwBanner` under the document header |
 | Open, Save As, choosing a folder, choosing a PDF to add | The system’s file chooser (`GtkFileDialog`) |
 | Merge PDFs, Extract Pages, Add Pages, Print, Reduce Size, Recognize Text | `AdwDialog` with Cancel at the top left and the main button at the top right |
@@ -846,8 +846,9 @@ Preferences as `/T` (`Penfold` if it is empty). Text in `/Contents` is UTF-16.
   (it does not truly protect: it keeps from doing it without meaning to); also for a locked one (see Locks). It writes
   over the card, with its author and its text: Cancel and Apply (Ctrl+Enter applies, Esc cancels); one card is written
   at a time. Delete deletes the comment or the reply and the replies that hang from it (the comment: all of it, and
-  the dialog closes), with a toast that says which (“Reply deleted”, “Comment deleted, with 2 replies”), in the dialog
-  while it stays open; it is grayed out while a lock holds it (see Locks).
+  the dialog closes), with a toast that says which (“Reply deleted”, “Comment deleted, with 2 replies”), at the bottom of
+  the window, as any other, over the dialog, and still there if it closes; it is grayed out while a lock holds it (see
+  Locks).
 
 ### Editing annotations
 

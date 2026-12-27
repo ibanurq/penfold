@@ -24,6 +24,7 @@ from gi.repository import Adw, Gdk, Gio, GLib, Gtk, Pango
 
 from penfold.document.annotations import Annotation
 from penfold.ui.conversation_popover import Messages, conversation_content
+from penfold.ui.dialogs.window_toasts import window_toasts
 
 # Decided by the user: narrower than at first (540), wider than the popover; a comment alone is what is usual.
 CONTENT_WIDTH = 380
@@ -143,9 +144,8 @@ class ConversationDialog(Adw.Dialog):
         # makes it taller. Its width is then that of the content, so it is set here.
         toolbar_view = Adw.ToolbarView(content=self._scrolled, width_request=CONTENT_WIDTH)
         toolbar_view.add_top_bar(Adw.HeaderBar())
-        # Its own notices: those of the window would be under it.
-        self.toast_overlay = Adw.ToastOverlay(child=toolbar_view)
-        self.set_child(self.toast_overlay)
+        self.set_child(toolbar_view)
+        self.toast_overlay = window_toasts(self)
         self._add_undo_keys()
         self.show_messages(messages)
 
