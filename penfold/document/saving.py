@@ -215,7 +215,7 @@ def _change_annotations(pdf: pikepdf.Pdf, plan: SavePlan, placed: dict[int, pike
 
     It runs right after the pages are placed, while their /Annots are still in the order they were read in.
     """
-    _change_as_is(plan.as_is, plan.pages, placed)
+    _change_as_is(pdf, plan.as_is, plan.pages, placed)
     read = _read_objects(placed)
     _remove_annotations(pdf, plan.removed, placed)
     written = _write_annotations(pdf, plan.annotations, plan.pages, placed, read)
@@ -292,12 +292,14 @@ def _remove_annotations(pdf: pikepdf.Pdf, removed: frozenset[tuple[int, int]], p
         if page is None:
             continue
         items = list(_items(page.obj.get("/Annots")))
-        dropped = {item.objgen for position, item in enumerate(items) if position in taken and item.is_indirect}
-        kept = [item for position, item in enumerate(items) if position not in taken and not _popup_of(item, dropped)]
-        page.obj.Annots = pdf.make_indirect(pikepdf.Array(kept))
+        dropped = [item for position, item in enumerate(items) if position in taken]
+        kept: list[object] = [item for position, item in enumerate(items) if position not in taken]
+        page.obj.Annots = pdf.make_indirect(pikepdf.Array(_without_popups_of(dropped, kept)))
 
 
-def _change_as_is(changed: tuple[Annotation, ...], pages: tuple[Page, ...], placed: dict[int, pikepdf.Page]) -> None:
+def _change_as_is(
+    pdf: pikepdf.Pdf, changed: tuple[Annotation, ...], pages: tuple[Page, ...], placed: dict[int, pikepdf.Page]
+) -> None:
     """Change in their pages the annotations only moved, (un)locked or renamed, not their drawing (/AP), which follows.
 
     A file attachment renamed has the new name in its file specification.
@@ -321,7 +323,7 @@ def _change_as_is(changed: tuple[Annotation, ...], pages: tuple[Page, ...], plac
             item["/F"] = annotation.flags
             item["/M"] = pdf_date(None)
         if annotation.file is not None and annotation.file.renamed and isinstance(item, pikepdf.Dictionary):
-            item["/FS"] = _rename_file(item.FS, annotation.file.name)
+            item["/FS"] = _renamed_file(pdf, item.FS, annotation.file.name)
             item["/M"] = pdf_date(None)
 
 
@@ -391,17 +393,21 @@ def _page_attachment_specification(
     item = read.get(annotation.key) if annotation.origin is not None else None
     found = item.get("/FS") if isinstance(item, pikepdf.Dictionary) else None
     if found is not None and attached.renamed:
-        found = _rename_file(found, attached.name)
+        found = _renamed_file(pdf, found, attached.name)
     return found
 
 
-def _rename_file(found: pikepdf.Object, name: str) -> pikepdf.Object:
-    """Give a file specification another name (/UF and /F); one that is only a file's name becomes that name."""
-    if isinstance(found, pikepdf.Dictionary):
-        found.UF = pikepdf.String(name)
-        found.F = pikepdf.String(name)
-        return found
-    return pikepdf.String(name)
+def _renamed_file(pdf: pikepdf.Pdf, found: pikepdf.Object, name: str) -> pikepdf.Object:
+    """A copy of a file specification with another name (/UF and /F); one that is only a file's name is that name.
+
+    The one it had stays as it is: it may be that of a file attached to the whole document too, or of another page.
+    """
+    if not isinstance(found, pikepdf.Dictionary):
+        return pikepdf.String(name)
+    renamed = copy.copy(found)
+    renamed.UF = pikepdf.String(name)
+    renamed.F = pikepdf.String(name)
+    return pdf.make_indirect(renamed)
 
 
 def _read_objects(placed: dict[int, pikepdf.Page]) -> dict[str, pikepdf.Object]:
@@ -713,12 +719,12 @@ def _leave_out_annotations(pdf: pikepdf.Pdf, groups: frozenset[AnnotationGroup])
         if not isinstance(annots, pikepdf.Array):
             continue
         items = list(_items(annots))
-        dropped = {item.objgen for item in items if _print_group(item) in groups}
-        kept = [item for item in _without(items, dropped) if not _popup_of(item, dropped)]
-        page.obj.Annots = pdf.make_indirect(pikepdf.Array(kept))
+        dropped = [item for item in items if _print_group(item) in groups]
+        kept: list[object] = [item for item in items if _print_group(item) not in groups]
+        page.obj.Annots = pdf.make_indirect(pikepdf.Array(_without_popups_of(dropped, kept)))
 
 
-def _print_group(annotation: pikepdf.Object) -> AnnotationGroup | None:
+def _print_group(annotation: object) -> AnnotationGroup | None:
     if not isinstance(annotation, pikepdf.Dictionary) or not isinstance(annotation.get("/Subtype"), pikepdf.Name):
         return None
     return group_of(annotation)
@@ -737,10 +743,15 @@ def _remove_orphan_states(pdf: pikepdf.Pdf, placed: dict[int, pikepdf.Page], rea
             for key, item in read.items()
             if key.partition(":")[0] == str(source_index) and item.is_indirect and item.objgen not in present
         }
-        orphans = {item.objgen for item in _objects(items) if item.is_indirect and _answers(item, deleted)}
-        if orphans:
-            kept = [item for item in _without(items, orphans) if not _popup_of(item, orphans)]
-            page.obj.Annots = pdf.make_indirect(pikepdf.Array(kept))
+        dropped: list[pikepdf.Object] = []
+        kept: list[object] = [*items]
+        # Several states given by the same person answer one another: only the first answers the message (12.5.6.3).
+        while orphans := [item for item in _objects(kept) if _answers(item, deleted)]:
+            dropped += orphans
+            deleted = {item.objgen for item in orphans if item.is_indirect}
+            kept = [item for item in kept if not any(item is orphan for orphan in orphans)]
+        if dropped:
+            page.obj.Annots = pdf.make_indirect(pikepdf.Array(_without_popups_of(dropped, kept)))
 
 
 def _answers(item: pikepdf.Object, deleted: set[tuple[int, int]]) -> bool:
@@ -751,9 +762,24 @@ def _answers(item: pikepdf.Object, deleted: set[tuple[int, int]]) -> bool:
     return isinstance(answered, pikepdf.Dictionary) and answered.is_indirect and answered.objgen in deleted
 
 
-def _popup_of(annotation: object, dropped: set[tuple[int, int]]) -> bool:
-    parent = annotation.get("/Parent") if isinstance(annotation, pikepdf.Dictionary) else None
-    return isinstance(parent, pikepdf.Dictionary) and parent.is_indirect and parent.objgen in dropped
+def _without_popups_of(dropped: Iterable[object], items: list[object]) -> list[object]:
+    """What a page lists but the pop-up windows of the annotations taken out of it.
+
+    A window says whose it is (/Parent), but it may not: then it is that of the annotation that names it (/Popup).
+    """
+    notes = [item for item in dropped if isinstance(item, pikepdf.Dictionary)]
+    parents = {note.objgen for note in notes if note.is_indirect}
+    named = {popup.objgen for note in notes if isinstance(popup := note.get("/Popup"), pikepdf.Dictionary)}
+
+    def goes(item: object) -> bool:
+        if not isinstance(item, pikepdf.Dictionary):
+            return False
+        parent = item.get("/Parent")
+        if isinstance(parent, pikepdf.Dictionary) and parent.is_indirect:
+            return parent.objgen in parents
+        return item.is_indirect and item.objgen in named
+
+    return [item for item in items if not goes(item)]
 
 
 def _write_outline(pdf: pikepdf.Pdf, bookmarks: list[Bookmark], placed: dict[int, pikepdf.Page]) -> None:

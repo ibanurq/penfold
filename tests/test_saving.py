@@ -1,5 +1,6 @@
 """Saving: the PDF changed in place, nothing lost, never a damaged file."""
 
+import copy
 import dataclasses
 import stat
 import sys
@@ -188,6 +189,35 @@ def test_a_deleted_note_of_another_program_is_taken_out_with_its_popup(tmp_path:
         annots = pdf.pages[0].obj.Annots
         assert [annots[index].Subtype for index in range(len(annots))] == [pikepdf.Name.Link]
     assert OpenDocument.open(path).annotations == []
+
+
+@pytest.mark.parametrize("without", ["parent", "number", "number of its own"])
+def test_a_popup_goes_with_its_note_whichever_names_the_other(tmp_path: Path, without: str) -> None:
+    """Its /Parent is optional, and a note without a number (a direct object) cannot be named in it.
+
+    Nor can a popup without one be named by its note: then it is its /Parent that says it.
+    """
+    path = make_rich_pdf(tmp_path / "rich.pdf")
+    add_popup(path)
+    with pikepdf.open(path, allow_overwriting_input=True) as pdf:
+        annots = pdf.pages[4].obj.Annots
+        if without == "number of its own":
+            annots[2] = copy.copy(annots[2])
+        else:
+            del annots[2].Parent
+        if without == "number":
+            annots[1] = copy.copy(annots[1])
+        other = pikepdf.Dictionary(Type=pikepdf.Name.Annot, Subtype=pikepdf.Name.Popup, Rect=[90, 30, 150, 60])
+        annots.append(pdf.make_indirect(other))  # That of no note: it is left as it was.
+        pdf.save(path)
+    document = OpenDocument.open(path)
+    [note] = document.annotations
+    document.execute(DeleteAnnotations(document, [note]))
+    with save_over(document) as pdf:
+        annots = pdf.pages[4].obj.Annots
+        left = [annots[index] for index in range(len(annots))]
+        assert [item.Subtype for item in left] == [pikepdf.Name.Link, pikepdf.Name.Popup]
+        assert left[1].Rect[0] == 90
 
 
 def test_undoing_a_deletion_keeps_the_note_in_the_pdf(document: OpenDocument) -> None:
@@ -505,6 +535,29 @@ def test_changing_a_message_keeps_its_conversation_whole(tmp_path: Path) -> None
         "Yes.": keys["Shall we check this page?"],
         "Thanks.": keys["Yes."],
     }
+
+
+def test_the_states_that_answer_one_another_go_with_their_message(tmp_path: Path) -> None:
+    """As the standard chains those given by the same person: only the first answers the message (12.5.6.3)."""
+    path = make_conversation_pdf(tmp_path / "conversation.pdf")
+    with pikepdf.open(path, allow_overwriting_input=True) as pdf:
+        annots = pdf.pages[0].obj.Annots
+        for state in ("Accepted", "Rejected", "Completed"):
+            chained = pikepdf.Dictionary(
+                Type=pikepdf.Name.Annot, Subtype=pikepdf.Name.Text, Rect=[100, 700, 120, 720], IRT=annots[-1]
+            )
+            chained.State, chained.StateModel = pikepdf.String(state), pikepdf.String("Review")
+            chained.Popup = pdf.make_indirect(
+                pikepdf.Dictionary(Type=pikepdf.Name.Annot, Subtype=pikepdf.Name.Popup, Rect=[130, 600, 310, 720])
+            )
+            annots.append(chained.Popup)
+            annots.append(pdf.make_indirect(chained))
+        pdf.save(path)
+    document = OpenDocument.open(path)
+    first = next(item for item in document.annotations if not item.in_reply_to)
+    document.execute(DeleteAnnotations(document, with_replies(document.annotations, [first])))
+    with save_over(document) as pdf:
+        assert annotations_of(pdf) == []
 
 
 def test_a_changed_reply_still_answers_its_message_and_is_answered(tmp_path: Path) -> None:

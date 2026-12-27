@@ -191,6 +191,31 @@ def test_one_of_another_program_renamed_keeps_its_drawing(document: OpenDocument
         assert str(pdf.pages[0].Annots[0].FS.F) == "cifras.xlsx"
 
 
+@pytest.mark.parametrize("drawn_again", [False, True])
+def test_renaming_one_leaves_that_of_the_document_that_is_the_same_file(tmp_path: Path, drawn_again: bool) -> None:
+    path = make_pdf_with_page_attachment(tmp_path / "shared.pdf")
+    with pikepdf.open(path, allow_overwriting_input=True) as pdf:
+        pdf.Root.Names = pikepdf.Dictionary(EmbeddedFiles=pikepdf.Dictionary())
+        names = pdf.Root.Names.EmbeddedFiles.Names = pikepdf.Array()
+        names.append(pikepdf.String("figures.xlsx"))
+        names.append(pdf.pages[0].obj.Annots[0].FS)
+        pdf.save(path)
+    document = OpenDocument.open(path)
+    found = attachment_of(document)
+    assert found.file is not None
+    renamed = replace(found, file=replace(found.file, name="cifras.xlsx"))
+    document.execute(ChangeAnnotation(document, found, managed_copy(renamed) if drawn_again else renamed))
+    save(document.save_plan(tmp_path / "copy.pdf"))
+    document.close()
+    copied = OpenDocument.open(tmp_path / "copy.pdf")
+    file = attachment_of(copied).file
+    assert file is not None
+    assert file.name == "cifras.xlsx"
+    assert copied.attachment_data(file) == b"cells"
+    assert [attachment.name for attachment in copied.attachments] == ["figures.xlsx"]
+    copied.close()
+
+
 def test_renamed_back_it_is_as_it_was_read(document: OpenDocument) -> None:
     found = attachment_of(document)
     assert found.file is not None
