@@ -735,8 +735,8 @@ msgstr "Menú del documento"
 msgid "_Print…"
 msgstr "_Imprimir…"
 
-#: data/ui/document_header.blp:88 penfold/ui/attachment_editing.py:241
-#: penfold/ui/attachment_editing.py:260 penfold/ui/bookmark_editing.py:173
+#: data/ui/document_header.blp:88 penfold/ui/attachment_editing.py:242
+#: penfold/ui/attachment_editing.py:261 penfold/ui/bookmark_editing.py:173
 #: penfold/ui/dialogs/preset_questions.py:32 penfold/ui/document_saving.py:395
 msgid "_Save"
 msgstr "_Guardar"
@@ -997,12 +997,12 @@ msgstr "Iconos"
 msgid "The image could not be opened"
 msgstr "No se pudo abrir la imagen"
 
-#: penfold/ui/annotating.py:361 penfold/ui/attachment_editing.py:195
+#: penfold/ui/annotating.py:361 penfold/ui/attachment_editing.py:196
 #, python-brace-format
 msgid "Could not read “{name}”"
 msgstr "No se pudo leer «{name}»"
 
-#: penfold/ui/annotation_editing.py:608
+#: penfold/ui/annotation_editing.py:635
 #, python-brace-format
 msgid "Annotation deleted"
 msgid_plural "{count} annotations deleted"
@@ -1010,102 +1010,102 @@ msgstr[0] "Anotación eliminada"
 msgstr[1] "{count} anotaciones eliminadas"
 
 #. Translators: what follows the annotations deleted, as in "2 annotations deleted; 1 locked one was not".
-#: penfold/ui/annotation_editing.py:613 penfold/ui/attachment_editing.py:343
+#: penfold/ui/annotation_editing.py:640 penfold/ui/attachment_editing.py:347
 #, python-brace-format
 msgid "{deleted}; {count} locked one was not"
 msgid_plural "{deleted}; {count} locked ones were not"
 msgstr[0] "{deleted}; {count} bloqueada no"
 msgstr[1] "{deleted}; {count} bloqueadas no"
 
-#: penfold/ui/annotation_editing.py:620
+#: penfold/ui/annotation_editing.py:647
 msgid "Reply deleted"
 msgstr "Respuesta eliminada"
 
-#: penfold/ui/annotation_editing.py:620
+#: penfold/ui/annotation_editing.py:647
 msgid "Comment deleted"
 msgstr "Comentario eliminado"
 
-#: penfold/ui/annotation_editing.py:627
+#: penfold/ui/annotation_editing.py:654
 #, python-brace-format
 msgid "{deleted}, with {count} reply"
 msgid_plural "{deleted}, with {count} replies"
 msgstr[0] "{deleted}, con {count} respuesta"
 msgstr[1] "{deleted}, con {count} respuestas"
 
-#: penfold/ui/annotation_editing.py:634
+#: penfold/ui/annotation_editing.py:661
 #, python-brace-format
 msgid "Locked annotation: not deleted"
 msgid_plural "{count} locked annotations: not deleted"
 msgstr[0] "Anotación bloqueada: no se ha eliminado"
 msgstr[1] "{count} anotaciones bloqueadas: no se han eliminado"
 
-#: penfold/ui/annotation_editing.py:656
+#: penfold/ui/annotation_editing.py:683
 msgid "_Adjust Ends"
 msgstr "_Ajustar extremos"
 
-#: penfold/ui/annotation_editing.py:657
+#: penfold/ui/annotation_editing.py:684
 msgid "_Move and Reshape"
 msgstr "_Mover y cambiar forma"
 
-#: penfold/ui/annotation_editing.py:657
+#: penfold/ui/annotation_editing.py:684
 msgid "_Move and Resize"
 msgstr "_Mover y cambiar tamaño"
 
-#: penfold/ui/annotation_editing.py:658
+#: penfold/ui/annotation_editing.py:685
 msgid "_Move"
 msgstr "_Mover"
 
-#: penfold/ui/annotation_editing.py:685 penfold/ui/attachment_editing.py:351
+#: penfold/ui/annotation_editing.py:712 penfold/ui/attachment_editing.py:355
 #: penfold/ui/dialogs/password_question.py:25
 msgid "_Open"
 msgstr "_Abrir"
 
-#: penfold/ui/annotation_editing.py:686 penfold/ui/attachment_editing.py:352
+#: penfold/ui/annotation_editing.py:713 penfold/ui/attachment_editing.py:356
 msgid "_Download…"
 msgstr "_Descargar…"
 
-#: penfold/ui/annotation_editing.py:688 penfold/ui/attachment_editing.py:353
+#: penfold/ui/annotation_editing.py:715 penfold/ui/attachment_editing.py:357
 #: penfold/ui/sidebar/bookmarks_view.py:126
 msgid "_Rename…"
 msgstr "Ca_mbiar nombre…"
 
-#: penfold/ui/annotation_editing.py:690
+#: penfold/ui/annotation_editing.py:717
 msgid "_Open Comment…"
 msgstr "_Abrir comentario…"
 
-#: penfold/ui/annotation_editing.py:692
+#: penfold/ui/annotation_editing.py:719
 msgid "_Edit Text…"
 msgstr "E_ditar texto…"
 
-#: penfold/ui/annotation_editing.py:694
+#: penfold/ui/annotation_editing.py:721
 msgid "_Format…"
 msgstr "_Formato…"
 
-#: penfold/ui/annotation_editing.py:696
+#: penfold/ui/annotation_editing.py:723
 msgid "Change _Stamp"
 msgstr "Cambiar _sello"
 
-#: penfold/ui/annotation_editing.py:700 penfold/ui/sidebar/pages_view.py:86
+#: penfold/ui/annotation_editing.py:727 penfold/ui/sidebar/pages_view.py:86
 msgid "Rotate _Left"
 msgstr "Girar a la _izquierda"
 
-#: penfold/ui/annotation_editing.py:701 penfold/ui/sidebar/pages_view.py:87
+#: penfold/ui/annotation_editing.py:728 penfold/ui/sidebar/pages_view.py:87
 msgid "Rotate _Right"
 msgstr "Girar a la _derecha"
 
-#: penfold/ui/annotation_editing.py:702
+#: penfold/ui/annotation_editing.py:729
 #: penfold/ui/dialogs/conversation_dialog.py:304
 #: penfold/ui/dialogs/password_question.py:34
 #: penfold/ui/dialogs/protection_dialog.py:109
 msgid "_Unlock"
 msgstr "Des_bloquear"
 
-#: penfold/ui/annotation_editing.py:702
+#: penfold/ui/annotation_editing.py:729
 #: penfold/ui/dialogs/conversation_dialog.py:304
 msgid "_Lock"
 msgstr "_Bloquear"
 
-#: penfold/ui/annotation_editing.py:704 penfold/ui/attachment_editing.py:355
+#: penfold/ui/annotation_editing.py:731 penfold/ui/attachment_editing.py:359
 #: penfold/ui/dialogs/conversation_dialog.py:307
 #: penfold/ui/sidebar/bookmarks_view.py:133 penfold/ui/sidebar/pages_view.py:93
 msgid "_Delete"
@@ -1287,45 +1287,45 @@ msgstr "Color"
 msgid "Choose Tools"
 msgstr "Elegir herramientas"
 
-#: penfold/ui/attachment_editing.py:97
+#: penfold/ui/attachment_editing.py:98
 msgid "Programs and scripts can only be downloaded"
 msgstr "Los programas y los scripts solo se pueden descargar"
 
-#: penfold/ui/attachment_editing.py:131
+#: penfold/ui/attachment_editing.py:132
 #, python-brace-format
 msgid "Could not open “{name}”"
 msgstr "No se pudo abrir «{name}»"
 
-#: penfold/ui/attachment_editing.py:139
+#: penfold/ui/attachment_editing.py:140
 msgid "Download Attachment"
 msgstr "Descargar adjunto"
 
-#: penfold/ui/attachment_editing.py:159
+#: penfold/ui/attachment_editing.py:160
 #, python-brace-format
 msgid "Could not download “{name}”"
 msgstr "No se pudo descargar «{name}»"
 
-#: penfold/ui/attachment_editing.py:166
+#: penfold/ui/attachment_editing.py:167
 msgid "Add Attachments"
 msgstr "Añadir adjuntos"
 
-#: penfold/ui/attachment_editing.py:198
+#: penfold/ui/attachment_editing.py:199
 #, python-brace-format
 msgid "{count} file could not be read"
 msgid_plural "{count} files could not be read"
 msgstr[0] "No se pudo leer {count} archivo"
 msgstr[1] "No se pudieron leer {count} archivos"
 
-#: penfold/ui/attachment_editing.py:241 penfold/ui/attachment_editing.py:260
+#: penfold/ui/attachment_editing.py:242 penfold/ui/attachment_editing.py:261
 #: penfold/ui/bookmark_editing.py:173
 msgid "Rename"
 msgstr "Cambiar nombre"
 
-#: penfold/ui/attachment_editing.py:252
+#: penfold/ui/attachment_editing.py:253
 msgid "An attachment with this name already exists"
 msgstr "Ya hay un adjunto con ese nombre"
 
-#: penfold/ui/attachment_editing.py:339
+#: penfold/ui/attachment_editing.py:343
 #, python-brace-format
 msgid "Attachment deleted"
 msgid_plural "{count} attachments deleted"
@@ -2429,6 +2429,95 @@ msgstr "{percent} %"
 #: penfold/ui/format_popover.py:224 penfold/ui/format_popover.py:226
 msgid "Opacity"
 msgstr "Opacidad"
+
+#: penfold/ui/kept_notices.py:29
+msgid "The previous text is no longer shown, but it is still in the file"
+msgstr "El texto de antes ya no se ve, pero sigue guardado en el archivo"
+
+#: penfold/ui/kept_notices.py:40
+#, python-brace-format
+msgid "The annotation"
+msgid_plural "{count} annotations"
+msgstr[0] "La anotación"
+msgstr[1] "{count} anotaciones"
+
+#: penfold/ui/kept_notices.py:43
+#, python-brace-format
+msgid ""
+"{annotations} and {count} reply are no longer shown, but they are still in "
+"the file"
+msgid_plural ""
+"{annotations} and {count} replies are no longer shown, but they are still in "
+"the file"
+msgstr[0] ""
+"{annotations} y {count} respuesta ya no se ven, pero siguen guardadas en el "
+"archivo"
+msgstr[1] ""
+"{annotations} y {count} respuestas ya no se ven, pero siguen guardadas en el "
+"archivo"
+
+#: penfold/ui/kept_notices.py:49
+#, python-brace-format
+msgid "The annotation is no longer shown, but it is still in the file"
+msgid_plural ""
+"{count} annotations are no longer shown, but they are still in the file"
+msgstr[0] "La anotación ya no se ve, pero sigue guardada en el archivo"
+msgstr[1] ""
+"{count} anotaciones ya no se ven, pero siguen guardadas en el archivo"
+
+#: penfold/ui/kept_notices.py:58
+#, python-brace-format
+msgid "{deleted}; {count} locked one is still shown"
+msgid_plural "{deleted}; {count} locked ones are still shown"
+msgstr[0] "{deleted}; {count} bloqueada sigue a la vista"
+msgstr[1] "{deleted}; {count} bloqueadas siguen a la vista"
+
+#: penfold/ui/kept_notices.py:67
+#, python-brace-format
+msgid "The reply is no longer shown, but it is still in the file"
+msgid_plural ""
+"{count} replies are no longer shown, but they are still in the file"
+msgstr[0] "La respuesta ya no se ve, pero sigue guardada en el archivo"
+msgstr[1] ""
+"{count} respuestas ya no se ven, pero siguen guardadas en el archivo"
+
+#: penfold/ui/kept_notices.py:75
+#, python-brace-format
+msgid ""
+"{count} annotations are no longer shown, but {kept} is still in the file"
+msgid_plural ""
+"{count} annotations are no longer shown, but {kept} are still in the file"
+msgstr[0] ""
+"{count} anotaciones ya no se ven, pero {kept} sigue guardada en el archivo"
+msgstr[1] ""
+"{count} anotaciones ya no se ven, pero {kept} siguen guardadas en el archivo"
+
+#: penfold/ui/kept_notices.py:88
+#, python-brace-format
+msgid ""
+"{count} attachments are no longer shown, but {kept} is still in the document"
+msgid_plural ""
+"{count} attachments are no longer shown, but {kept} are still in the document"
+msgstr[0] ""
+"{count} adjuntos ya no se ven, pero {kept} sigue guardado en el documento"
+msgstr[1] ""
+"{count} adjuntos ya no se ven, pero {kept} siguen guardados en el documento"
+
+#: penfold/ui/kept_notices.py:94
+#, python-brace-format
+msgid "The attachment is no longer shown, but it is still in the document"
+msgid_plural ""
+"{count} attachments are no longer shown, but they are still in the document"
+msgstr[0] "El adjunto ya no se ve, pero sigue guardado en el documento"
+msgstr[1] ""
+"{count} adjuntos ya no se ven, pero siguen guardados en el documento"
+
+#: penfold/ui/kept_notices.py:103
+#, python-brace-format
+msgid "{deleted}; {count} locked attachment is still shown"
+msgid_plural "{deleted}; {count} locked attachments are still shown"
+msgstr[0] "{deleted}; {count} bloqueado sigue a la vista"
+msgstr[1] "{deleted}; {count} bloqueados siguen a la vista"
 
 #. Translators: the names of the languages whose text Penfold can recognize, as they are called in your language.
 #: penfold/ui/language_names.py:15

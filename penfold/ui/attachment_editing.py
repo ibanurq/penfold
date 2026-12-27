@@ -30,6 +30,7 @@ from penfold.ui.annotation_editing import locked_notice
 from penfold.ui.context_menu import SEPARATOR, custom_item, separator, show_context_menu
 from penfold.ui.dialogs.text_question import text_question
 from penfold.ui.file_dialogs import file_dialog
+from penfold.ui.kept_notices import attachments_kept_notice, count_kept
 from penfold.ui.sidebar.attachments_view import AttachmentsView, why_not_downloaded
 
 # What a file's name cannot have on the computer: it names folders.
@@ -285,7 +286,10 @@ class AttachmentEditing:
             commands.append(DeleteAnnotations(document, with_replies(document.annotations, on_pages)))
         command = commands[0] if len(commands) == 1 else Together(commands)
         document.execute(command)
-        self._show_toast(deleted_notice(len(of_document) + len(on_pages), len(kept)), command)
+        in_file = count_kept(document, on_pages)
+        count = len(of_document) + len(on_pages)
+        notice = attachments_kept_notice(count, in_file, len(kept)) if in_file else deleted_notice(count, len(kept))
+        self._show_toast(notice, command)
         return True
 
     def _of_document(self, attachments: list[Attachment]) -> list[Attachment]:

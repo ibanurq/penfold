@@ -778,6 +778,15 @@ class OpenDocument:
         )
         return [annotation for key, annotation in self._read_annotations.items() if key not in unchanged]
 
+    def kept_in_file(self, annotation: Annotation) -> Annotation | None:
+        """The annotation of a signed PDF that one is, or comes from, as it was read; None if it was made since then.
+
+        Its file keeps it, whatever is done with it: all that was signed stays in it. In any other PDF nothing is kept.
+        """
+        if not self.signed or annotation.origin is None:
+            return None
+        return self._read_annotations.get((annotation.page, annotation.origin))
+
     @property
     def shown_annotations(self) -> list[Annotation]:
         """The annotations shown on the pages: all but the replies folded into the icon of their conversation."""

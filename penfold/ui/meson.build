@@ -30,6 +30,7 @@ install_data(
   'form_text.py',
   'form_toggle.py',
   'given_files.py',
+  'kept_notices.py',
   'language_downloads.py',
   'language_names.py',
   'languages.py',

@@ -77,6 +77,13 @@ from penfold.ui.context_menu import COLORS, SEPARATOR, color_row, context_menu, 
 from penfold.ui.dialogs.conversation_dialog import ConversationDialog, MessageActions
 from penfold.ui.document_view import DocumentView
 from penfold.ui.format_popover import UNCOLORED, FormatPopover, has_format
+from penfold.ui.kept_notices import (
+    annotations_kept_notice,
+    count_kept,
+    keeps_text,
+    replies_kept_notice,
+    text_kept_notice,
+)
 from penfold.ui.palette import ANNOTATION_COLORS, color_to_hex, hex_to_color
 from penfold.ui.sidebar.attachments_view import why_not_downloaded
 from penfold.ui.view_pointer import AnnotationClick
@@ -373,7 +380,7 @@ class AnnotationEditing:
     def _change_text(self, message: Annotation, text: str) -> None:
         """Give a message of the conversation another text, as one edit, if its text is not locked."""
         if not message.text_locked:
-            self._change(message, lambda copy: replace(copy, text=text))
+            self._write_text(message, lambda copy: replace(copy, text=text))
 
     def _may_change(self, annotation: Annotation) -> bool:
         """Whether an annotation may be moved or changed but in its text (none, without a document)."""
@@ -546,7 +553,7 @@ class AnnotationEditing:
                 view.set_preview(None)
             renderer.hide_annotations(document.left_out_by_poppler)
             if text and text != annotation.text:
-                self._change(annotation, lambda copy: with_text(copy, text, source_size))
+                self._write_text(annotation, lambda copy: with_text(copy, text, source_size))
 
         editor.on_done = write
 
@@ -570,33 +577,53 @@ class AnnotationEditing:
         deleted = with_replies(document.annotations, chosen)
         command = DeleteAnnotations(document, deleted)
         document.execute(command)
-        # In the conversation, if it is still open (a reply deleted): the window's notices would be under it.
-        overlay = None if self.conversation is None else self.conversation.toast_overlay
         replies = len(deleted) - len(chosen)
-        if from_dialog:
-            notice = message_deleted_notice(chosen[0].key != self._conversation_key, replies)
+        is_reply = from_dialog and chosen[0].key != self._conversation_key
+        in_file = count_kept(document, deleted)
+        if in_file and is_reply:
+            notice = replies_kept_notice(len(deleted), in_file)
+        elif in_file:
+            notice = annotations_kept_notice(len(chosen), replies, in_file, len(kept))
+        elif from_dialog:
+            notice = message_deleted_notice(is_reply, replies)
         else:
             notice = deleted_notice(len(chosen), replies, len(kept))
-        self._show_toast(notice, command, overlay)
+        self._show_toast(notice, command, self._notice_overlay())
 
-    def _change(self, annotation: Annotation, change: Callable[[Annotation], Annotation]) -> None:
-        """Change an annotation as a managed copy: one of a PDF takes Penfold's look (unless it is only moved)."""
+    def _notice_overlay(self) -> Adw.ToastOverlay | None:
+        """Where notices go: the conversation, if one is open (the window's would be under it), or else the window."""
+        return None if self.conversation is None else self.conversation.toast_overlay
+
+    def _write_text(self, annotation: Annotation, change: Callable[[Annotation], Annotation]) -> None:
+        """Give an annotation another text; in a signed PDF, say that the one it had when it was opened is kept."""
+        document = self._document()
+        kept = document is not None and keeps_text(document, annotation)
+        command = self._change(annotation, change)
+        if kept and command is not None:
+            self._show_toast(text_kept_notice(), command, self._notice_overlay())
+
+    def _change(self, annotation: Annotation, change: Callable[[Annotation], Annotation]) -> Command | None:
+        """Change an annotation as a managed copy: one of a PDF takes Penfold's look (unless it is only moved).
+
+        Return the edit made, if any.
+        """
         document = self._document()
         if document is None or not document.permissions.annotate or annotation.only_moved:
-            return
+            return None
         changed = managed_copy(change(managed_copy(annotation) if annotation.drawable else annotation))
         if changed.kind is Kind.CALLOUT:
             changed = self._text_box_as_formatted(changed)  # As tall as its text needs, as Penfold's.
         elif changed.kind is Kind.TEXT_BOX:
             changed = redrawn(changed)
-        if changed != annotation:
-            self._execute_change(document, annotation, changed)
+        return None if changed == annotation else self._execute_change(document, annotation, changed)
 
-    def _execute_change(self, document: OpenDocument, annotation: Annotation, changed: Annotation) -> None:
+    def _execute_change(self, document: OpenDocument, annotation: Annotation, changed: Annotation) -> Command:
         """Change an annotation, and the other comments of its conversation with it, as one edit."""
         page_size = self._page_size(annotation)
         alongside = [] if page_size is None else changed_alongside(document.annotations, annotation, changed, page_size)
-        document.execute(ChangeAnnotation(document, annotation, changed, alongside))
+        command = ChangeAnnotation(document, annotation, changed, alongside)
+        document.execute(command)
+        return command
 
 
 def deleted_notice(count: int, replies: int, kept: int = 0) -> str:
