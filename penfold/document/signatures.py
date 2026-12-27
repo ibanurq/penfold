@@ -146,14 +146,14 @@ def read_signatures(pdf: pikepdf.Pdf) -> list[Signature]:
     """
     found = []
     for position, field in enumerate(signed_fields(pdf)):
-        dictionary = _signature_dictionary(field)
+        dictionary = signature_dictionary(field)
         if dictionary is not None:
             found.append((_covered_end(dictionary), position, _read_signature(dictionary)))
     found.sort(key=lambda entry: entry[:2])
     return [signature for _end, _position, signature in found]
 
 
-def _signature_dictionary(field: pikepdf.Dictionary) -> pikepdf.Dictionary | None:
+def signature_dictionary(field: pikepdf.Dictionary) -> pikepdf.Dictionary | None:
     """The signature dictionary of a field: its /V, or that of the nearest ancestor that has one (12.7.4.5)."""
     node: object = field
     for _ in range(MAX_DEPTH):

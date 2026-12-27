@@ -1,7 +1,8 @@
 """What is checked of a signed PDF once its annotations are written behind it, before it is put in place.
 
 Only its annotations may have changed: not the content of its pages, nor their form fields, nor its signatures as they
-are drawn (both are annotations too, of the type /Widget), nor anything else of the document.
+are drawn (both are annotations too, of the type /Widget), nor anything else of the document. And nothing at all if
+those who signed it are against annotating it, whatever the tools let do.
 """
 
 import copy
@@ -12,6 +13,7 @@ import pikepdf
 
 from penfold.document.appending import ObjectId, open_as_it_is
 from penfold.document.pdf_values import name
+from penfold.document.signature_limits import allows_annotating
 from penfold.errors import AppendError
 
 # The annotations that Penfold never changes: the form fields and the signatures, and the links.
@@ -27,10 +29,13 @@ def check_only_annotations(opened: Path, written: Path, rewritten: frozenset[Obj
         rewritten: the objects of the PDF written again.
 
     Raises:
-        AppendError: something else changed.
+        AppendError: something else changed, or those who signed it do not allow changing its annotations.
         pikepdf.PdfError: a file cannot be read as a PDF.
     """
     with open_as_it_is(opened) as before, open_as_it_is(written) as after:
+        if not allows_annotating(before):
+            message = f"those who signed {opened} do not allow annotating it"
+            raise AppendError(message)
         may_change = {key for page in before.pages for key in _that_may_change(page.obj)}
         if not rewritten <= may_change:
             message = f"{written} has changes in {sorted(rewritten - may_change)}, which are not annotations"

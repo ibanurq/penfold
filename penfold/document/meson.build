@@ -32,6 +32,7 @@ install_data(
   'protection.py',
   'reshaping.py',
   'saving.py',
+  'signature_limits.py',
   'signatures.py',
   'signed_checks.py',
   'size_reduction.py',
