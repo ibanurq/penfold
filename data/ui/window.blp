@@ -51,9 +51,9 @@ template $PenfoldWindow: Adw.ApplicationWindow {
             $PenfoldDocumentHeader document_header {}
 
             [top]
-            // What it says of a signed PDF is in signed_document.py.
+            // What it says of a signed PDF, and its button, are in signed_document.py; a name in it may have "&" or "<".
             Adw.Banner signatures_banner {
-              button-label: _("View Signatures");
+              use-markup: false;
             }
 
             content: Overlay document_overlay {

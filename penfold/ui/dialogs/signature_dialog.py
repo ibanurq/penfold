@@ -2,15 +2,18 @@
 
 Nothing in it is checked, and the window says so first. It only shows, so it closes with its X, as Properties. Rows
 without a value are left out, and so is the certificate's group if the signature comes with none that can be read;
-the timestamp row says when there is none, as its absence matters.
+the timestamp row says when there is none, as its absence matters. The name of each time says whose clock it is.
+
+"View Signed File" asks to show the file in which the signature was made; if it cannot be got back, it is greyed out.
 """
 
 from gettext import gettext as _
 from gettext import pgettext
+from typing import ClassVar
 
-from gi.repository import Adw, Gtk
+from gi.repository import Adw, GObject, Gtk
 
-from penfold.document.signatures import Certificate, Signature, Timestamp
+from penfold.document.signatures import Certificate, Signature
 from penfold.ui.dialogs.properties_dialog import format_date, format_day, property_row
 from penfold.ui.sidebar.signatures_view import signature_name
 
@@ -23,20 +26,34 @@ class PenfoldSignatureDialog(Adw.PreferencesDialog):
     """Shows what one signature says."""
 
     __gtype_name__ = "PenfoldSignatureDialog"
+    __gsignals__: ClassVar = {"signed-file-requested": (GObject.SignalFlags.RUN_FIRST, None, ())}
 
-    def __init__(self, signature: Signature) -> None:
-        """Create the window of a signature."""
+    def __init__(self, signature: Signature, *, has_signed_file: bool) -> None:
+        """Create the window of a signature; has_signed_file says whether the file it was made in can be shown."""
         super().__init__(title=dialog_title(signature), content_width=CONTENT_WIDTH, search_enabled=False)
         page = Adw.PreferencesPage()
         page.add(_warning())
-        for title, rows in groups(signature):
-            shown = [(name, value) for name, value in rows if value]
-            if shown:
-                group = Adw.PreferencesGroup(title=title)
-                for name, value in shown:
-                    group.add(property_row(name, value))
-                page.add(group)
+        signed_by = _group(_("Signed By"), _signature_rows(signature))
+        self.signed_file_row = Adw.ButtonRow(title=_("View Signed File"), sensitive=has_signed_file)
+        if has_signed_file:
+            self.signed_file_row.add_css_class("suggested-action")
+        else:
+            self.signed_file_row.set_tooltip_text(_("The signed file cannot be recovered"))
+        self.signed_file_row.connect("activated", lambda _row: self.emit("signed-file-requested"))
+        signed_by.add(self.signed_file_row)
+        page.add(signed_by)
+        if signature.certificate is not None:
+            page.add(_group(_("Certificate Details"), _certificate_rows(signature.certificate)))
         self.add(page)
+
+
+def _group(title: str, rows: list[tuple[str, str | None]]) -> Adw.PreferencesGroup:
+    """A group of rows, each a name and a value; those without a value are left out."""
+    group = Adw.PreferencesGroup(title=title)
+    for name, value in rows:
+        if value:
+            group.add(property_row(name, value))
+    return group
 
 
 def dialog_title(signature: Signature) -> str:
@@ -47,8 +64,10 @@ def dialog_title(signature: Signature) -> str:
 
 
 def _warning() -> Adw.PreferencesGroup:
-    """The notice on top, with the warning sign in a grey circle: none of it is checked."""
-    row = Adw.ActionRow(title=_("This signature has not been checked"))
+    """The notice on top, with the warning sign in a grey circle: none of it is checked, why, and what to use for it."""
+    reason = _("To be conservative, it was decided not to do so, rather than accept as valid a signature that is not.")
+    advice = _("If you need to verify it, specific signature validation tools are recommended.")
+    row = Adw.ActionRow(title=_("The validity of the signature has not been verified"), subtitle=f"{reason}\n{advice}")
     icon = Gtk.Image(icon_name=WARNING_ICON, valign=Gtk.Align.CENTER)
     icon.add_css_class("attachment-icon")
     row.add_prefix(icon)
@@ -57,50 +76,36 @@ def _warning() -> Adw.PreferencesGroup:
     return group
 
 
-def groups(signature: Signature) -> list[tuple[str, list[tuple[str, str | None]]]]:
-    """Each group's title and its rows, as a name and a value (None or empty to leave the row out)."""
-    signed = [
+def _signature_rows(signature: Signature) -> list[tuple[str, str | None]]:
+    """The rows of who signed: names and values (None or empty to leave the row out)."""
+    timestamp = signature.timestamp
+    if timestamp is None:
+        # Translators: the signature carries no timestamp.
+        stamped: list[tuple[str, str | None]] = [(_("Timestamp"), pgettext("timestamp", "None"))]
+    else:
+        stamped = [
+            (_("Date and Time According to the Timestamp"), format_date(timestamp.time)),
+            (_("Timestamp Issued By"), timestamp.issuer),
+        ]
+    return [
         (_("Name"), signature.name),
-        (_("Date and Time"), _signing_time(signature)),
-        (_("Timestamp"), _timestamp(signature.timestamp)),
+        # Translators: the time a signature says it was made, by the clock of the program (or web service) that made it.
+        (_("Date and Time According to the Program It Was Signed With"), format_date(signature.signed_at)),
+        *stamped,
         (_("Reason"), signature.reason),
         (_("Location"), signature.location),
     ]
-    return [(_("Signed By"), signed), (_("Certificate Details"), _certificate_rows(signature.certificate))]
 
 
-def _signing_time(signature: Signature) -> str | None:
-    """When it was signed, saying that this is the time of the program it was signed with (a web service, often)."""
-    shown = format_date(signature.signed_at)
-    if shown is None:
-        return None
-    # Translators: the time a signature says it was made, by the clock of the program (or web service) that made it.
-    return _("{date} (according to the program it was signed with)").format(date=shown)
-
-
-def _timestamp(timestamp: Timestamp | None) -> str:
-    """When the timestamp says the signature existed, and who issued it; that there is none, if so."""
-    if timestamp is None:
-        # Translators: the signature carries no timestamp.
-        return pgettext("timestamp", "None")
-    shown = format_date(timestamp.time) or ""
-    if not timestamp.issuer:
-        return shown
-    # Translators: a timestamp's time, then who issued it (such as "December 11, 2026, 09:05 (Izenpe)").
-    return _("{date} ({issuer})").format(date=shown, issuer=timestamp.issuer)
-
-
-def _certificate_rows(certificate: Certificate | None) -> list[tuple[str, str | None]]:
-    """The rows of the certificate's group; none without a certificate."""
-    if certificate is None:
-        return []
+def _certificate_rows(certificate: Certificate) -> list[tuple[str, str | None]]:
+    """The rows of the certificate's group."""
     return [
         (_("Holder"), certificate.holder),
         (_("Issued By"), certificate.issuer),
         (_("Valid From"), format_day(certificate.valid_from)),
         (_("Valid Until"), format_day(certificate.valid_until)),
         (_("Serial Number"), certificate.serial_number),
-        (_("Fingerprint (SHA-256)"), in_two_lines(certificate.fingerprint)),
+        (_("Certificate Fingerprint (SHA-256)"), in_two_lines(certificate.fingerprint)),
     ]
 
 

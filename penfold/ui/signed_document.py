@@ -4,6 +4,9 @@ A banner on top says what may be done with it as soon as it opens. "View Signatu
 takes the banner away, and an icon in front of the title goes on saying the same, in its tooltip. Its changes, only in
 its annotations, are kept in another file, so that the one that came signed stays as it is, unless Preferences say to
 save over it.
+
+"View Signed File", in the window of a signature, shows the file in which it was made, in another window and only to be
+read: its banner says whose signature it is, and Save As saves it as it was, byte for byte.
 """
 
 import re
@@ -44,10 +47,14 @@ class SignedNotice:
         document = self._window.document
         signed = document is not None and document.signed
         notice = signed_notice(document) if document is not None and signed else ""
+        is_version = document is not None and document.signed_version is not None
+        banner = self._window.signatures_banner
         if signed:  # Without a document, the banner keeps its text while it goes.
-            self._window.signatures_banner.set_title(notice)
-        self._window.signatures_banner.set_revealed(signed and not self._seen)
-        self._window.document_header.show_signed(notice if self._seen else "")
+            banner.set_title(notice)
+            banner.set_button_label(None if is_version else _("View Signatures"))
+        # That of a signed version stays: whoever reads it has to know what it is.
+        banner.set_revealed(signed and (is_version or not self._seen))
+        self._window.document_header.show_signed(notice if is_version or self._seen else "")
 
     def _on_signatures_viewed(self, _banner: object) -> None:
         self._seen = True
@@ -55,7 +62,12 @@ class SignedNotice:
 
 
 def signed_notice(document: OpenDocument) -> str:
-    """What may be done with a signed PDF, in a sentence."""
+    """What may be done with a signed PDF, in a sentence; of a signed version of one, whose signature it is."""
+    if document.signed_version is not None:
+        name = document.signed_version.name
+        if not name:
+            return _("Signed version, not verified. Read-only")
+        return _("Version signed by {name}, not verified. Read-only").format(name=name)
     if not document.permissions.annotate:
         return _("Document with digital signatures. Changes are not allowed")
     if document.signing_limit is not None:
@@ -63,6 +75,19 @@ def signed_notice(document: OpenDocument) -> str:
     if _saves_signed():
         return _("Document with digital signatures")
     return _("Document with digital signatures. Changes are saved in a copy")
+
+
+def shown_file_name(document: OpenDocument) -> str:
+    """The file name a window shows for a document: that of a signed version says that it is one."""
+    if document.signed_version is None:
+        return document.file_name
+    return _signed_version_name(document.file_name)
+
+
+def _signed_version_name(name: str) -> str:
+    # Translators: the file in which a signature of a PDF was made, in the title of its window ("contract.pdf (signed
+    # version)") and in the name proposed to save it apart ("contract (signed version).pdf").
+    return _("{file_name} (signed version)").format(file_name=name)
 
 
 def saves_over(document: OpenDocument) -> bool:
@@ -84,9 +109,11 @@ def proposed_path(document: OpenDocument) -> Path:
     """The file Save As proposes for a document: its own, or for a signed PDF with changes, one next to it.
 
     "contract.pdf" gives "contract_annotated.pdf", or "contract_annotated (2).pdf" if it is taken; a copy annotated
-    another day, already named so, gives the next number.
+    another day, already named so, gives the next number. For a signed version, "contract (signed version).pdf".
     """
     path = document.path
+    if document.signed_version is not None:
+        return path.with_name(free_name(f"{_signed_version_name(path.stem)}.pdf", _names_beside(path)))
     if not document.signed or document.saved_in_copy or not document.is_modified:
         return path
     # Translators: the name proposed for the copy of a signed PDF with its annotations; {name} is the document's file

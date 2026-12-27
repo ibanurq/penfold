@@ -115,6 +115,9 @@ def first_row(dialog: "PenfoldSignatureDialog") -> str:
     return next(row.get_title() for row in descendants(dialog) if isinstance(row, Adw.ActionRow))
 
 
+NOT_VERIFIED = "The validity of the signature has not been verified"
+
+
 def test_a_click_on_a_signature_shows_what_it_says(window: "PenfoldWindow", tmp_path: Path) -> None:
     from penfold.ui.dialogs.properties_dialog import format_date, format_day
 
@@ -132,18 +135,20 @@ def test_a_click_on_a_signature_shows_what_it_says(window: "PenfoldWindow", tmp_
     assert open_and_wait(window, path)
     dialog = open_signature(window)
     assert dialog.get_title() == "Signature of Ana Pérez"
-    assert first_row(dialog) == "This signature has not been checked"
+    assert first_row(dialog) == NOT_VERIFIED
     rows = property_rows(dialog)
     signed_by = rows["Signed By"]
-    assert list(signed_by) == ["Name", "Date and Time", "Timestamp", "Reason", "Location"]
-    assert signed_by["Name"] == "Ana Pérez"
-    assert (
-        signed_by["Date and Time"]
-        == f"{format_date(datetime(2026, 12, 11, 8, 5, 14, tzinfo=UTC))} (according to the program it was signed with)"
-    )
-    assert signed_by["Timestamp"] == f"{format_date(datetime(2026, 12, 11, 8, 5, 26, tzinfo=UTC))} (Sellos de prueba)"
-    assert signed_by["Reason"] == "Conformidad"
-    assert signed_by["Location"] == "Vitoria-Gasteiz"
+    assert list(signed_by.items()) == [
+        ("Name", "Ana Pérez"),
+        (
+            "Date and Time According to the Program It Was Signed With",
+            format_date(datetime(2026, 12, 11, 8, 5, 14, tzinfo=UTC)),
+        ),
+        ("Date and Time According to the Timestamp", format_date(datetime(2026, 12, 11, 8, 5, 26, tzinfo=UTC))),
+        ("Timestamp Issued By", "tsa.example"),
+        ("Reason", "Conformidad"),
+        ("Location", "Vitoria-Gasteiz"),
+    ]
     certificate = rows["Certificate Details"]
     assert list(certificate) == [
         "Holder",
@@ -151,13 +156,13 @@ def test_a_click_on_a_signature_shows_what_it_says(window: "PenfoldWindow", tmp_
         "Valid From",
         "Valid Until",
         "Serial Number",
-        "Fingerprint (SHA-256)",
+        "Certificate Fingerprint (SHA-256)",
     ]
     assert certificate["Holder"] == "Ana Pérez"
     assert certificate["Issued By"] == "Entidad de prueba"
     assert certificate["Valid From"] == format_day(datetime(2025, 3, 3, tzinfo=UTC))
     assert certificate["Serial Number"] == "5A 3F 0C"
-    first, second = certificate["Fingerprint (SHA-256)"].split("\n")
+    first, second = certificate["Certificate Fingerprint (SHA-256)"].split("\n")
     assert first.endswith(":")
     assert len(first.split(":")) == 17
     assert len(second.split(":")) == 16
@@ -192,11 +197,20 @@ def test_a_signature_without_a_timestamp_says_so_and_leaves_out_what_it_does_not
     dialog.force_close()
 
 
+def test_a_timestamp_whose_issuer_cannot_be_read_leaves_its_row_out(window: "PenfoldWindow", tmp_path: Path) -> None:
+    token = timestamp_token(generalized_time("20261211080526Z"), with_certificate=False)
+    contents = pikepdf.String(simple_signature(unsigned_attributes=[attribute(TIMESTAMP_TOKEN, token)]))
+    assert open_and_wait(window, make_pdf_with_signatures(tmp_path / "signed.pdf", {"Contents": contents}))
+    dialog = open_signature(window)
+    assert list(property_rows(dialog)["Signed By"]) == ["Name", "Date and Time According to the Timestamp"]
+    dialog.force_close()
+
+
 def test_a_signature_that_cannot_be_read_shows_only_the_notice(window: "PenfoldWindow", tmp_path: Path) -> None:
     assert open_and_wait(window, make_pdf_with_signatures(tmp_path / "signed.pdf", {"Contents": pikepdf.String(b"")}))
     dialog = open_signature(window)
     assert dialog.get_title() == "Signature without a name"
-    assert first_row(dialog) == "This signature has not been checked"
+    assert first_row(dialog) == NOT_VERIFIED
     rows = property_rows(dialog)
     assert rows["Signed By"] == {"Timestamp": "None"}
     assert "Certificate Details" not in rows

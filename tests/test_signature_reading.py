@@ -142,10 +142,11 @@ def test_m_comes_before_the_signing_time_inside_the_signature(tmp_path: Path) ->
     assert signature.signed_at == datetime(2026, 12, 11, 9, tzinfo=ONE_HOUR)
 
 
-def test_the_timestamp_says_when_and_who_issued_its_certificate(tmp_path: Path) -> None:
+def test_the_timestamp_says_when_and_who_issued_it(tmp_path: Path) -> None:
     token = timestamp_token(generalized_time("20261211080526.539Z"))
     signature = read_one(tmp_path, simple_signature(unsigned_attributes=[attribute(TIMESTAMP_TOKEN, token)]))
-    assert signature.timestamp == Timestamp(datetime(2026, 12, 11, 8, 5, 26, tzinfo=UTC), "Sellos de prueba")
+    # The holder of its certificate: whoever gave them that certificate did not issue the timestamp.
+    assert signature.timestamp == Timestamp(datetime(2026, 12, 11, 8, 5, 26, tzinfo=UTC), "tsa.example")
 
 
 def test_a_timestamp_whose_certificate_is_not_there_has_no_issuer(tmp_path: Path) -> None:
@@ -157,7 +158,7 @@ def test_a_timestamp_whose_certificate_is_not_there_has_no_issuer(tmp_path: Path
 def test_a_document_timestamp_is_a_timestamp(tmp_path: Path) -> None:
     contents = timestamp_token(generalized_time("20261211080526Z"))
     signature = read_one(tmp_path, contents, SubFilter=pikepdf.Name("/ETSI.RFC3161"))
-    assert signature.timestamp == Timestamp(datetime(2026, 12, 11, 8, 5, 26, tzinfo=UTC), "Sellos de prueba")
+    assert signature.timestamp == Timestamp(datetime(2026, 12, 11, 8, 5, 26, tzinfo=UTC), "tsa.example")
     assert signature.name == "tsa.example"
 
 

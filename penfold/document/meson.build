@@ -35,6 +35,7 @@ install_data(
   'signature_limits.py',
   'signatures.py',
   'signed_checks.py',
+  'signed_file.py',
   'size_reduction.py',
   'smaller_images.py',
   'sounds.py',

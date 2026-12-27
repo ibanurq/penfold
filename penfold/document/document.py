@@ -46,6 +46,7 @@ from penfold.document.protection import Protection, read_protection
 from penfold.document.saving import SavePlan
 from penfold.document.signature_limits import allows_annotating, signing_limit
 from penfold.document.signatures import Signature, read_signatures
+from penfold.document.signed_file import signed_length, write_signed_file
 from penfold.document.size_reduction import ReducePlan
 from penfold.document.sources import (
     SourceFile,
@@ -53,9 +54,10 @@ from penfold.document.sources import (
     SourceSpan,
     check_assembly,
     locate,
+    read_error,
     unforeseen_open_error,
 )
-from penfold.errors import AssemblyNotAllowedError, PenfoldError
+from penfold.errors import AssemblyNotAllowedError, DamagedPdfError, PenfoldError
 
 # The PDF/A conformance whose standard, of PDF 1.4, forbids writing the objects of a PDF compressed together.
 WITHOUT_OBJECT_STREAMS = "PDF/A-1"
@@ -98,13 +100,17 @@ class OpenDocument:
     a command run through execute, so it can be undone, and every change is announced to the listeners.
     """
 
-    def __init__(self, path: Path, source: SourceFile, *, is_new: bool = False) -> None:
+    def __init__(
+        self, path: Path, source: SourceFile, *, is_new: bool = False, signed_version: Signature | None = None
+    ) -> None:
         """Wrap a PDF already copied and opened; use OpenDocument.open to open a file, or merge to merge several.
 
-        A new document (merged) is not saved yet: path is where it is proposed to save it.
+        A new document (merged) is not saved yet: path is where it is proposed to save it. The file a signature of a PDF
+        was made in (open_signed_file) is a signed version of it: path is that of the PDF.
         """
         self.path = path
         self.is_new = is_new
+        self.signed_version = signed_version
         # A merged document is built on an empty PDF of its own: it has no information or version worth showing.
         self._merged = is_new
         self.sources = Sources(source)
@@ -124,7 +130,9 @@ class OpenDocument:
         # The level of changes that those who signed it allow (signature_limits.py), if they say it.
         self.signing_limit = signing_limit(pdf) if self.signed else None
         # Known from the start, so that nobody annotates a PDF that cannot be saved then.
-        self._can_be_annotated = source.untouched is None or (allows_annotating(pdf) and can_append(source.untouched))
+        self._can_be_annotated = signed_version is None and (
+            source.untouched is None or (allows_annotating(pdf) and can_append(source.untouched))
+        )
         # Whether a signed PDF was already saved under the name chosen for it: its file is then no longer the original.
         self.saved_in_copy = False
         # What its signatures say, in the order they were made, unchecked (signatures.py).
@@ -164,12 +172,44 @@ class OpenDocument:
             DocumentOpenError: the file cannot be read or is not a PDF, or reading it went wrong for a reason not
                 foreseen (sources.unforeseen_open_error); a subclass says why, as far as it is known.
         """
-        source = SourceFile(path, password)
+        return cls._of_source(path, SourceFile(path, password))
+
+    @classmethod
+    def _of_source(cls, path: Path, source: SourceFile, signed_version: Signature | None = None) -> Self:
         try:
-            return cls(path, source)
+            return cls(path, source, signed_version=signed_version)
         except Exception as error:
             source.close()
             raise unforeseen_open_error(path) from error
+
+    def has_signed_file(self, signature: Signature) -> bool:
+        """Whether the file in which a signature was made can be got back from the PDF (signed_file.py)."""
+        return self._untouched is not None and signed_length(self._untouched, signature.covered) is not None
+
+    def open_signed_file(self, signature: Signature) -> Self:
+        """Open the file in which a signature was made, as it was then, to be read and saved apart.
+
+        Nothing in it can be changed, not even its annotations: it is to see what was signed.
+
+        Raises:
+            DocumentOpenError: it cannot be got back (has_signed_file), or opened; a subclass says why.
+        """
+        length = None if self._untouched is None else signed_length(self._untouched, signature.covered)
+        if self._untouched is None or length is None:
+            raise DamagedPdfError(str(self.path))
+        with tempfile.TemporaryDirectory(prefix="penfold-") as folder:
+            path = Path(folder) / "signed.pdf"
+            try:
+                write_signed_file(self._untouched, length, path)
+            except OSError as error:
+                raise read_error(self.path, error) from error
+            source = SourceFile(path, self.sources.spans[0].password, moved=True)
+        return self._of_source(self.path, source, signature)
+
+    @property
+    def has_file(self) -> bool:
+        """Whether its path is that of its own file: not that of a new document, nor of a signed version of a PDF."""
+        return not self.is_new and self.signed_version is None
 
     @classmethod
     def merge(  # noqa: PLR0913 (what to merge, and each choice of the user)
@@ -496,11 +536,11 @@ class OpenDocument:
 
     def properties(self) -> DocumentProperties:
         """What the Properties dialogue shows: the PDF as it was opened, its information and pages as they are now."""
-        opened = self.sources.pdf(0)
+        opened, opened_file = self.sources.pdf(0), self._untouched or self.path
         return DocumentProperties(
             information=self.information,
-            file=None if self.is_new else self.path,
-            file_size=None if self.is_new else _file_size(self.path),
+            file=self.path if self.has_file else None,
+            file_size=None if self.is_new else _file_size(self.path if self.has_file else opened_file),
             page_count=self.page_count,
             page_size=common_size([self._shown_size(page) for page in self.pages]),
             pdf_version=None if self._merged else opened.pdf_version,

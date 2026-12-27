@@ -53,7 +53,7 @@ from penfold.ui.sidebar.bookmarks_view import BookmarksView
 from penfold.ui.sidebar.pages_view import PagesView
 from penfold.ui.sidebar.sidebar import PenfoldSidebar
 from penfold.ui.sidebar_control import SidebarControl
-from penfold.ui.signed_document import SignedNotice
+from penfold.ui.signed_document import SignedNotice, shown_file_name
 from penfold.ui.slideshow import Slideshow
 from penfold.ui.welcome_page import PenfoldWelcomePage  # noqa: F401
 from penfold.ui.zoom_controls import PenfoldZoomControls
@@ -166,9 +166,12 @@ class PenfoldWindow(Adw.ApplicationWindow):
         return self.document is None
 
     def shows(self, path: Path) -> bool:
-        """Whether the window shows this PDF, reached by this path or by any other (a link to it); never a new one."""
+        """Whether the window shows this PDF, reached by this path or by any other (a link to it).
+
+        Never a new one, nor a signed version of it.
+        """
         document = self.document
-        return document is not None and not document.is_new and same_file(document.path, path)
+        return document is not None and document.has_file and same_file(document.path, path)
 
     # Actions.
 
@@ -337,7 +340,7 @@ class PenfoldWindow(Adw.ApplicationWindow):
             return
         self.document_header.show_document(document)
         mark = UNSAVED_MARK if document.is_modified else ""
-        name = document.title if self._named_after_title and document.title else document.file_name
+        name = document.title if self._named_after_title and document.title else shown_file_name(document)
         self.set_title(mark + _("{file_name} — Penfold").format(file_name=name))
 
     def _on_layout_changed(self, action: Gio.SimpleAction, value: GLib.Variant) -> None:

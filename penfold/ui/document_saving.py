@@ -219,10 +219,11 @@ class DocumentSaving:
             return
         if error is not None:
             window.show_message(*save_failure(error))
-        elif plan.flatten:
-            # An exported copy: the document keeps its file and its changes.
-            message = _("Flattened copy saved as “{name}”").format(name=plan.target.name)
-            window.toast_overlay.add_toast(Adw.Toast(title=message))
+        elif plan.flatten or document.signed_version is not None:
+            # An exported copy: the document keeps its file and its changes. A signed version goes on being one.
+            message = _("Flattened copy saved as “{name}”") if plan.flatten else _("Signed version saved as “{name}”")
+            title = message.format(name=plan.target.name)
+            window.toast_overlay.add_toast(Adw.Toast(title=title, use_markup=False))
         else:
             document.mark_saved(plan)
 

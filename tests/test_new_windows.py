@@ -28,8 +28,13 @@ KEY = "open-in-new-windows"
 
 @pytest.fixture(autouse=True)
 def no_window_left(application: "PenfoldApplication") -> Iterator[None]:
-    """The windows a test opens are closed after it, so that the next ones find only their own."""
+    """A test finds only the windows it opens: those left by the tests of other files are closed too, before it."""
+    close_windows(application)
     yield
+    close_windows(application)
+
+
+def close_windows(application: "PenfoldApplication") -> None:
     for each in application.get_windows():
         each.destroy()
     process_pending_events()

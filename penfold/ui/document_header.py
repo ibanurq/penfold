@@ -13,6 +13,7 @@ from penfold.ui.menus import attach_main_menu
 
 # The template uses this widget by name: importing it also registers its type with GTK.
 from penfold.ui.page_entry import PenfoldPageEntry
+from penfold.ui.signed_document import shown_file_name
 
 # In front of the title while the document has unsaved changes.
 UNSAVED_MARK = "• "
@@ -54,9 +55,9 @@ class PenfoldDocumentHeader(Adw.Bin):
         mark = UNSAVED_MARK if document.is_modified else ""
         if document.title:
             self.title_widget.set_title(mark + document.title)
-            self.title_widget.set_subtitle(document.file_name)
+            self.title_widget.set_subtitle(shown_file_name(document))
         else:
-            self.title_widget.set_title(mark + document.file_name)
+            self.title_widget.set_title(mark + shown_file_name(document))
             self.title_widget.set_subtitle("")
 
     def show_signed(self, notice: str) -> None:

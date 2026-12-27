@@ -944,10 +944,6 @@ msgstr "_Combinar…"
 msgid "Recent Documents"
 msgstr "Documentos recientes"
 
-#: data/ui/window.blp:56
-msgid "View Signatures"
-msgstr "Ver firmas"
-
 #: data/ui/zoom_controls.blp:18 penfold/ui/dialogs/protection_dialog.py:492
 msgid "Fit Width"
 msgstr "Ajustar al ancho"
@@ -1432,7 +1428,7 @@ msgstr[0] "No se pudo añadir {count} archivo"
 msgstr[1] "No se pudieron añadir {count} archivos"
 
 #: penfold/ui/dialogs/merge_dialog.py:179 penfold/ui/extraction.py:141
-#: penfold/ui/window.py:667
+#: penfold/ui/window.py:670
 msgid "_OK"
 msgstr "_Aceptar"
 
@@ -1538,7 +1534,7 @@ msgstr "Contraseña incorrecta"
 
 #: penfold/ui/dialogs/preset_questions.py:23
 #: penfold/ui/dialogs/properties_dialog.py:235
-#: penfold/ui/dialogs/signature_dialog.py:63
+#: penfold/ui/dialogs/signature_dialog.py:91
 msgid "Name"
 msgstr "Nombre"
 
@@ -2127,114 +2123,135 @@ msgstr "{size} ({percentage} %)"
 msgid "Image {number} of {count}"
 msgstr "Imagen {number} de {count}"
 
+#: penfold/ui/dialogs/signature_dialog.py:36
+msgid "Signed By"
+msgstr "Firmado por"
+
+#: penfold/ui/dialogs/signature_dialog.py:37
+msgid "View Signed File"
+msgstr "Ver archivo firmado"
+
+#: penfold/ui/dialogs/signature_dialog.py:41
+msgid "The signed file cannot be recovered"
+msgstr "El archivo firmado no se puede recuperar"
+
 #: penfold/ui/dialogs/signature_dialog.py:46
+msgid "Certificate Details"
+msgstr "Datos del certificado"
+
+#: penfold/ui/dialogs/signature_dialog.py:63
 #, python-brace-format
 msgid "Signature of {name}"
 msgstr "Firma de {name}"
 
-#: penfold/ui/dialogs/signature_dialog.py:51
-msgid "This signature has not been checked"
-msgstr "No se ha comprobado esta firma"
+#: penfold/ui/dialogs/signature_dialog.py:68
+msgid ""
+"To be conservative, it was decided not to do so, rather than accept as valid "
+"a signature that is not."
+msgstr ""
+"Con criterio conservador, se ha optado por no hacerlo, para no dar por buena "
+"una firma que no lo es."
 
-#: penfold/ui/dialogs/signature_dialog.py:64
-msgid "Date and Time"
-msgstr "Fecha y hora"
+#: penfold/ui/dialogs/signature_dialog.py:69
+msgid ""
+"If you need to verify it, specific signature validation tools are "
+"recommended."
+msgstr ""
+"Si necesitas verificarla, se recomienda usar herramientas específicas de "
+"validación de firmas."
 
-#: penfold/ui/dialogs/signature_dialog.py:65
+#: penfold/ui/dialogs/signature_dialog.py:70
+msgid "The validity of the signature has not been verified"
+msgstr "No se ha verificado la validez de la firma"
+
+#. Translators: the signature carries no timestamp.
+#: penfold/ui/dialogs/signature_dialog.py:84
 msgid "Timestamp"
 msgstr "Sello de tiempo"
 
-#: penfold/ui/dialogs/signature_dialog.py:66
-msgid "Reason"
-msgstr "Motivo"
-
-#: penfold/ui/dialogs/signature_dialog.py:67
-msgid "Location"
-msgstr "Lugar"
-
-#: penfold/ui/dialogs/signature_dialog.py:69
-msgid "Signed By"
-msgstr "Firmado por"
-
-#: penfold/ui/dialogs/signature_dialog.py:69
-msgid "Certificate Details"
-msgstr "Datos del certificado"
-
-#. Translators: the time a signature says it was made, by the clock of the program (or web service) that made it.
-#: penfold/ui/dialogs/signature_dialog.py:78
-#, python-brace-format
-msgid "{date} (according to the program it was signed with)"
-msgstr "{date} (según el programa con el que se firmó)"
-
-#. Translators: the signature carries no timestamp.
-#: penfold/ui/dialogs/signature_dialog.py:85
+#: penfold/ui/dialogs/signature_dialog.py:84
 msgctxt "timestamp"
 msgid "None"
 msgstr "No lleva"
 
-#. Translators: a timestamp's time, then who issued it (such as "December 11, 2026, 09:05 (Izenpe)").
-#: penfold/ui/dialogs/signature_dialog.py:90
-#, python-brace-format
-msgid "{date} ({issuer})"
-msgstr "{date} ({issuer})"
+#: penfold/ui/dialogs/signature_dialog.py:87
+msgid "Date and Time According to the Timestamp"
+msgstr "Fecha y hora según el sello de tiempo"
 
-#: penfold/ui/dialogs/signature_dialog.py:98
+#: penfold/ui/dialogs/signature_dialog.py:88
+msgid "Timestamp Issued By"
+msgstr "Sello de tiempo emitido por"
+
+#. Translators: the time a signature says it was made, by the clock of the program (or web service) that made it.
+#: penfold/ui/dialogs/signature_dialog.py:93
+msgid "Date and Time According to the Program It Was Signed With"
+msgstr "Fecha y hora según el programa con el que se firmó"
+
+#: penfold/ui/dialogs/signature_dialog.py:95
+msgid "Reason"
+msgstr "Motivo"
+
+#: penfold/ui/dialogs/signature_dialog.py:96
+msgid "Location"
+msgstr "Lugar"
+
+#: penfold/ui/dialogs/signature_dialog.py:103
 msgid "Holder"
 msgstr "Titular"
 
-#: penfold/ui/dialogs/signature_dialog.py:99
+#: penfold/ui/dialogs/signature_dialog.py:104
 msgid "Issued By"
 msgstr "Dado por"
 
-#: penfold/ui/dialogs/signature_dialog.py:100
+#: penfold/ui/dialogs/signature_dialog.py:105
 msgid "Valid From"
 msgstr "Válido desde"
 
-#: penfold/ui/dialogs/signature_dialog.py:101
+#: penfold/ui/dialogs/signature_dialog.py:106
 msgid "Valid Until"
 msgstr "Válido hasta"
 
-#: penfold/ui/dialogs/signature_dialog.py:102
+#: penfold/ui/dialogs/signature_dialog.py:107
 msgid "Serial Number"
 msgstr "Número de serie"
 
-#: penfold/ui/dialogs/signature_dialog.py:103
-msgid "Fingerprint (SHA-256)"
-msgstr "Huella (SHA-256)"
+#: penfold/ui/dialogs/signature_dialog.py:108
+msgid "Certificate Fingerprint (SHA-256)"
+msgstr "Huella del certificado (SHA-256)"
 
-#: penfold/ui/document_header.py:71
+#: penfold/ui/document_header.py:72
 msgid "This document does not allow:"
 msgstr "Este documento no permite:"
 
-#: penfold/ui/document_header.py:72
+#: penfold/ui/document_header.py:73
 msgid "They have been ignored as set in Preferences."
 msgstr "Se han ignorado de acuerdo a lo indicado en Preferencias."
 
-#: penfold/ui/document_header.py:72
+#: penfold/ui/document_header.py:73
 msgid "They can be ignored in Preferences."
 msgstr "Se pueden ignorar desde Preferencias."
 
-#: penfold/ui/document_opening.py:133
+#: penfold/ui/document_opening.py:154
 msgid "This document no longer exists or has been moved"
 msgstr "Este documento ya no existe o se ha movido"
 
-#: penfold/ui/document_opening.py:197
+#: penfold/ui/document_opening.py:218
 msgid "This document is already open in another window"
 msgstr "Este documento ya está abierto en otra ventana"
 
-#: penfold/ui/document_opening.py:197
+#: penfold/ui/document_opening.py:218
 msgid "_Show"
 msgstr "_Mostrar"
 
-#: penfold/ui/document_opening.py:319
+#: penfold/ui/document_opening.py:340
 msgid "merged.pdf"
 msgstr "combinado.pdf"
 
-#: penfold/ui/document_opening.py:331 penfold/ui/document_opening.py:335
+#: penfold/ui/document_opening.py:352 penfold/ui/document_opening.py:356
 msgid "Could not merge the PDFs"
 msgstr "No se pudieron combinar los PDF"
 
-#: penfold/ui/document_opening.py:340
+#: penfold/ui/document_opening.py:361
 #, python-brace-format
 msgid "PDFs merged: {count} page"
 msgid_plural "PDFs merged: {count} pages"
@@ -2256,11 +2273,16 @@ msgid_plural "The values of {count} form fields could not be saved"
 msgstr[0] "No se pudo guardar el valor de {count} campo del formulario"
 msgstr[1] "No se pudieron guardar los valores de {count} campos del formulario"
 
-#. An exported copy: the document keeps its file and its changes.
+#. An exported copy: the document keeps its file and its changes. A signed version goes on being one.
 #: penfold/ui/document_saving.py:224
 #, python-brace-format
 msgid "Flattened copy saved as “{name}”"
 msgstr "Copia aplanada guardada como «{name}»"
+
+#: penfold/ui/document_saving.py:224
+#, python-brace-format
+msgid "Signed version saved as “{name}”"
+msgstr "Versión firmada guardada como «{name}»"
 
 #: penfold/ui/document_saving.py:388
 msgid "Save Changes?"
@@ -3460,25 +3482,45 @@ msgstr[1] "{count} resultados"
 msgid "Signature without a name"
 msgstr "Firma sin nombre"
 
-#: penfold/ui/signed_document.py:60
+#: penfold/ui/signed_document.py:54
+msgid "View Signatures"
+msgstr "Ver firmas"
+
+#: penfold/ui/signed_document.py:69
+msgid "Signed version, not verified. Read-only"
+msgstr "Versión firmada, sin verificar. Solo lectura"
+
+#: penfold/ui/signed_document.py:70
+#, python-brace-format
+msgid "Version signed by {name}, not verified. Read-only"
+msgstr "Versión firmada por {name}, sin verificar. Solo lectura"
+
+#: penfold/ui/signed_document.py:72
 msgid "Document with digital signatures. Changes are not allowed"
 msgstr "Documento con firmas digitales. No se permiten cambios"
 
-#: penfold/ui/signed_document.py:62
+#: penfold/ui/signed_document.py:74
 msgid "Document with digital signatures. Only annotating is allowed"
 msgstr "Documento con firmas digitales. Solo se permite anotar"
 
-#: penfold/ui/signed_document.py:64
+#: penfold/ui/signed_document.py:76
 msgid "Document with digital signatures"
 msgstr "Documento con firmas digitales"
 
-#: penfold/ui/signed_document.py:65
+#: penfold/ui/signed_document.py:77
 msgid "Document with digital signatures. Changes are saved in a copy"
 msgstr "Documento con firmas digitales. Los cambios se guardan en una copia"
 
+#. Translators: the file in which a signature of a PDF was made, in the title of its window ("contract.pdf (signed
+#. version)") and in the name proposed to save it apart ("contract (signed version).pdf").
+#: penfold/ui/signed_document.py:90
+#, python-brace-format
+msgid "{file_name} (signed version)"
+msgstr "{file_name} (versión firmada)"
+
 #. Translators: the name proposed for the copy of a signed PDF with its annotations; {name} is the document's file
 #. name without ".pdf".
-#: penfold/ui/signed_document.py:94
+#: penfold/ui/signed_document.py:121
 #, python-brace-format
 msgid "{name}_annotated"
 msgstr "{name}_anotado"
@@ -3535,11 +3577,11 @@ msgstr[0] ""
 msgstr[1] ""
 "Se reconocieron {done} de {count} páginas; las demás no se pudieron reconocer"
 
-#: penfold/ui/window.py:283
+#: penfold/ui/window.py:286
 msgid "_Undo"
 msgstr "_Deshacer"
 
-#: penfold/ui/window.py:341
+#: penfold/ui/window.py:344
 #, python-brace-format
 msgid "{file_name} — Penfold"
 msgstr "{file_name} — Penfold"

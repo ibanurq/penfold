@@ -15,6 +15,7 @@ from gi.repository import Adw, Gdk, Gio, GLib, GObject, Gtk
 
 from penfold import config
 from penfold.document.document import OpenDocument
+from penfold.document.signatures import Signature
 from penfold.errors import DocumentOpenError, PasswordRequiredError, PenfoldError
 from penfold.ui.dialogs.merge_dialog import PdfsToMerge, PenfoldMergeDialog
 from penfold.ui.dialogs.password_question import password_question
@@ -102,6 +103,26 @@ class DocumentOpening:
         window.destroy()
         self._window.show_message(damaged_pdf())
         return False
+
+    def view_signed_file(self, signature: Signature) -> None:
+        """Show, in another window and only to be read, the file in which a signature of the document was made.
+
+        If one already shows it, that one comes to the front.
+        """
+        document, application = self._window.document, self._window.get_application()
+        if document is None or application is None:
+            return
+        for other in application.get_windows():
+            shown = other.document if isinstance(other, type(self._window)) else None
+            if shown is not None and shown.signed_version is signature:
+                other.present()
+                return
+        try:
+            signed = document.open_signed_file(signature)
+        except DocumentOpenError as error:
+            self._cannot_open(document.path, error)
+            return
+        self._show_in_new_window(signed)
 
     def open_last_document(self) -> bool:
         """At start, show the last document shown (the first of the history) and return True.
@@ -255,7 +276,7 @@ class DocumentOpening:
     def _recent_shown(self) -> list[Path]:
         """The recent documents to show: all but the one in this window, which is already in sight."""
         document = self._window.document
-        shown = document.path.absolute() if document is not None and not document.is_new else None
+        shown = document.path.absolute() if document is not None and document.has_file else None
         return [path for path in self._history.documents() if path != shown]
 
     def _on_history_changed(self) -> None:
@@ -342,19 +363,19 @@ class DocumentOpening:
         )
 
     def remembered_position(self, document: OpenDocument) -> ReadingPosition | None:
-        """Where the document was left, if positions are remembered; never for a new one."""
-        if document.is_new or not self._settings.get_boolean(REMEMBER_POSITION_KEY):
+        """Where the document was left, if positions are remembered; never for one without a file of its own."""
+        if not document.has_file or not self._settings.get_boolean(REMEMBER_POSITION_KEY):
             return None
         return self._history.position(document.path)
 
     def remember_document(self, *, with_position: bool = False) -> None:
-        """Put the document shown first in the history; a new one has no file yet.
+        """Put the document shown first in the history, if it has a file (not a new one, nor a signed version).
 
         It is remembered when shown, when saved under another name and when closed or replaced; then with where it is
         being read, if positions are remembered.
         """
         document = self._window.document
-        if document is None or document.is_new:
+        if document is None or not document.has_file:
             return
         position = None
         if with_position and self._settings.get_boolean(REMEMBER_POSITION_KEY):

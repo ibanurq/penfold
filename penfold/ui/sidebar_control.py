@@ -10,6 +10,7 @@ from gi.repository import Adw, Gdk, Gio, GLib, GObject, Gtk
 
 from penfold import config
 from penfold.document.document import OpenDocument
+from penfold.document.signatures import Signature
 from penfold.rendering.renderer import Renderer
 from penfold.rendering.text_search import ContextReader
 from penfold.ui.annotation_toolbar import BAR_MARGIN, Tool
@@ -112,11 +113,19 @@ class SidebarControl:
         the banner away: signed_document.py).
         """
         self.signatures_view = SignaturesView()
-        self.signatures_view.connect(
-            "signature-activated", lambda _view, signature: PenfoldSignatureDialog(signature).present(self._window)
-        )
+        self.signatures_view.connect("signature-activated", lambda _view, signature: self._show_signature(signature))
         self._window.sidebar.add_view(sidebar_views.SIGNATURES, self.signatures_view)
         self._window.signatures_banner.connect("button-clicked", lambda _banner: self._show_signatures())
+
+    def _show_signature(self, signature: Signature) -> None:
+        """Show what a signature says, and offer the file in which it was made."""
+        document = self._window.document
+        assert document is not None
+        dialog = PenfoldSignatureDialog(signature, has_signed_file=document.has_signed_file(signature))
+        dialog.connect(
+            "signed-file-requested", lambda _dialog: self._window.document_opening.view_signed_file(signature)
+        )
+        dialog.present(self._window)
 
     def _show_signatures(self) -> None:
         self._window.split_view.set_show_sidebar(True)

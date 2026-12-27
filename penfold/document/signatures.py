@@ -9,10 +9,11 @@ Where each value comes from:
 
 - The signature dictionary of the field (PDF 2.0, 12.8.1): the time of signing (/M), the reason (/Reason), the
   location (/Location), the signer's name (/Name), and the bytes the signature covers (/ByteRange), which tell the order
-  in which the signatures were made.
+  in which the signatures were made and the file each one was made in (signed_file.py).
 - The signature itself (/Contents): a CMS SignedData (RFC 5652), encoded in ASN.1 BER or DER (ITU-T X.690). From it
   come the signer's certificate (X.509, RFC 5280), the signing time it states (used if /M gives none) and the
   timestamp token it carries (RFC 3161), if any. A document timestamp (/SubFilter /ETSI.RFC3161) is itself a token.
+  Also the hash it states of the bytes it covers: whether it is theirs is no proof of anything either.
 
 The signature bytes come from the PDF, so they are untrusted. The reader checks every length against the data, limits
 how deep it goes, and stops at anything that is not as it should be (_Unreadable): that part is then left empty, and
@@ -20,6 +21,7 @@ nothing else is raised. Only the fields that hold a signature are read (forms.si
 PDF is signed).
 """
 
+import dataclasses
 import hashlib
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -32,11 +34,19 @@ from penfold.document.pdf_values import date, text
 
 # Object identifiers (OIDs) of what is read.
 SIGNED_DATA = "1.2.840.113549.1.7.2"  # RFC 5652, 5.1
+MESSAGE_DIGEST = "1.2.840.113549.1.9.4"  # RFC 5652, 11.2
 SIGNING_TIME = "1.2.840.113549.1.9.5"  # RFC 5652, 11.3
 TIMESTAMP_TOKEN = "1.2.840.113549.1.9.16.2.14"  # RFC 3161, appendix A
 TIMESTAMP_INFO = "1.2.840.113549.1.9.16.1.4"  # RFC 3161, 2.4.2
 COMMON_NAME = "2.5.4.3"  # RFC 5280, appendix A
 ORGANIZATION = "2.5.4.10"
+# The hash algorithms whose name in hashlib is known here (RFC 5754, 2; RFC 3370, 2.1 for SHA-1).
+HASH_ALGORITHMS = {
+    "1.3.14.3.2.26": "sha1",
+    "2.16.840.1.101.3.4.2.1": "sha256",
+    "2.16.840.1.101.3.4.2.2": "sha384",
+    "2.16.840.1.101.3.4.2.3": "sha512",
+}
 SUBJECT_KEY_IDENTIFIER = "2.5.29.14"  # RFC 5280, 4.2.1.2
 
 # ASN.1 tags (X.690, 8.1.2): the first byte of each element, with its class and whether it is built of others.
@@ -86,6 +96,11 @@ SIGNED_DATA_PARTS = 4
 TBS_PARTS = 6
 # Where genTime is in a TSTInfo: after version, policy, messageImprint and serialNumber.
 GEN_TIME_POSITION = 4
+MESSAGE_IMPRINT_POSITION = 2
+# How each kind of signature (/SubFilter) says the hash of what was signed (PDF 2.0, 12.8.3).
+DETACHED = frozenset({"/adbe.pkcs7.detached", "/ETSI.CAdES.detached"})
+SHA1_INSIDE = "/adbe.pkcs7.sha1"
+DOCUMENT_TIMESTAMP = "/ETSI.RFC3161"
 
 
 @dataclass(frozen=True)
@@ -111,10 +126,32 @@ class Certificate:
 
 @dataclass(frozen=True)
 class Timestamp:
-    """When a timestamp says the signature existed, and who issued the timestamp's certificate ("" if unknown)."""
+    """When a timestamp says the signature existed, and who issued it: the holder of its certificate ("" if unknown)."""
 
     time: datetime
     issuer: str
+
+
+@dataclass(frozen=True)
+class Covered:
+    """The bytes of the file a signature covers, and the hash it states of them; to find the file as it was signed.
+
+    Attributes:
+        ranges: its /ByteRange: where each piece it covers starts and its length, in turn; empty if it is not numbers.
+        contents: the signature itself (/Contents), which is what those pieces leave out.
+        algorithm: the name in hashlib of the algorithm of the hash; "" if it does not say or it is not known here.
+        digest: the hash of the bytes covered, as the signature states it; empty as the algorithm.
+    """
+
+    ranges: tuple[int, ...] = ()
+    contents: bytes = b""
+    algorithm: str = ""
+    digest: bytes = b""
+
+    @property
+    def end(self) -> float:
+        """Where the bytes covered end; infinite if it does not say."""
+        return float(sum(self.ranges[-2:])) if self.ranges else float("inf")
 
 
 @dataclass(frozen=True)
@@ -128,6 +165,7 @@ class Signature:
         reason: why it was signed, as the signer wrote it.
         location: where it was signed, as the signer wrote it.
         certificate: the signer's certificate, if it comes with one that can be read.
+        covered: the bytes of the file it covers; it is not part of what it says, so two are not told apart by it.
     """
 
     name: str
@@ -136,6 +174,7 @@ class Signature:
     reason: str
     location: str
     certificate: Certificate | None
+    covered: Covered = dataclasses.field(default=Covered(), repr=False, compare=False)
 
 
 def read_signatures(pdf: pikepdf.Pdf) -> list[Signature]:
@@ -148,7 +187,8 @@ def read_signatures(pdf: pikepdf.Pdf) -> list[Signature]:
     for position, field in enumerate(signed_fields(pdf)):
         dictionary = signature_dictionary(field)
         if dictionary is not None:
-            found.append((_covered_end(dictionary), position, _read_signature(dictionary)))
+            signature = _read_signature(dictionary)
+            found.append((signature.covered.end, position, signature))
     found.sort(key=lambda entry: entry[:2])
     return [signature for _end, _position, signature in found]
 
@@ -166,15 +206,14 @@ def signature_dictionary(field: pikepdf.Dictionary) -> pikepdf.Dictionary | None
     return None
 
 
-def _covered_end(dictionary: pikepdf.Dictionary) -> float:
-    """Where the bytes a signature covers end (its last range's start plus its length); infinite if it does not say."""
-    ranges = dictionary.get("/ByteRange")
-    if not isinstance(ranges, pikepdf.Array) or not ranges or len(ranges) % 2:
-        return float("inf")
-    start, length = ranges[len(ranges) - 2], ranges[len(ranges) - 1]
-    if not isinstance(start, int) or not isinstance(length, int):
-        return float("inf")
-    return float(start + length)
+def _read_covered(dictionary: pikepdf.Dictionary) -> Covered:
+    """The bytes a signature covers, and the hash it states of them if it can be read."""
+    ranges, contents, kind = dictionary.get("/ByteRange"), dictionary.get("/Contents"), dictionary.get("/SubFilter")
+    numbers = [ranges[index] for index in range(len(ranges))] if isinstance(ranges, pikepdf.Array) else []
+    whole = tuple(number for number in numbers if isinstance(number, int))
+    held = bytes(contents) if isinstance(contents, pikepdf.String) else b""
+    algorithm, digest = _optional(lambda: _stated_hash(held, str(kind))) or ("", b"")
+    return Covered(whole if len(whole) == len(numbers) and len(whole) % 2 == 0 else (), held, algorithm, digest)
 
 
 def _read_signature(dictionary: pikepdf.Dictionary) -> Signature:
@@ -187,6 +226,7 @@ def _read_signature(dictionary: pikepdf.Dictionary) -> Signature:
         reason=text(dictionary.get("/Reason")),
         location=text(dictionary.get("/Location")),
         certificate=certificate,
+        covered=_read_covered(dictionary),
     )
 
 
@@ -291,23 +331,57 @@ def _attributes(signer: "_Element", tag: int) -> dict[str, "_Element"]:
     return {}
 
 
+def _stated_hash(contents: bytes, kind: str) -> tuple[str, bytes]:
+    """The hash of what was signed, as a signature of this kind (/SubFilter) states it, after its algorithm's name.
+
+    It cannot be read (_Unreadable) if the signature does not state it apart from its own value (it has no signed
+    attributes), nor with an algorithm or a kind not known here.
+    """
+    signed_data = _signed_data(_parse(contents))
+    signer = _signer_info(signed_data)
+    if kind in DETACHED:  # The attribute message-digest, with the digestAlgorithm of the SignerInfo (RFC 5652, 11.2).
+        stated = _attributes(signer, BUILT_0).get(MESSAGE_DIGEST)
+        if stated is None:
+            raise _Unreadable
+        (algorithm,) = _children(_children(signer, SEQUENCE, 3)[2], SEQUENCE, 1)
+        digest = _octets(stated)
+    elif kind == SHA1_INSIDE:  # The content signed is the SHA-1 of the bytes covered.
+        return "sha1", _octets(_encapsulated(signed_data))
+    elif kind == DOCUMENT_TIMESTAMP:  # MessageImprint ::= SEQUENCE { hashAlgorithm, hashedMessage } (RFC 3161, 2.4.1)
+        info = _children(_parse(_octets(_encapsulated(signed_data))), SEQUENCE, MESSAGE_IMPRINT_POSITION + 1)
+        identifier, hashed = _children(info[MESSAGE_IMPRINT_POSITION], SEQUENCE, 2)
+        (algorithm,) = _children(identifier, SEQUENCE, 1)
+        digest = _octets(hashed)
+    else:
+        raise _Unreadable
+    name = HASH_ALGORITHMS.get(_oid(algorithm))
+    if name is None:
+        raise _Unreadable
+    return name, digest
+
+
+def _encapsulated(signed_data: "_Element") -> "_Element":
+    """What a SignedData holds: encapContentInfo ::= SEQUENCE { eContentType OID, [0] EXPLICIT OCTET STRING }."""
+    _content_type, wrapped = _children(signed_data.children[2], SEQUENCE, 2)
+    (octets,) = _children(wrapped, BUILT_0, 1)
+    return octets
+
+
 def _timestamp_of(signed_data: "_Element", signer: "_Element") -> Timestamp | None:
     """The timestamp a SignedData is, if it is a timestamp token; None if it holds something else.
 
-    Its encapContentInfo ::= SEQUENCE { eContentType OID, [0] EXPLICIT OCTET STRING } then holds a TSTInfo ::= SEQUENCE
-    { version, policy, messageImprint, serialNumber, genTime GeneralizedTime, … } (RFC 3161, 2.4.2).
+    What it holds is then a TSTInfo ::= SEQUENCE { version, policy, messageImprint, serialNumber,
+    genTime GeneralizedTime, … } (RFC 3161, 2.4.2).
     """
     (content_type,) = _children(signed_data.children[2], SEQUENCE, 1)
     if _oid(content_type) != TIMESTAMP_INFO:
         return None
-    _content_type, wrapped = _children(signed_data.children[2], SEQUENCE, 2)
-    (octets,) = _children(wrapped, BUILT_0, 1)
-    info = _children(_parse(_octets(octets)), SEQUENCE, GEN_TIME_POSITION + 1)
+    info = _children(_parse(_octets(_encapsulated(signed_data))), SEQUENCE, GEN_TIME_POSITION + 1)
     generated = _time(info[GEN_TIME_POSITION])
     if generated is None:
         raise _Unreadable
     authority = _optional(lambda: _certificate(_signer_certificate(signed_data, signer)))
-    return Timestamp(generated, authority.issuer if authority is not None else "")
+    return Timestamp(generated, authority.holder if authority is not None else "")
 
 
 def _timestamp_token(token: "_Element") -> Timestamp:
