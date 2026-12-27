@@ -118,7 +118,7 @@ def test_the_next_document_of_its_window_says_its_own(version: "PenfoldWindow", 
         "Document with digital signatures. Changes are saved in a copy",
         "View Signatures",
     )
-    assert not version.document_header.signature_icon.get_visible()
+    assert version.document_header.signature_icon.get_tooltip_text() == banner.get_title()
 
 
 def test_without_the_file_the_button_is_greyed_out_and_says_so(window: "PenfoldWindow", tmp_path: Path) -> None:

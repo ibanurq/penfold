@@ -1,8 +1,8 @@
 """What a window says of a signed PDF, and what is particular in saving it.
 
-A banner on top says what may be done with it as soon as it opens. "View Signatures" shows them in the side panel and
-takes the banner away, and an icon in front of the title goes on saying the same, in its tooltip. Its changes, only in
-its annotations, are kept in another file, so that the one that came signed stays as it is, unless Preferences say to
+A banner on top says what may be done with it as soon as it opens, and an icon in front of the title says the same, in
+its tooltip. "View Signatures" shows them in the side panel and takes the banner away; the icon stays. Its changes, only
+in its annotations, are kept in another file, so that the one that came signed stays as it is, unless Preferences say to
 save over it.
 
 "View Signed File", in the window of a signature, shows the file in which it was made, in another window and only to be
@@ -29,7 +29,7 @@ NUMBER = re.compile(r" \(\d+\)\Z")
 
 
 class SignedNotice:
-    """The banner of a window with a signed PDF and, once its signatures are seen, the icon that takes its place."""
+    """The banner of a window with a signed PDF, until its signatures are seen, and the icon in front of its title."""
 
     def __init__(self, window: "PenfoldWindow") -> None:
         """Follow "View Signatures", in the banner of the window."""
@@ -54,7 +54,7 @@ class SignedNotice:
             banner.set_button_label(None if is_version else _("View Signatures"))
         # That of a signed version stays: whoever reads it has to know what it is.
         banner.set_revealed(signed and (is_version or not self._seen))
-        self._window.document_header.show_signed(notice if is_version or self._seen else "")
+        self._window.document_header.show_signed(notice)
 
     def _on_signatures_viewed(self, _banner: object) -> None:
         self._seen = True

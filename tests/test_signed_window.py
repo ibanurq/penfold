@@ -87,7 +87,8 @@ def test_a_signed_pdf_says_so_on_top_and_only_lets_annotate(window: "PenfoldWind
     assert enabled(window, KEPT) == {True}
     assert (action_enabled(window, "annotate"), action_enabled(window, "save")) == (True, False)
     assert not window.document_header.protected_icon.get_visible()
-    assert not window.document_header.signature_icon.get_visible()
+    icon = window.document_header.signature_icon
+    assert (icon.get_visible(), icon.get_tooltip_text()) == (True, IN_A_COPY)
 
 
 LIMITED: dict[str, tuple[Callable[[Path], Path], str, bool]] = {
@@ -111,6 +112,7 @@ def test_what_those_who_signed_do_not_allow_is_said_and_off(
         settings.set_boolean("save-signed-documents", saving_over)
         process_pending_events()
         assert window.signatures_banner.get_title() == notice
+        assert window.document_header.signature_icon.get_tooltip_text() == notice
         assert action_enabled(window, "annotate") == annotating
         assert enabled(window, CHANGING) == {False}
         assert enabled(window, KEPT) == {True}
@@ -132,7 +134,7 @@ def test_a_pdf_without_signatures_has_no_banner(window: "PenfoldWindow", contrac
     assert enabled(window, (*CHANGING, "annotate", "save")) == {True}
 
 
-def test_seeing_the_signatures_leaves_an_icon_that_says_the_same(
+def test_seeing_the_signatures_takes_the_banner_away_and_leaves_the_icon(
     window: "PenfoldWindow", contract: Path, settings: Gio.Settings
 ) -> None:
     assert open_and_wait(window, contract)
@@ -149,7 +151,7 @@ def test_seeing_the_signatures_leaves_an_icon_that_says_the_same(
     assert open_and_wait(window, contract)
     assert window.signatures_banner.get_revealed()
     assert window.signatures_banner.get_title() == SAVED_OVER
-    assert not icon.get_visible()
+    assert (icon.get_visible(), icon.get_tooltip_text()) == (True, SAVED_OVER)
 
 
 # Saving.

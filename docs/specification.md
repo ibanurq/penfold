@@ -1279,7 +1279,7 @@ rights some forms carry (a signature that lets other readers fill them in).
   damaged, with both kinds of cross-reference sections in one, or over 4 GB.
 - **A banner** (`AdwBanner`) under the document header says so as soon as it opens, with a button, **View Signatures**,
   that shows the Signatures view of the side panel (and the panel, if it is hidden) and takes the banner away. A
-  certificate in front of the title takes its place, with the same text in its tooltip. The text is one of these:
+  certificate in front of the title, always there, has the same text in its tooltip. The text is one of these:
   - “Document with digital signatures. Changes are saved in a copy”;
   - “Document with digital signatures”, if Preferences let it be saved over;
   - “Document with digital signatures. Only annotating is allowed”, if those who signed say so;

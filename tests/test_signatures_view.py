@@ -229,7 +229,7 @@ def test_view_signatures_opens_the_panel_on_them(window: "PenfoldWindow", tmp_pa
     assert window.split_view.get_show_sidebar()
     assert window.sidebar.visible_view == "signatures"
     assert window.sidebar.signatures_button.get_active()
-    assert not window.signatures_banner.get_revealed()  # An icon in the title takes its place.
+    assert not window.signatures_banner.get_revealed()  # The icon in the title stays.
 
 
 @pytest.mark.usefixtures("application")  # Its module needs the interface files, which the application loads.
