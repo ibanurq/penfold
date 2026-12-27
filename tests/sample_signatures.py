@@ -317,6 +317,8 @@ def sign_pdf(  # noqa: PLR0913 (each thing a signature may say)
         if rect[2] > rect[0]:
             drawing = pdf.make_stream(b"0 0 1 rg 0 0 100 50 re f", Type=pikepdf.Name.XObject, Subtype=pikepdf.Name.Form)
             drawing.BBox = pikepdf.Array([0, 0, 100, 50])
+            # Without its resources, some programs cannot check the signature.
+            drawing.Resources = pikepdf.Dictionary(ProcSet=pikepdf.Array([pikepdf.Name.PDF]))
             widget.AP = pikepdf.Dictionary(N=drawing)
         if certification is not None:
             limits = pikepdf.Dictionary(Type=pikepdf.Name.TransformParams, P=certification, V=pikepdf.Name("/1.2"))
