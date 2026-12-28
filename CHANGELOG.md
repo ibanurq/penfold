@@ -5,6 +5,19 @@ All notable changes to Penfold are listed here. The format follows [Keep a Chang
 Version numbers: the second number goes up when features are added (0.5 → 0.6); the third one (0.6.1, 0.6.2…) only
 for visual polish, translations and bug fixes.
 
+## 1.9-alpha.3 — 2026-12-28
+
+### Added
+- Signed PDFs can be annotated, if those who signed them allow it. What was signed stays as it was, and the changes are
+  saved in a copy.
+- View Signed File, in the window of a signature: the file as it was when that signature was made.
+
+### Changed
+- The notices of a dialog appear at the bottom of the window, as the others.
+
+### Fixed
+- Deleting notes left remains of them in the file.
+
 ## 1.9-alpha.2 — 2026-12-25
 
 ### Added
