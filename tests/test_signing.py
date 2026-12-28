@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING
 
 import pikepdf
 import pytest
-from gi.repository import Adw, Gio, GLib
+from gi.repository import Adw, Gio, GLib, Gtk
 
 from penfold.document.annotations import Kind, new_annotation
 from penfold.document.commands.annotations import AddAnnotations
@@ -166,6 +166,21 @@ def test_it_opens_without_a_certificate_and_without_limits() -> None:
         check.set_active(True)
         levels.append(dialog.limit)
     assert levels == [3, 2, 1, None]
+
+
+def test_the_dialogue_keeps_its_height_when_its_pages_slide(shown: "PenfoldWindow") -> None:
+    """The page of the certificates has less in it; with another height, the dialogue jumped at the end."""
+    dialog = sign_dialog(shown)
+
+    def height() -> int:
+        return dialog.navigation.measure(Gtk.Orientation.VERTICAL, 440)[1]
+
+    wait_until(dialog.options.get_mapped)
+    before = height()
+    dialog.select_row.emit("activated")
+    wait_until(lambda: not dialog.options.get_mapped())  # The other page is all there is to see.
+    assert dialog.file_row.get_mapped()
+    assert height() == before
 
 
 @pytest.mark.usefixtures("application")
@@ -346,10 +361,12 @@ def test_the_password_is_asked_until_it_is_right(
     entry, wrong = parts(question)
     opening.may_go_on.clear()
     answer(question, "wrong")
-    assert (entry.get_sensitive(), question.get_response_enabled("open"), wrong.get_visible()) == (False,) * 3
+    assert (entry.get_editable(), question.get_response_enabled("open"), wrong.get_visible()) == (False,) * 3
+    # It is not greyed out: it would lose the focus while being written in, and GTK complains in the terminal.
+    assert entry.is_sensitive()
     opening.may_go_on.set()
     wait_until(wrong.get_visible)
-    assert (entry.get_sensitive(), entry.get_text()) == (True, "")
+    assert (entry.get_editable(), entry.get_text()) == (True, "")
     answer(question, "right")
     wait_until(lambda: window.get_visible_dialog() is dialog)
     assert opening.passwords == ["", "wrong", "right"]

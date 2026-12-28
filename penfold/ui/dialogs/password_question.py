@@ -101,7 +101,8 @@ class _PasswordQuestion:
         if response != RESPONSE_OPEN:
             self._cancel()
         else:
-            self.entry.set_sensitive(False)
+            # Not greyed out: it has the focus, and GTK complains if a box being written in loses it so.
+            self.entry.set_editable(False)
             self.dialog.set_response_enabled(RESPONSE_OPEN, False)
             self._try_password(self.entry.get_text(), self._on_tried)
 
@@ -112,7 +113,7 @@ class _PasswordQuestion:
         if is_right:
             self._finish()
             return
-        self.entry.set_sensitive(True)
+        self.entry.set_editable(True)
         self.wrong.set_visible(True)
         self.entry.set_text("")
         self.entry.grab_focus()

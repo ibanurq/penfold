@@ -6,7 +6,8 @@ translation-domain "penfold";
 // "Sign Digitally": the certificate, chosen in a page over the options, and what the signature lets others change.
 template $PenfoldSignDialog: Adw.Dialog {
   title: _("Sign Digitally");
-  // The height follows the page shown: that of the certificates is shorter than the options.
+  // As high as its options. The page of the certificates is as high as they are, although it has less in it: with
+  // another height, the dialogue would jump to it once the page has slid in.
   follows-content-size: true;
   default-widget: sign_button;
 
@@ -17,7 +18,7 @@ template $PenfoldSignDialog: Adw.Dialog {
 
     child: Adw.NavigationView navigation {
       width-request: 440;
-      vhomogeneous: false;
+      vhomogeneous: true;
 
       Adw.NavigationPage {
         title: _("Sign Digitally");
