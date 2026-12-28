@@ -37,7 +37,9 @@ main.load_resources(str(SHARED_DATA / "penfold"))
 
 from gi.repository import Gdk, Gio, GLib, Gtk, Pango, PangoCairo, Poppler  # noqa: E402
 
+from penfold.errors import CertificateFileError  # noqa: E402
 from penfold.recognition import tesseract  # noqa: E402
+from penfold.signing import signer  # noqa: E402
 from penfold.system import fonts, localization, programs  # noqa: E402
 
 SENTENCE = "Penfold reads scanned pages"
@@ -167,6 +169,18 @@ def draw_scan(image: Path) -> None:
     surface.write_to_png(str(image))
 
 
+def check_signing() -> None:
+    """The process that signs starts, and has the library it signs with: it can tell what is not a certificate."""
+    with tempfile.TemporaryDirectory(prefix="penfold-") as folder:
+        path = Path(folder) / "Iñaki.p12"
+        path.write_bytes(b"not a certificate")
+        try:
+            signer.open_certificate_file(path)
+        except CertificateFileError:
+            return
+        raise AssertionError(path)
+
+
 def check_connection() -> None:
     """Who the servers Penfold downloads languages from are can be checked: Windows says whom to trust."""
     assert ssl.create_default_context().cert_store_stats()["x509_ca"] > 0
@@ -180,6 +194,7 @@ CHECKS: tuple[Callable[[], None], ...] = (
     check_modules,
     check_pdfs,
     check_recognition,
+    check_signing,
     check_connection,
 )
 

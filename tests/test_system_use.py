@@ -113,10 +113,29 @@ ACCEPTED_NAMES = {
     "sys": frozenset({"__excepthook__", "argv", "excepthook", "stderr", "version_info"}),
     # Not starting a program: on Windows, it needs to be told not to open a window (penfold/system/programs.py).
     "subprocess": frozenset({"CompletedProcess", "TimeoutExpired"}),
-    # Reading the text of a message of GLib, which it gives by where it is in memory (penfold/session_log.py).
-    "ctypes": frozenset({"string_at"}),
-    # A file seen as if it were in memory, only to read it (asked with access, which every system has).
-    "mmap": frozenset({"ACCESS_READ", "mmap"}),
+    # Reading the text of a message of GLib, which it gives by where it is in memory (penfold/session_log.py), and
+    # calling a library that penfold/system/ loads (penfold/signing/): no long numbers, whose size changes.
+    "ctypes": frozenset(
+        {
+            "CFUNCTYPE",
+            "POINTER",
+            "Structure",
+            "_Pointer",
+            "addressof",
+            "c_char",
+            "c_char_p",
+            "c_int",
+            "c_size_t",
+            "c_uint",
+            "c_void_p",
+            "create_string_buffer",
+            "memmove",
+            "string_at",
+        }
+    ),
+    # A file seen as if it were in memory, only to read it or with changes that are only there (asked with access,
+    # which every system has).
+    "mmap": frozenset({"ACCESS_COPY", "ACCESS_READ", "mmap"}),
     "shutil": frozenset({"copy2", "copyfile", "copymode", "move", "rmtree"}),
     "mimetypes": frozenset({"guess_type"}),
     "GLib": frozenset(

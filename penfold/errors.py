@@ -3,6 +3,8 @@
 Every error raised on purpose derives from PenfoldError, so the interface can tell them apart from programming errors.
 """
 
+from datetime import datetime
+
 
 class PenfoldError(Exception):
     """An expected problem that Penfold reports to the user."""
@@ -60,3 +62,48 @@ class FileInUseError(SaveError):
 
 class ImageOpenError(PenfoldError):
     """The file could not be read as an image to insert (missing, unreadable, damaged, or of another format)."""
+
+
+class SigningError(PenfoldError):
+    """The PDF could not be signed; there is no signed copy of it."""
+
+
+class CertificateFileError(PenfoldError):
+    """The certificate file cannot be used to sign; its subclasses tell why, when it is known.
+
+    Alone, it is not a certificate file, or it is damaged or cannot be read.
+    """
+
+
+class CertificatePasswordError(CertificateFileError):
+    """The certificate file needs a password, and the one given is missing or wrong."""
+
+
+class MissingKeyError(CertificateFileError):
+    """The file has the certificate, but not the key that signs."""
+
+
+class NotForSigningError(CertificateFileError):
+    """The certificate says it is for other uses, such as encrypting."""
+
+
+class UnknownKeyError(CertificateFileError):
+    """The key of the certificate is of a kind that Penfold does not sign with."""
+
+
+class ExpiredCertificateError(CertificateFileError):
+    """The certificate is no longer valid."""
+
+    def __init__(self, valid_until: datetime) -> None:
+        """Keep when it stopped being valid."""
+        super().__init__(valid_until.isoformat())
+        self.valid_until = valid_until
+
+
+class FutureCertificateError(CertificateFileError):
+    """The certificate is not valid yet."""
+
+    def __init__(self, valid_from: datetime) -> None:
+        """Keep when it starts to be valid."""
+        super().__init__(valid_from.isoformat())
+        self.valid_from = valid_from

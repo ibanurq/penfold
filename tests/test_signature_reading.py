@@ -69,6 +69,7 @@ def test_the_certificate_says_whom_it_was_given_to_and_by_whom(tmp_path: Path) -
     assert signature.certificate == Certificate(
         holder="Ana Pérez",
         issuer="Entidad de prueba",  # its organization, rather than its common name
+        authority="CA de prueba",  # its common name, rather than its organization
         valid_from=datetime(2025, 3, 3, tzinfo=UTC),
         valid_until=datetime(2029, 3, 3, tzinfo=UTC),
         serial_number="5A 3F 0C",

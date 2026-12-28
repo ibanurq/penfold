@@ -1,6 +1,7 @@
 """Start the Penfold installed on Windows: what Penfold.exe runs (penfold/penfold.in does it elsewhere)."""
 
 import ctypes
+import importlib
 import os
 import subprocess
 import sys
@@ -27,12 +28,24 @@ def start_again_without_msystem() -> int:
     return subprocess.call([sys.executable, *sys.argv[1:]], env=environment)
 
 
+def run_module(name: str) -> int:
+    """Run a module of Penfold in place of Penfold, as it does with what it runs apart, and return its exit status."""
+    module = importlib.import_module(name)
+    status: int = module.main()
+    return status
+
+
 def start() -> int:
     """Run Penfold and return its exit status."""
     if os.environ.get("MSYSTEM"):
         return start_again_without_msystem()
     shared_data = set_up()
-    from penfold import main  # noqa: PLC0415 (once the process is prepared for its libraries)
+    # Once the process is prepared for its libraries.
+    from penfold.system.windows.installation import RUN_MODULE  # noqa: PLC0415
+
+    if sys.argv[1:2] == [RUN_MODULE]:
+        return run_module(sys.argv[2])
+    from penfold import main  # noqa: PLC0415
 
     return main.main(pkgdatadir=str(shared_data / "penfold"), localedir=str(shared_data / "locale"))
 

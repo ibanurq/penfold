@@ -15,6 +15,7 @@ from PIL import Image
 from penfold import config
 from penfold.recognition import models
 from penfold.recognition.tesseract import MODEL_SUFFIX, ORIENTATION_DATA
+from penfold.system.windows import installation
 
 SCRIPTS = Path(__file__).parent.parent / "build-aux" / "windows"
 PREFIX = "mingw-w64-ucrt-x86_64-"
@@ -76,6 +77,18 @@ def test_the_installer_brings_the_languages_penfold_counts_on() -> None:
     sources = next(module["sources"] for module in modules if module["name"] == prepare.MODELS_MODULE)
     names = {source["url"].rpartition("/")[2] for source in sources}
     assert names == {f"{language}{MODEL_SUFFIX}" for language in (*models.BUILT_IN, ORIENTATION_DATA)}
+
+
+def test_the_program_installed_runs_a_module_in_place_of_penfold(monkeypatch: pytest.MonkeyPatch) -> None:
+    """As it runs what signs apart (penfold/system/windows/own_processes.py): there is no Python to run it with."""
+    start = script("start")
+    module = ModuleType("penfold.made_up")
+    monkeypatch.setattr(module, "main", lambda: 7, raising=False)
+    monkeypatch.setitem(sys.modules, "penfold.made_up", module)
+    monkeypatch.setattr(start, "set_up", lambda: Path("share"))
+    monkeypatch.setattr(sys, "argv", ["Penfold.exe", installation.RUN_MODULE, "penfold.made_up"])
+    monkeypatch.delenv("MSYSTEM", raising=False)
+    assert start.start() == 7
 
 
 def install_package(

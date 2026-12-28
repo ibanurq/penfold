@@ -57,9 +57,9 @@ warn_unreachable = true
 strict_equality = true
 extra_checks = true
 
-# The document layer has no GTK and carries the risk of losing data: strict mode.
+# The document layer has no GTK and carries the risk of losing data, and the signing one signs with it: strict mode.
 [[tool.mypy.overrides]]
-module = "penfold.document.*"
+module = ["penfold.document.*", "penfold.signing.*"]
 disallow_any_generics = true
 disallow_untyped_calls = true
 disallow_untyped_decorators = true

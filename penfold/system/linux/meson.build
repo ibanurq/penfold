@@ -9,6 +9,7 @@ install_data(
   'fonts.py',
   'localization.py',
   'opening.py',
+  'own_processes.py',
   'programs.py',
   install_dir: pkgdatadir / 'penfold' / 'system' / 'linux',
 )

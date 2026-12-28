@@ -9,6 +9,10 @@ from pathlib import Path
 # Only for Windows, as the rest of this folder. It has nothing that only Windows has, and is checked on Linux too: the
 # others import it before saying they are only for Windows.
 
+# What Penfold.exe is given to run the main() of a module of Penfold, whose name follows, in place of Penfold
+# (own_processes.py, build-aux/windows/start.py).
+RUN_MODULE = "--run-module"
+
 
 def installed_folder() -> Path | None:
     """The folder of the Penfold installed; None if it runs from its code, with MSYS2's libraries."""

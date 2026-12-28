@@ -65,6 +65,8 @@ datas = [
 binaries = [
     (msys2 / "bin/libpoppler-glib-8.dll", "."),
     (msys2 / "bin/tesseract.exe", "."),
+    # What signs (penfold/signing/gnutls.py), loaded by its name.
+    (msys2 / "bin/libgnutls-30.dll", "."),
     # GLib starts them: the bus that takes a document to the Penfold already open, and its helpers to start programs.
     (msys2 / "bin/gdbus.exe", "."),
     (msys2 / "bin/gspawn-win64-helper.exe", "."),

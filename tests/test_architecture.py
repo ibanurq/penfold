@@ -9,6 +9,7 @@ modules of Penfold it imports either: the system layer uses GTK, for example.
 
 import ast
 import functools
+import sys
 from collections.abc import Callable, Iterator
 from pathlib import Path
 
@@ -17,13 +18,23 @@ import pytest
 PACKAGE_DIRECTORY = Path(__file__).parent.parent / "penfold"
 
 FORBIDDEN_IMPORTS = {
-    "document": ("gi", "cairo", "penfold.rendering", "penfold.ui", "penfold.application"),
-    "rendering": ("penfold.ui", "penfold.application", "penfold.recognition"),
-    "recognition": ("penfold.ui", "penfold.application", "penfold.network"),
+    "document": ("gi", "cairo", "penfold.rendering", "penfold.signing", "penfold.ui", "penfold.application"),
+    "rendering": ("penfold.ui", "penfold.application", "penfold.recognition", "penfold.signing"),
+    "recognition": ("penfold.ui", "penfold.application", "penfold.network", "penfold.signing"),
+    "signing": (
+        "gi",
+        "cairo",
+        "penfold.network",
+        "penfold.recognition",
+        "penfold.rendering",
+        "penfold.ui",
+        "penfold.application",
+    ),
     "network": (
         "penfold.document",
         "penfold.rendering",
         "penfold.recognition",
+        "penfold.signing",
         "penfold.ui",
         "penfold.application",
     ),
@@ -120,6 +131,18 @@ def test_layer_does_not_import_upper_layers(layer: str) -> None:
 def test_layer_only_uses_what_it_may_of_penfold(layer: str) -> None:
     violations = layer_violations(PACKAGE_DIRECTORY, layer, lambda module: not may_use(layer, module))
     assert not violations, "\n".join(violations)
+
+
+def test_the_process_that_signs_only_needs_python_and_penfold() -> None:
+    """It is run without the packages installed (penfold/system/shared/own_modules.py)."""
+    used = {module for module, _importer in used_modules(PACKAGE_DIRECTORY / "signing" / "worker.py")}
+    others = {
+        module
+        for module in used
+        if not is_within(module, "penfold") and module.partition(".")[0] not in sys.stdlib_module_names
+    }
+    assert "penfold.signing.cms.CmsSignature" in used
+    assert not others
 
 
 def test_what_a_layer_may_not_import_is_seen_through_other_modules_of_penfold(tmp_path: Path) -> None:

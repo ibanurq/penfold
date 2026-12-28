@@ -110,6 +110,8 @@ class Certificate:
     Attributes:
         holder: whom it was given to: the common name of its subject, or else its organization; "" if neither.
         issuer: who gave it: the organization of its issuer, or else its common name; "" if neither.
+        authority: the same, by the name the issuer has among those of its organization: its common name, or else its
+            organization; "" if neither.
         valid_from: when it starts to be valid, if that can be read.
         valid_until: when it stops being valid, if that can be read.
         serial_number: its serial number in hexadecimal, in pairs ("5A 3F 0C").
@@ -118,6 +120,7 @@ class Certificate:
 
     holder: str
     issuer: str
+    authority: str
     valid_from: datetime | None
     valid_until: datetime | None
     serial_number: str
@@ -191,6 +194,11 @@ def read_signatures(pdf: pikepdf.Pdf) -> list[Signature]:
             found.append((signature.covered.end, position, signature))
     found.sort(key=lambda entry: entry[:2])
     return [signature for _end, _position, signature in found]
+
+
+def read_certificate(encoded: bytes) -> Certificate | None:
+    """What a certificate on its own (DER) says of itself; None if it cannot be read."""
+    return _optional(lambda: _certificate(_parse(encoded)))
 
 
 def signature_dictionary(field: pikepdf.Dictionary) -> pikepdf.Dictionary | None:
@@ -433,6 +441,7 @@ def _certificate(certificate: "_Element") -> Certificate:
     return Certificate(
         holder=subject.get(COMMON_NAME) or subject.get(ORGANIZATION, ""),
         issuer=issuer.get(ORGANIZATION) or issuer.get(COMMON_NAME, ""),
+        authority=issuer.get(COMMON_NAME) or issuer.get(ORGANIZATION, ""),
         valid_from=_time(starts),
         valid_until=_time(ends),
         serial_number=" ".join(f"{byte:02X}" for byte in _unsigned(fields.serial.content)),
