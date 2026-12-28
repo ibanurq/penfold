@@ -23,11 +23,11 @@ def certificate_failure(error: CertificateFileError) -> tuple[str, str]:
     if isinstance(error, ExpiredCertificateError):
         body = _("It expired on {date} and cannot be used to sign.")
         return _("Expired Certificate"), body.format(date=format_day(error.valid_until))
-    unusable = _("The certificate cannot sign")
+    unusable = _("Invalid Certificate")
     if isinstance(error, FutureCertificateError):
-        return unusable, _("It is not valid yet: it starts on {date}.").format(date=format_day(error.valid_from))
+        return unusable, _("Its validity starts on {date}").format(date=format_day(error.valid_from))
     if isinstance(error, NotForSigningError):
-        return unusable, _("It is made for other uses, such as encrypting.")
+        return unusable, _("It cannot be used to sign digitally")
     if isinstance(error, UnknownKeyError):
-        return unusable, _("Its key is of a type that Penfold does not support.")
+        return unusable, _("Unsupported type")
     return _("Could not read the file"), _("It is not a certificate or it is damaged.")

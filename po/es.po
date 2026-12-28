@@ -1430,21 +1430,21 @@ msgid "Expired Certificate"
 msgstr "Certificado caducado"
 
 #: penfold/ui/certificate_failure.py:26
-msgid "The certificate cannot sign"
-msgstr "El certificado no sirve para firmar"
+msgid "Invalid Certificate"
+msgstr "Certificado no válido"
 
 #: penfold/ui/certificate_failure.py:28
 #, python-brace-format
-msgid "It is not valid yet: it starts on {date}."
-msgstr "Todavía no es válido: empieza el {date}."
+msgid "Its validity starts on {date}"
+msgstr "Su vigencia comienza el {date}"
 
 #: penfold/ui/certificate_failure.py:30
-msgid "It is made for other uses, such as encrypting."
-msgstr "Está hecho para otros usos, como cifrar."
+msgid "It cannot be used to sign digitally"
+msgstr "No sirve para firmar digitalmente"
 
 #: penfold/ui/certificate_failure.py:32
-msgid "Its key is of a type that Penfold does not support."
-msgstr "Su clave es de un tipo que Penfold no admite."
+msgid "Unsupported type"
+msgstr "Tipo no admitido"
 
 #: penfold/ui/certificate_failure.py:33 penfold/ui/open_failure.py:29
 #: penfold/ui/open_failure.py:31 penfold/ui/open_failure.py:32

@@ -43,7 +43,7 @@ if TYPE_CHECKING:
 
 __all__ = ["window"]
 
-UNUSABLE = "The certificate cannot sign"
+UNUSABLE = "Invalid Certificate"
 MOMENT = datetime(2027, 5, 3, 12, tzinfo=UTC)
 
 
@@ -407,9 +407,9 @@ def test_a_certificate_opened_after_closing_the_dialogue_is_closed(
             ExpiredCertificateError(MOMENT),
             ("Expired Certificate", "It expired on {day} and cannot be used to sign."),
         ),
-        (FutureCertificateError(MOMENT), (UNUSABLE, "It is not valid yet: it starts on {day}.")),
-        (NotForSigningError(), (UNUSABLE, "It is made for other uses, such as encrypting.")),
-        (UnknownKeyError(), (UNUSABLE, "Its key is of a type that Penfold does not support.")),
+        (FutureCertificateError(MOMENT), (UNUSABLE, "Its validity starts on {day}")),
+        (NotForSigningError(), (UNUSABLE, "It cannot be used to sign digitally")),
+        (UnknownKeyError(), (UNUSABLE, "Unsupported type")),
         (SigningError(), ("Could not sign the document", "")),
     ],
 )
