@@ -23,7 +23,7 @@ from tests.sample_pdfs import (
 
 CATALOG = "<< /Type /Catalog /Pages 2 0 R >>"
 TREE = "<< /Type /Pages /Kids [3 0 R] /Count 1 >>"
-PAGE = "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 300] >>"
+PAGE = "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 300] /Resources << >> >>"
 
 
 def with_table(folder: Path, *, linearized: bool = False) -> Path:
@@ -174,9 +174,14 @@ def test_a_file_that_does_not_end_in_a_line_break_gets_one_before_the_changes(tm
     assert target.read_bytes()[path.stat().st_size :].startswith(b"\n")
 
 
+def page_with(entries: str) -> str:
+    """The page, with more entries."""
+    return PAGE.removesuffix(">>") + f"{entries} >>"
+
+
 def by_hand(path: Path, *, named: str = "", rows: bytes = b"", end: bytes = b"") -> Path:
     """A PDF of one page written by hand: its page has more entries (named), its table more rows, its end more keys."""
-    write_by_hand(path, [CATALOG, TREE, PAGE.replace(" >>", f" {named} >>")])
+    write_by_hand(path, [CATALOG, TREE, page_with(named)])
     data = path.read_bytes()
     size = 4 + rows.count(b"\n")
     data = data.replace(b"xref\n0 4\n", b"xref\n0 %d\n" % size, 1).replace(b"/Size 4", b"/Size %d " % size + end)
@@ -199,7 +204,7 @@ def test_a_new_object_never_takes_a_number_named_among_compressed_objects(tmp_pa
     path = by_hand(tmp_path / "dangling.pdf", named="/Missing 4 0 R")
     data = path.read_bytes()
     # The page, compressed, as pikepdf cannot write a reference to an object that does not exist.
-    page = PAGE.replace(" >>", " /Missing 6 0 R >>").encode()
+    page = page_with("/Missing 6 0 R").encode()
     held = b"3 0 " + page
     offsets = [data.index(b"%d 0 obj" % number) for number in (1, 2)]
     start = data.index(b"3 0 obj")

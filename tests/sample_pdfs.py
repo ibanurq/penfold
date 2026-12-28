@@ -62,7 +62,8 @@ def make_pdf(
 def write_by_hand(path: Path, objects: Sequence[str]) -> Path:
     """Write a PDF of these objects as they are, numbered from 1 (the first, its catalog), and return its path.
 
-    For what pikepdf cannot write, or would write otherwise.
+    For what pikepdf cannot write, or would write otherwise. A page to be signed must have its /Resources, even if empty
+    (ISO 32000-1, 7.7.3.3): qpdf 12.4 repairs one without them, and a PDF that has to be repaired is not annotated.
     """
     written = b"%PDF-1.7\n"
     offsets = []
@@ -97,8 +98,8 @@ def make_miscounted_pdf(path: Path, page_count: int = 3, counted: int = 2) -> Pa
 ODD_ANNOTATIONS_OBJECTS = (
     "<< /Type /Catalog /Pages 2 0 R /AcroForm << /Fields [7 0 R] >> >>",
     "<< /Type /Pages /Kids [3 0 R 4 0 R] /Count 2 >>",
-    "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Annots [null 5 0 R 99 0 R 6 0 R 42] >>",
-    "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Annots [7 0 R null 99 0 R] >>",
+    "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << >> /Annots [null 5 0 R 99 0 R 6 0 R 42] >>",
+    "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << >> /Annots [7 0 R null 99 0 R] >>",
     "<< /Type /Annot /Subtype /Text /Rect [10 10 30 30] /Contents (Hello) >>",
     "<< /Type /Annot /Subtype /Text /Rect [40 10 60 30] /Contents (Hi) /IRT 5 0 R >>",
     "<< /Type /Annot /Subtype /Widget /FT /Tx /T (name) /Rect [0 100 50 120] >>",

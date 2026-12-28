@@ -332,7 +332,8 @@ def test_other_programs_say_the_signatures_are_still_valid(kind: str, tmp_path: 
     second = saved(document, tmp_path / "deleted.pdf")
     for target in (path, first, second):
         said = run("pdfsig", "-nocert", target).stdout
-        assert re.findall(rb"Signature Validation: (.*)", said) == [b"Signature is Valid."] * 2
+        # Its lines end as those of the system: on Windows, in \r\n.
+        assert re.findall(rb"Signature Validation: (.*?)\r?\n", said) == [b"Signature is Valid."] * 2
         checked = run("qpdf", "--check", target)
         assert (checked.returncode, checked.stderr) == (0, b"")
     # The test sees a signature that is broken: the last PDF written again whole.
