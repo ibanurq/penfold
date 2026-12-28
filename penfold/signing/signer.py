@@ -83,6 +83,11 @@ class Signer:
         """Close it."""
         self.close()
 
+    @property
+    def is_closed(self) -> bool:
+        """Whether it can no longer sign: it was closed, or its process ended by itself."""
+        return self._worker.has_ended
+
     def sign(self, room: Room) -> bytes:
         """The signature of a PDF, to be written in its place.
 
@@ -118,7 +123,8 @@ class _Worker:
         except OSError as error:
             raise SigningError("The process that signs could not be started") from error
         self._in_use = threading.Lock()
-        self._ended = False
+        # Whether it ended: it was stopped, took too long or failed.
+        self.has_ended = False
 
     def ask(self, request: dict[str, object], wait: float) -> dict[str, Any]:
         """The answer to a request; the process is stopped if it takes longer than these seconds.
@@ -127,7 +133,7 @@ class _Worker:
             SigningError: it failed, or it was stopped.
         """
         with self._in_use:
-            if self._ended:
+            if self.has_ended:
                 raise SigningError("The certificate is closed")
             too_long = threading.Timer(wait, self._process.kill)
             too_long.start()
@@ -146,7 +152,7 @@ class _Worker:
         """End the process, whatever it is doing."""
         self._process.kill()
         with self._in_use:
-            if not self._ended:
+            if not self.has_ended:
                 self._end()
 
     def _exchange(self, request: bytes) -> bytes:
@@ -163,7 +169,7 @@ class _Worker:
 
     def _end(self) -> str:
         """Make sure the process ends; how it did, with what it said of its faults."""
-        self._ended = True
+        self.has_ended = True
         self._process.kill()
         try:
             _answers, said = self._process.communicate(timeout=ENDING_WAIT)

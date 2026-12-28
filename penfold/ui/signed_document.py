@@ -3,7 +3,7 @@
 A banner on top says what may be done with it as soon as it opens, and an icon in front of the title says the same, in
 its tooltip. "View Signatures" shows them in the side panel and takes the banner away; the icon stays. Its changes, only
 in its annotations, are kept in another file, so that the one that came signed stays as it is, unless Preferences say to
-save over it.
+save over it. The copy made by signing is named here too.
 
 "View Signed File", in the window of a signature, shows the file in which it was made, in another window and only to be
 read: its banner says whose signature it is, and Save As saves it as it was, byte for byte.
@@ -118,7 +118,20 @@ def proposed_path(document: OpenDocument) -> Path:
         return path
     # Translators: the name proposed for the copy of a signed PDF with its annotations; {name} is the document's file
     # name without ".pdf".
-    pattern = _("{name}_annotated")
+    return _marked_path(path, _("{name}_annotated"))
+
+
+def signed_path(document: OpenDocument) -> Path:
+    """The file proposed for the signed copy of a document, next to its own: "contract_signed.pdf".
+
+    Signed again, or with that name taken, "contract_signed (2).pdf".
+    """
+    # Translators: the name proposed for the signed copy of a document; {name} is its file name without ".pdf".
+    return _marked_path(document.path, _("{name}_signed"))
+
+
+def _marked_path(path: Path, pattern: str) -> Path:
+    """A file not taken next to another, its name marked with a pattern; one marked so already gets the next number."""
     before, after = pattern.split("{name}")
     stem = NUMBER.sub("", path.stem)
     named_so = stem.startswith(before) and stem.endswith(after)

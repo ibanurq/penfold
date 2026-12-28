@@ -9,6 +9,7 @@ data/ui/dialogs/print_dialog.blp
 data/ui/dialogs/recognize_text_dialog.blp
 data/ui/dialogs/reduce_size_dialog.blp
 data/ui/dialogs/save_as_dialog.blp
+data/ui/dialogs/sign_dialog.blp
 data/ui/document_header.blp
 data/ui/main_menu.blp
 data/ui/page_entry.blp
@@ -25,6 +26,7 @@ penfold/ui/annotation_icons.py
 penfold/ui/annotation_toolbar.py
 penfold/ui/attachment_editing.py
 penfold/ui/bookmark_editing.py
+penfold/ui/certificate_failure.py
 penfold/ui/comment_popover.py
 penfold/ui/conversation_popover.py
 penfold/ui/dialogs/add_pages_dialog.py
@@ -39,6 +41,7 @@ penfold/ui/dialogs/protection_dialog.py
 penfold/ui/dialogs/protection_pages.py
 penfold/ui/dialogs/recognize_text_dialog.py
 penfold/ui/dialogs/reduce_size_dialog.py
+penfold/ui/dialogs/sign_dialog.py
 penfold/ui/dialogs/signature_dialog.py
 penfold/ui/dialogs/text_question.py
 penfold/ui/document_header.py
@@ -65,6 +68,7 @@ penfold/ui/sidebar/pages_view.py
 penfold/ui/sidebar/search_view.py
 penfold/ui/sidebar/signatures_view.py
 penfold/ui/signed_document.py
+penfold/ui/signing.py
 penfold/ui/size_reducing.py
 penfold/ui/text_recognizing.py
 penfold/ui/window.py

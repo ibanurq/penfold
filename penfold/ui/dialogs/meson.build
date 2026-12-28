@@ -14,6 +14,7 @@ install_data(
   'recognize_text_dialog.py',
   'reduce_size_dialog.py',
   'save_as_dialog.py',
+  'sign_dialog.py',
   'signature_dialog.py',
   'text_question.py',
   'window_toasts.py',

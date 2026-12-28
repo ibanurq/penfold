@@ -93,6 +93,13 @@ class DocumentOpening:
             return False
         return show(document)
 
+    def go_on_with(self, copy: Path) -> bool:
+        """Show, instead of the document shown, a copy just made of it with its changes, where it was being read.
+
+        Return True; if the copy cannot be opened, say so and keep what was shown.
+        """
+        return self._open(copy, lambda document: self._window.show_document(document, goes_on=True))
+
     def _show_in_new_window(self, document: OpenDocument) -> bool:
         application = self._window.get_application()
         assert application is not None

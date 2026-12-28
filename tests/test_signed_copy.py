@@ -4,7 +4,7 @@ import re
 import shutil
 import subprocess
 from collections.abc import Callable, Iterator
-from datetime import UTC, datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta, timezone, tzinfo
 from pathlib import Path
 from typing import Any
 
@@ -65,6 +65,15 @@ def opened() -> Iterator[Opener]:
     yield open_document
     for document in documents:
         document.close()
+
+
+class _Stopped(datetime):
+    """A clock that is always at the same moment."""
+
+    @classmethod
+    def now(cls, tz: tzinfo | None = None) -> "_Stopped":
+        """The moment, whenever it is asked."""
+        return cls.fromtimestamp(MOMENT.timestamp(), tz)
 
 
 def signed(document: OpenDocument, target: Path, signer: Signer, limit: int | None = None) -> Path:
@@ -139,6 +148,23 @@ def test_a_second_signature_leaves_the_first_as_it_was(
         assert [str(field.T) for field in new.Root.AcroForm.Fields.as_list()] == ["Signature1", "Signature2"]
     with pytest.raises(ValueError, match="first signature"):
         SigningPlan.take(opened(path), tmp_path / "other.pdf", 2)
+
+
+def test_the_same_person_signs_again_over_the_same_file(
+    tmp_path: Path, opened: Opener, signer: Signer, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """At the same moment, so that the signatures say the same: each is told apart by what it covers."""
+    monkeypatch.setattr(signed_copy, "datetime", _Stopped)
+    path = make_pdf(tmp_path / "contract.pdf")
+    for _turn in range(3):
+        before = path.read_bytes()
+        document = opened(path)
+        signed(document, path, signer)
+        assert not document.signed or path.read_bytes().startswith(before)
+    with pikepdf.open(path) as pdf:
+        signatures = read_signatures(pdf)
+    assert signatures == [signatures[0]] * 3
+    assert len({signature.covered for signature in signatures}) == 3
 
 
 def test_what_is_signed_has_the_changes(tmp_path: Path, opened: Opener, signer: Signer) -> None:

@@ -4,6 +4,7 @@ import logging
 from collections.abc import Callable
 from gettext import gettext as _
 from pathlib import Path
+from typing import NamedTuple
 
 from gi.repository import Adw, Gdk, Gio, GLib, GObject, Gtk
 
@@ -107,6 +108,24 @@ WINDOW_ACCELERATORS = {
 }
 # Keys without Ctrl do nothing while typing in a field.
 KEYS_WITHOUT_CONTROL = frozenset({"next-page", "previous-page"})
+
+
+class _Showing(NamedTuple):
+    """How a document is shown once it is open in the window.
+
+    Attributes:
+        position: where it is read, if not from its start.
+        layout: the ticks of its layout.
+        panel: the view of the side panel; NO_PANEL to hide the panel, None for the usual one.
+        named_after_title: whether the window is named after its title.
+        full_screen: whether it starts as slides.
+    """
+
+    position: Start | None
+    layout: LayoutTicks
+    panel: str | None = None
+    named_after_title: bool = False
+    full_screen: bool = False
 
 
 @Gtk.Template(resource_path=f"{config.RESOURCE_BASE_PATH}/ui/window.ui")
@@ -543,10 +562,11 @@ class PenfoldWindow(Adw.ApplicationWindow):
 
     # Showing a document.
 
-    def show_document(self, document: OpenDocument, *, quiet: bool = False) -> bool:
+    def show_document(self, document: OpenDocument, *, quiet: bool = False, goes_on: bool = False) -> bool:
         """Show a document in this window, instead of the one shown, and return True; False if it cannot be drawn.
 
-        Then it says so, unless quiet.
+        Then it says so, unless quiet. One that goes on from the one shown (a copy just made of it) is shown as that one
+        was, where it was being read, and not as it asks to be opened.
         """
         try:
             # A document just made may have its pages in another order than their PDFs: two files alternated.
@@ -560,42 +580,38 @@ class PenfoldWindow(Adw.ApplicationWindow):
             logger.warning("Could not prepare %s to be drawn, for a reason not foreseen", document.path, exc_info=True)
             return self._cannot_show(document, quiet=quiet)
         self.slideshow.stop()
+        showing = self._shown_now() if goes_on else None
         self._close_document()
-        # Where it was left (once the document shown is closed, which may be the same file), before it is put first in
-        # the history; and the initial view it asks for, if it is followed.
-        position: Start | None = self.document_opening.remembered_position(document)
-        respected = self._respected_view(document)
+        # Where it was left is in the history: read after the document shown is closed, which may be the same file, and
+        # before this one is put first.
+        showing = showing or self._first_shown(document, renderer)
         self.document, self.renderer = document, renderer
         renderer.hide_annotations(document.left_out_by_poppler)
         self.document_opening.remember_document()
         self.document_opening.show_recent_documents()  # Its own document is not in the list of the window.
         document.respect_permissions(self._settings.get_boolean(RESPECT_PERMISSIONS_KEY))
         document.add_listener(self._on_document_changed)
-        self._named_after_title = respected is not None and respected.show_title
+        self._named_after_title = showing.named_after_title
         self._show_title()
         self.stack.set_visible_child_name("document")
-        panel = None if respected is None else requested_panel(respected.panel, document)
-        layout = self._reader_layout
-        if respected is not None:
-            layout = requested_layout(respected.layout, respected.separate_cover, layout)
-            # The first time it is opened, or if positions are not remembered, where it asks.
-            position = position or requested_destination(document.requested_opening, renderer.layout)
-        self._show_layout_ticks(layout)
+        self._show_layout_ticks(showing.layout)
         # The panel opens by itself when a PDF is loaded, unless the PDF asks for none. Before the slides too: they hide
         # it at once, and it is there when they are left.
-        self.split_view.set_show_sidebar(panel != NO_PANEL)
-        self.document_view.set_document(document, renderer, position, layout)
+        self.split_view.set_show_sidebar(showing.panel != NO_PANEL)
+        self.document_view.set_document(document, renderer, showing.position, showing.layout)
         self.sidebar_control.show_document(document, renderer)
         self.attachment_editing.update_actions()
         # A PDF with bookmarks opens with them in sight; any other, with its pages.
-        self.sidebar.show_view(panel or (sidebar_views.BOOKMARKS if document.bookmarks else sidebar_views.PAGES))
+        self.sidebar.show_view(
+            showing.panel or (sidebar_views.BOOKMARKS if document.bookmarks else sidebar_views.PAGES)
+        )
         self._set_document_actions_enabled(True)
         # "Show Annotation Bar at Start": each document opens with the bar, if it may be annotated.
         if self._settings.get_boolean(SHOW_ANNOTATION_BAR_KEY):
             self.annotating.show_bar()
         self.document_view.grab_focus()
         # What PDFs call full screen are the slides.
-        if respected is not None and respected.full_screen:
+        if showing.full_screen:
             self.slideshow.start()
         return True
 
@@ -605,6 +621,31 @@ class PenfoldWindow(Adw.ApplicationWindow):
             self.show_message(damaged_pdf())
         document.close()
         return False
+
+    def _first_shown(self, document: OpenDocument, renderer: Renderer) -> _Showing:
+        """How a document just opened is shown: where it was left, with the initial view it asks for if followed."""
+        position = self.document_opening.remembered_position(document)
+        respected = self._respected_view(document)
+        if respected is None:
+            return _Showing(position, self._reader_layout)
+        return _Showing(
+            # The first time it is opened, or if positions are not remembered, where it asks.
+            position or requested_destination(document.requested_opening, renderer.layout),
+            requested_layout(respected.layout, respected.separate_cover, self._reader_layout),
+            requested_panel(respected.panel, document),
+            respected.show_title,
+            respected.full_screen,
+        )
+
+    def _shown_now(self) -> _Showing:
+        """How the document shown is; its searches do not go on."""
+        panel = self.sidebar.visible_view if self.split_view.get_show_sidebar() else NO_PANEL
+        return _Showing(
+            self.document_view.reading_position(),
+            self._layout_ticks(),
+            None if panel == sidebar_views.SEARCH else panel,
+            self._named_after_title,
+        )
 
     def _respected_view(self, document: OpenDocument) -> InitialView | None:
         """The initial view a document asks for, if it is followed: a file opened, with "Respect Initial View" on."""
@@ -646,6 +687,8 @@ class PenfoldWindow(Adw.ApplicationWindow):
             self.document_view.form_changed()
         if Change.ATTACHMENTS in changes:
             self.attachments_view.attachments_changed()
+        if Change.PROTECTION in changes:
+            self.page_actions.update_actions()  # With a password, it cannot be signed.
         if Change.PERMISSIONS in changes:
             self.page_actions.update_actions()
             self.document_saving.update_actions()

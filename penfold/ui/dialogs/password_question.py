@@ -1,4 +1,4 @@
-"""Asking for a password: an alert dialogue with a password box, to open a PDF or to unlock its protection.
+"""Asking for a password: an alert dialogue with a password box, to open a PDF, unlock its protection or sign.
 
 The dialogue stays open while the password is wrong: it says so in red, empties the box and waits for another. Penfold
 never keeps the password beyond the open document.
@@ -12,6 +12,9 @@ from gi.repository import Adw, GLib, Gtk
 RESPONSE_CANCEL = "cancel"
 RESPONSE_OPEN = "open"
 
+# What tries a password typed, and tells the answer it is given whether it was right: at once, or later.
+Try = Callable[[str, Callable[[bool], None]], object]
+
 
 def password_question(
     file_name: str, try_password: Callable[[str], bool], on_cancel: Callable[[], object] | None = None
@@ -22,7 +25,7 @@ def password_question(
     file; the dialogue closes when it did. Cancel or Esc close it and call on_cancel.
     """
     body = _("Opening “{name}” requires its password.").format(name=file_name)
-    return _PasswordQuestion(_("Protected Document"), body, _("_Open"), try_password, on_cancel).dialog
+    return _PasswordQuestion(_("Protected Document"), body, _("_Open"), _at_once(try_password), on_cancel).dialog
 
 
 def permissions_password_question(try_password: Callable[[str], bool]) -> Adw.AlertDialog:
@@ -31,7 +34,24 @@ def permissions_password_question(try_password: Callable[[str], bool]) -> Adw.Al
     As password_question, with Unlock: try_password says whether the password typed is the permissions password.
     """
     body = _("Enter the document’s permissions password to change its protection.")
-    return _PasswordQuestion(_("Permissions Password"), body, _("_Unlock"), try_password, None).dialog
+    return _PasswordQuestion(_("Permissions Password"), body, _("_Unlock"), _at_once(try_password), None).dialog
+
+
+def certificate_password_question(
+    file_name: str, try_password: Try, on_cancel: Callable[[], object]
+) -> Adw.AlertDialog:
+    """Return a dialogue that asks for the password of a certificate file, to sign with it.
+
+    As password_question, but opening one takes a while: try_password gets each password typed and what to call, later,
+    with whether it opened the file. Until then the dialogue waits, and it may be cancelled.
+    """
+    body = _("Using “{name}” requires its password.").format(name=file_name)
+    return _PasswordQuestion(_("Protected Certificate"), body, _("_Open"), try_password, on_cancel).dialog
+
+
+def _at_once(try_password: Callable[[str], bool]) -> Try:
+    """What tries a password and answers at once."""
+    return lambda password, answer: answer(try_password(password))
 
 
 class _PasswordQuestion:
@@ -42,12 +62,13 @@ class _PasswordQuestion:
         heading: str,
         body: str,
         accept: str,
-        try_password: Callable[[str], bool],
+        try_password: Try,
         on_cancel: Callable[[], object] | None,
     ) -> None:
         self._try_password = try_password
         self._on_cancel = on_cancel
         self._answered = False
+        self._is_finished = False
         self.entry = Gtk.PasswordEntry(show_peek_icon=True, activates_default=True, placeholder_text=_("Password"))
         self.wrong = Gtk.Label(label=_("Incorrect password"), visible=False, css_classes=["error"])
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
@@ -79,12 +100,22 @@ class _PasswordQuestion:
         self._answered = True
         if response != RESPONSE_OPEN:
             self._cancel()
-        elif self._try_password(self.entry.get_text()):
-            self._finish()
         else:
-            self.wrong.set_visible(True)
-            self.entry.set_text("")
-            self.entry.grab_focus()
+            self.entry.set_sensitive(False)
+            self.dialog.set_response_enabled(RESPONSE_OPEN, False)
+            self._try_password(self.entry.get_text(), self._on_tried)
+
+    def _on_tried(self, is_right: bool) -> None:
+        """Close it with the right password; with a wrong one, say so and wait for another."""
+        if self._is_finished:
+            return
+        if is_right:
+            self._finish()
+            return
+        self.entry.set_sensitive(True)
+        self.wrong.set_visible(True)
+        self.entry.set_text("")
+        self.entry.grab_focus()
 
     def _on_close_attempt(self, _dialog: Adw.AlertDialog) -> None:
         """A button answers right after this; Esc does not answer at all, and counts as Cancel."""
@@ -102,6 +133,7 @@ class _PasswordQuestion:
             self._on_cancel()
 
     def _finish(self) -> None:
+        self._is_finished = True
         self.dialog.disconnect_by_func(self._on_response)
         self.dialog.disconnect_by_func(self._on_close_attempt)
         GLib.idle_add(self._close_if_shown)

@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: penfold\n"
 "Report-Msgid-Bugs-To: https://github.com/ibanurq/penfold/issues\n"
-"POT-Creation-Date: 2026-12-28 07:11+0100\n"
+"POT-Creation-Date: 2026-12-28 12:24+0100\n"
 "PO-Revision-Date: 2026-11-18 16:00+0100\n"
 "Last-Translator: ibanurq\n"
 "Language-Team: Spanish\n"
@@ -325,9 +325,10 @@ msgstr "Añadir páginas"
 #: data/ui/dialogs/recognize_text_dialog.blp:306
 #: data/ui/dialogs/reduce_size_dialog.blp:35
 #: data/ui/dialogs/reduce_size_dialog.blp:180
-#: data/ui/dialogs/save_as_dialog.blp:22 penfold/ui/comment_popover.py:37
+#: data/ui/dialogs/save_as_dialog.blp:22 data/ui/dialogs/sign_dialog.blp:34
+#: penfold/ui/comment_popover.py:37
 #: penfold/ui/dialogs/conversation_dialog.py:91
-#: penfold/ui/dialogs/password_question.py:64
+#: penfold/ui/dialogs/password_question.py:85
 #: penfold/ui/dialogs/preset_questions.py:31
 #: penfold/ui/dialogs/preset_questions.py:75
 #: penfold/ui/dialogs/protection_dialog.py:134
@@ -699,6 +700,7 @@ msgid "Letters lose sharpness"
 msgstr "Las letras pierden nitidez"
 
 #: data/ui/dialogs/save_as_dialog.blp:8 penfold/ui/document_saving.py:124
+#: penfold/ui/signing.py:148
 msgid "Save As"
 msgstr "Guardar como"
 
@@ -713,6 +715,54 @@ msgid ""
 msgstr ""
 "Los datos pasan a formar parte de la página y los campos ya no se pueden "
 "editar en el archivo guardado."
+
+#: data/ui/dialogs/sign_dialog.blp:8 data/ui/dialogs/sign_dialog.blp:23
+msgid "Sign Digitally"
+msgstr "Firmar digitalmente"
+
+#: data/ui/dialogs/sign_dialog.blp:41
+msgid "_Sign"
+msgstr "_Firmar"
+
+#: data/ui/dialogs/sign_dialog.blp:54
+msgid "Certificate"
+msgstr "Certificado"
+
+#: data/ui/dialogs/sign_dialog.blp:58
+msgid "Select Certificate…"
+msgstr "Seleccionar certificado…"
+
+#: data/ui/dialogs/sign_dialog.blp:70
+msgid "C_hange"
+msgstr "Ca_mbiar"
+
+#: data/ui/dialogs/sign_dialog.blp:79
+msgid "Changes Allowed After Signing"
+msgstr "Cambios permitidos tras la firma"
+
+#: data/ui/dialogs/sign_dialog.blp:82
+msgid "No Limits"
+msgstr "Sin limitaciones"
+
+#: data/ui/dialogs/sign_dialog.blp:92
+msgid "Annotating, Filling In Forms and Signing"
+msgstr "Anotar, rellenar formularios y firmar"
+
+#: data/ui/dialogs/sign_dialog.blp:102
+msgid "Forms and Signing"
+msgstr "Formularios y firmar"
+
+#: data/ui/dialogs/sign_dialog.blp:112
+msgid "None (Not Even Signatures)"
+msgstr "Ninguno (tampoco firmas)"
+
+#: data/ui/dialogs/sign_dialog.blp:126 penfold/ui/file_dialogs.py:53
+msgid "Select Certificate"
+msgstr "Seleccionar certificado"
+
+#: data/ui/dialogs/sign_dialog.blp:139
+msgid "Load From a File…"
+msgstr "Cargar de un archivo…"
 
 #: data/ui/document_header.blp:13
 msgid "Side Panel"
@@ -781,11 +831,15 @@ msgstr "Red_ucir el tamaño…"
 msgid "_Recognize Text…"
 msgstr "_Reconocer texto…"
 
-#: data/ui/document_header.blp:142
+#: data/ui/document_header.blp:140
+msgid "Si_gn Digitally…"
+msgstr "_Firmar digitalmente…"
+
+#: data/ui/document_header.blp:147
 msgid "Protection and _Initial View…"
 msgstr "Protección y vista _inicial…"
 
-#: data/ui/document_header.blp:147
+#: data/ui/document_header.blp:152
 msgid "_Properties"
 msgstr "_Propiedades"
 
@@ -880,7 +934,7 @@ msgstr "Negro"
 msgid "Dark Gray"
 msgstr "Gris oscuro"
 
-#: data/ui/preferences_dialog.blp:99 penfold/ui/file_dialogs.py:34
+#: data/ui/preferences_dialog.blp:99 penfold/ui/file_dialogs.py:37
 msgid "Images"
 msgstr "Imágenes"
 
@@ -1060,7 +1114,8 @@ msgid "_Move"
 msgstr "_Mover"
 
 #: penfold/ui/annotation_editing.py:716 penfold/ui/attachment_editing.py:355
-#: penfold/ui/dialogs/password_question.py:25
+#: penfold/ui/dialogs/password_question.py:28
+#: penfold/ui/dialogs/password_question.py:49
 msgid "_Open"
 msgstr "_Abrir"
 
@@ -1099,7 +1154,7 @@ msgstr "Girar a la _derecha"
 
 #: penfold/ui/annotation_editing.py:733
 #: penfold/ui/dialogs/conversation_dialog.py:304
-#: penfold/ui/dialogs/password_question.py:34
+#: penfold/ui/dialogs/password_question.py:37
 #: penfold/ui/dialogs/protection_dialog.py:110
 msgid "_Unlock"
 msgstr "Des_bloquear"
@@ -1356,6 +1411,50 @@ msgid_plural "{count} bookmarks deleted"
 msgstr[0] "Marcador eliminado"
 msgstr[1] "{count} marcadores eliminados"
 
+#: penfold/ui/certificate_failure.py:22
+msgid "Missing Private Key"
+msgstr "Falta la clave privada"
+
+#: penfold/ui/certificate_failure.py:22
+msgid "The file has the certificate, but not the key needed to sign."
+msgstr ""
+"El archivo trae el certificado, pero no la clave que hace falta para firmar."
+
+#: penfold/ui/certificate_failure.py:24
+#, python-brace-format
+msgid "It expired on {date} and cannot be used to sign."
+msgstr "Caducó el {date} y no se puede usar para firmar."
+
+#: penfold/ui/certificate_failure.py:25
+msgid "Expired Certificate"
+msgstr "Certificado caducado"
+
+#: penfold/ui/certificate_failure.py:26
+msgid "The certificate cannot sign"
+msgstr "El certificado no sirve para firmar"
+
+#: penfold/ui/certificate_failure.py:28
+#, python-brace-format
+msgid "It is not valid yet: it starts on {date}."
+msgstr "Todavía no es válido: empieza el {date}."
+
+#: penfold/ui/certificate_failure.py:30
+msgid "It is made for other uses, such as encrypting."
+msgstr "Está hecho para otros usos, como cifrar."
+
+#: penfold/ui/certificate_failure.py:32
+msgid "Its key is of a type that Penfold does not support."
+msgstr "Su clave es de un tipo que Penfold no admite."
+
+#: penfold/ui/certificate_failure.py:33 penfold/ui/open_failure.py:29
+#: penfold/ui/open_failure.py:31 penfold/ui/open_failure.py:32
+msgid "Could not read the file"
+msgstr "No se pudo leer el archivo"
+
+#: penfold/ui/certificate_failure.py:33
+msgid "It is not a certificate or it is damaged."
+msgstr "No es un certificado o está dañado."
+
 #: penfold/ui/comment_popover.py:39
 #: penfold/ui/dialogs/conversation_dialog.py:176
 #: penfold/ui/dialogs/protection_dialog.py:143
@@ -1436,7 +1535,7 @@ msgstr[0] "No se pudo añadir {count} archivo"
 msgstr[1] "No se pudieron añadir {count} archivos"
 
 #: penfold/ui/dialogs/merge_dialog.py:179 penfold/ui/extraction.py:141
-#: penfold/ui/window.py:680
+#: penfold/ui/window.py:723
 msgid "_OK"
 msgstr "_Aceptar"
 
@@ -1510,33 +1609,42 @@ msgstr[1] "{count} idiomas."
 msgid "Penfold does not have permission to connect to the internet."
 msgstr "Penfold no tiene permiso para conectarse a internet."
 
-#: penfold/ui/dialogs/password_question.py:24
+#: penfold/ui/dialogs/password_question.py:27
 #, python-brace-format
 msgid "Opening “{name}” requires its password."
 msgstr "Para abrir «{name}» hace falta su contraseña."
 
-#: penfold/ui/dialogs/password_question.py:25
+#: penfold/ui/dialogs/password_question.py:28
 msgid "Protected Document"
 msgstr "Documento protegido"
 
-#: penfold/ui/dialogs/password_question.py:33
+#: penfold/ui/dialogs/password_question.py:36
 msgid "Enter the document’s permissions password to change its protection."
 msgstr ""
 "Escribe la contraseña de permisos del documento para cambiar su protección."
 
-#: penfold/ui/dialogs/password_question.py:34
+#: penfold/ui/dialogs/password_question.py:37
 #: penfold/ui/dialogs/protection_dialog.py:436
 #: penfold/ui/dialogs/protection_pages.py:121
 msgid "Permissions Password"
 msgstr "Contraseña de permisos"
 
-#: penfold/ui/dialogs/password_question.py:51
+#: penfold/ui/dialogs/password_question.py:48
+#, python-brace-format
+msgid "Using “{name}” requires its password."
+msgstr "Para usar «{name}» hace falta su contraseña."
+
+#: penfold/ui/dialogs/password_question.py:49
+msgid "Protected Certificate"
+msgstr "Certificado protegido"
+
+#: penfold/ui/dialogs/password_question.py:72
 #: penfold/ui/dialogs/properties_dialog.py:262
 #: penfold/ui/dialogs/protection_pages.py:236
 msgid "Password"
 msgstr "Contraseña"
 
-#: penfold/ui/dialogs/password_question.py:52
+#: penfold/ui/dialogs/password_question.py:73
 msgid "Incorrect password"
 msgstr "Contraseña incorrecta"
 
@@ -2131,6 +2239,18 @@ msgstr "{size} ({percentage} %)"
 msgid "Image {number} of {count}"
 msgstr "Imagen {number} de {count}"
 
+#: penfold/ui/dialogs/sign_dialog.py:56
+msgid ""
+"Only the first signature can limit them, and this document is already signed."
+msgstr ""
+"Solo los puede limitar la primera firma, y este documento ya está firmado."
+
+#. Translators: until when a certificate is valid; {date} is a day, such as "March 14, 2028".
+#: penfold/ui/dialogs/sign_dialog.py:112
+#, python-brace-format
+msgid "Valid until {date}"
+msgstr "Válido hasta el {date}"
+
 #: penfold/ui/dialogs/signature_dialog.py:37
 msgid "Signed By"
 msgstr "Firmado por"
@@ -2231,27 +2351,27 @@ msgstr "Se han ignorado de acuerdo a lo indicado en Preferencias."
 msgid "They can be ignored in Preferences."
 msgstr "Se pueden ignorar desde Preferencias."
 
-#: penfold/ui/document_opening.py:154
+#: penfold/ui/document_opening.py:161
 msgid "This document no longer exists or has been moved"
 msgstr "Este documento ya no existe o se ha movido"
 
-#: penfold/ui/document_opening.py:218
+#: penfold/ui/document_opening.py:225
 msgid "This document is already open in another window"
 msgstr "Este documento ya está abierto en otra ventana"
 
-#: penfold/ui/document_opening.py:218
+#: penfold/ui/document_opening.py:225
 msgid "_Show"
 msgstr "_Mostrar"
 
-#: penfold/ui/document_opening.py:340
+#: penfold/ui/document_opening.py:347
 msgid "merged.pdf"
 msgstr "combinado.pdf"
 
-#: penfold/ui/document_opening.py:352 penfold/ui/document_opening.py:356
+#: penfold/ui/document_opening.py:359 penfold/ui/document_opening.py:363
 msgid "Could not merge the PDFs"
 msgstr "No se pudieron combinar los PDF"
 
-#: penfold/ui/document_opening.py:361
+#: penfold/ui/document_opening.py:368
 #, python-brace-format
 msgid "PDFs merged: {count} page"
 msgid_plural "PDFs merged: {count} pages"
@@ -2335,13 +2455,17 @@ msgstr "No se pudieron extraer las páginas"
 msgid "{name}_extracted"
 msgstr "{name}_extraído"
 
-#: penfold/ui/file_dialogs.py:14
+#: penfold/ui/file_dialogs.py:17
 msgid "PDF Documents"
 msgstr "Documentos PDF"
 
-#: penfold/ui/file_dialogs.py:39
+#: penfold/ui/file_dialogs.py:42
 msgid "Insert Image"
 msgstr "Insertar imagen"
+
+#: penfold/ui/file_dialogs.py:47
+msgid "Certificates"
+msgstr "Certificados"
 
 #: penfold/ui/format_popover.py:133
 msgid "Fill"
@@ -3042,11 +3166,6 @@ msgstr "Este archivo no es un PDF"
 msgid "This file is empty"
 msgstr "Este archivo está vacío"
 
-#: penfold/ui/open_failure.py:29 penfold/ui/open_failure.py:31
-#: penfold/ui/open_failure.py:32
-msgid "Could not read the file"
-msgstr "No se pudo leer el archivo"
-
 #: penfold/ui/open_failure.py:29
 msgid "It no longer exists or has been moved."
 msgstr "Ya no existe o se ha movido."
@@ -3100,48 +3219,48 @@ msgstr "no se pudo leer"
 msgid "“{name}”: {reason}"
 msgstr "«{name}»: {reason}"
 
-#: penfold/ui/page_actions.py:111
+#: penfold/ui/page_actions.py:118
 #, python-brace-format
 msgid "Page deleted"
 msgid_plural "{count} pages deleted"
 msgstr[0] "Página eliminada"
 msgstr[1] "{count} páginas eliminadas"
 
-#: penfold/ui/page_actions.py:142
+#: penfold/ui/page_actions.py:149
 #, python-brace-format
 msgid "The user access permissions of “{name}” do not allow it."
 msgstr "Los permisos de acceso del usuario de «{name}» no lo permiten."
 
-#: penfold/ui/page_actions.py:143
+#: penfold/ui/page_actions.py:150
 msgid "Could not add the pages"
 msgstr "No se pudieron añadir las páginas"
 
-#: penfold/ui/page_actions.py:153
+#: penfold/ui/page_actions.py:160
 msgid "Blank page added"
 msgstr "Página en blanco añadida"
 
-#: penfold/ui/page_actions.py:155
+#: penfold/ui/page_actions.py:162
 #, python-brace-format
 msgid "{count} page added"
 msgid_plural "{count} pages added"
 msgstr[0] "{count} página añadida"
 msgstr[1] "{count} páginas añadidas"
 
-#: penfold/ui/page_actions.py:217
+#: penfold/ui/page_actions.py:235
 #, python-brace-format
 msgid "{count} page extracted into its own file"
 msgid_plural "{count} pages extracted, one file each"
 msgstr[0] "{count} página extraída en su propio archivo"
 msgstr[1] "{count} páginas extraídas, cada una en su archivo"
 
-#: penfold/ui/page_actions.py:220
+#: penfold/ui/page_actions.py:238
 #, python-brace-format
 msgid "{count} page extracted"
 msgid_plural "{count} pages extracted"
 msgstr[0] "{count} página extraída"
 msgstr[1] "{count} páginas extraídas"
 
-#: penfold/ui/page_actions.py:227
+#: penfold/ui/page_actions.py:245
 #, python-brace-format
 msgid "{count} page extracted and deleted"
 msgid_plural "{count} pages extracted and deleted"
@@ -3525,6 +3644,20 @@ msgstr "{file_name} (versión firmada)"
 msgid "{name}_annotated"
 msgstr "{name}_anotado"
 
+#. Translators: the name proposed for the signed copy of a document; {name} is its file name without ".pdf".
+#: penfold/ui/signed_document.py:130
+#, python-brace-format
+msgid "{name}_signed"
+msgstr "{name}_firmado"
+
+#: penfold/ui/signing.py:142 penfold/ui/signing.py:192
+msgid "Could not sign the document"
+msgstr "No se pudo firmar el documento"
+
+#: penfold/ui/signing.py:198
+msgid "Document signed"
+msgstr "Documento firmado"
+
 #: penfold/ui/size_reducing.py:201
 msgid "Could not reduce the size"
 msgstr "No se pudo reducir el tamaño"
@@ -3577,11 +3710,11 @@ msgstr[0] ""
 msgstr[1] ""
 "Se reconocieron {done} de {count} páginas; las demás no se pudieron reconocer"
 
-#: penfold/ui/window.py:288
+#: penfold/ui/window.py:307
 msgid "_Undo"
 msgstr "_Deshacer"
 
-#: penfold/ui/window.py:353
+#: penfold/ui/window.py:372
 #, python-brace-format
 msgid "{file_name} — Penfold"
 msgstr "{file_name} — Penfold"

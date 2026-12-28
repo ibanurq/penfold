@@ -1,0 +1,149 @@
+using Gtk 4.0;
+using Adw 1;
+
+translation-domain "penfold";
+
+// "Sign Digitally": the certificate, chosen in a page over the options, and what the signature lets others change.
+template $PenfoldSignDialog: Adw.Dialog {
+  title: _("Sign Digitally");
+  // The height follows the page shown: that of the certificates is shorter than the options.
+  follows-content-size: true;
+  default-widget: sign_button;
+
+  // As wide as Recognize Text.
+  child: Adw.Clamp {
+    maximum-size: 440;
+    tightening-threshold: 440;
+
+    child: Adw.NavigationView navigation {
+      width-request: 440;
+      vhomogeneous: false;
+
+      Adw.NavigationPage {
+        title: _("Sign Digitally");
+        tag: "options";
+
+        child: Adw.ToolbarView {
+          [top]
+          Adw.HeaderBar {
+            show-start-title-buttons: false;
+            show-end-title-buttons: false;
+
+            [start]
+            Button {
+              label: _("_Cancel");
+              use-underline: true;
+              clicked => $_on_cancel_clicked();
+            }
+
+            [end]
+            Button sign_button {
+              label: _("_Sign");
+              use-underline: true;
+              sensitive: false;
+              clicked => $_on_sign_clicked();
+
+              styles [
+                "suggested-action",
+              ]
+            }
+          }
+
+          content: Adw.PreferencesPage options {
+            Adw.PreferencesGroup {
+              title: _("Certificate");
+
+              // Until one is chosen.
+              Adw.ButtonRow select_row {
+                title: _("Select Certificate…");
+                activated => $_on_select_activated();
+              }
+
+              // The one chosen: whom it was given to, who gave it and until when it is valid.
+              Adw.ActionRow certificate_row {
+                visible: false;
+                use-markup: false;
+                subtitle-lines: 0;
+
+                [suffix]
+                Button {
+                  label: _("C_hange");
+                  use-underline: true;
+                  valign: center;
+                  clicked => $_on_change_clicked();
+                }
+              }
+            }
+
+            Adw.PreferencesGroup limits_group {
+              title: _("Changes Allowed After Signing");
+
+              Adw.ActionRow {
+                title: _("No Limits");
+                activatable-widget: no_limit_check;
+
+                [prefix]
+                CheckButton no_limit_check {
+                  active: true;
+                }
+              }
+
+              Adw.ActionRow {
+                title: _("Annotating, Filling In Forms and Signing");
+                activatable-widget: annotating_check;
+
+                [prefix]
+                CheckButton annotating_check {
+                  group: no_limit_check;
+                }
+              }
+
+              Adw.ActionRow {
+                title: _("Forms and Signing");
+                activatable-widget: filling_in_check;
+
+                [prefix]
+                CheckButton filling_in_check {
+                  group: no_limit_check;
+                }
+              }
+
+              Adw.ActionRow {
+                title: _("None (Not Even Signatures)");
+                activatable-widget: nothing_check;
+
+                [prefix]
+                CheckButton nothing_check {
+                  group: no_limit_check;
+                }
+              }
+            }
+          };
+        };
+      }
+
+      Adw.NavigationPage {
+        title: _("Select Certificate");
+        tag: "certificates";
+
+        child: Adw.ToolbarView {
+          [top]
+          Adw.HeaderBar {
+            show-start-title-buttons: false;
+            show-end-title-buttons: false;
+          }
+
+          content: Adw.PreferencesPage {
+            Adw.PreferencesGroup {
+              Adw.ButtonRow file_row {
+                title: _("Load From a File…");
+                start-icon-name: "document-open-symbolic";
+                activated => $_on_file_activated();
+              }
+            }
+          };
+        };
+      }
+    };
+  };
+}

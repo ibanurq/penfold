@@ -47,7 +47,9 @@ def check_only_signed(unsigned: Path, written: Path, rewritten: frozenset[Object
                 message = f"{written} has other changes than its signature, in its {what}"
                 raise SigningError(message)
         signatures, had = read_signatures(after), read_signatures(before)
-        new = [signature for signature in signatures if signature not in had]
+        # By what they cover too: two of the same person in the same second say the same.
+        known = [(signature, signature.covered) for signature in had]
+        new = [signature for signature in signatures if (signature, signature.covered) not in known]
         if len(new) != 1 or len(signatures) != len(had) + 1:
             message = f"{written} has {len(signatures)} signatures, {len(new)} of them new, and had {len(had)}"
             raise SigningError(message)

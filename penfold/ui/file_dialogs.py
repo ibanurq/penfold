@@ -1,4 +1,4 @@
-"""The system's file chooser, set up for PDFs, for images or for any file."""
+"""The system's file chooser, set up for PDFs, for images, for certificates or for any file."""
 
 from gettext import gettext as _
 
@@ -7,6 +7,9 @@ from gi.repository import Gio, Gtk
 PDF_MIME_TYPE = "application/pdf"
 # The images that can be inserted (document/image_files.py).
 IMAGE_MIME_TYPES = ("image/jpeg", "image/png", "image/webp", "image/gif", "image/bmp", "image/tiff")
+
+# The endings of the files with a certificate and its key (PKCS #12): Windows gives them the second.
+CERTIFICATE_SUFFIXES = ("p12", "pfx")
 
 
 def pdf_file_dialog(title: str, initial_file: Gio.File | None = None) -> Gtk.FileDialog:
@@ -37,3 +40,14 @@ def image_file_dialog() -> Gtk.FileDialog:
     filters = Gio.ListStore.new(Gtk.FileFilter)
     filters.append(image_filter)
     return Gtk.FileDialog(title=_("Insert Image"), filters=filters, default_filter=image_filter)
+
+
+def certificate_file_dialog() -> Gtk.FileDialog:
+    """Return a file chooser, "Select Certificate", that shows the files with a certificate and its key."""
+    certificate_filter = Gtk.FileFilter(name=_("Certificates"))
+    # By their endings, in capitals too: some systems know no type for them, or give them another.
+    for suffix in CERTIFICATE_SUFFIXES:
+        certificate_filter.add_suffix(suffix)
+    filters = Gio.ListStore.new(Gtk.FileFilter)
+    filters.append(certificate_filter)
+    return Gtk.FileDialog(title=_("Select Certificate"), filters=filters, default_filter=certificate_filter)
