@@ -36,14 +36,23 @@ from penfold.document.attachments import (
 )
 from penfold.document.bookmarks import BOLD_FLAG, ITALIC_FLAG, Bookmark, OutlinePlace, View, outline_items
 from penfold.document.form_filling import fill_in, flatten_form
-from penfold.document.forms import FieldValue, FormField, signature_fields, signed_fields, widget_dictionaries
+from penfold.document.forms import (
+    FieldValue,
+    FormField,
+    field_names,
+    form_of,
+    own_name,
+    signature_fields,
+    signed_fields,
+    widget_dictionaries,
+)
 from penfold.document.history import Command
 from penfold.document.initial_view import InitialView, keep_opening_page, write_initial_view
 from penfold.document.names import free_name
 from penfold.document.page_frame import PageFrame
 from penfold.document.page_labels import PageLabel, write_page_labels
 from penfold.document.pages import FULL_TURN, Page
-from penfold.document.pdf_values import decoded, number, numbers, pdf_date
+from penfold.document.pdf_values import number, numbers, pdf_date
 from penfold.document.properties import EditableInformation, settle_metadata, write_information
 from penfold.document.protection import Protection
 from penfold.document.signed_checks import check_only_annotations
@@ -197,7 +206,7 @@ def _save_signed(plan: SavePlan, opened: Path) -> None:
     different.
     """
     if not (plan.annotations or plan.removed or plan.as_is):
-        _put_in_place(plan.target, lambda temporary: shutil.copyfile(opened, temporary))
+        put_in_place(plan.target, lambda temporary: shutil.copyfile(opened, temporary))
         return
 
     def write(temporary: Path) -> None:
@@ -207,7 +216,7 @@ def _save_signed(plan: SavePlan, opened: Path) -> None:
         check_appended(opened, temporary)
         check_only_annotations(opened, temporary, rewritten)
 
-    _put_in_place(plan.target, write)
+    put_in_place(plan.target, write)
 
 
 def _change_annotations(pdf: pikepdf.Pdf, plan: SavePlan, placed: dict[int, pikepdf.Page]) -> None:
@@ -534,7 +543,7 @@ def _bring_in_forms(pdf: pikepdf.Pdf, pages: tuple[Page, ...], others: _OtherSou
     A field whose name a field of another PDF already has gets a number: "name_2", "name_3"… The form takes the
     default appearance, alignment and resources (fonts) of the forms it receives, without replacing its own.
     """
-    owners = dict.fromkeys(_field_names(pdf.Root.get("/AcroForm")), 0)
+    owners = dict.fromkeys(field_names(pdf.Root.get("/AcroForm")), 0)
     for source, indexes in others.pages_by_source(pages).items():
         foreign = others.pdf(source)
         form = foreign.Root.get("/AcroForm")
@@ -546,7 +555,7 @@ def _bring_in_forms(pdf: pikepdf.Pdf, pages: tuple[Page, ...], others: _OtherSou
         kept = _fields_without(fields, widgets)
         if not kept:
             continue
-        own_form = _form_of(pdf)
+        own_form = form_of(pdf)
         for field in kept:
             copied = _copy_in(pdf, field)
             _name_uniquely(copied, source, owners)
@@ -588,28 +597,6 @@ def _remove_signatures(pdf: pikepdf.Pdf) -> None:
         del pdf.Root["/DSS"]
 
 
-def _field_names(form: object) -> list[str]:
-    """The names of the top fields of a form."""
-    fields = form.get("/Fields") if isinstance(form, pikepdf.Dictionary) else None
-    return [_name_of(field) for field in _items(fields) if isinstance(field, pikepdf.Dictionary) and "/T" in field]
-
-
-def _name_of(field: pikepdf.Dictionary) -> str:
-    """The name a field has of its own (/T), as it reads."""
-    name = field.T
-    return decoded(name) if isinstance(name, pikepdf.String) else str(name)
-
-
-def _form_of(pdf: pikepdf.Pdf) -> pikepdf.Dictionary:
-    """The form of the PDF, made empty if it has none."""
-    form = pdf.Root.get("/AcroForm")
-    if not isinstance(form, pikepdf.Dictionary):
-        form = pdf.Root.AcroForm = pdf.make_indirect(pikepdf.Dictionary(Fields=pikepdf.Array()))
-    if not isinstance(form.get("/Fields"), pikepdf.Array):
-        form.Fields = pikepdf.Array()
-    return form
-
-
 def _name_uniquely(field: pikepdf.Object, source: int, owners: dict[str, int]) -> None:
     """Rename a field whose name a field of another PDF has, adding the first free number from 2.
 
@@ -618,7 +605,7 @@ def _name_uniquely(field: pikepdf.Object, source: int, owners: dict[str, int]) -
     """
     if not isinstance(field, pikepdf.Dictionary) or "/T" not in field:
         return
-    name = _name_of(field)
+    name = own_name(field)
     if owners.get(name, source) == source:
         owners[name] = source
         return
@@ -883,10 +870,10 @@ def _write_safely(
         pdf.save(temporary, encryption=encryption, fix_metadata_version=update_metadata, object_stream_mode=objects)
         _check(temporary, len(plan.pages), password)
 
-    _put_in_place(plan.target, write)
+    put_in_place(plan.target, write)
 
 
-def _put_in_place(target: Path, write: Callable[[Path], object]) -> None:
+def put_in_place(target: Path, write: Callable[[Path], object]) -> None:
     """Write a new file next to the target and, only once it is written, put it in the target's place.
 
     It takes the target's permissions, if the target exists. If writing fails, or the new file cannot be put in place

@@ -26,7 +26,7 @@ from penfold.document.attachments import (
 from penfold.document.bookmarks import Bookmark, for_added_pages, leading_to, read_bookmarks
 from penfold.document.conversations import folded_replies
 from penfold.document.fonts import FontSource
-from penfold.document.forms import FieldValue, FormField, read_form_fields
+from penfold.document.forms import FieldValue, FormField, is_dynamic_form, read_form_fields
 from penfold.document.geometry import Rectangle, turned_size
 from penfold.document.history import Change, Command, History
 from penfold.document.initial_view import read_initial_view, read_opening
@@ -44,7 +44,7 @@ from penfold.document.properties import (
 )
 from penfold.document.protection import Protection, read_protection
 from penfold.document.saving import SavePlan
-from penfold.document.signature_limits import allows_annotating, signing_limit
+from penfold.document.signature_limits import allows_annotating, allows_signing, signing_limit
 from penfold.document.signatures import Signature, read_signatures
 from penfold.document.signed_file import signed_length, write_signed_file
 from penfold.document.size_reduction import ReducePlan
@@ -129,10 +129,13 @@ class OpenDocument:
         self._untouched = source.untouched
         # The level of changes that those who signed it allow (signature_limits.py), if they say it.
         self.signing_limit = signing_limit(pdf) if self.signed else None
-        # Known from the start, so that nobody annotates a PDF that cannot be saved then.
-        self._can_be_annotated = signed_version is None and (
-            source.untouched is None or (allows_annotating(pdf) and can_append(source.untouched))
+        # Known from the start, so that nobody annotates or signs a PDF that cannot be saved then.
+        annotating, signing = allows_annotating(pdf), allows_signing(pdf) and not is_dynamic_form(pdf)
+        can_change = signed_version is None and (
+            source.untouched is None or ((annotating or signing) and can_append(source.untouched))
         )
+        self._can_be_annotated = annotating and can_change
+        self._can_be_signed = signing and can_change
         # Whether a signed PDF was already saved under the name chosen for it: its file is then no longer the original.
         self.saved_in_copy = False
         # What its signatures say, in the order they were made, unchecked (signatures.py).
@@ -159,6 +162,8 @@ class OpenDocument:
         self._added_files = AddedFiles()
         # Whether its objects are written compressed together, which reducing its size chooses (size_reduction.py).
         self.saves_compact = False
+        # What is wrong in the PDF, as far as reading all this shows it: another program may read it otherwise.
+        self._is_damaged = bool(pdf.get_warnings())
         self._positions = self._index_positions()
         self._history = History(saved=not is_new)
         self._listeners: list[Callable[[Change], None]] = []
@@ -309,6 +314,27 @@ class OpenDocument:
         the new files leave out its signatures (saving.py), and it stays as it is.
         """
         return self._granted.assemble
+
+    @property
+    def can_be_signed(self) -> bool:
+        """Whether a signed copy of the document can be made (penfold/signing/).
+
+        Not if those who signed it before do not allow it, or it cannot be done without breaking their signatures; nor
+        if it is damaged or its form is drawn by the program that opens it (forms.is_dynamic_form), as what others see
+        would not be what was signed; nor with a password or permissions, which signing cannot write yet.
+        """
+        return self._can_be_signed and not self._is_damaged and not self._is_encrypted_on_saving
+
+    @property
+    def _is_encrypted_on_saving(self) -> bool:
+        """Whether saving the document writes it encrypted."""
+        chosen = self._protection_to_write()
+        return self.sources.pdf(0).is_encrypted if chosen is None else chosen.encryption() is not False
+
+    @property
+    def is_as_opened(self) -> bool:
+        """Whether nothing was changed in the document since it was opened, saved or not: it is as its file was."""
+        return not self._merged and self.last_edit is None
 
     def respect_permissions(self, respect: bool) -> None:
         """Follow the PDF's user access permissions, or ignore them ("Respect Permissions")."""

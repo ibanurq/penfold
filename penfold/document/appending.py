@@ -170,6 +170,16 @@ def _check_source(path: Path, pdf: pikepdf.Pdf) -> _Section:
         message = f"{path} is too large"
         raise AppendError(message)
     last = _last_section(path)
+    check_undamaged(path, pdf)
+    return last
+
+
+def check_undamaged(path: Path, pdf: pikepdf.Pdf) -> None:
+    """Make sure that a PDF is read whole without pikepdf having to repair anything.
+
+    Raises:
+        AppendError: it has to: the message, for the log, says what.
+    """
     # pikepdf does not say that an object is damaged until it reads it, nor that the page tree is until it is followed.
     for _item in pdf.objects:
         pass
@@ -178,7 +188,6 @@ def _check_source(path: Path, pdf: pikepdf.Pdf) -> _Section:
     if warnings:
         message = f"{path} is damaged: {warnings[0]}"
         raise AppendError(message)
-    return last
 
 
 def _last_section(path: Path) -> _Section:

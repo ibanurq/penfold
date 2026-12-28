@@ -151,6 +151,38 @@ def signature_fields(pdf: pikepdf.Pdf) -> list[pikepdf.Dictionary]:
     return [node for node, _inherited in _signature_fields(pdf)]
 
 
+def is_dynamic_form(pdf: pikepdf.Pdf) -> bool:
+    """Whether the PDF is a form that the program that opens it lays out and draws (dynamic XFA), which Penfold is not.
+
+    Its pages only say that another program is needed (ISO 32000-1, 7.7.2, /NeedsRendering, and 12.7.8).
+    """
+    form = pdf.Root.get("/AcroForm")
+    return isinstance(form, pikepdf.Dictionary) and "/XFA" in form and bool(pdf.Root.get("/NeedsRendering"))
+
+
+def form_of(pdf: pikepdf.Pdf) -> pikepdf.Dictionary:
+    """The form of a PDF, to add fields to it: made empty if it has none."""
+    form = pdf.Root.get("/AcroForm")
+    if not isinstance(form, pikepdf.Dictionary):
+        form = pdf.Root.AcroForm = pdf.make_indirect(pikepdf.Dictionary(Fields=pikepdf.Array()))
+    if not isinstance(form.get("/Fields"), pikepdf.Array):
+        form.Fields = pikepdf.Array()
+    return form
+
+
+def field_names(form: object) -> list[str]:
+    """The names of the top fields of a form."""
+    fields = form.get("/Fields") if isinstance(form, pikepdf.Dictionary) else None
+    items = [fields[index] for index in range(len(fields))] if isinstance(fields, pikepdf.Array) else []
+    return [own_name(field) for field in items if isinstance(field, pikepdf.Dictionary) and "/T" in field]
+
+
+def own_name(field: pikepdf.Dictionary) -> str:
+    """The name a field has of its own (/T), as it reads."""
+    name = field.T
+    return decoded(name) if isinstance(name, pikepdf.String) else str(name)
+
+
 def widget_dictionaries(field: pikepdf.Dictionary) -> list[pikepdf.Dictionary]:
     """Return the widgets of a terminal field: its kids, or the field itself when it is its only widget."""
     kids = field.get("/Kids")
