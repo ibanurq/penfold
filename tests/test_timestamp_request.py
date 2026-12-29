@@ -1,5 +1,6 @@
 """Asking a server for a timestamp: what is sent, what goes wrong, and cancelling. A server in the test answers."""
 
+import socket
 import threading
 import time
 from collections.abc import Iterator
@@ -77,11 +78,30 @@ def test_without_a_server_there_is_no_answer(server: TimestampServer) -> None:
 
 
 @pytest.mark.parametrize(
-    "url", ["", "timestamp.example.com", "file:///etc/hostname", "http://", "http://a:b/", "http://[", "http://a b/"]
+    "url",
+    [
+        "",
+        "timestamp.example.com",
+        "file:///etc/hostname",
+        "http://",
+        "https://:443/tsa",
+        "http://a:b/",
+        "http://[",
+        "http://a b/",
+    ],
 )
-def test_what_is_not_a_web_address_does_not_answer(url: str) -> None:
+def test_what_is_not_a_web_address_does_not_answer(url: str, monkeypatch: pytest.MonkeyPatch) -> None:
+    """It is not even tried: without a server in the address, Windows would connect to this same computer."""
+    connected: list[object] = []
+
+    def connect(address: object, *_arguments: object) -> None:
+        connected.append(address)
+        raise OSError
+
+    monkeypatch.setattr(socket, "create_connection", connect)
     with pytest.raises(NoTimestampAnswerError):
         TimestampRequest(url).send(QUERY)
+    assert connected == []
 
 
 def wait_for(server: TimestampServer) -> None:

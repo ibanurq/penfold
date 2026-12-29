@@ -154,15 +154,16 @@ class Connection:
             ValueError: that is not a web address.
             CancelledError: it was cancelled.
         """
+        # Without a server in the address, Windows would connect to this same computer.
+        if scheme not in {"http", "https"} or not host:
+            message = "not a web address"
+            raise ValueError(message)
         connection: http.client.HTTPConnection
         if scheme == "https":
             context = ssl.create_default_context()
             connection = http.client.HTTPSConnection(host, port, timeout=self._timeout, context=context)
-        elif scheme == "http":
-            connection = http.client.HTTPConnection(host, port, timeout=self._timeout)
         else:
-            message = "not a web address"
-            raise ValueError(message)
+            connection = http.client.HTTPConnection(host, port, timeout=self._timeout)
         with self.unless_cancelled():
             self._connection = connection
         return connection
