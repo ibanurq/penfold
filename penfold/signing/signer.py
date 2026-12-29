@@ -95,6 +95,7 @@ class Signer:
         Raises:
             NoTimestampAnswerError: the server does not answer.
             InvalidTimestampError: what it gives is not a good timestamp of the signature.
+            SigningCancelledError: the user did not give the system what the key needs.
             SigningError: it could not be signed.
         """
         signed = self._process.ask({"action": "sign", **room.request()}, SIGNING_WAIT)
@@ -210,18 +211,18 @@ def _certificates_in(store: str) -> list[FoundCertificate]:
     return found
 
 
-def open_found_certificate(found: FoundCertificate, password: str = "") -> Signer:
+def open_found_certificate(found: FoundCertificate, password: str = "", window: int = 0) -> Signer:
     """Open a certificate of those the system keeps, to sign with it.
 
-    Without a password, one that needs it raises CertificatePasswordError.
+    Without a password, one that needs it raises CertificatePasswordError. On Windows it has none: once it signs,
+    Windows itself asks for what the key needs, on top of a window (penfold/system/focus.py, window_number).
 
     Raises:
         CertificateFileError: it cannot be used to sign; its subclasses say why.
         SigningError: the process that signs failed, or the certificate is no longer where it was.
     """
-    return _opened(
-        {"action": "open-found", "store": found.store, "certificate": found.encoded.hex(), "password": password}
-    )
+    place = {"store": found.store, "certificate": found.encoded.hex()}
+    return _opened({"action": "open-found", **place, "password": password, "window": window})
 
 
 def _opened(request: dict[str, object]) -> Signer:

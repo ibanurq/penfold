@@ -22,6 +22,7 @@ from penfold.signing.signer import (
     open_certificate_file,
     open_found_certificate,
 )
+from penfold.system.focus import enable, window_number
 from penfold.ui.certificate_failure import certificate_failure
 from penfold.ui.dialogs.password_question import certificate_password_question
 from penfold.ui.dialogs.sign_dialog import PenfoldSignDialog
@@ -75,16 +76,20 @@ class CertificateChoice:
         self._is_stopped = True
         if self.signer is not None:
             self.signer.close()
+            enable(self._window)
 
     def forget_if_closed(self) -> None:
         """Have no certificate chosen, if the process with the one that was has ended by itself."""
         if self.signer is not None and self.signer.is_closed:
             self.signer = None
             self._dialog.show_certificate(None)
+            enable(self._window)
 
     def _choose_found(self, found: FoundCertificate) -> None:
+        window = window_number(self._window)
+
         def open_it(password: str) -> Signer:
-            return open_found_certificate(found, password)
+            return open_found_certificate(found, password, window)
 
         if found.is_locked:
             self._ask_password(open_it, None)

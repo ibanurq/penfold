@@ -68,6 +68,7 @@ def sign_document(plan: SigningPlan, signer: Signer, ask: AskServer | None = Non
     Raises:
         NoTimestampAnswerError: the server does not answer; there is no copy.
         InvalidTimestampError: what it gives is not a good timestamp, or does not fit; there is no copy.
+        SigningCancelledError: the user did not give the system what the key needs; there is no copy.
         SigningError: it could not be signed (its cause says why); what the file of the copy had is left as it was.
     """
     target = plan.saving.target

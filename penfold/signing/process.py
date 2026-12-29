@@ -6,7 +6,7 @@ import threading
 from types import TracebackType
 from typing import Any, Self
 
-from penfold.errors import SigningError
+from penfold.errors import SigningCancelledError, SigningError
 from penfold.system.own_processes import start_own_module
 
 WORKER = "penfold.signing.worker"
@@ -45,6 +45,7 @@ class SigningProcess:
         """The answer to a request; the process is stopped if it takes longer than these seconds.
 
         Raises:
+            SigningCancelledError: the user did not give the system what the key needs.
             SigningError: it failed, or it was stopped.
         """
         with self._in_use:
@@ -59,6 +60,8 @@ class SigningProcess:
             if not line:
                 raise SigningError(self._end())
         answer: dict[str, Any] = json.loads(line)
+        if "cancelled" in answer:
+            raise SigningCancelledError(answer["cancelled"])
         if "error" in answer:
             raise SigningError(answer["error"])
         return answer

@@ -30,6 +30,8 @@ user32.SetForegroundWindow.argtypes = (wintypes.HWND,)
 user32.SetForegroundWindow.restype = wintypes.BOOL
 user32.GetForegroundWindow.argtypes = ()
 user32.GetForegroundWindow.restype = wintypes.HWND
+user32.EnableWindow.argtypes = (wintypes.HWND, wintypes.BOOL)
+user32.EnableWindow.restype = wintypes.BOOL
 
 libgtk = ctypes.CDLL(LIBGTK)
 libgtk.gdk_win32_surface_get_handle.argtypes = (ctypes.c_void_p,)
@@ -69,3 +71,19 @@ def window_handle(surface: Gdk.Surface) -> int | None:
     # The hash of an object of PyGObject is the address of the C object, which is what the function takes.
     handle: int | None = libgtk.gdk_win32_surface_get_handle(hash(surface))
     return handle
+
+
+def window_number(window: Gtk.Window) -> int:
+    """What another process knows a window by, to ask the user for something on top of it; 0 if it is not shown."""
+    surface = window.get_surface()
+    return 0 if surface is None else window_handle(surface) or 0
+
+
+def enable(window: Gtk.Window) -> None:
+    """Let the user use a window again.
+
+    Whoever asks for something on top of a window disables it meanwhile: if that process is ended, nobody enables it.
+    """
+    number = window_number(window)
+    if number:
+        user32.EnableWindow(number, True)

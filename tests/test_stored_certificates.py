@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 
 from penfold.document.signatures import Certificate
-from penfold.errors import CertificateStoreError, UnknownKeyError
+from penfold.errors import CertificateStoreError, KeyCancelledError, UnknownKeyError
 from penfold.signing import signer, stored, worker
 from penfold.signing.cms import CmsSignature, is_good
 from penfold.signing.gnutls import PK_ECDSA, Gnutls, datum
@@ -51,7 +51,8 @@ class FakeStore:
     def __init__(
         self, *made: MadeCertificate, password: str = "", signature: bytes | CertificateStoreError = b""
     ) -> None:
-        """Take the certificates, and what the key of each answers."""
+        """Take the certificates, and what the key of each answers. No window has been given yet."""
+        self.window = 0
         self.made = made
         self.password = password
         self.is_locked = bool(password)
@@ -65,8 +66,9 @@ class FakeStore:
         """Those given."""
         return [each.encoded() for each in self.made]
 
-    def key(self, encoded: bytes) -> FakeKey:
+    def key(self, encoded: bytes, window: int) -> FakeKey:
         """The key of one of them."""
+        self.window = window
         [made] = [each for each in self.made if each.encoded() == encoded]
         self.given.chain = [each.encoded() for each in (made, *made.authorities)]
         return self.given
@@ -105,7 +107,7 @@ def test_why_one_cannot_be_used(use_store: UseStore) -> None:
         (certificate("ed25519"), PASSWORD, Problem.UNKNOWN_KEY),
     ):
         with pytest.raises(Unusable) as raised:
-            open_stored(gnutls(), "", made.encoded(), password)
+            open_stored(gnutls(), "", made.encoded(), password, 0)
         assert raised.value.problem == problem
 
 
@@ -120,7 +122,7 @@ def test_why_one_cannot_be_used(use_store: UseStore) -> None:
 )
 def test_the_two_numbers_of_a_curve(use_store: UseStore, first: bytes, second: bytes, written: bytes) -> None:
     store = use_store(FakeStore(certificate(), signature=first + second))
-    opened = open_stored(gnutls(), "", certificate().encoded(), "")
+    opened = open_stored(gnutls(), "", certificate().encoded(), "", 0)
     assert opened.algorithm == PK_ECDSA
     assert opened.sign_hash(0, b"h" * 32) == written
     assert store.given.asked == (b"h" * 32, Scheme.ECDSA)
@@ -129,7 +131,7 @@ def test_the_two_numbers_of_a_curve(use_store: UseStore, first: bytes, second: b
 def test_only_the_hash_expected_is_signed(use_store: UseStore) -> None:
     """Another would be signed as if it were that, and the signature would be of nothing."""
     store = use_store(FakeStore(certificate(), certificate("rsa"), signature=b"\x01" * CURVE * 2))
-    curve, rsa = (open_stored(gnutls(), "", made.encoded(), "") for made in store.made)
+    curve, rsa = (open_stored(gnutls(), "", made.encoded(), "", 0) for made in store.made)
     rsa.sign_hash(0, HASH_NAME + b"h" * 32)
     assert store.given.asked == (b"h" * 32, Scheme.RSA)
     store.given.asked = None
@@ -141,34 +143,43 @@ def test_only_the_hash_expected_is_signed(use_store: UseStore) -> None:
 
 def test_the_authority_above_all_does_not_go_with_the_signature(use_store: UseStore) -> None:
     use_store(FakeStore(certificate()))
-    chain = open_stored(gnutls(), "", certificate().encoded(), "").chain
+    chain = open_stored(gnutls(), "", certificate().encoded(), "", 0).chain
     assert [gnutls().encoded(each) for each in chain] == [certificate().encoded(), authority().encoded()]
 
 
 def test_one_that_signs_itself_goes_alone(use_store: UseStore) -> None:
     own = make_certificate()
     use_store(FakeStore(own))
-    assert [gnutls().encoded(each) for each in open_stored(gnutls(), "", own.encoded(), "").chain] == [own.encoded()]
+    assert [gnutls().encoded(each) for each in open_stored(gnutls(), "", own.encoded(), "", 0).chain] == [own.encoded()]
 
 
-def test_a_key_that_fails_says_why(use_store: UseStore, tmp_path: Path) -> None:
+@pytest.mark.parametrize(
+    ("error", "told"),
+    [
+        (CertificateStoreError("SEC_ERROR_TEST"), {"error": "CertificateStoreError: SEC_ERROR_TEST"}),
+        (KeyCancelledError("SEC_ERROR_TEST"), {"cancelled": "SEC_ERROR_TEST"}),
+    ],
+)
+def test_a_key_that_fails_says_why(
+    use_store: UseStore, tmp_path: Path, error: CertificateStoreError, told: dict[str, str]
+) -> None:
     """Though it is GnuTLS that asks it, and the process goes on."""
-    use_store(FakeStore(certificate(), signature=CertificateStoreError("SEC_ERROR_TEST")))
-    opened = open_stored(gnutls(), "", certificate().encoded(), "")
-    with pytest.raises(CertificateStoreError, match="SEC_ERROR_TEST"):
+    store = use_store(FakeStore(certificate(), signature=error))
+    opened = open_stored(gnutls(), "", certificate().encoded(), "", 0)
+    with pytest.raises(type(error), match="SEC_ERROR_TEST"):
         CmsSignature(gnutls(), opened, datum(COVERED))
     (file := tmp_path / "file").write_bytes(COVERED)
     asked = worker.Worker(Gnutls())
-    encoded = certificate().encoded().hex()
-    assert "certificates" in asked.answer({"action": "open-found", "store": "", "certificate": encoded, "password": ""})
-    answer = asked.answer({"action": "sign", "path": str(file), "start": 2, "end": 4})
-    assert answer == {"error": "CertificateStoreError: SEC_ERROR_TEST"}
+    found = {"store": "", "certificate": certificate().encoded().hex(), "password": "", "window": 1234}
+    assert "certificates" in asked.answer({"action": "open-found", **found})
+    assert store.window == 1234
+    assert asked.answer({"action": "sign", "path": str(file), "start": 2, "end": 4}) == told
 
 
 def test_a_signature_of_another_key_is_seen(use_store: UseStore) -> None:
     """A signature that is not that of the certificate is not taken for good."""
     use_store(FakeStore(certificate(), signature=b"\x01" * CURVE * 2))
-    opened = open_stored(gnutls(), "", certificate().encoded(), "")
+    opened = open_stored(gnutls(), "", certificate().encoded(), "", 0)
     signature = CmsSignature(gnutls(), opened, datum(COVERED))
     assert not is_good(gnutls(), signature.encoded, opened.chain[0], datum(COVERED))
 

@@ -16,7 +16,13 @@ from typing import TYPE_CHECKING
 from gi.repository import Adw, Gio, GLib, Gtk
 
 from penfold.document.document import OpenDocument
-from penfold.errors import InvalidTimestampError, NoTimestampAnswerError, SaveError, SigningError
+from penfold.errors import (
+    InvalidTimestampError,
+    NoTimestampAnswerError,
+    SaveError,
+    SigningCancelledError,
+    SigningError,
+)
 from penfold.network.permission import may_connect
 from penfold.network.timestamp_request import TimestampRequest
 from penfold.signing.signed_copy import SigningPlan, sign_document
@@ -111,6 +117,9 @@ class DocumentSigning:
             self._on_signed(plan)
         elif server is not None and isinstance(error, NoTimestampAnswerError | InvalidTimestampError):
             self._on_no_timestamp(plan.saving.target, server, error)
+        elif isinstance(error, SigningCancelledError):
+            # Whoever cancels the PIN knows it: the dialogue waits as it was.
+            self._dialog.set_busy(False)
         else:
             self._on_failed(error)
 
@@ -152,8 +161,10 @@ class DocumentSigning:
 
 
 def _log_failure(target: Path, error: SigningError) -> None:
-    """Log why a document was not signed; if it is for its timestamp, in a line: a server that fails is nothing odd."""
+    """Log why a document was not signed; in a line if nothing is wrong here: a server fails, or the user cancels."""
     if isinstance(error, NoTimestampAnswerError | InvalidTimestampError):
         logger.warning("Could not get the timestamp: %s: %s", type(error).__name__, error)
+    elif isinstance(error, SigningCancelledError):
+        logger.info("The user cancelled what the key needs: %s", error)
     else:
         logger.error("Could not sign %s", target, exc_info=error)

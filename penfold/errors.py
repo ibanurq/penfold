@@ -68,6 +68,10 @@ class SigningError(PenfoldError):
     """The PDF could not be signed; there is no signed copy of it."""
 
 
+class SigningCancelledError(SigningError):
+    """The user did not give the system what the key needs, such as its PIN: nothing went wrong."""
+
+
 class NoTimestampAnswerError(SigningError):
     """The server asked for the timestamp of the signature does not answer."""
 
@@ -78,6 +82,10 @@ class InvalidTimestampError(SigningError):
 
 class CertificateStoreError(PenfoldError):
     """The certificates the system keeps for the user could not be read, or one of them could not sign."""
+
+
+class KeyCancelledError(CertificateStoreError):
+    """The user did not give the system what a key needs to sign, such as its PIN."""
 
 
 class CertificateFileError(PenfoldError):

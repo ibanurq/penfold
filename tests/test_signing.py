@@ -25,6 +25,7 @@ from penfold.errors import (
     FutureCertificateError,
     MissingKeyError,
     NotForSigningError,
+    SigningCancelledError,
     SigningError,
     UnknownKeyError,
 )
@@ -512,16 +513,18 @@ def test_many_certificates_do_not_change_the_height(shown: "PenfoldWindow", monk
 def test_one_found_is_chosen_and_marked(shown: "PenfoldWindow", monkeypatch: pytest.MonkeyPatch) -> None:
     """It is opened with no password, as its store has none, and the options come back."""
     ana, luis = found_certificate(), found_certificate("Luis")
-    asked: list[tuple[str, str]] = []
+    asked: list[tuple[str, str, int]] = []
     signers: list[FakeSigner] = []
 
-    def open_it(found: FoundCertificate, password: str) -> Signer:
-        asked.append((found.certificate.holder, password))
+    def open_it(found: FoundCertificate, password: str, window: int) -> Signer:
+        asked.append((found.certificate.holder, password, window))
         signers.append(FakeSigner())
         signers[-1].certificate = found.certificate
         return signers[-1]
 
     monkeypatch.setattr("penfold.ui.certificate_choice.open_found_certificate", open_it)
+    # On Windows, the PIN is asked for on top of the window.
+    monkeypatch.setattr("penfold.ui.certificate_choice.window_number", lambda window: 5678 if window is shown else 0)
     dialog = with_found(shown, monkeypatch, ana, luis)
     rows = dialog.certificates.rows
 
@@ -534,7 +537,7 @@ def test_one_found_is_chosen_and_marked(shown: "PenfoldWindow", monkeypatch: pyt
         wait_until(lambda row=row: dialog.certificate_row.get_title() == row.get_title())  # type: ignore[misc]
         assert dialog.navigation.get_visible_page_tag() == "options"
         assert marked() == marks
-    assert asked == [("Luis", ""), (HOLDER, "")]
+    assert asked == [("Luis", "", 5678), (HOLDER, "", 5678)]
     assert [signer.closed for signer in signers] == [1, 0]
     dialog.show_certificate(None)
     assert marked() == [False, False]
@@ -544,7 +547,7 @@ def test_the_password_of_a_store_is_asked_at_once(shown: "PenfoldWindow", monkey
     """Without trying before, nor any explanation."""
     asked: list[str] = []
 
-    def open_it(_found: FoundCertificate, password: str) -> Signer:
+    def open_it(_found: FoundCertificate, password: str, _window: int) -> Signer:
         asked.append(password)
         if password != "right":
             raise CertificatePasswordError
@@ -566,7 +569,7 @@ def test_the_password_of_a_store_is_asked_at_once(shown: "PenfoldWindow", monkey
 
 
 def test_one_no_longer_there_says_so(shown: "PenfoldWindow", monkeypatch: pytest.MonkeyPatch) -> None:
-    def fail(_found: FoundCertificate, _password: str) -> Signer:
+    def fail(_found: FoundCertificate, _password: str, _window: int) -> Signer:
         raise SigningError("CertificateStoreError: the certificate is no longer in its store")
 
     monkeypatch.setattr("penfold.ui.certificate_choice.open_found_certificate", fail)
@@ -637,7 +640,12 @@ def test_a_signature_that_fails_is_told_and_the_dialogue_stays(
     cause: Exception | None,
     ends: bool,
 ) -> None:
-    """If the process of the certificate ended, it has to be chosen again."""
+    """If the process of the certificate ended, it has to be chosen again, and the window can be used.
+
+    Windows disables it while the PIN is asked for.
+    """
+    enabled: list[object] = []
+    monkeypatch.setattr("penfold.ui.certificate_choice.enable", enabled.append)
 
     def fail(_plan: SigningPlan, signer: Signer, _ask: object) -> None:
         if ends:
@@ -654,6 +662,28 @@ def test_a_signature_that_fails_is_told_and_the_dialogue_stays(
     assert shown.get_visible_dialog() is dialog
     assert dialog.sign_button.get_sensitive() == (not ends)
     assert dialog.select_row.get_visible() == ends
+    assert enabled == ([shown] if ends else [])
+
+
+def test_cancelling_the_pin_goes_back_to_the_dialogue(
+    shown: "PenfoldWindow", choosers: list[FakeChooser], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """With nothing said, as whoever cancels it knows, and with the same certificate."""
+    asked: list[Path] = []
+
+    def cancelled(plan: SigningPlan, _signer: Signer, _ask: object) -> None:
+        asked.append(plan.saving.target)
+        raise SigningCancelledError
+
+    monkeypatch.setattr("penfold.ui.signing.sign_document", cancelled)
+    dialog, signer = ready_to_sign(shown, choosers, monkeypatch)
+    document, target = shown.document, choosers[-1].proposed
+    choosers[-1].choose(target)
+    wait_until(lambda: asked == [target] and dialog.sign_button.get_sensitive())
+    assert shown.get_visible_dialog() is dialog
+    assert dialog.certificate_row.get_title() == HOLDER
+    assert signer.closed == 0
+    assert shown.document is document
 
 
 def test_cancelling_while_it_is_signed_stops_it(

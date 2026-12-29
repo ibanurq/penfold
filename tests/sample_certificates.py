@@ -40,6 +40,7 @@ PLAIN = 1
 OLD_ENCRYPTION = 1 << 1  # Triple DES, with SHA-1.
 OLDER_ENCRYPTION = 1 << 3  # RC2 of 40 bits.
 ENCRYPTION = 1 << 7  # AES of 256 bits.
+MAC_SHA1 = 3
 MAC_SHA256 = 6
 KEY_BAG = "1.2.840.113549.1.12.10.1.1"
 ENCRYPTED_KEY_BAG = "1.2.840.113549.1.12.10.1.2"
@@ -172,6 +173,7 @@ def certificate_file(  # noqa: PLR0913 (each thing a file may lack or have other
     has_key: bool = True,
     has_mac: bool = True,
     encryption: int = ENCRYPTION,
+    mac: int = MAC_SHA256,
 ) -> Path:
     """Write a certificate file (PKCS #12) with a certificate, Ana Pérez's by default; return its path.
 
@@ -191,7 +193,7 @@ def certificate_file(  # noqa: PLR0913 (each thing a file may lack or have other
         bag = gnutls().new("pkcs12_bag")
         call("pkcs12_bag_set_privkey", bag, made.key, secret, encryption)
         call("pkcs12_set_bag", file, bag)
-    call("pkcs12_generate_mac2", file, MAC_SHA256, secret)
+    call("pkcs12_generate_mac2", file, mac, secret)
     written = Datum()
     call("pkcs12_export2", file, FMT_DER, written)
     encoded = gnutls().taken(written)

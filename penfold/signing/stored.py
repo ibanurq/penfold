@@ -36,8 +36,10 @@ def certificates_in(gnutls: Gnutls, place: str) -> tuple[list[tuple[bytes, bool]
     return found, store.is_locked
 
 
-def open_stored(gnutls: Gnutls, place: str, encoded: bytes, password: str) -> OpenedCertificate:
+def open_stored(gnutls: Gnutls, place: str, encoded: bytes, password: str, window: int) -> OpenedCertificate:
     """Open a certificate of a store, with the password of the store, if it has one.
+
+    What the key needs to sign, the system may ask for on top of a window (CertificateStore.key).
 
     Raises:
         Unusable: it cannot be used to sign: the password is not that, or its key is of another kind.
@@ -50,7 +52,7 @@ def open_stored(gnutls: Gnutls, place: str, encoded: bytes, password: str) -> Op
     store = open_store(place)
     if store.is_locked and not store.unlock(password):
         raise Unusable(Problem.PASSWORD)
-    key = store.key(encoded)
+    key = store.key(encoded, window)
 
     def sign_hash(_algorithm: int, hashed: bytes) -> bytes:
         name = HASH_NAME if algorithm == PK_RSA else b""

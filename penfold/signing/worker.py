@@ -19,7 +19,7 @@ from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
 
-from penfold.errors import CertificateStoreError
+from penfold.errors import CertificateStoreError, KeyCancelledError
 from penfold.signing.cms import CmsSignature, is_good, is_timestamp_good
 from penfold.signing.gnutls import Datum, Gnutls, GnutlsError
 from penfold.signing.opened import OpenedCertificate, Problem, Unusable
@@ -52,7 +52,7 @@ class Worker:
         self._signature: CmsSignature | None = None
 
     def answer(self, request: Message) -> Message:
-        """Do what a request asks; what cannot be done is answered too ("problem" or "error")."""
+        """Do what a request asks; what cannot be done is answered too ("problem", "cancelled" or "error")."""
         actions = {
             "find": self._find,
             "open": self._open,
@@ -67,6 +67,8 @@ class Worker:
             return actions[request["action"]](request)
         except Unusable as unusable:
             return {"problem": unusable.problem}
+        except KeyCancelledError as cancelled:
+            return {"cancelled": str(cancelled)}
         except (GnutlsError, CertificateStoreError, OSError, FileError) as error:
             return {"error": f"{type(error).__name__}: {error}"}
 
@@ -85,9 +87,13 @@ class Worker:
         return self._chain()
 
     def _open_found(self, request: Message) -> Message:
-        """Open a "certificate" of a "store", with its "password", if it has one; the same as with a file."""
+        """Open a "certificate" of a "store", with its "password", if it has one; the same as with a file.
+
+        If the system asks the user for something, it does it on top of a "window".
+        """
         encoded = bytes.fromhex(request["certificate"])
-        self._certificate = open_stored(self._gnutls, request["store"], encoded, request["password"])
+        password, window = request["password"], request["window"]
+        self._certificate = open_stored(self._gnutls, request["store"], encoded, password, window)
         return self._chain()
 
     def _chain(self) -> Message:

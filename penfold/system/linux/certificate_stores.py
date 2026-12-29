@@ -94,7 +94,7 @@ class NssStore:
         """
         return [self._nss.encoded(certificate) for certificate in self._with_key()]
 
-    def key(self, certificate: bytes) -> StoredKey:
+    def key(self, certificate: bytes, window: int) -> StoredKey:  # noqa: ARG002 (it asks the user for nothing)
         """The key of one of its certificates; the store has to be unlocked.
 
         Raises:

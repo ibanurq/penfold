@@ -23,3 +23,12 @@ def hand_over_focus() -> bool | None:
 def bring_to_front(window: Gtk.Window) -> None:
     """Show a window in front of those of every program, if the desktop lets it."""
     window.present()
+
+
+def window_number(_window: Gtk.Window) -> int:
+    """None: what signs asks the user for nothing on Linux."""
+    return 0
+
+
+def enable(_window: Gtk.Window) -> None:
+    """Nothing to do: nothing disables it."""

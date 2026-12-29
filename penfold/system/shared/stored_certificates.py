@@ -20,9 +20,10 @@ class StoredKey(Protocol):
         """Its certificate and, behind it, those of its authorities that there are, in order (DER)."""
 
     def sign(self, hashed: bytes, scheme: Scheme) -> bytes:
-        """The signature of a hash (SHA-256).
+        """The signature of a hash (SHA-256). The system may ask the user for what the key needs, and wait for it.
 
         Raises:
+            KeyCancelledError: the user did not give it.
             CertificateStoreError: it could not be signed.
         """
 
@@ -44,8 +45,11 @@ class CertificateStore(Protocol):
             CertificateStoreError: they cannot be read.
         """
 
-    def key(self, certificate: bytes) -> StoredKey:
+    def key(self, certificate: bytes, window: int) -> StoredKey:
         """The key of one of its certificates; the store has to be unlocked.
+
+        If the system asks the user for something, it does it on top of a window, by its number
+        (penfold/system/focus.py); 0, of none.
 
         Raises:
             CertificateStoreError: it is not there, or cannot be used.

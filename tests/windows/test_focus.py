@@ -92,3 +92,19 @@ def test_windows_is_asked_for_the_window_shown_and_the_log_keeps_its_answer(
     assert record.getMessage() == (
         f"A window to bring to the front: there already, False; Windows lets it, {lets}; there now, {lets}"
     )
+
+
+def test_a_window_that_was_disabled_can_be_used_again(window: Gtk.Window) -> None:
+    """As what asks for a PIN leaves it if its process is ended."""
+    assert focus.window_number(window) == 0
+    focus.enable(window)
+    window.present()
+    number = focus.window_number(window)
+    surface = window.get_surface()
+    assert surface is not None
+    assert number == focus.window_handle(surface)
+    user32 = ctypes.WinDLL("user32")
+    for is_enabled in (False, True):
+        user32.EnableWindow(wintypes.HWND(number), is_enabled)
+        focus.enable(window)
+        assert user32.IsWindowEnabled(wintypes.HWND(number))

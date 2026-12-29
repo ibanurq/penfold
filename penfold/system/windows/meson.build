@@ -2,6 +2,7 @@ install_data(
   '__init__.py',
   'certificate_stores.py',
   'connections.py',
+  'crypto.py',
   'diagnostics.py',
   'file_types.py',
   'files.py',
