@@ -13,7 +13,7 @@ from penfold.signing.cms import CmsSignature, is_good
 from penfold.signing.gnutls import PK_ECDSA, Gnutls, datum
 from penfold.signing.opened import Problem, Unusable
 from penfold.signing.signer import find_certificates
-from penfold.signing.stored import certificates_in, open_stored
+from penfold.signing.stored import HASH_NAME, certificates_in, open_stored
 from penfold.system.shared.stored_certificates import Scheme
 from tests.sample_certificates import (
     KEY_ENCIPHERMENT,
@@ -124,6 +124,19 @@ def test_the_two_numbers_of_a_curve(use_store: UseStore, first: bytes, second: b
     assert opened.algorithm == PK_ECDSA
     assert opened.sign_hash(0, b"h" * 32) == written
     assert store.given.asked == (b"h" * 32, Scheme.ECDSA)
+
+
+def test_only_the_hash_expected_is_signed(use_store: UseStore) -> None:
+    """Another would be signed as if it were that, and the signature would be of nothing."""
+    store = use_store(FakeStore(certificate(), certificate("rsa"), signature=b"\x01" * CURVE * 2))
+    curve, rsa = (open_stored(gnutls(), "", made.encoded(), "") for made in store.made)
+    rsa.sign_hash(0, HASH_NAME + b"h" * 32)
+    assert store.given.asked == (b"h" * 32, Scheme.RSA)
+    store.given.asked = None
+    for opened, hashed in ((curve, b"h" * 48), (curve, b"h" * 20), (rsa, b"h" * 32), (rsa, HASH_NAME[:-1] + b"h" * 33)):
+        with pytest.raises(CertificateStoreError, match="SHA-256"):
+            opened.sign_hash(0, hashed)
+    assert store.given.asked is None
 
 
 def test_the_authority_above_all_does_not_go_with_the_signature(use_store: UseStore) -> None:

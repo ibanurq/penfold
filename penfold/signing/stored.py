@@ -5,13 +5,16 @@ Its key stays in its store, which signs. Only the process apart that signs (work
 
 from ctypes import c_uint
 
+from penfold.errors import CertificateStoreError
 from penfold.signing.gnutls import PK_ECDSA, PK_RSA, PK_RSA_PSS, Datum, Gnutls, GnutlsError, datum
 from penfold.signing.opened import SIGNING_KEYS, OpenedCertificate, Problem, Unusable, is_for_signing
 from penfold.system.certificate_stores import open_store
 from penfold.system.shared.stored_certificates import Scheme
 
-# What a hash takes (SHA-256): Penfold signs with no other.
+# What a hash takes (SHA-256): Penfold signs with no other. For RSA without PSS, GnuTLS gives it behind what says which
+# hash it is (DigestInfo: RFC 8017, 9.2, note 1).
 HASH_LENGTH = 32
+HASH_NAME = bytes.fromhex("3031 300d 0609 608648016503040201 0500 0420")
 SCHEMES = {PK_RSA: Scheme.RSA, PK_RSA_PSS: Scheme.RSA_PSS, PK_ECDSA: Scheme.ECDSA}
 
 
@@ -50,8 +53,11 @@ def open_stored(gnutls: Gnutls, place: str, encoded: bytes, password: str) -> Op
     key = store.key(encoded)
 
     def sign_hash(_algorithm: int, hashed: bytes) -> bytes:
-        # For RSA without PSS, GnuTLS gives it behind what says which hash it is (DigestInfo: RFC 8017, 9.2).
-        signature = key.sign(hashed[-HASH_LENGTH:], SCHEMES[algorithm])
+        name = HASH_NAME if algorithm == PK_RSA else b""
+        if not hashed.startswith(name) or len(hashed) != len(name) + HASH_LENGTH:
+            message = "only SHA-256 hashes are signed"
+            raise CertificateStoreError(message)
+        signature = key.sign(hashed.removeprefix(name), SCHEMES[algorithm])
         return _two_numbers(gnutls, signature) if algorithm == PK_ECDSA else signature
 
     signer, *authorities = [gnutls.certificate(each) for each in key.chain]
