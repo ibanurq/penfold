@@ -28,7 +28,7 @@ from penfold.errors import (
     UnknownKeyError,
 )
 from penfold.signing.signed_copy import SigningPlan
-from penfold.signing.signer import Signer
+from penfold.signing.signer import FoundCertificate, Signer
 from tests.gtk_helpers import process_pending_events, wait_until
 from tests.sample_certificates import AUTHORITY, HOLDER, plain_file
 from tests.sample_pdfs import make_pdf, make_pdf_with_permissions
@@ -86,7 +86,7 @@ def choosers(monkeypatch: pytest.MonkeyPatch) -> list[FakeChooser]:
         opened.append(FakeChooser(Path(proposed.get_path() or "")))
         return opened[-1]
 
-    monkeypatch.setattr("penfold.ui.signing.certificate_file_dialog", choose_certificate)
+    monkeypatch.setattr("penfold.ui.certificate_choice.certificate_file_dialog", choose_certificate)
     monkeypatch.setattr("penfold.ui.signing.pdf_file_dialog", choose_target)
     return opened
 
@@ -134,9 +134,9 @@ def sign_dialog(window: "PenfoldWindow") -> "PenfoldSignDialog":
 def load(dialog: "PenfoldSignDialog", choosers: list[FakeChooser], path: Path) -> None:
     """Choose a certificate file, as the user does, and wait until it is opened."""
     dialog.select_row.emit("activated")
-    dialog.file_row.emit("activated")
+    dialog.certificates.file_row.emit("activated")
     choosers[-1].choose(path)
-    wait_until(dialog.file_row.get_sensitive)
+    wait_until(dialog.certificates.file_row.is_sensitive)
 
 
 def message_on(window: "PenfoldWindow") -> tuple[str, str]:
@@ -179,7 +179,7 @@ def test_the_dialogue_keeps_its_height_when_its_pages_slide(shown: "PenfoldWindo
     before = height()
     dialog.select_row.emit("activated")
     wait_until(lambda: not dialog.options.get_mapped())  # The other page is all there is to see.
-    assert dialog.file_row.get_mapped()
+    assert dialog.certificates.file_row.get_mapped()
     assert height() == before
 
 
@@ -299,7 +299,7 @@ def test_cancelling_a_file_chooser_leaves_all_as_it_was(
 ) -> None:
     open_and_wait(window, make_pdf(tmp_path / "contract.pdf"))
     dialog = sign_dialog(window)
-    dialog.file_row.emit("activated")
+    dialog.certificates.file_row.emit("activated")
     choosers[-1].choose(None)
     assert not dialog.sign_button.get_sensitive()
     load(dialog, choosers, ana)
@@ -333,7 +333,7 @@ class FakeOpening:
 @pytest.fixture
 def opening(monkeypatch: pytest.MonkeyPatch) -> Iterator[FakeOpening]:
     fake = FakeOpening()
-    monkeypatch.setattr("penfold.ui.signing.open_certificate_file", fake)
+    monkeypatch.setattr("penfold.ui.certificate_choice.open_certificate_file", fake)
     yield fake
     fake.may_go_on.set()
 
@@ -372,7 +372,7 @@ def test_the_password_is_asked_until_it_is_right(
     assert opening.passwords == ["", "wrong", "right"]
     assert dialog.certificate_row.get_title() == HOLDER
     # Another chosen takes its place.
-    dialog.file_row.emit("activated")
+    dialog.certificates.file_row.emit("activated")
     choosers[-1].choose(tmp_path / "ana.p12")
     wait_until(lambda: isinstance(window.get_visible_dialog(), Adw.AlertDialog))
     another = window.get_visible_dialog()
@@ -411,6 +411,160 @@ def test_a_certificate_opened_after_closing_the_dialogue_is_closed(
     assert window.get_visible_dialog() is None
 
 
+# Those the system keeps.
+
+
+def found_certificate(
+    holder: str = HOLDER, problem: CertificateFileError | None = None, *, is_locked: bool = False
+) -> FoundCertificate:
+    """One that a store has, made up."""
+    certificate = Certificate(holder, "Entidad", AUTHORITY, MOMENT, MOMENT, "", holder)
+    return FoundCertificate(certificate, holder.encode(), "a store", is_locked, problem)
+
+
+def with_found(
+    shown: "PenfoldWindow", monkeypatch: pytest.MonkeyPatch, *found: FoundCertificate
+) -> "PenfoldSignDialog":
+    """The dialogue, at the page of the certificates, once those found are shown."""
+    monkeypatch.setattr("penfold.ui.certificate_choice.find_certificates", lambda: list(found))
+    dialog = sign_dialog(shown)
+    dialog.select_row.emit("activated")
+    wait_until(lambda: len(dialog.certificates.rows) == len(found))
+    return dialog
+
+
+def test_those_found_are_listed_and_why_one_cannot_sign(
+    shown: "PenfoldWindow", monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from penfold.ui.dialogs.properties_dialog import format_day
+
+    dialog = with_found(
+        shown,
+        monkeypatch,
+        found_certificate("Ana & <b>Co</b>"),
+        found_certificate(problem=ExpiredCertificateError(MOMENT)),
+        found_certificate(problem=FutureCertificateError(MOMENT)),
+        found_certificate(problem=UnknownKeyError()),
+    )
+    day = format_day(MOMENT)
+    rows = dialog.certificates.rows
+    assert [(row.get_title(), row.get_subtitle(), row.get_sensitive()) for row in rows] == [
+        ("Ana & <b>Co</b>", f"{AUTHORITY}\nValid until {day}", True),
+        (HOLDER, f"{AUTHORITY}\nExpired on {day}", False),
+        (HOLDER, f"{AUTHORITY}\nIts validity starts on {day}", False),
+        (HOLDER, f"{AUTHORITY}\nUnsupported type", False),
+    ]
+    assert not rows[0].get_use_markup()
+    assert not dialog.certificates.found_group.get_description()
+
+
+def test_if_none_is_found_it_says_so(shown: "PenfoldWindow", monkeypatch: pytest.MonkeyPatch) -> None:
+    dialog = with_found(shown, monkeypatch)
+    wait_until(lambda: dialog.certificates.found_group.get_description() == "None were found")
+    assert dialog.certificates.file_row.is_sensitive()
+
+
+def test_if_they_cannot_be_found_there_is_still_that_of_a_file(
+    shown: "PenfoldWindow", monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    def fail() -> list[FoundCertificate]:
+        raise OSError("private")
+
+    monkeypatch.setattr("penfold.ui.certificate_choice.find_certificates", fail)
+    dialog = sign_dialog(shown)
+    wait_until(lambda: dialog.certificates.found_group.get_description() == "None were found")
+    assert "OSError" in caplog.text
+    assert "private" not in caplog.text
+
+
+def test_many_certificates_do_not_change_the_height(shown: "PenfoldWindow", monkeypatch: pytest.MonkeyPatch) -> None:
+    may_be_found = threading.Event()
+
+    def find() -> list[FoundCertificate]:
+        assert may_be_found.wait(10)
+        return [found_certificate(str(count)) for count in range(40)]
+
+    monkeypatch.setattr("penfold.ui.certificate_choice.find_certificates", find)
+    dialog = sign_dialog(shown)
+
+    def height() -> int:
+        return dialog.navigation.measure(Gtk.Orientation.VERTICAL, 440)[1]
+
+    wait_until(dialog.options.get_mapped)
+    before = height()
+    may_be_found.set()
+    wait_until(lambda: len(dialog.certificates.rows) == 40)
+    assert height() == before
+
+
+def test_one_found_is_chosen_and_marked(shown: "PenfoldWindow", monkeypatch: pytest.MonkeyPatch) -> None:
+    """It is opened with no password, as its store has none, and the options come back."""
+    ana, luis = found_certificate(), found_certificate("Luis")
+    asked: list[tuple[str, str]] = []
+    signers: list[FakeSigner] = []
+
+    def open_it(found: FoundCertificate, password: str) -> Signer:
+        asked.append((found.certificate.holder, password))
+        signers.append(FakeSigner())
+        signers[-1].certificate = found.certificate
+        return signers[-1]
+
+    monkeypatch.setattr("penfold.ui.certificate_choice.open_found_certificate", open_it)
+    dialog = with_found(shown, monkeypatch, ana, luis)
+    rows = dialog.certificates.rows
+
+    def marked() -> list[bool]:
+        return [row.mark.get_visible() for row in rows]
+
+    assert marked() == [False, False]
+    for row, marks in ((rows[1], [False, True]), (rows[0], [True, False])):
+        row.emit("activated")
+        wait_until(lambda row=row: dialog.certificate_row.get_title() == row.get_title())  # type: ignore[misc]
+        assert dialog.navigation.get_visible_page_tag() == "options"
+        assert marked() == marks
+    assert asked == [("Luis", ""), (HOLDER, "")]
+    assert [signer.closed for signer in signers] == [1, 0]
+    dialog.show_certificate(None)
+    assert marked() == [False, False]
+
+
+def test_the_password_of_a_store_is_asked_at_once(shown: "PenfoldWindow", monkeypatch: pytest.MonkeyPatch) -> None:
+    """Without trying before, nor any explanation."""
+    asked: list[str] = []
+
+    def open_it(_found: FoundCertificate, password: str) -> Signer:
+        asked.append(password)
+        if password != "right":
+            raise CertificatePasswordError
+        return FakeSigner()
+
+    monkeypatch.setattr("penfold.ui.certificate_choice.open_found_certificate", open_it)
+    dialog = with_found(shown, monkeypatch, found_certificate(is_locked=True))
+    dialog.certificates.rows[0].emit("activated")
+    question = shown.get_visible_dialog()
+    assert isinstance(question, Adw.AlertDialog)
+    assert (question.get_heading(), question.get_body()) == ("Protected Certificate", "")
+    _entry, wrong = parts(question)
+    answer(question, "wrong")
+    wait_until(wrong.get_visible)
+    answer(question, "right")
+    wait_until(lambda: shown.get_visible_dialog() is dialog)
+    assert asked == ["wrong", "right"]
+    assert dialog.certificate_row.get_title() == HOLDER
+
+
+def test_one_no_longer_there_says_so(shown: "PenfoldWindow", monkeypatch: pytest.MonkeyPatch) -> None:
+    def fail(_found: FoundCertificate, _password: str) -> Signer:
+        raise SigningError("CertificateStoreError: the certificate is no longer in its store")
+
+    monkeypatch.setattr("penfold.ui.certificate_choice.open_found_certificate", fail)
+    dialog = with_found(shown, monkeypatch, found_certificate())
+    dialog.certificates.rows[0].emit("activated")
+    assert message_on(shown) == ("Could not sign the document", "")
+    assert dialog.certificates.rows[0].is_sensitive()
+    assert not dialog.sign_button.get_sensitive()
+
+
 # What goes wrong.
 
 
@@ -442,13 +596,13 @@ def test_a_certificate_that_cannot_be_used_says_why(
     def fail(_path: Path, _password: str) -> Signer:
         raise error
 
-    monkeypatch.setattr("penfold.ui.signing.open_certificate_file", fail)
+    monkeypatch.setattr("penfold.ui.certificate_choice.open_certificate_file", fail)
     dialog = sign_dialog(shown)
     load(dialog, choosers, Path("ana.p12"))
     heading, body = message
     assert message_on(shown) == (heading, body.format(day=format_day(MOMENT)))
     assert not dialog.sign_button.get_sensitive()
-    assert dialog.file_row.get_sensitive()
+    assert dialog.certificates.file_row.is_sensitive()
 
 
 def ready_to_sign(
@@ -456,7 +610,7 @@ def ready_to_sign(
 ) -> tuple["PenfoldSignDialog", FakeSigner]:
     """The dialogue with a certificate chosen, that signs nothing, once Sign is pressed."""
     signer = FakeSigner()
-    monkeypatch.setattr("penfold.ui.signing.open_certificate_file", lambda _path, _password: signer)
+    monkeypatch.setattr("penfold.ui.certificate_choice.open_certificate_file", lambda _path, _password: signer)
     dialog = sign_dialog(shown)
     load(dialog, choosers, Path("ana.p12"))
     dialog.sign_button.emit("clicked")

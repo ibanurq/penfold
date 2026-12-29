@@ -24,6 +24,7 @@
     <file preprocess="xml-stripblanks">icons/scalable/actions/penfold-type-squiggly-symbolic.svg</file>
     <file preprocess="xml-stripblanks">icons/scalable/actions/penfold-type-text-box-symbolic.svg</file>
     <file preprocess="xml-stripblanks">ui/dialogs/add_pages_dialog.ui</file>
+    <file preprocess="xml-stripblanks">ui/dialogs/certificates_page.ui</file>
     <file preprocess="xml-stripblanks">ui/dialogs/extract_pages_dialog.ui</file>
     <file preprocess="xml-stripblanks">ui/dialogs/merge_dialog.ui</file>
     <file preprocess="xml-stripblanks">ui/dialogs/more_languages_page.ui</file>

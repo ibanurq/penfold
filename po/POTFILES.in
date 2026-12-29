@@ -2,6 +2,7 @@
 data/io.github.ibanurq.Penfold.desktop.in
 data/io.github.ibanurq.Penfold.metainfo.xml.in
 data/ui/dialogs/add_pages_dialog.blp
+data/ui/dialogs/certificates_page.blp
 data/ui/dialogs/extract_pages_dialog.blp
 data/ui/dialogs/merge_dialog.blp
 data/ui/dialogs/more_languages_page.blp
@@ -26,10 +27,12 @@ penfold/ui/annotation_icons.py
 penfold/ui/annotation_toolbar.py
 penfold/ui/attachment_editing.py
 penfold/ui/bookmark_editing.py
+penfold/ui/certificate_choice.py
 penfold/ui/certificate_failure.py
 penfold/ui/comment_popover.py
 penfold/ui/conversation_popover.py
 penfold/ui/dialogs/add_pages_dialog.py
+penfold/ui/dialogs/certificates_page.py
 penfold/ui/dialogs/conversation_dialog.py
 penfold/ui/dialogs/extract_pages_dialog.py
 penfold/ui/dialogs/merge_dialog.py

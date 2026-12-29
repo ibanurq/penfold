@@ -9,6 +9,7 @@ install_data(
   'attachment_editing.py',
   'autoscroll.py',
   'bookmark_editing.py',
+  'certificate_choice.py',
   'certificate_failure.py',
   'color_contrast.py',
   'comment_popover.py',

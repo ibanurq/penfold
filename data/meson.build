@@ -2,6 +2,7 @@ blueprints = custom_target(
   'blueprints',
   input: files(
     'ui/dialogs/add_pages_dialog.blp',
+    'ui/dialogs/certificates_page.blp',
     'ui/dialogs/extract_pages_dialog.blp',
     'ui/dialogs/merge_dialog.blp',
     'ui/dialogs/more_languages_page.blp',

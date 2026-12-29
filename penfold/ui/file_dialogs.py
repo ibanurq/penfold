@@ -1,8 +1,10 @@
 """The system's file chooser, set up for PDFs, for images, for certificates or for any file."""
 
+from collections.abc import Callable
 from gettext import gettext as _
+from pathlib import Path
 
-from gi.repository import Gio, Gtk
+from gi.repository import Gio, GLib, Gtk
 
 PDF_MIME_TYPE = "application/pdf"
 # The images that can be inserted (document/image_files.py).
@@ -51,3 +53,13 @@ def certificate_file_dialog() -> Gtk.FileDialog:
     filters = Gio.ListStore.new(Gtk.FileFilter)
     filters.append(certificate_filter)
     return Gtk.FileDialog(title=_("Select Certificate"), filters=filters, default_filter=certificate_filter)
+
+
+def chosen_path(finish: Callable[[], Gio.File | None]) -> Path | None:
+    """The file chosen in a file chooser, from what ends asking for it; None if it was cancelled."""
+    try:
+        file = finish()
+    except GLib.Error:
+        return None
+    path = file.get_path() if file is not None else None
+    return None if path is None else Path(path)

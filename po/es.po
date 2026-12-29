@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: penfold\n"
 "Report-Msgid-Bugs-To: https://github.com/ibanurq/penfold/issues\n"
-"POT-Creation-Date: 2026-12-28 12:24+0100\n"
+"POT-Creation-Date: 2026-12-29 06:01+0100\n"
 "PO-Revision-Date: 2026-11-18 16:00+0100\n"
 "Last-Translator: ibanurq\n"
 "Language-Team: Spanish\n"
@@ -325,7 +325,7 @@ msgstr "Añadir páginas"
 #: data/ui/dialogs/recognize_text_dialog.blp:306
 #: data/ui/dialogs/reduce_size_dialog.blp:35
 #: data/ui/dialogs/reduce_size_dialog.blp:180
-#: data/ui/dialogs/save_as_dialog.blp:22 data/ui/dialogs/sign_dialog.blp:34
+#: data/ui/dialogs/save_as_dialog.blp:22 data/ui/dialogs/sign_dialog.blp:35
 #: penfold/ui/comment_popover.py:37
 #: penfold/ui/dialogs/conversation_dialog.py:91
 #: penfold/ui/dialogs/password_question.py:85
@@ -397,6 +397,18 @@ msgstr "Después de la página"
 #: penfold/ui/dialogs/protection_dialog.py:489
 msgid "Page"
 msgstr "Página"
+
+#: data/ui/dialogs/certificates_page.blp:8 penfold/ui/file_dialogs.py:55
+msgid "Select Certificate"
+msgstr "Seleccionar certificado"
+
+#: data/ui/dialogs/certificates_page.blp:25
+msgid "Certificates Found"
+msgstr "Certificados encontrados"
+
+#: data/ui/dialogs/certificates_page.blp:30
+msgid "Load From a File…"
+msgstr "Cargar de un archivo…"
 
 #: data/ui/dialogs/extract_pages_dialog.blp:8
 msgid "Extract Pages"
@@ -700,7 +712,7 @@ msgid "Letters lose sharpness"
 msgstr "Las letras pierden nitidez"
 
 #: data/ui/dialogs/save_as_dialog.blp:8 penfold/ui/document_saving.py:124
-#: penfold/ui/signing.py:148
+#: penfold/ui/signing.py:58
 msgid "Save As"
 msgstr "Guardar como"
 
@@ -716,53 +728,45 @@ msgstr ""
 "Los datos pasan a formar parte de la página y los campos ya no se pueden "
 "editar en el archivo guardado."
 
-#: data/ui/dialogs/sign_dialog.blp:8 data/ui/dialogs/sign_dialog.blp:23
+#: data/ui/dialogs/sign_dialog.blp:8 data/ui/dialogs/sign_dialog.blp:24
 msgid "Sign Digitally"
 msgstr "Firmar digitalmente"
 
-#: data/ui/dialogs/sign_dialog.blp:41
+#: data/ui/dialogs/sign_dialog.blp:42
 msgid "_Sign"
 msgstr "_Firmar"
 
-#: data/ui/dialogs/sign_dialog.blp:54
+#: data/ui/dialogs/sign_dialog.blp:55
 msgid "Certificate"
 msgstr "Certificado"
 
-#: data/ui/dialogs/sign_dialog.blp:58
+#: data/ui/dialogs/sign_dialog.blp:59
 msgid "Select Certificate…"
 msgstr "Seleccionar certificado…"
 
-#: data/ui/dialogs/sign_dialog.blp:70
+#: data/ui/dialogs/sign_dialog.blp:71
 msgid "C_hange"
 msgstr "Ca_mbiar"
 
-#: data/ui/dialogs/sign_dialog.blp:79
+#: data/ui/dialogs/sign_dialog.blp:80
 msgid "Changes Allowed After Signing"
 msgstr "Cambios permitidos tras la firma"
 
-#: data/ui/dialogs/sign_dialog.blp:82
+#: data/ui/dialogs/sign_dialog.blp:83
 msgid "No Limits"
 msgstr "Sin limitaciones"
 
-#: data/ui/dialogs/sign_dialog.blp:92
+#: data/ui/dialogs/sign_dialog.blp:93
 msgid "Annotating, Filling In Forms and Signing"
 msgstr "Anotar, rellenar formularios y firmar"
 
-#: data/ui/dialogs/sign_dialog.blp:102
+#: data/ui/dialogs/sign_dialog.blp:103
 msgid "Forms and Signing"
 msgstr "Formularios y firmar"
 
-#: data/ui/dialogs/sign_dialog.blp:112
+#: data/ui/dialogs/sign_dialog.blp:113
 msgid "None (Not Even Signatures)"
 msgstr "Ninguno (tampoco firmas)"
-
-#: data/ui/dialogs/sign_dialog.blp:126 penfold/ui/file_dialogs.py:53
-msgid "Select Certificate"
-msgstr "Seleccionar certificado"
-
-#: data/ui/dialogs/sign_dialog.blp:139
-msgid "Load From a File…"
-msgstr "Cargar de un archivo…"
 
 #: data/ui/document_header.blp:13
 msgid "Side Panel"
@@ -934,7 +938,7 @@ msgstr "Negro"
 msgid "Dark Gray"
 msgstr "Gris oscuro"
 
-#: data/ui/preferences_dialog.blp:99 penfold/ui/file_dialogs.py:37
+#: data/ui/preferences_dialog.blp:99 penfold/ui/file_dialogs.py:39
 msgid "Images"
 msgstr "Imágenes"
 
@@ -1411,6 +1415,10 @@ msgid_plural "{count} bookmarks deleted"
 msgstr[0] "Marcador eliminado"
 msgstr[1] "{count} marcadores eliminados"
 
+#: penfold/ui/certificate_choice.py:171 penfold/ui/signing.py:100
+msgid "Could not sign the document"
+msgstr "No se pudo firmar el documento"
+
 #: penfold/ui/certificate_failure.py:22
 msgid "Missing Private Key"
 msgstr "Falta la clave privada"
@@ -1434,6 +1442,7 @@ msgid "Invalid Certificate"
 msgstr "Certificado no válido"
 
 #: penfold/ui/certificate_failure.py:28
+#: penfold/ui/dialogs/certificates_page.py:23
 #, python-brace-format
 msgid "Its validity starts on {date}"
 msgstr "Su vigencia comienza el {date}"
@@ -1443,6 +1452,7 @@ msgid "It cannot be used to sign digitally"
 msgstr "No sirve para firmar digitalmente"
 
 #: penfold/ui/certificate_failure.py:32
+#: penfold/ui/dialogs/certificates_page.py:25
 msgid "Unsupported type"
 msgstr "Tipo no admitido"
 
@@ -1480,6 +1490,21 @@ msgstr "Elegir PDF"
 #, python-brace-format
 msgid "Page {label} ({number} of {count})"
 msgstr "Página {label} ({number} de {count})"
+
+#: penfold/ui/dialogs/certificates_page.py:21
+#, python-brace-format
+msgid "Expired on {date}"
+msgstr "Caducó el {date}"
+
+#. Translators: until when a certificate is valid; {date} is a day, such as "March 14, 2028".
+#: penfold/ui/dialogs/certificates_page.py:29
+#, python-brace-format
+msgid "Valid until {date}"
+msgstr "Válido hasta el {date}"
+
+#: penfold/ui/dialogs/certificates_page.py:77
+msgid "None were found"
+msgstr "No se han encontrado"
 
 #: penfold/ui/dialogs/conversation_dialog.py:167
 msgid "_Reply"
@@ -2245,12 +2270,6 @@ msgid ""
 msgstr ""
 "Solo los puede limitar la primera firma, y este documento ya está firmado."
 
-#. Translators: until when a certificate is valid; {date} is a day, such as "March 14, 2028".
-#: penfold/ui/dialogs/sign_dialog.py:112
-#, python-brace-format
-msgid "Valid until {date}"
-msgstr "Válido hasta el {date}"
-
 #: penfold/ui/dialogs/signature_dialog.py:37
 msgid "Signed By"
 msgstr "Firmado por"
@@ -2455,15 +2474,15 @@ msgstr "No se pudieron extraer las páginas"
 msgid "{name}_extracted"
 msgstr "{name}_extraído"
 
-#: penfold/ui/file_dialogs.py:17
+#: penfold/ui/file_dialogs.py:19
 msgid "PDF Documents"
 msgstr "Documentos PDF"
 
-#: penfold/ui/file_dialogs.py:42
+#: penfold/ui/file_dialogs.py:44
 msgid "Insert Image"
 msgstr "Insertar imagen"
 
-#: penfold/ui/file_dialogs.py:47
+#: penfold/ui/file_dialogs.py:49
 msgid "Certificates"
 msgstr "Certificados"
 
@@ -3650,11 +3669,7 @@ msgstr "{name}_anotado"
 msgid "{name}_signed"
 msgstr "{name}_firmado"
 
-#: penfold/ui/signing.py:142 penfold/ui/signing.py:192
-msgid "Could not sign the document"
-msgstr "No se pudo firmar el documento"
-
-#: penfold/ui/signing.py:198
+#: penfold/ui/signing.py:106
 msgid "Document signed"
 msgstr "Documento firmado"
 

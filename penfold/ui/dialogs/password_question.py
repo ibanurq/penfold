@@ -38,14 +38,14 @@ def permissions_password_question(try_password: Callable[[str], bool]) -> Adw.Al
 
 
 def certificate_password_question(
-    file_name: str, try_password: Try, on_cancel: Callable[[], object]
+    file_name: str | None, try_password: Try, on_cancel: Callable[[], object]
 ) -> Adw.AlertDialog:
-    """Return a dialogue that asks for the password of a certificate file, to sign with it.
+    """Return a dialogue that asks for the password of a certificate, to sign with it: of a file, or of the system.
 
     As password_question, but opening one takes a while: try_password gets each password typed and what to call, later,
-    with whether it opened the file. Until then the dialogue waits, and it may be cancelled.
+    with whether it opened it. Until then the dialogue waits, and it may be cancelled.
     """
-    body = _("Using “{name}” requires its password.").format(name=file_name)
+    body = "" if file_name is None else _("Using “{name}” requires its password.").format(name=file_name)
     return _PasswordQuestion(_("Protected Certificate"), body, _("_Open"), try_password, on_cancel).dialog
 
 

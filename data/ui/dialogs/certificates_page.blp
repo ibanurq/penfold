@@ -1,0 +1,38 @@
+using Gtk 4.0;
+using Adw 1;
+
+translation-domain "penfold";
+
+// "Select Certificate", inside "Sign Digitally": the certificates the system keeps, and loading one from a file.
+template $PenfoldCertificatesPage: Adw.NavigationPage {
+  title: _("Select Certificate");
+  tag: "certificates";
+
+  child: Adw.ToolbarView {
+    [top]
+    Adw.HeaderBar {
+      show-start-title-buttons: false;
+      show-end-title-buttons: false;
+    }
+
+    // It does not say how high its content is: the dialogue has the height of its options, also while the
+    // certificates are being found, and however many there are.
+    content: ScrolledWindow {
+      hscrollbar-policy: never;
+
+      child: Adw.PreferencesPage choices {
+        Adw.PreferencesGroup found_group {
+          title: _("Certificates Found");
+        }
+
+        Adw.PreferencesGroup {
+          Adw.ButtonRow file_row {
+            title: _("Load From a File…");
+            start-icon-name: "document-open-symbolic";
+            activated => $_on_file_activated();
+          }
+        }
+      };
+    };
+  };
+}
