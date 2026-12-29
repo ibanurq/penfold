@@ -63,13 +63,16 @@ def ana(tmp_path: Path) -> Iterator[Signer]:
 
 
 @needs_openssl
-def test_another_program_reads_the_query(tmp_path: Path) -> None:
-    (tmp_path / "query").write_bytes(QUERY.encoded())
+@pytest.mark.parametrize("first", [0x01, 0x0A, 0x7F])
+def test_another_program_reads_the_query(tmp_path: Path, first: int) -> None:
+    query = TimestampQuery(QUERY.hashed, bytes([first]) + QUERY.nonce[1:])
+    (tmp_path / "query").write_bytes(query.encoded())
     command = ("openssl", "ts", "-query", "-in", "query", "-text")
     said = subprocess.run(command, cwd=tmp_path, check=True, capture_output=True, text=True).stdout
     assert "Hash Algorithm: sha256" in said
     assert "Certificate required: yes" in said
-    assert f"Nonce: 0x{int.from_bytes(QUERY.nonce):X}" in said
+    # It writes the two digits of every byte, also when the first is a zero.
+    assert f"Nonce: 0x{query.nonce.hex().upper()}" in said
 
 
 def test_each_query_has_its_number() -> None:
