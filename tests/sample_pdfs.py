@@ -614,7 +614,7 @@ def make_pdf_with_encrypted_attachment(path: Path, name: str, data: bytes, passw
     objects = [
         b"<< /Type /Catalog /Pages 2 0 R /Names << /EmbeddedFiles 4 0 R >> >>",
         b"<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
-        b"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] >>",
+        b"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << >> >>",
         b"<< /Names [(" + literal + b") 5 0 R] >>",
         b"<< /Type /Filespec /F (" + literal + b") /UF (" + literal + b") /EF << /F 6 0 R >> >>",
         b"<< /Type /EmbeddedFile /Length %d >>\nstream\n" % len(encrypted) + encrypted + b"\nendstream",
