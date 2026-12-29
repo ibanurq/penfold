@@ -4,6 +4,7 @@ install_data(
   'annotations.py',
   'appearance.py',
   'appending.py',
+  'asn1.py',
   'attachments.py',
   'bookmarks.py',
   'callouts.py',

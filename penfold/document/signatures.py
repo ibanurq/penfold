@@ -15,20 +15,40 @@ Where each value comes from:
   timestamp token it carries (RFC 3161), if any. A document timestamp (/SubFilter /ETSI.RFC3161) is itself a token.
   Also the hash it states of the bytes it covers: whether it is theirs is no proof of anything either.
 
-The signature bytes come from the PDF, so they are untrusted. The reader checks every length against the data, limits
-how deep it goes, and stops at anything that is not as it should be (_Unreadable): that part is then left empty, and
-nothing else is raised. Only the fields that hold a signature are read (forms.signed_fields, which also decides that a
-PDF is signed).
+The signature bytes come from the PDF, so they are untrusted. Their reader (asn1.py) stops at anything that is not as it
+should be (Unreadable): that part is then left empty, and nothing else is raised. Only the fields that hold a signature
+are read (forms.signed_fields, which also decides that a PDF is signed).
 """
 
 import dataclasses
 import hashlib
 from collections.abc import Callable
 from dataclasses import dataclass
-from datetime import UTC, datetime, timedelta, timezone
+from datetime import datetime
 
 import pikepdf
 
+from penfold.document.asn1 import (
+    BUILT_0,
+    BUILT_1,
+    BUILT_3,
+    INTEGER,
+    MAX_DEPTH,
+    OCTET_STRING,
+    PLAIN_0,
+    SEQUENCE,
+    SET,
+    Element,
+    Unreadable,
+    check,
+    children_of,
+    object_identifier,
+    octets,
+    parse,
+    text_of,
+    time_of,
+    unsigned,
+)
 from penfold.document.forms import signed_fields
 from penfold.document.pdf_values import date, text
 
@@ -49,46 +69,6 @@ HASH_ALGORITHMS = {
 }
 SUBJECT_KEY_IDENTIFIER = "2.5.29.14"  # RFC 5280, 4.2.1.2
 
-# ASN.1 tags (X.690, 8.1.2): the first byte of each element, with its class and whether it is built of others.
-INTEGER = 0x02
-OCTET_STRING = 0x04
-OBJECT_IDENTIFIER = 0x06
-UTC_TIME = 0x17
-GENERALIZED_TIME = 0x18
-SEQUENCE = 0x30
-SET = 0x31
-BUILT = 0x20
-BUILT_OCTET_STRING = OCTET_STRING | BUILT
-# Context-specific tags, [0], [1] and [3], built of others or not.
-BUILT_0 = 0xA0
-BUILT_1 = 0xA1
-BUILT_3 = 0xA3
-PLAIN_0 = 0x80
-# The tag number that says the real one follows in more bytes (above 30, never used by CMS).
-LONG_TAG_NUMBER = 0x1F
-# The first length byte: below 0x80, the length; 0x80, an indefinite length (BER); above, how many bytes say it.
-INDEFINITE_LENGTH = 0x80
-END_OF_CONTENTS = b"\x00\x00"
-# Text strings (X.680, 41) and how each is decoded.
-STRING_ENCODINGS = {
-    0x0C: "utf-8",  # UTF8String
-    0x12: "ascii",  # NumericString
-    0x13: "ascii",  # PrintableString
-    0x14: "latin-1",  # TeletexString, as it is used in practice
-    0x16: "ascii",  # IA5String
-    0x1A: "ascii",  # VisibleString
-    0x1C: "utf-32-be",  # UniversalString
-    0x1E: "utf-16-be",  # BMPString
-}
-# How deep elements may be nested: real signatures need about fifteen levels.
-MAX_DEPTH = 64
-# The most bytes a length may take: four, up to 4 GiB, more than any signature in a PDF.
-MAX_LENGTH_BYTES = 4
-# UTCTime has two digits for the year: from 50 they are 19xx, below, 20xx (RFC 5280, 4.1.2.5.1).
-UTC_TIME_PIVOT = 50
-# Digits a time needs at least (up to the hour) and those of a time zone offset (HHMM).
-MIN_TIME_DIGITS = 10
-ZONE_DIGITS = 4
 # Elements a SignedData has at least: version, digestAlgorithms, encapContentInfo and signerInfos.
 SIGNED_DATA_PARTS = 4
 # Fields a TBSCertificate has at least, after its version: serialNumber, signature, issuer, validity, subject and
@@ -198,7 +178,7 @@ def read_signatures(pdf: pikepdf.Pdf) -> list[Signature]:
 
 def read_certificate(encoded: bytes) -> Certificate | None:
     """What a certificate on its own (DER) says of itself; None if it cannot be read."""
-    return _optional(lambda: _certificate(_parse(encoded)))
+    return _optional(lambda: _certificate(parse(encoded)))
 
 
 def signature_dictionary(field: pikepdf.Dictionary) -> pikepdf.Dictionary | None:
@@ -243,14 +223,14 @@ def _read_contents(contents: object) -> tuple[Certificate | None, datetime | Non
     if not isinstance(contents, pikepdf.String):
         return None, None, None
     try:
-        signed_data = _signed_data(_parse(bytes(contents)))
+        signed_data = _signed_data(parse(bytes(contents)))
         signer = _signer_info(signed_data)
-    except _Unreadable:
+    except Unreadable:
         return None, None, None
     certificate = _optional(lambda: _certificate(_signer_certificate(signed_data, signer)))
     signed_attributes = _optional(lambda: _attributes(signer, BUILT_0)) or {}
     time_attribute = signed_attributes.get(SIGNING_TIME)
-    signing_time = None if time_attribute is None else _time(time_attribute)
+    signing_time = None if time_attribute is None else time_of(time_attribute)
     # A document timestamp is a token itself; a signature carries its token among its unsigned attributes.
     timestamp = _optional(lambda: _timestamp_of(signed_data, signer))
     if timestamp is None:
@@ -264,31 +244,31 @@ def _optional[T](read: Callable[[], T]) -> T | None:
     """Read one value, or None if it cannot be read: one unreadable part does not lose the others."""
     try:
         return read()
-    except _Unreadable:
+    except Unreadable:
         return None
 
 
 # CMS (RFC 5652) and timestamps (RFC 3161).
 
 
-def _signed_data(content_info: "_Element") -> "_Element":
+def _signed_data(content_info: Element) -> Element:
     """The SignedData of a ContentInfo (RFC 5652, 3): SEQUENCE { contentType OID, [0] EXPLICIT content }."""
-    content_type, wrapped = _children(content_info, SEQUENCE, 2)
-    if _oid(content_type) != SIGNED_DATA:
-        raise _Unreadable
-    (signed_data,) = _children(wrapped, BUILT_0, 1)
-    _children(signed_data, SEQUENCE, SIGNED_DATA_PARTS)
+    content_type, wrapped = children_of(content_info, SEQUENCE, 2)
+    if object_identifier(content_type) != SIGNED_DATA:
+        raise Unreadable
+    (signed_data,) = children_of(wrapped, BUILT_0, 1)
+    children_of(signed_data, SEQUENCE, SIGNED_DATA_PARTS)
     return signed_data
 
 
-def _signer_info(signed_data: "_Element") -> "_Element":
+def _signer_info(signed_data: Element) -> Element:
     """The first SignerInfo of a SignedData (RFC 5652, 5.1): signerInfos is the SET that ends it."""
-    (signer,) = _children(signed_data.children[-1], SET, 1)
-    _children(signer, SEQUENCE, 2)  # version, sid…
+    (signer,) = children_of(signed_data.children[-1], SET, 1)
+    children_of(signer, SEQUENCE, 2)  # version, sid…
     return signer
 
 
-def _signer_certificate(signed_data: "_Element", signer: "_Element") -> "_Element":
+def _signer_certificate(signed_data: Element, signer: Element) -> Element:
     """The certificate of whoever made a SignerInfo, among those its SignedData comes with (RFC 5652, 5.1 and 5.3).
 
     The SignerInfo names it (sid) by its issuer and serial number, or by its subject key identifier ([0]). A certificate
@@ -299,12 +279,12 @@ def _signer_certificate(signed_data: "_Element", signer: "_Element") -> "_Elemen
         try:
             if _names_certificate(sid, certificate):
                 return certificate
-        except _Unreadable:
+        except Unreadable:
             continue  # One that cannot be read cannot be told to be the signer's.
-    raise _Unreadable
+    raise Unreadable
 
 
-def _certificates(signed_data: "_Element") -> list["_Element"]:
+def _certificates(signed_data: Element) -> list[Element]:
     """The X.509 certificates a SignedData comes with: [0] IMPLICIT SET, after encapContentInfo; others are left out."""
     for child in signed_data.children[3:-1]:
         if child.tag == BUILT_0:
@@ -312,29 +292,29 @@ def _certificates(signed_data: "_Element") -> list["_Element"]:
     return []
 
 
-def _names_certificate(sid: "_Element", certificate: "_Element") -> bool:
+def _names_certificate(sid: Element, certificate: Element) -> bool:
     """Whether a SignerIdentifier names this certificate."""
     fields = _tbs_fields(certificate)
     if sid.tag == SEQUENCE:  # IssuerAndSerialNumber ::= SEQUENCE { issuer Name, serialNumber INTEGER }
-        issuer, serial = _children(sid, SEQUENCE, 2)
-        return issuer.raw == fields.issuer.raw and _check(serial, INTEGER).content == fields.serial.content
+        issuer, serial = children_of(sid, SEQUENCE, 2)
+        return issuer.raw == fields.issuer.raw and check(serial, INTEGER).content == fields.serial.content
     if sid.tag == PLAIN_0:  # [0] IMPLICIT SubjectKeyIdentifier, an OCTET STRING
         return sid.content == _subject_key_identifier(fields)
     return False
 
 
-def _attributes(signer: "_Element", tag: int) -> dict[str, "_Element"]:
+def _attributes(signer: Element, tag: int) -> dict[str, Element]:
     """The signed ([0]) or unsigned ([1]) attributes of a SignerInfo, by type, each with its first value.
 
     Attribute ::= SEQUENCE { attrType OID, attrValues SET OF value } (RFC 5652, 5.3).
     """
     for child in signer.children[2:]:
         if child.tag == tag:
-            attributes: dict[str, _Element] = {}
+            attributes: dict[str, Element] = {}
             for attribute in child.children:
-                kind, values = _children(attribute, SEQUENCE, 2)
-                if _check(values, SET).children:
-                    attributes.setdefault(_oid(kind), values.children[0])
+                kind, values = children_of(attribute, SEQUENCE, 2)
+                if check(values, SET).children:
+                    attributes.setdefault(object_identifier(kind), values.children[0])
             return attributes
     return {}
 
@@ -342,62 +322,62 @@ def _attributes(signer: "_Element", tag: int) -> dict[str, "_Element"]:
 def _stated_hash(contents: bytes, kind: str) -> tuple[str, bytes]:
     """The hash of what was signed, as a signature of this kind (/SubFilter) states it, after its algorithm's name.
 
-    It cannot be read (_Unreadable) if the signature does not state it apart from its own value (it has no signed
+    It cannot be read (Unreadable) if the signature does not state it apart from its own value (it has no signed
     attributes), nor with an algorithm or a kind not known here.
     """
-    signed_data = _signed_data(_parse(contents))
+    signed_data = _signed_data(parse(contents))
     signer = _signer_info(signed_data)
     if kind in DETACHED:  # The attribute message-digest, with the digestAlgorithm of the SignerInfo (RFC 5652, 11.2).
         stated = _attributes(signer, BUILT_0).get(MESSAGE_DIGEST)
         if stated is None:
-            raise _Unreadable
-        (algorithm,) = _children(_children(signer, SEQUENCE, 3)[2], SEQUENCE, 1)
-        digest = _octets(stated)
+            raise Unreadable
+        (algorithm,) = children_of(children_of(signer, SEQUENCE, 3)[2], SEQUENCE, 1)
+        digest = octets(stated)
     elif kind == SHA1_INSIDE:  # The content signed is the SHA-1 of the bytes covered.
-        return "sha1", _octets(_encapsulated(signed_data))
+        return "sha1", octets(_encapsulated(signed_data))
     elif kind == DOCUMENT_TIMESTAMP:  # MessageImprint ::= SEQUENCE { hashAlgorithm, hashedMessage } (RFC 3161, 2.4.1)
-        info = _children(_parse(_octets(_encapsulated(signed_data))), SEQUENCE, MESSAGE_IMPRINT_POSITION + 1)
-        identifier, hashed = _children(info[MESSAGE_IMPRINT_POSITION], SEQUENCE, 2)
-        (algorithm,) = _children(identifier, SEQUENCE, 1)
-        digest = _octets(hashed)
+        info = children_of(parse(octets(_encapsulated(signed_data))), SEQUENCE, MESSAGE_IMPRINT_POSITION + 1)
+        identifier, hashed = children_of(info[MESSAGE_IMPRINT_POSITION], SEQUENCE, 2)
+        (algorithm,) = children_of(identifier, SEQUENCE, 1)
+        digest = octets(hashed)
     else:
-        raise _Unreadable
-    name = HASH_ALGORITHMS.get(_oid(algorithm))
+        raise Unreadable
+    name = HASH_ALGORITHMS.get(object_identifier(algorithm))
     if name is None:
-        raise _Unreadable
+        raise Unreadable
     return name, digest
 
 
-def _encapsulated(signed_data: "_Element") -> "_Element":
+def _encapsulated(signed_data: Element) -> Element:
     """What a SignedData holds: encapContentInfo ::= SEQUENCE { eContentType OID, [0] EXPLICIT OCTET STRING }."""
-    _content_type, wrapped = _children(signed_data.children[2], SEQUENCE, 2)
-    (octets,) = _children(wrapped, BUILT_0, 1)
-    return octets
+    _content_type, wrapped = children_of(signed_data.children[2], SEQUENCE, 2)
+    (content,) = children_of(wrapped, BUILT_0, 1)
+    return content
 
 
-def _timestamp_of(signed_data: "_Element", signer: "_Element") -> Timestamp | None:
+def _timestamp_of(signed_data: Element, signer: Element) -> Timestamp | None:
     """The timestamp a SignedData is, if it is a timestamp token; None if it holds something else.
 
     What it holds is then a TSTInfo ::= SEQUENCE { version, policy, messageImprint, serialNumber,
     genTime GeneralizedTime, … } (RFC 3161, 2.4.2).
     """
-    (content_type,) = _children(signed_data.children[2], SEQUENCE, 1)
-    if _oid(content_type) != TIMESTAMP_INFO:
+    (content_type,) = children_of(signed_data.children[2], SEQUENCE, 1)
+    if object_identifier(content_type) != TIMESTAMP_INFO:
         return None
-    info = _children(_parse(_octets(_encapsulated(signed_data))), SEQUENCE, GEN_TIME_POSITION + 1)
-    generated = _time(info[GEN_TIME_POSITION])
+    info = children_of(parse(octets(_encapsulated(signed_data))), SEQUENCE, GEN_TIME_POSITION + 1)
+    generated = time_of(info[GEN_TIME_POSITION])
     if generated is None:
-        raise _Unreadable
+        raise Unreadable
     authority = _optional(lambda: _certificate(_signer_certificate(signed_data, signer)))
     return Timestamp(generated, authority.holder if authority is not None else "")
 
 
-def _timestamp_token(token: "_Element") -> Timestamp:
+def _timestamp_token(token: Element) -> Timestamp:
     """The timestamp a timestamp token gives: a ContentInfo holding a SignedData (RFC 3161, 2.4.2)."""
     signed_data = _signed_data(token)
     timestamp = _timestamp_of(signed_data, _signer_info(signed_data))
     if timestamp is None:
-        raise _Unreadable
+        raise Unreadable
     return timestamp
 
 
@@ -408,59 +388,59 @@ def _timestamp_token(token: "_Element") -> Timestamp:
 class _TbsFields:
     """The parts of a certificate's TBSCertificate that are read (RFC 5280, 4.1)."""
 
-    serial: "_Element"
-    issuer: "_Element"
-    validity: "_Element"
-    subject: "_Element"
-    extensions: "_Element | None"
+    serial: Element
+    issuer: Element
+    validity: Element
+    subject: Element
+    extensions: Element | None
 
 
-def _tbs_fields(certificate: "_Element") -> _TbsFields:
+def _tbs_fields(certificate: Element) -> _TbsFields:
     """Certificate ::= SEQUENCE { TBSCertificate, … }; TBSCertificate ::= SEQUENCE { [0] version OPTIONAL,
     serialNumber, signature, issuer, validity, subject, subjectPublicKeyInfo, …, [3] extensions OPTIONAL }.
     """  # noqa: D205 — the summary is the structure, too long for one line
-    (tbs,) = _children(certificate, SEQUENCE, 1)
-    _check(tbs, SEQUENCE)
+    (tbs,) = children_of(certificate, SEQUENCE, 1)
+    check(tbs, SEQUENCE)
     fields = tbs.children[1:] if tbs.children and tbs.children[0].tag == BUILT_0 else tbs.children
     if len(fields) < TBS_PARTS:
-        raise _Unreadable
+        raise Unreadable
     return _TbsFields(
-        serial=_check(fields[0], INTEGER),
-        issuer=_check(fields[2], SEQUENCE),
-        validity=_check(fields[3], SEQUENCE),
-        subject=_check(fields[4], SEQUENCE),
+        serial=check(fields[0], INTEGER),
+        issuer=check(fields[2], SEQUENCE),
+        validity=check(fields[3], SEQUENCE),
+        subject=check(fields[4], SEQUENCE),
         extensions=next((child for child in fields[TBS_PARTS:] if child.tag == BUILT_3), None),
     )
 
 
-def _certificate(certificate: "_Element") -> Certificate:
+def _certificate(certificate: Element) -> Certificate:
     """What a certificate says of itself."""
     fields = _tbs_fields(certificate)
     subject, issuer = _name(fields.subject), _name(fields.issuer)
-    starts, ends = _children(fields.validity, SEQUENCE, 2)  # Validity ::= SEQUENCE { notBefore, notAfter }
+    starts, ends = children_of(fields.validity, SEQUENCE, 2)  # Validity ::= SEQUENCE { notBefore, notAfter }
     return Certificate(
         holder=subject.get(COMMON_NAME) or subject.get(ORGANIZATION, ""),
         issuer=issuer.get(ORGANIZATION) or issuer.get(COMMON_NAME, ""),
         authority=issuer.get(COMMON_NAME) or issuer.get(ORGANIZATION, ""),
-        valid_from=_time(starts),
-        valid_until=_time(ends),
-        serial_number=" ".join(f"{byte:02X}" for byte in _unsigned(fields.serial.content)),
+        valid_from=time_of(starts),
+        valid_until=time_of(ends),
+        serial_number=" ".join(f"{byte:02X}" for byte in unsigned(fields.serial.content)),
         fingerprint=":".join(f"{byte:02X}" for byte in hashlib.sha256(certificate.raw).digest()),
     )
 
 
-def _name(name: "_Element") -> dict[str, str]:
+def _name(name: Element) -> dict[str, str]:
     """The attributes of a Name that are text, by type, the first of each (RFC 5280, 4.1.2.4).
 
     Name ::= SEQUENCE OF RelativeDistinguishedName; RelativeDistinguishedName ::= SET OF SEQUENCE { type OID, value }.
     """
     found: dict[str, str] = {}
     for relative in name.children:
-        for pair in _check(relative, SET).children:
-            kind, value = _children(pair, SEQUENCE, 2)
-            read = _string(value)
+        for pair in check(relative, SET).children:
+            kind, value = children_of(pair, SEQUENCE, 2)
+            read = text_of(value)
             if read:
-                found.setdefault(_oid(kind), read)
+                found.setdefault(object_identifier(kind), read)
     return found
 
 
@@ -472,229 +452,10 @@ def _subject_key_identifier(fields: _TbsFields) -> bytes | None:
     """
     if fields.extensions is None:
         return None
-    (extensions,) = _children(fields.extensions, BUILT_3, 1)
-    for extension in _check(extensions, SEQUENCE).children:
-        (kind,) = _children(extension, SEQUENCE, 1)
-        if _oid(kind) == SUBJECT_KEY_IDENTIFIER:
-            value = _check(extension.children[-1], OCTET_STRING)
-            return _check(_parse(value.content), OCTET_STRING).content
+    (extensions,) = children_of(fields.extensions, BUILT_3, 1)
+    for extension in check(extensions, SEQUENCE).children:
+        (kind,) = children_of(extension, SEQUENCE, 1)
+        if object_identifier(kind) == SUBJECT_KEY_IDENTIFIER:
+            value = check(extension.children[-1], OCTET_STRING)
+            return check(parse(value.content), OCTET_STRING).content
     return None
-
-
-def _unsigned(integer: bytes) -> bytes:
-    """An INTEGER's bytes without the zero that only keeps a large positive number from reading as negative."""
-    return integer[1:] if len(integer) > 1 and integer[0] == 0 and integer[1] & 0x80 else integer
-
-
-# ASN.1 values (X.690, 8; X.680).
-
-
-def _oid(element: "_Element") -> str:
-    """An OBJECT IDENTIFIER in its dotted form (X.690, 8.19): base-128 numbers, the first two joined in one."""
-    content = _check(element, OBJECT_IDENTIFIER).content
-    if not content or content[-1] & 0x80:
-        raise _Unreadable
-    numbers, value = [], 0
-    for byte in content:
-        value = (value << 7) | (byte & 0x7F)
-        if not byte & 0x80:
-            numbers.append(value)
-            value = 0
-    first = min(numbers[0] // 40, 2)
-    return ".".join(str(number) for number in (first, numbers[0] - 40 * first, *numbers[1:]))
-
-
-def _string(element: "_Element") -> str:
-    """A text string, without the spaces around it; "" if it is not one or cannot be decoded."""
-    encoding = STRING_ENCODINGS.get(element.tag)
-    if encoding is None:
-        return ""
-    try:
-        return element.content.decode(encoding).strip()
-    except UnicodeDecodeError:
-        return ""
-
-
-def _time(element: "_Element") -> datetime | None:
-    """A UTCTime or GeneralizedTime (X.680, 46 and 47) in its time zone; None if it is neither, or not a valid time.
-
-    Without a time zone it is taken as UTC, as certificates and timestamps write it. Fractions of a second are left
-    out.
-    """
-    written = _time_digits(element)
-    if written is None:
-        return None
-    digits, zone = written
-    try:
-        return datetime(
-            int(digits[0:4]),
-            int(digits[4:6]),
-            int(digits[6:8]),
-            int(digits[8:10]),
-            int(digits[10:12] or 0),
-            int(digits[12:14] or 0),
-            tzinfo=zone,
-        )
-    except ValueError:  # Such as a 13th month.
-        return None
-
-
-def _time_digits(element: "_Element") -> tuple[str, timezone] | None:
-    """The digits of a time, from the year (YYYYMMDDHH[MM[SS]]), and its zone; None if it is not a time."""
-    if element.tag not in {UTC_TIME, GENERALIZED_TIME}:
-        return None
-    try:
-        split = _split_zone(element.content.decode("ascii"))
-    except UnicodeDecodeError:
-        return None
-    if split is None:
-        return None
-    digits, zone = split
-    digits = digits.split(".")[0].split(",")[0]
-    if not digits.isdigit():
-        return None
-    if element.tag == UTC_TIME:
-        year = int(digits[:2])
-        digits = f"{1900 + year if year >= UTC_TIME_PIVOT else 2000 + year}{digits[2:]}"
-    return (digits, zone) if len(digits) >= MIN_TIME_DIGITS else None
-
-
-def _split_zone(written: str) -> tuple[str, timezone] | None:
-    """Split a time into its digits and its zone (Z, +HHMM, -HHMM, or none for UTC); None if the zone is not valid."""
-    if written.endswith("Z"):
-        return written[:-1], UTC
-    for sign in "+-":
-        if sign in written:
-            digits, offset = written.rsplit(sign, 1)
-            if len(offset) != ZONE_DIGITS or not offset.isdigit():
-                return None
-            delta = timedelta(hours=int(offset[:2]), minutes=int(offset[2:]))
-            if delta >= timedelta(days=1):
-                return None
-            return digits, timezone(-delta if sign == "-" else delta)
-    return written, UTC
-
-
-# The reader of ASN.1 BER and DER (X.690, 8.1).
-
-
-class _Unreadable(Exception):  # noqa: N818 — a reason to leave a value empty, never an error shown
-    """What is being read is not what it should be, or does not fit in its data."""
-
-
-@dataclass(frozen=True)
-class _Element:
-    """An ASN.1 element, as a place in the data it was read from (so that reading it copies nothing).
-
-    Attributes:
-        tag: its identifier byte: its class, whether it is built of others, and its number.
-        data: the data it was read from.
-        start: where it starts, header included.
-        value_start: where its value starts, after its header.
-        end: where it ends, after its value (and, with an indefinite length, after the two zero bytes that end it).
-        children: the elements it is built of, in order; none if it is not built of others.
-    """
-
-    tag: int
-    data: bytes
-    start: int
-    value_start: int
-    end: int
-    children: list["_Element"]
-
-    @property
-    def raw(self) -> bytes:
-        """The whole element as it is encoded, header included."""
-        return self.data[self.start : self.end]
-
-    @property
-    def content(self) -> bytes:
-        """The bytes of its value, if it is not built of others; empty if it is."""
-        return b"" if self.children or self.tag & BUILT else self.data[self.value_start : self.end]
-
-
-def _parse(data: bytes) -> _Element:
-    """Read the first element of some data, with all it holds; what follows it (such as padding) is left out."""
-    element, _end = _read_element(data, 0, len(data), 0)
-    return element
-
-
-def _read_element(data: bytes, start: int, limit: int, depth: int) -> tuple[_Element, int]:
-    """Read the element that starts at a position, which must end before a limit; return it and the position after it.
-
-    Its length is definite, as in DER and BER, or, for one built of others, indefinite, as BER allows: its elements
-    then end with two zero bytes.
-    """
-    if depth > MAX_DEPTH or start + 2 > limit:
-        raise _Unreadable
-    tag = data[start]
-    if tag & LONG_TAG_NUMBER == LONG_TAG_NUMBER:
-        raise _Unreadable
-    built = bool(tag & BUILT)
-    if data[start + 1] == INDEFINITE_LENGTH:
-        if not built:
-            raise _Unreadable
-        children, end = _read_until_end_of_contents(data, start + 2, limit, depth)
-        return _Element(tag, data, start, start + 2, end, children), end
-    value_start, length = _read_length(data, start + 1, limit)
-    end = value_start + length
-    if end > limit:
-        raise _Unreadable
-    children = []
-    position = value_start
-    while built and position < end:
-        child, position = _read_element(data, position, end, depth + 1)
-        children.append(child)
-    return _Element(tag, data, start, value_start, end, children), end
-
-
-def _read_length(data: bytes, position: int, limit: int) -> tuple[int, int]:
-    """Read a definite length (X.690, 8.1.3): one byte below 0x80, or 0x80 plus how many bytes follow to say it.
-
-    Return where the value starts and its length.
-    """
-    first = data[position]
-    if first < INDEFINITE_LENGTH:
-        return position + 1, first
-    count = first - INDEFINITE_LENGTH
-    if count > MAX_LENGTH_BYTES or position + 1 + count > limit:
-        raise _Unreadable
-    return position + 1 + count, int.from_bytes(data[position + 1 : position + 1 + count])
-
-
-def _read_until_end_of_contents(data: bytes, position: int, limit: int, depth: int) -> tuple[list[_Element], int]:
-    """Read the elements of one with an indefinite length, up to the two zero bytes that end them (X.690, 8.1.3.6).
-
-    Return them, and the position after those two bytes.
-    """
-    children: list[_Element] = []
-    while True:
-        if position + len(END_OF_CONTENTS) > limit:
-            raise _Unreadable
-        if data[position : position + len(END_OF_CONTENTS)] == END_OF_CONTENTS:
-            return children, position + len(END_OF_CONTENTS)
-        child, position = _read_element(data, position, limit, depth + 1)
-        children.append(child)
-
-
-def _check(element: _Element, tag: int) -> _Element:
-    """The element, if it has this tag."""
-    if element.tag != tag:
-        raise _Unreadable
-    return element
-
-
-def _children(element: _Element, tag: int, count: int) -> list[_Element]:
-    """The first elements an element with this tag is built of, which must be at least this many."""
-    if len(_check(element, tag).children) < count:
-        raise _Unreadable
-    return element.children[:count]
-
-
-def _octets(element: _Element) -> bytes:
-    """The bytes of an OCTET STRING, which BER may split into pieces inside a built one (X.690, 8.7)."""
-    if element.tag == OCTET_STRING:
-        return element.content
-    if element.tag == BUILT_OCTET_STRING:
-        return b"".join(_octets(piece) for piece in element.children)
-    raise _Unreadable
