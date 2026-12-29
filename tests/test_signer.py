@@ -178,6 +178,11 @@ def write_bytes(data: bytes) -> Callable[[Path], Path]:
     return write
 
 
+def folder(path: Path) -> Path:
+    path.mkdir()
+    return path
+
+
 def cut_short(path: Path) -> Path:
     whole = plain_file(path).read_bytes()
     path.write_bytes(whole[: len(whole) // 2])
@@ -188,6 +193,7 @@ def cut_short(path: Path) -> Path:
     ("write", "error"),
     [
         (lambda path: path, CertificateFileError),  # It is not there.
+        (folder, CertificateFileError),  # It is there, but cannot be read.
         (write_bytes(b""), CertificateFileError),
         (write_bytes(b"%PDF-1.7"), CertificateFileError),
         (cut_short, CertificateFileError),
@@ -253,6 +259,14 @@ def test_the_password_goes_nowhere_else(
     assert PASSWORD not in said
     assert "wrong password" not in said
     assert [file.name for file in tmp_path.iterdir()] == ["ana.p12"]
+
+
+def test_only_the_process_apart_reads_the_file(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Its key is never in the memory of Penfold itself, not even encrypted."""
+    path = plain_file(tmp_path / "ana.p12")
+    monkeypatch.setattr(Path, "read_bytes", lambda read: pytest.fail(f"{read} was read"))
+    with open_certificate_file(path) as opened:
+        assert opened.certificate.holder == HOLDER
 
 
 def test_the_signature_does_not_go_where_it_is_said(ana: Signer, tmp_path: Path) -> None:

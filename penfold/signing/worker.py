@@ -2,9 +2,9 @@
 
 It is asked in lines of JSON, one a request, and answers each with another; bytes go in hexadecimal. The first request
 opens a certificate, of a file or of the system; the rest sign with it. Another asks which ones the system has. The
-password, and the key of a file, only come in by there, never in the arguments or the environment, which other programs
-can see, and nothing of them is written anywhere: neither in a file nor in what it says of its faults. It ends when
-there is nothing left to read, also if Penfold ends without warning.
+password only comes in by there, never in the arguments or the environment, which other programs can see, and the file
+of a certificate is only read here. Nothing of them is written anywhere: neither in a file nor in what it says of its
+faults. It ends when there is nothing left to read, also if Penfold ends without warning.
 
 It only uses Python's own modules and Penfold's that need no other: it is run without the packages installed
 (penfold/system/own_processes.py).
@@ -22,7 +22,7 @@ from typing import Any
 from penfold.errors import CertificateStoreError
 from penfold.signing.cms import CmsSignature, is_good, is_timestamp_good
 from penfold.signing.gnutls import Datum, Gnutls, GnutlsError
-from penfold.signing.opened import OpenedCertificate, Unusable
+from penfold.signing.opened import OpenedCertificate, Problem, Unusable
 from penfold.signing.pkcs12 import open_certificate
 from penfold.signing.stored import certificates_in, open_stored
 from penfold.system.own_processes import keep_memory_private
@@ -75,8 +75,12 @@ class Worker:
         return {"certificates": [(encoded.hex(), is_known_key) for encoded, is_known_key in found], "locked": is_locked}
 
     def _open(self, request: Message) -> Message:
-        """Open a certificate file ("file"), with its "password"; its certificates, the one that signs first."""
-        self._certificate = open_certificate(self._gnutls, bytes.fromhex(request["file"]), request["password"])
+        """Open the certificate file in "path", with its "password"; its certificates, the one that signs first."""
+        try:
+            data = Path(request["path"]).read_bytes()
+        except OSError as error:
+            raise Unusable(Problem.UNREADABLE) from error
+        self._certificate = open_certificate(self._gnutls, data, request["password"])
         return self._chain()
 
     def _open_found(self, request: Message) -> Message:

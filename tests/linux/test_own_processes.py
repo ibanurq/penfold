@@ -1,5 +1,6 @@
 """Running a module of Penfold apart on Linux, and keeping the memory of that process to itself."""
 
+import json
 import subprocess
 import sys
 from pathlib import Path
@@ -35,6 +36,8 @@ def test_a_module_is_run_without_the_users_variables(monkeypatch: pytest.MonkeyP
     (tmp_path / "json.py").write_text("raise SystemExit(7)", encoding="utf-8")
     monkeypatch.setenv("PYTHONPATH", str(tmp_path))
     monkeypatch.chdir(tmp_path)
+    (empty := tmp_path / "empty.p12").touch()
     process = own_processes.start_own_module("penfold.signing.worker")
-    answers, errors = process.communicate(b'{"action": "open", "file": "", "password": ""}\n', timeout=60)
+    request = json.dumps({"action": "open", "path": str(empty), "password": ""})
+    answers, errors = process.communicate(request.encode() + b"\n", timeout=60)
     assert (process.returncode, answers, errors) == (0, b'{"problem": "unreadable"}\n', b"")

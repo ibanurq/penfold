@@ -1,8 +1,8 @@
 """A certificate ready to sign: opened in a process apart (worker.py), which has its key or asks the system for it.
 
 It comes from a file, or it is one of those the system keeps for the user, which find_certificates() lists. Penfold
-gives that process the password, and the file, and does not keep them: only what the certificate says of itself comes
-back. The process lasts until the certificate is closed.
+gives that process the password, and does not keep it; the file, only that process reads it. Only what the certificate
+says of itself comes back. The process lasts until the certificate is closed.
 """
 
 import logging
@@ -134,10 +134,9 @@ def open_certificate_file(path: Path, password: str = "") -> Signer:
     try:
         if path.stat().st_size > LARGEST_CERTIFICATE_FILE:
             raise CertificateFileError
-        data = path.read_bytes()
     except OSError as error:
         raise CertificateFileError from error
-    return _opened({"action": "open", "file": data.hex(), "password": password})
+    return _opened({"action": "open", "path": str(path.absolute()), "password": password})
 
 
 @dataclass(frozen=True)
