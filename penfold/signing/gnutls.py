@@ -1,7 +1,8 @@
 """GnuTLS, the library that opens certificate files and makes signatures, as Python calls it (ctypes).
 
 Only the process apart that signs (worker.py) loads it. It is used to open a certificate file, read a certificate, sign,
-and build and check that same signature: never to connect, nor to decide whether a certificate can be trusted.
+build and check that same signature, and check its timestamp: never to connect, nor to decide whether a certificate can
+be trusted.
 
 What each function takes and returns is as GnuTLS's own headers say (gnutls.h, x509.h, abstract.h, pkcs12.h, pkcs7.h):
 a mistake there would not raise an error but break the process.
@@ -73,6 +74,7 @@ _FUNCTIONS: dict[str, tuple[type | None, tuple[type, ...]]] = {
     "gnutls_x509_crt_import": (c_int, (HANDLE, DATUM, c_int)),
     "gnutls_x509_crt_get_pk_algorithm": (c_int, (HANDLE, NUMBER)),
     "gnutls_x509_crt_check_issuer": (c_uint, (HANDLE, HANDLE)),
+    "gnutls_x509_crt_get_key_purpose_oid": (c_int, (HANDLE, c_uint, c_char_p, POINTER(c_size_t), NUMBER)),
     "gnutls_x509_crt_export2": (c_int, (HANDLE, c_int, DATUM)),
     "gnutls_x509_crt_get_key_usage": (c_int, (HANDLE, NUMBER, NUMBER)),
     # pkcs12.h
@@ -106,6 +108,8 @@ _FUNCTIONS: dict[str, tuple[type | None, tuple[type, ...]]] = {
     "gnutls_pkcs7_set_crt": (c_int, (HANDLE, HANDLE)),
     "gnutls_pkcs7_add_attr": (c_int, (NEW, c_char_p, DATUM, c_uint)),
     "gnutls_pkcs7_sign": (c_int, (HANDLE, HANDLE, HANDLE, DATUM, HANDLE, HANDLE, c_int, c_uint)),
+    "gnutls_pkcs7_get_crt_count": (c_int, (HANDLE,)),
+    "gnutls_pkcs7_get_crt_raw2": (c_int, (HANDLE, c_uint, DATUM)),
     "gnutls_pkcs7_verify_direct": (c_int, (HANDLE, HANDLE, c_uint, DATUM, c_uint)),
 }
 

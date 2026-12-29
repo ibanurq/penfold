@@ -48,7 +48,7 @@ from tests.sample_signatures import timestamp_token, utc_time
 
 SIGNING_KINDS = [kind for kind in KEYS if kind != "ed25519"]
 BEFORE, BEHIND = b"%PDF-1.7 what is before", b"what is behind %%EOF"
-PLACE = 9000
+PLACE = 20_000
 
 
 def file_to_sign(path: Path, before: bytes = BEFORE, behind: bytes = BEHIND) -> Room:

@@ -18,6 +18,7 @@ from penfold.errors import (
     CertificatePasswordError,
     ExpiredCertificateError,
     FutureCertificateError,
+    InvalidTimestampError,
     MissingKeyError,
     NotForSigningError,
     SigningError,
@@ -25,6 +26,7 @@ from penfold.errors import (
 )
 from penfold.signing.opened import Problem
 from penfold.signing.process import SigningProcess
+from penfold.signing.timestamp import AskServer, TimestampQuery
 from penfold.system.certificate_stores import certificate_stores
 
 logger = logging.getLogger(__name__)
@@ -87,13 +89,25 @@ class Signer:
         """Whether it can no longer sign: it was closed, or its process ended by itself."""
         return self._process.has_ended
 
-    def sign(self, room: Room) -> bytes:
-        """The signature of a PDF, to be written in its place.
+    def sign(self, room: Room, ask: AskServer | None = None) -> bytes:
+        """The signature of a PDF, to be written in its place; with its timestamp, if there is a server to ask for it.
 
         Raises:
+            NoTimestampAnswerError: the server does not answer.
+            InvalidTimestampError: what it gives is not a good timestamp of the signature.
             SigningError: it could not be signed.
         """
-        return bytes.fromhex(self._process.ask({"action": "sign", **room.request()}, SIGNING_WAIT)["signature"])
+        signed = self._process.ask({"action": "sign", **room.request()}, SIGNING_WAIT)
+        if ask is None:
+            return bytes.fromhex(signed["signature"])
+        query = TimestampQuery.of(bytes.fromhex(signed["value"]))
+        token = query.token_in(ask(query.encoded()))
+        request = {"action": "add-timestamp", "token": token.hex(), **room.request()}
+        stamped = self._process.ask(request, SIGNING_WAIT)
+        if stamped["good"] is not True:
+            message = "the timestamp is not signed as it should"
+            raise InvalidTimestampError(message)
+        return bytes.fromhex(stamped["signature"])
 
     def is_signed(self, room: Room) -> bool:
         """Whether a PDF has in its place the signature of this certificate, and it is that of the rest of the file.

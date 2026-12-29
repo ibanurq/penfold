@@ -10,6 +10,7 @@ install_data(
   'signed_copy.py',
   'signer.py',
   'stored.py',
+  'timestamp.py',
   'worker.py',
   install_dir: pkgdatadir / 'penfold' / 'signing',
 )

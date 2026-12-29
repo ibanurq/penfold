@@ -10,13 +10,16 @@ another value, which would not be that of the timestamp.
 Only the process apart that signs (worker.py) builds them.
 """
 
+import ctypes
 import hashlib
-from ctypes import c_void_p
+import itertools
+from ctypes import c_size_t, c_uint, c_void_p
 
 from penfold.errors import CertificateStoreError
 from penfold.signing.gnutls import (
     DIG_SHA256,
     E_INTERNAL_ERROR,
+    E_REQUESTED_DATA_NOT_AVAILABLE,
     FMT_DER,
     HANDLE,
     KEY_INFO,
@@ -34,6 +37,9 @@ SIGNING_CERTIFICATE_V2 = b"1.2.840.113549.1.9.16.2.47"
 TIMESTAMP_TOKEN = b"1.2.840.113549.1.9.16.2.14"
 # pkcs7.h: the certificate that signs, with the signature.
 PKCS7_INCLUDE_CERT = 1 << 2
+# What the certificate that signs a timestamp says it is for (RFC 3161, 2.3), and the most that such a name takes.
+TIME_STAMPING = b"1.3.6.1.5.5.7.3.8"
+LONGEST_OID = 256
 # abstract.h: what GnuTLS asks of a key that is not its own.
 PRIVKEY_INFO_PK_ALGO = 1
 PRIVKEY_INFO_SIGN_ALGO = 1 << 1
@@ -148,3 +154,51 @@ def is_good(gnutls: Gnutls, signature: bytes, signer: c_void_p, covered: Datum) 
     except GnutlsError:
         return False
     return True
+
+
+def is_timestamp_good(gnutls: Gnutls, token: bytes) -> bool:
+    """Whether a timestamp (a TimeStampToken) is signed with one of the certificates that it brings, for that use.
+
+    As with any other, whether to trust that certificate is not looked at.
+    """
+    try:
+        read = gnutls.new("pkcs7")
+        gnutls.call("pkcs7_import", read, datum(token), FMT_DER)
+        count = gnutls.call("pkcs7_get_crt_count", read)
+    except GnutlsError:
+        return False
+    return any(_is_stamped_with(gnutls, read, place) for place in range(count))
+
+
+def _is_stamped_with(gnutls: Gnutls, token: c_void_p, place: int) -> bool:
+    """Whether a timestamp is signed with the certificate that has this place in it, which is for that use."""
+    try:
+        encoded = Datum()
+        gnutls.call("pkcs7_get_crt_raw2", token, place, encoded)
+        certificate = gnutls.certificate(gnutls.taken(encoded))
+        if TIME_STAMPING not in _purposes(gnutls, certificate):
+            return False
+        # Without other bytes, those that the signature has in it.
+        gnutls.call("pkcs7_verify_direct", token, certificate, 0, None, 0)
+    except GnutlsError:
+        return False
+    return True
+
+
+def _purposes(gnutls: Gnutls, certificate: c_void_p) -> list[bytes]:
+    """What a certificate says that it is for (extKeyUsage: RFC 5280, 4.2.1.12); nothing if it does not say.
+
+    Raises:
+        GnutlsError: it cannot be read.
+    """
+    found: list[bytes] = []
+    for place in itertools.count():
+        purpose, size, is_critical = ctypes.create_string_buffer(LONGEST_OID), c_size_t(LONGEST_OID), c_uint()
+        try:
+            gnutls.call("x509_crt_get_key_purpose_oid", certificate, place, purpose, size, is_critical)
+        except GnutlsError as error:
+            if error.code == E_REQUESTED_DATA_NOT_AVAILABLE:  # There are no more.
+                break
+            raise
+        found.append(purpose.value)
+    return found

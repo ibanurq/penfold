@@ -20,7 +20,7 @@ from pathlib import Path
 from typing import Any
 
 from penfold.errors import CertificateStoreError
-from penfold.signing.cms import CmsSignature, is_good
+from penfold.signing.cms import CmsSignature, is_good, is_timestamp_good
 from penfold.signing.gnutls import Datum, Gnutls, GnutlsError
 from penfold.signing.opened import OpenedCertificate, Unusable
 from penfold.signing.pkcs12 import open_certificate
@@ -59,6 +59,7 @@ class Worker:
             "open-found": self._open_found,
             "sign": self._sign,
             "add-timestamp": self._add_timestamp,
+            "check-timestamp": self._check_timestamp,
             "check": self._check,
         }
         try:
@@ -98,11 +99,22 @@ class Worker:
         return {"signature": self._signature.encoded.hex(), "value": self._signature.value.hex()}
 
     def _add_timestamp(self, request: Message) -> Message:
-        """The same signature again, of the same file, with its timestamp ("token"); the key is not used."""
+        """The same signature again, of the same file, with its timestamp ("token"); the key is not used.
+
+        The timestamp is checked first (see _check_timestamp): without a signature, it is not "good".
+        """
         if self._signature is None:
             raise FileError("nothing was signed")
+        checked = self._check_timestamp(request)
+        if not checked["good"]:
+            return checked
         with _covered(request) as covered:
-            return {"signature": self._signature.with_timestamp(covered, bytes.fromhex(request["token"])).hex()}
+            stamped = self._signature.with_timestamp(covered, bytes.fromhex(request["token"]))
+        return {**checked, "signature": stamped.hex()}
+
+    def _check_timestamp(self, request: Message) -> Message:
+        """Whether a timestamp ("token") is "good": signed, and with a certificate for that. No other has to be open."""
+        return {"good": is_timestamp_good(self._gnutls, bytes.fromhex(request["token"]))}
 
     def _check(self, request: Message) -> Message:
         """Whether the signature in the file, where it goes, is that of the certificate over the rest of the file."""

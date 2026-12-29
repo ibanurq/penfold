@@ -20,10 +20,11 @@ import pikepdf
 from penfold.document.appending import ObjectId, append_changes, can_append, check_appended, check_undamaged
 from penfold.document.document import OpenDocument
 from penfold.document.saving import SavePlan, put_in_place, save
-from penfold.errors import SigningError
+from penfold.errors import InvalidTimestampError, SigningError
 from penfold.signing.checks import check_only_signed
 from penfold.signing.signature_field import Blank, add_signature
 from penfold.signing.signer import Room, Signer
+from penfold.signing.timestamp import AskServer
 
 logger = logging.getLogger(__name__)
 
@@ -58,10 +59,12 @@ class SigningPlan:
         return cls(document.save_plan(target), document.is_as_opened, limit)
 
 
-def sign_document(plan: SigningPlan, signer: Signer) -> None:
-    """Write a signed copy of a document (in any thread).
+def sign_document(plan: SigningPlan, signer: Signer, ask: AskServer | None = None) -> None:
+    """Write a signed copy of a document (in any thread), with a timestamp if there is a server to ask for it.
 
     Raises:
+        NoTimestampAnswerError: the server does not answer; there is no copy.
+        InvalidTimestampError: what it gives is not a good timestamp, or does not fit; there is no copy.
         SigningError: it could not be signed (its cause says why); what the file of the copy had is left as it was.
     """
     target = plan.saving.target
@@ -69,7 +72,7 @@ def sign_document(plan: SigningPlan, signer: Signer) -> None:
         with tempfile.TemporaryDirectory(prefix="penfold-") as folder:
             unsigned = Path(folder) / "unsigned.pdf"
             _write_unsigned(plan, unsigned)
-            put_in_place(target, lambda temporary: _write_signed(unsigned, temporary, signer, plan.limit))
+            put_in_place(target, lambda temporary: _write_signed(unsigned, temporary, signer, plan.limit, ask))
     except SigningError:
         raise
     except Exception as error:
@@ -102,10 +105,11 @@ def _write_unsigned(plan: SigningPlan, unsigned: Path) -> None:
         raise SigningError(message)
 
 
-def _write_signed(unsigned: Path, written: Path, signer: Signer, limit: int | None) -> None:
+def _write_signed(unsigned: Path, written: Path, signer: Signer, limit: int | None, ask: AskServer | None) -> None:
     """Write a PDF signed, and check it.
 
     Raises:
+        InvalidTimestampError: the timestamp does not fit.
         SigningError: it could not be signed, or it is not as it should.
         AppendError: the PDF cannot be added to.
         OSError: a file cannot be read or written.
@@ -116,11 +120,12 @@ def _write_signed(unsigned: Path, written: Path, signer: Signer, limit: int | No
         unsigned, written, lambda pdf: add_signature(pdf, blank, moment, limit)
     )
     room = _write_places(written, unsigned.stat().st_size, blank)
-    signature = signer.sign(room).hex().encode()
+    signature = signer.sign(room, ask).hex().encode()
     size = room.end - room.start - len("<>")
     if len(signature) > size:
         message = f"the signature takes {len(signature)} digits, and there is room for {size}"
-        raise SigningError(message)
+        # Without the timestamp, which takes most of it, it may fit.
+        raise SigningError(message) if ask is None else InvalidTimestampError(message)
     with written.open("r+b") as file:
         file.seek(room.start + 1)
         # The room left over is of zeros, as the standard says (12.8.3.3).

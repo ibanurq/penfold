@@ -68,6 +68,14 @@ class SigningError(PenfoldError):
     """The PDF could not be signed; there is no signed copy of it."""
 
 
+class NoTimestampAnswerError(SigningError):
+    """The server asked for the timestamp of the signature does not answer."""
+
+
+class InvalidTimestampError(SigningError):
+    """What the server gives is not a good timestamp of the signature."""
+
+
 class CertificateStoreError(PenfoldError):
     """The certificates the system keeps for the user could not be read, or one of them could not sign."""
 

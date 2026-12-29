@@ -116,6 +116,21 @@ class Timestamp:
 
 
 @dataclass(frozen=True)
+class Stamped:
+    """What a timestamp token says it is the timestamp of.
+
+    Attributes:
+        algorithm: the name in hashlib of the hash; "" if it is not known here.
+        hashed: the hash of what is stamped.
+        nonce: the number of the query it answers, as it is written; None if it says none.
+    """
+
+    algorithm: str
+    hashed: bytes
+    nonce: bytes | None
+
+
+@dataclass(frozen=True)
 class Covered:
     """The bytes of the file a signature covers, and the hash it states of them; to find the file as it was signed.
 
@@ -179,6 +194,11 @@ def read_signatures(pdf: pikepdf.Pdf) -> list[Signature]:
 def read_certificate(encoded: bytes) -> Certificate | None:
     """What a certificate on its own (DER) says of itself; None if it cannot be read."""
     return _optional(lambda: _certificate(parse(encoded)))
+
+
+def read_stamped(token: bytes) -> Stamped | None:
+    """What a timestamp token says it is the timestamp of; None if it is not one, or cannot be read."""
+    return _optional(lambda: _stamped(_signed_data(parse(token))))
 
 
 def signature_dictionary(field: pikepdf.Dictionary) -> pikepdf.Dictionary | None:
@@ -370,6 +390,22 @@ def _timestamp_of(signed_data: Element, signer: Element) -> Timestamp | None:
         raise Unreadable
     authority = _optional(lambda: _certificate(_signer_certificate(signed_data, signer)))
     return Timestamp(generated, authority.holder if authority is not None else "")
+
+
+def _stamped(signed_data: Element) -> Stamped:
+    """What the timestamp token that a SignedData is says it stamps: of its TSTInfo, messageImprint and nonce.
+
+    messageImprint ::= SEQUENCE { AlgorithmIdentifier, OCTET STRING }; nonce is the only INTEGER behind genTime.
+    """
+    (content_type,) = children_of(signed_data.children[2], SEQUENCE, 1)
+    if object_identifier(content_type) != TIMESTAMP_INFO:
+        raise Unreadable
+    info = parse(octets(_encapsulated(signed_data)))
+    parts = children_of(info, SEQUENCE, GEN_TIME_POSITION + 1)
+    algorithm, hashed = children_of(parts[MESSAGE_IMPRINT_POSITION], SEQUENCE, 2)
+    (named,) = children_of(algorithm, SEQUENCE, 1)
+    nonces = [each.content for each in info.children[GEN_TIME_POSITION + 1 :] if each.tag == INTEGER]
+    return Stamped(HASH_ALGORITHMS.get(object_identifier(named), ""), octets(hashed), nonces[0] if nonces else None)
 
 
 def _timestamp_token(token: Element) -> Timestamp:

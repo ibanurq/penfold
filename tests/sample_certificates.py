@@ -66,6 +66,7 @@ FUNCTIONS: dict[str, tuple[type, ...]] = {
     "gnutls_x509_crt_set_dn": (HANDLE, c_char_p, POINTER(c_char_p)),
     "gnutls_x509_crt_set_key": (HANDLE, HANDLE),
     "gnutls_x509_crt_set_key_usage": (HANDLE, c_uint),
+    "gnutls_x509_crt_set_key_purpose_oid": (HANDLE, c_char_p, c_uint),
     "gnutls_x509_crt_set_basic_constraints": (HANDLE, c_uint, c_int),
     "gnutls_x509_crt_sign2": (HANDLE, HANDLE, HANDLE, c_int, c_uint),
     "gnutls_pkcs12_bag_set_crt": (HANDLE, HANDLE),
@@ -114,6 +115,7 @@ def make_certificate(  # noqa: PLR0913 (each thing a certificate may say)
     *,
     kind: str = "p-256",
     usage: int | None = KEY_DIGITAL_SIGNATURE | KEY_NON_REPUDIATION,
+    purpose: str | None = None,
     starts: timedelta = timedelta(days=-30),
     ends: timedelta = timedelta(days=365),
     authority: MadeCertificate | None = None,
@@ -121,7 +123,8 @@ def make_certificate(  # noqa: PLR0913 (each thing a certificate may say)
 ) -> MadeCertificate:
     """A certificate for a name, given by an authority or, without one, by itself.
 
-    When it starts and stops being valid is counted from now. Without a usage, it does not say what it is for.
+    When it starts and stops being valid is counted from now. Without a usage, it does not say what it is for; with a
+    purpose, it says that it is only for that.
     """
     call = gnutls().call
     key, made = gnutls().new("x509_privkey"), gnutls().new("x509_crt")
@@ -138,6 +141,8 @@ def make_certificate(  # noqa: PLR0913 (each thing a certificate may say)
     call("x509_crt_set_basic_constraints", made, int(is_authority), -1)
     if usage is not None:
         call("x509_crt_set_key_usage", made, usage)
+    if purpose is not None:
+        call("x509_crt_set_key_purpose_oid", made, purpose.encode(), 1)
     issuer = authority or MadeCertificate(made, key)
     call("x509_crt_sign2", made, issuer.certificate, issuer.key, DIG_SHA256, 0)
     return MadeCertificate(made, key, () if authority is None else (authority, *authority.authorities))

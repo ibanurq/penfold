@@ -24,7 +24,7 @@ from penfold.document.pdf_values import numbers  # noqa: E402
 from penfold.document.signature_limits import allows_signing, signing_limit  # noqa: E402
 from penfold.document.signatures import read_signatures  # noqa: E402
 from penfold.document.signed_file import signed_length  # noqa: E402
-from penfold.errors import SigningError  # noqa: E402
+from penfold.errors import InvalidTimestampError, NoTimestampAnswerError, SigningError  # noqa: E402
 from penfold.signing import signed_copy  # noqa: E402
 from penfold.signing.checks import check_only_signed  # noqa: E402
 from penfold.signing.signature_field import Blank, add_signature  # noqa: E402
@@ -40,6 +40,7 @@ from tests.sample_pdfs import (  # noqa: E402
 )
 from tests.sample_signatures import sign_pdf  # noqa: E402
 from tests.test_appending import KINDS, damaged_inside, something_after_the_end, something_before_the_start  # noqa: E402
+from tests.timestamp_server import HAS_OPENSSL, TimestampAuthority  # noqa: E402
 
 MOMENT = datetime(2026, 12, 28, 10, 30, tzinfo=timezone(timedelta(hours=1)))
 LIMITS = (None, 3, 2, 1)
@@ -354,7 +355,7 @@ class FakeSigner(Signer):
         """Say what it signs with, and whether it says that it is good."""
         self._signature, self._is_good = signature, is_good
 
-    def sign(self, _room: object) -> bytes:
+    def sign(self, _room: object, _ask: object = None) -> bytes:
         """Give always the same signature."""
         return self._signature
 
@@ -389,6 +390,44 @@ def test_a_file_that_cannot_be_written_is_told(tmp_path: Path, opened: Opener, s
     document = opened(make_pdf(tmp_path / "contract.pdf"))
     with pytest.raises(SigningError):
         sign_document(SigningPlan.take(document, tmp_path / "missing" / "signed.pdf"), signer)
+
+
+@pytest.mark.skipif(not HAS_OPENSSL, reason="openssl is not installed")
+def test_the_timestamp_goes_with_the_signature(tmp_path: Path, opened: Opener, signer: Signer) -> None:
+    before = datetime.now(UTC).replace(microsecond=0)
+    path, target = make_pdf(tmp_path / "contract.pdf"), tmp_path / "signed.pdf"
+    ask = TimestampAuthority(tmp_path / "authority").answer
+    sign_document(SigningPlan.take(opened(path), target, 2), signer, ask)
+    with pikepdf.open(target) as pdf:
+        assert syntax_problems(pdf) == []
+        [signature] = read_signatures(pdf)
+    assert signature.timestamp is not None
+    assert signature.timestamp.issuer == "Sellos de prueba"
+    assert before <= signature.timestamp.time <= datetime.now(UTC)
+    assert target.read_bytes().startswith(path.read_bytes())
+    if shutil.which("pdfsig"):
+        assert run("pdfsig", "-nocert", target).stdout.count(b"Signature is Valid.") == 1
+
+
+def test_without_the_timestamp_there_is_no_copy(tmp_path: Path, opened: Opener, signer: Signer) -> None:
+    """It is told, so that the user decides."""
+
+    def no_answer(_query: bytes) -> bytes:
+        raise NoTimestampAnswerError
+
+    document = opened(make_pdf(tmp_path / "contract.pdf"))
+    with pytest.raises(NoTimestampAnswerError):
+        sign_document(SigningPlan.take(document, tmp_path / "signed.pdf"), signer, no_answer)
+    assert [path.name for path in tmp_path.iterdir()] == ["contract.pdf"]
+
+
+def test_a_timestamp_that_does_not_fit_is_told_apart(tmp_path: Path, opened: Opener) -> None:
+    """Without it, the signature may fit."""
+    document = opened(make_pdf(tmp_path / "contract.pdf"))
+    plan = SigningPlan.take(document, tmp_path / "signed.pdf")
+    with pytest.raises(InvalidTimestampError):
+        sign_document(plan, FakeSigner(b"\x30" * 20_000), lambda query: query)
+    assert [path.name for path in tmp_path.iterdir()] == ["contract.pdf"]
 
 
 def run(*command: str | Path) -> subprocess.CompletedProcess[bytes]:

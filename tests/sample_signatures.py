@@ -191,17 +191,27 @@ AUTHORITY = SampleCertificate(
 )
 
 
-def timestamp_token(gen_time: bytes, *, indefinite: bool = False, with_certificate: bool = True) -> bytes:
+def timestamp_token(  # noqa: PLR0913 (each thing a timestamp may say)
+    gen_time: bytes,
+    *,
+    hashed: bytes = bytes(32),
+    behind: Sequence[bytes] = (),
+    algorithm: str = SHA256,
+    indefinite: bool = False,
+    with_certificate: bool = True,
+) -> bytes:
     """A timestamp token (RFC 3161) saying the signature existed at gen_time, made by AUTHORITY, with its certificate.
 
-    With indefinite, the TSTInfo's OCTET STRING is split in two pieces inside a built one, as BER allows.
+    It is of a hash, made with an algorithm, and its TSTInfo may have more behind its time, such as a nonce. With
+    indefinite, the TSTInfo's OCTET STRING is split in two pieces inside a built one, as BER allows.
     """
     info = sequence(
         integer(b"\x01"),
         oid("1.2.3.4"),
-        sequence(sequence(oid(SHA256)), octets(bytes(32))),
+        sequence(sequence(oid(algorithm)), octets(hashed)),
         integer(b"\x2a"),
         gen_time,
+        *behind,
     )
     wrapped = element(0x24, octets(info[:5]), octets(info[5:]), indefinite=True) if indefinite else octets(info)
     return signed_data(
