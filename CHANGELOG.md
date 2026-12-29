@@ -5,6 +5,16 @@ All notable changes to Penfold are listed here. The format follows [Keep a Chang
 Version numbers: the second number goes up when features are added (0.5 → 0.6); the third one (0.6.1, 0.6.2…) only
 for visual polish, translations and bug fixes.
 
+## 1.9-alpha.4 — 2026-12-29
+
+### Added
+- Sign Digitally, in the document menu: it signs a copy of the document with a certificate from a file (.p12 or .pfx),
+  or with one of those Windows keeps or, on Linux, of those of Chrome and Firefox. It can add a timestamp, and limit
+  what others may change afterwards.
+
+### Changed
+- The banner of a signed PDF also says whether it can be signed again.
+
 ## 1.9-alpha.3 — 2026-12-28
 
 ### Added

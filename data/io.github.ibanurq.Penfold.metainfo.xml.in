@@ -82,6 +82,11 @@
   <url type="donation">https://ko-fi.com/ibanurq</url>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="1.9-alpha.4" date="2026-12-29" type="development">
+      <description>
+        <p>New version: documents can be signed digitally, with a certificate from a file or one of those kept in the computer, and with a timestamp.</p>
+      </description>
+    </release>
     <release version="1.9-alpha.3" date="2026-12-28" type="development">
       <description>
         <p>New version: signed PDFs can be annotated, with the changes saved in a copy, and the file each signature was made in can be seen.</p>
