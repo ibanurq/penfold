@@ -112,6 +112,8 @@ def test_the_timestamp_asked_for_is_taken_as_it_is() -> None:
             GRANTED, signed_data(certificates=[], signer=signer_info(AUTHORITY.issuer_and_serial()), content=token())
         ),
         sequence(GRANTED, token())[:-1],
+        # An object identifier without end.
+        sequence(GRANTED, sequence(element(0x06, b"\x81" * 5_000 + b"\x01"), context(0, sequence()))),
     ],
 )
 def test_what_is_not_the_timestamp_asked_for_is_not_taken(answer: bytes) -> None:

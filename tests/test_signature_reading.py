@@ -10,6 +10,7 @@ import pikepdf
 import pytest
 
 from penfold.document import signatures
+from penfold.document.asn1 import Unreadable, object_identifier, parse
 from penfold.document.document import OpenDocument
 from penfold.document.signatures import Certificate, Signature, Timestamp, read_signatures
 from tests.sample_pdfs import make_pdf, make_signed_pdf
@@ -20,11 +21,14 @@ from tests.sample_signatures import (
     attribute,
     bmp,
     context,
+    element,
     generalized_time,
     integer,
     make_pdf_with_signatures,
     name,
+    oid,
     sequence,
+    set_of,
     signed_data,
     signer_info,
     simple_signature,
@@ -299,6 +303,24 @@ def test_malformed_signatures_are_read_as_empty(tmp_path: Path, contents: bytes)
     signature = read_one(tmp_path, contents)
     assert signature.certificate is None
     assert signature.timestamp is None
+
+
+@pytest.mark.parametrize("length", [100, 5_000, 1_000_000])
+def test_an_object_identifier_without_end_is_not_read(tmp_path: Path, length: int) -> None:
+    """Nor waited for: the longest would take minutes. What is not in its part of the signature is read."""
+    endless = sequence(element(0x06, b"\x81" * length + b"\x01"), set_of(integer(b"\x01")))
+    signed_at = attribute(SIGNING_TIME, utc_time("261211080514Z"))
+    signature = read_one(tmp_path, simple_signature(signed_attributes=[endless, signed_at]))
+    assert signature.certificate is not None
+    assert signature.signed_at is None
+
+
+def test_the_longest_object_identifiers_in_use_are_read() -> None:
+    """Those made of a UUID."""
+    longest = f"2.25.{(1 << 128) - 1}"
+    assert object_identifier(parse(oid(longest))) == longest
+    with pytest.raises(Unreadable):
+        object_identifier(parse(oid(f"2.25.{1 << 256}")))
 
 
 def test_damaged_signatures_never_raise() -> None:

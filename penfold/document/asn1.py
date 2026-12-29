@@ -47,6 +47,9 @@ UTC_TIME_PIVOT = 50
 # Digits a time needs at least (up to the hour) and those of a time zone offset (HHMM).
 MIN_TIME_DIGITS = 10
 ZONE_DIGITS = 4
+# The largest number read in an object identifier. The largest in use, those made of a UUID (X.667), take half its bits;
+# one without end, made on purpose, would take minutes to read.
+LARGEST_IDENTIFIER_NUMBER = (1 << 256) - 1
 
 
 # The reader of ASN.1 BER and DER (X.690, 8.1).
@@ -185,6 +188,8 @@ def object_identifier(element: "Element") -> str:
     numbers, value = [], 0
     for byte in content:
         value = (value << 7) | (byte & 0x7F)
+        if value > LARGEST_IDENTIFIER_NUMBER:
+            raise Unreadable
         if not byte & 0x80:
             numbers.append(value)
             value = 0
