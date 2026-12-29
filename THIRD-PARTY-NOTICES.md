@@ -43,6 +43,9 @@ code, with the system.
 - **Pango**: GNU Lesser General Public License 2.0 or later. It lays out and draws the text of text boxes.
 - **cairo** and **pycairo**: GNU Lesser General Public License 2.1 or Mozilla Public License 1.1, to choose. They draw
   the annotations.
+- **GnuTLS**: GNU Lesser General Public License 2.1 or later. It opens certificate files and makes the digital
+  signatures. On Windows it goes in the installer, as the others.
+- **NSS**: Mozilla Public License 2.0. On Linux, it signs with the certificates of the browsers.
 - **iso-codes** (data, not a library): GNU Lesser General Public License 2.1 or later. The names of the languages that
   Penfold does not name itself, in the language of the interface.
 

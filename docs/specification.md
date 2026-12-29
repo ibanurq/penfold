@@ -14,8 +14,8 @@ native GTK 4 and libadwaita app, written in Python, distributed as a Flatpak for
 Windows 10 and 11: the same app, which looks and does the same on both. It can read PDFs and find text in them,
 annotate them and edit those annotations, reorganize their pages, edit their bookmarks, merge several PDFs, extract
 pages, reduce their size, fill in forms, set their passwords, permissions and initial view, write their title and
-author, manage their attached files, open and download their videos, sounds and 3D objects, show what their digital signatures say
-(without checking them), show them in full screen or as slides, and print.
+author, manage their attached files, open and download their videos, sounds and 3D objects, sign them digitally, show
+what their digital signatures say (without checking them), show them in full screen or as slides, and print.
 
 Two principles guide what it does:
 
@@ -26,9 +26,9 @@ Two principles guide what it does:
   appearance stream (`/AP`)** and every entry the standard asks for, so other viewers show them exactly as Penfold
   does. Text written into the PDF is UTF-16, so emoji and any other character are kept.
 
-Penfold connects to the internet only when the user asks it to download a file for recognizing text (a language, or
-the file for high accuracy; see “Recognizing text”), never on its own. It does not create annotation types beyond
-those listed below.
+Penfold connects to the internet only when the user asks for it, never on its own: to download a file for recognizing
+text (a language, or the file for high accuracy; see “Recognizing text”), and to get the timestamp of a signature (see
+“Signing”). It does not create annotation types beyond those listed below.
 
 ## Name, version and license
 
@@ -58,6 +58,8 @@ shortcuts window, `AdwShortcutsDialog`, needs libadwaita 1.8; with 1.7, `GtkShor
 | Pillow | 11.1 | `python3-pil` (comes with pikepdf) | Reading the images to insert |
 | PyCairo | 1.27 | `python3-cairo`, `python3-gi-cairo` | Drawing annotations |
 | Tesseract | 5.5 | `tesseract-ocr`, `tesseract-ocr-spa` (English comes with it) | Recognizing the text of scanned pages |
+| GnuTLS | 3.8 | `libgnutls30t64` (comes with GTK) | Signing: opening certificate files, making signatures |
+| NSS (Linux only) | 3.110 | `libnss3` (comes with Poppler) | Signing with the certificates of the browsers |
 | iso-codes | 4.18 | `iso-codes` | The names of languages in Properties, in the language of the interface (those Tesseract reads have names of Penfold’s own) |
 | Meson | 1.7 | `meson` | Building and installing |
 | Blueprint | 0.16 | `blueprint-compiler` | Describing the interface |
@@ -67,11 +69,12 @@ manifest (`build-aux/flatpak/io.github.ibanurq.Penfold.json`) builds them from s
 glib part), qpdf, pikepdf with its Python dependencies, Leptonica and Tesseract (without its training tools, and without
 libcurl, so that it never reads addresses on the internet). It includes Tesseract’s models of English and Spanish
 (`tessdata_fast`) and the one that tells how a page is turned (`osd`), at the same version as the languages downloaded.
-Permissions: the network (`--share=network`), only to download, when the user asks, a file for recognizing text (see
-“Recognizing text”); access to the home folder (`--filesystem=home`), because otherwise a PDF opened with “Open With”
-could only be reopened until the next restart, and the history could not remember it. Files outside the home folder
-arrive through GNOME’s portals (file chooser, “Open With”, drag and drop), and are not remembered in the history (see
-“History”).
+GnuTLS and NSS come with the runtime.
+Permissions: the network (`--share=network`), only for what the user asks for: downloading a file for recognizing text
+(see “Recognizing text”) and getting the timestamp of a signature (see “Signing”); access to the home folder
+(`--filesystem=home`), because otherwise a PDF opened with “Open With” could only be reopened until the next restart,
+and the history could not remember it. Files outside the home folder arrive through GNOME’s portals (file chooser, “Open
+With”, drag and drop), and are not remembered in the history (see “History”).
 
 **Windows** (10 and 11, 64-bit): an installer for the user who runs it, without administrator rights, in Spanish if
 Windows is, else in English. It carries Python and every library Penfold uses, from [MSYS2](https://www.msys2.org)
@@ -110,6 +113,7 @@ penfold/
 │   ├── signatures.py         What the digital signatures of a PDF say, unchecked: all their reading, on its own.
 │   ├── signature_limits.py   What those who signed a PDF allow changing in it.
 │   ├── appending.py          Writing what changed in a PDF behind what it had, which stays byte for byte.
+│   ├── encryption.py         Encrypting what is written behind a PDF that has passwords or permissions.
 │   ├── signed_checks.py      What is checked in a signed PDF just written, before it is put in place.
 │   ├── signed_file.py        The file each signature was made in, got back from the PDF.
 │   ├── multimedia.py         The multimedia on the pages (videos, sounds, 3D, Flash): what each plays, and its file.
@@ -122,12 +126,17 @@ penfold/
 ├── rendering/                Drawing with Poppler and cairo: pages in worker threads, annotations, images, text boxes, stamps, search.
 ├── recognition/              Recognizing the text of pages with Tesseract, a program run apart, in a thread of its own;
 │                             the files of its languages (models.json: each with its size and fingerprint).
-├── network/                  All that connects to the internet (downloading a file), and whether the Flatpak may.
+├── signing/                  Signing a document with a certificate: the signature field, the copy and its checks. The
+│                             key is only in a process apart (worker.py), which opens the certificate and signs, with
+│                             GnuTLS; signer.py starts it and talks to it.
+├── network/                  All that connects to the internet (downloading a file, asking for a timestamp), and
+│                             whether the Flatpak may.
 ├── system/                   All that depends on the system: the sandbox and its permissions, the language and the
 │   │                         region, the fonts of Penfold's own text, how a folder is written (folders.py), putting a
 │   │                         file in the place of another (files.py), the icon of a file's type, opening a file with
-│   │                         its program, finding and starting a program (programs.py), bringing a window to the
-│   │                         front, the name of the system and the folder of the log.
+│   │                         its program, finding and starting a program (programs.py), running a module of
+│   │                         Penfold in a process apart, the certificates of the user (certificate_stores.py),
+│   │                         bringing a window to the front, the name of the system and the folder of the log.
 │   ├── *.py                  What the rest of Penfold uses: the same functions on every system, picked here.
 │   ├── linux/, windows/      Each system's own; linux/ has the Flatpak's too.
 │   └── shared/               The little that is the same on both.
@@ -147,11 +156,11 @@ build-aux/                    The Flatpak manifest (flatpak/), what makes the Wi
                               languages from GitHub (make-model-list.py).
 ```
 
-- **Layers.** `ui` uses `network`, `recognition`, `rendering` and `document`; `recognition` uses `rendering` and
-  `document`; `rendering` uses `document`; **`document` uses none of them**, and neither does `network`; `system`
-  uses only `errors` and `config`, and any of them may use it (a test, `tests/test_architecture.py`, checks it all,
-  also through what each file imports of Penfold: `system` uses GTK).
-  So the logic of the PDF, where data can be lost, is tested without windows, and could be reused elsewhere.
+- **Layers.** `ui` uses `network`, `signing`, `recognition`, `rendering` and `document`; `recognition` uses `rendering`
+  and `document`; `rendering` and `signing` use `document`; **`document` uses none of them**, and neither does
+  `network`; `system` uses only `errors` and `config`, and any of them may use it (a test, `tests/test_architecture.py`,
+  checks it all, also through what each file imports of Penfold: `system` uses GTK). So the logic of the PDF, where data
+  can be lost, is tested without windows, and could be reused elsewhere.
 - **The internet, only in `network/`.** No other file uses anything that connects (a test,
   `tests/test_network_use.py`, reads every file to check it), and the tests never connect: they download from a server
   of their own on the computer, or not at all.
@@ -247,11 +256,12 @@ be typed; Enter goes to that page; Ctrl+L puts the focus in the box.
 
 ### Menus
 
-**Document menu ⋮:** Print… (Ctrl+P) · Save (Ctrl+S), Save As… (Shift+Ctrl+S) · Continuous, Two Pages, First Page
-Alone (three ticks; see “Document and zoom”) · Full Screen (F11, with a tick), Present as Slides (F5) · Reduce Size…,
-Recognize Text… · Protection and Initial View…, Properties. Save, Save As…, Print, Reduce Size… and Recognize Text… are
-grayed out when they cannot be used, for example Print for a PDF that does not allow printing, or Save (unless
-Preferences say otherwise), Reduce Size…, Recognize Text… and Protection and Initial View… for a signed PDF.
+**Document menu ⋮:** Print… (Ctrl+P) · Save (Ctrl+S), Save As… (Shift+Ctrl+S) · Continuous, Two Pages, First Page Alone
+(three ticks; see “Document and zoom”) · Full Screen (F11, with a tick), Present as Slides (F5) · Reduce Size…,
+Recognize Text…, Sign Digitally… · Protection and Initial View…, Properties. Save, Save As…, Print, Reduce Size… and
+Recognize Text… are grayed out when they cannot be used, for example Print for a PDF that does not allow printing, or
+Save (unless Preferences say otherwise), Reduce Size…, Recognize Text… and Protection and Initial View… for a signed
+PDF.
 
 **Main menu ☰:** Open… (Ctrl+O), Recent (the recent documents; see “History”), Merge PDFs…, New Window · Night
 Mode (Ctrl+I), with a tick while it is on · Preferences (Ctrl+,), Keyboard Shortcuts (Ctrl+?), Donate (opens the Ko-fi
@@ -494,7 +504,7 @@ What the four list views share:
 | Short messages and “Undo” | `AdwToast` at the bottom of the window, also those of a dialog open over it |
 | What a whole document is (signed) | `AdwBanner` under the document header |
 | Open, Save As, choosing a folder, choosing a PDF to add | The system’s file chooser (`GtkFileDialog`) |
-| Merge PDFs, Extract Pages, Add Pages, Print, Reduce Size, Recognize Text | `AdwDialog` with Cancel at the top left and the main button at the top right |
+| Merge PDFs, Extract Pages, Add Pages, Print, Reduce Size, Recognize Text, Sign Digitally | `AdwDialog` with Cancel at the top left and the main button at the top right |
 | Preferences, Properties | `AdwPreferencesDialog`, one page (Properties: and a subpage for the fonts), 460 pixels wide |
 | What a signature says | `AdwPreferencesDialog`, one page, 520 pixels wide (issuers have long names), closed with its X |
 | Protection and Initial View | `AdwDialog` with an `AdwNavigationSplitView`: the blocks on the left under Cancel, the one chosen on the right under its title and Apply |
@@ -1276,8 +1286,9 @@ rights some forms carry (a signature that lets other readers fill them in).
   signed field (`/Lock`, PDF 2.0) may say which changes are allowed. Of several, the strictest counts. If they allow
   nothing, or only filling in forms and signing, not even annotating is possible. Turning “Respect Permissions” off
   does not change any of this: a signature is not a permission, it is the proof of what was signed. Annotating follows
-  the PDF’s permissions too. It is not possible either in the few PDFs to which nothing can be added safely: encrypted,
-  damaged, with both kinds of cross-reference sections in one, or over 4 GB.
+  the PDF’s permissions too. It is not possible either in the few PDFs to which nothing can be added safely (damaged,
+  with both kinds of cross-reference sections in one, or over 4 GB), nor in those that are encrypted, with passwords or
+  permissions, which can only be signed again.
 - **A banner** (`AdwBanner`) under the document header says so as soon as it opens, with a button, **View Signatures**,
   that shows the Signatures view of the side panel (and the panel, if it is hidden) and takes the banner away. A
   certificate in front of the title, always there, has the same text in its tooltip. The text is one of these:
@@ -1343,6 +1354,56 @@ rights some forms carry (a signature that lets other readers fill them in).
   that hold a signature are left out with their drawing on the page, and so is what only the signatures use (the
   certification, their validation data, and the request to change the file only by adding to it). Fields left to sign
   stay. The original is not touched.
+
+### Signing
+
+**Sign Digitally…**, in the document menu, signs the document with a certificate of the user’s, in a copy (1.9). What
+others can check afterwards is that the document is as it was signed, and with which certificate.
+
+- **The dialog** has three groups, Cancel at the top left and **Sign** at the top right, grayed out until a certificate
+  is chosen. Neither the certificate nor its password are remembered.
+  - **Certificate:** “Select Certificate…” or, once there is one, its holder, who issued it, until when it is valid, and
+    Change. Both open a page with the **Certificates Found** in the computer (or “None were found”), those that cannot
+    be used grayed out with the reason, and **Load From a File…** (`.p12` or `.pfx`). If it needs a password, an alert
+    “Protected Certificate” asks for it as that of a PDF.
+  - **Timestamp:** **Add Timestamp** (off) and the **Server** it is asked of: Sectigo (the first; its timestamps are
+    qualified in the European Union), DigiCert or those the user adds in **More Servers**, with a name and an address.
+    Before one is added it is asked for a test timestamp; if it gives none, it is not added. Without permission to
+    connect (in the Flatpak), the group is grayed out, and a line says so.
+  - **Changes Allowed After Signing:** No Limits (the default), Annotating, Filling In Forms and Signing, Forms and
+    Signing, or None (Not Even Signatures). Only the first signature of a PDF can limit them: in a signed one the group
+    is grayed out, and says why.
+- **Sign asks where to save the copy**, proposing “contract_signed.pdf” (or “contract_signed (2).pdf”, if it is taken).
+  The copy has the changes not saved yet, and the window goes on with it, where the reader was, with a toast “Document
+  signed”. The original stays as it was. Closing the dialog before then stops everything, and there is no copy.
+- **Where the certificates are found.** On Linux, in those of the browsers: Chrome and others like it
+  (`~/.pki/nssdb`), and each profile of Firefox (not those of browsers installed as a Flatpak). On Windows, in the
+  user’s personal store, which programs and smart cards share. They are only read. If Firefox has a primary password, it
+  is asked for when one of its certificates is chosen; on Windows, if the key needs a PIN, Windows itself asks for it
+  when it signs, and canceling it goes back to the dialog.
+- **Which can be used:** those valid today, made for signing (`keyUsage`), with a key of RSA or of an elliptic curve
+  (ECDSA). Whether whoever issued one can be trusted is not looked at: that is up to who receives the document.
+- **How it is signed** (`signing/`): the document is written with its changes, as when saving, or, if it is signed
+  already, adding them to its end; then a signature is added behind, always without changing a byte of what there was
+  (`document/appending.py`). It goes in a new field of the first page that is not seen on it; a box left to sign stays
+  as it is. It is a PAdES signature (ETSI EN 319 142-1) with SHA-256: a CMS structure with the certificate, those of
+  its authorities and, if it was asked for, the timestamp (RFC 3161).
+- **The key is only in a process apart** (`signing/worker.py`), which opens the certificate and signs with
+  [GnuTLS](https://www.gnutls.org), or has the system sign, if the key is one it keeps; that key never leaves its store.
+  The password reaches it through its input, never in its arguments, and Penfold does not keep it. It ends with the
+  dialog.
+- **The copy is checked before it is put in place:** that the signature is that of the certificate over the file, that
+  what there was is still there byte for byte, and that nothing else is different. If something is not as it should,
+  there is no copy: “Could not sign the document”.
+- **The timestamp server** gets only a hash of the signature, nothing of the document. What it answers has to be a
+  timestamp of that hash, signed with a certificate made for that. If there is none, the document is not signed without
+  it unless the user says so: “Could not get the timestamp”, with Back and Sign Without Timestamp.
+- **A PDF with passwords or permissions** is signed as any other: what is added is encrypted as the rest
+  (`document/encryption.py`), the copy keeps them, and the window goes on with it without asking for them again. A PDF’s
+  permissions, while they are respected, have to allow both annotating and modifying (ISO 32000-1, table 22).
+- **Sign Digitally… is grayed out** if those who signed the PDF do not allow another signature, if nothing can be added
+  to it safely (see “Signed PDFs”), and in forms that the program that opens them draws (dynamic XFA): what others see
+  would not be what was signed.
 
 ### Protection and Initial View
 
@@ -1723,13 +1784,17 @@ what helps to look into a problem, in English:
   mistake shows a false “valid”; showing only what a signature says, with a notice that it was not verified, cannot
   mislead that way. There are no colors of validity, and nothing says whether the document changed since it was signed: a
   reassuring answer would read as “the signature is good”. The file that was signed can be seen instead.
+- **Signing is done in a copy, by a library known for it, in a process apart:** the file received stays as it came; what
+  a mistake would make worthless is left to GnuTLS; and the key is never in the memory of the program that opens the
+  PDFs of others, nor does a fault of the library close it.
 - **The initial view is the reader’s:** Penfold writes the one chosen, and changes a PDF’s only when it is chosen
   (saving bookmarks no longer opens a PDF on them). It follows it only if the reader turns on “Respect Initial View”,
   and then what the PDF does not ask is still the reader’s choice.
 - **Attachments open without asking, programs never:** asking every time is a notice that ends up accepted unread; the
   risk is in programs and scripts, which are only downloaded.
 - **The internet, only when the user asks:** Penfold never connects on its own, only to download a file for
-  recognizing text that the user asks for, and everything that connects is in `network/`, so that it can be checked.
+  recognizing text or to get the timestamp of a signature, when the user asks for them, and
+  everything that connects is in `network/`, so that it can be checked.
 - **The log leaves out the names of documents,** so that it can be passed on: they may say what is private.
 - **Original code:** everything is written from scratch for Penfold, using libraries only through their API; the
   third-party works included are listed in `THIRD-PARTY-NOTICES.md`.

@@ -27,6 +27,8 @@ def library_licenses() -> tuple[tuple[str, Gtk.License, str | None], ...]:
         ("PyGObject", Gtk.License.LGPL_2_1, None),
         ("Pango", Gtk.License.LGPL_2_1, None),
         ("cairo · pycairo", Gtk.License.LGPL_2_1, None),
+        ("GnuTLS", Gtk.License.LGPL_2_1, None),
+        ("NSS", Gtk.License.MPL_2_0, None),
         ("iso-codes", Gtk.License.LGPL_2_1, None),
         ("Poppler", Gtk.License.GPL_2_0, None),
         ("poppler-data", Gtk.License.CUSTOM, _("Adobe’s BSD-style license and GPL-2.0 or later.")),
