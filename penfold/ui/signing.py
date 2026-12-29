@@ -1,8 +1,10 @@
-"""Signing the document from the window: the dialogue, the signature and the copy at the end.
+"""Signing the document from the window: the dialogue, the signature, with its timestamp, and the copy at the end.
 
 The certificate is chosen in the dialogue (certificate_choice.py). The document is signed in the background, as it takes
 a while, in a copy, with its changes, and the window goes on with it: the file it had stays as it was. Closing the
 dialogue before then stops everything, and there is no copy.
+
+If the timestamp cannot be had, the document is not signed without it unless the user says so.
 """
 
 import logging
@@ -14,19 +16,24 @@ from typing import TYPE_CHECKING
 from gi.repository import Adw, Gio, GLib, Gtk
 
 from penfold.document.document import OpenDocument
-from penfold.errors import SaveError, SigningError
+from penfold.errors import InvalidTimestampError, NoTimestampAnswerError, SaveError, SigningError
+from penfold.network.permission import may_connect
+from penfold.network.timestamp_request import TimestampRequest
 from penfold.signing.signed_copy import SigningPlan, sign_document
-from penfold.signing.signer import Signer
 from penfold.ui.certificate_choice import CertificateChoice
 from penfold.ui.dialogs.sign_dialog import PenfoldSignDialog
 from penfold.ui.file_dialogs import chosen_path, pdf_file_dialog
 from penfold.ui.save_failure import save_cause
 from penfold.ui.signed_document import signed_path
+from penfold.ui.timestamp_servers import TimestampServer, TimestampServers
 
 if TYPE_CHECKING:
     from penfold.ui.window import PenfoldWindow
 
 logger = logging.getLogger(__name__)
+
+RESPONSE_BACK = "back"
+RESPONSE_SIGN = "sign"
 
 
 class DocumentSigning:
@@ -36,12 +43,14 @@ class DocumentSigning:
         """Prepare to sign a document shown in a window."""
         self._window = window
         self._document = document
-        self._dialog = PenfoldSignDialog(may_limit=not document.signed)
+        self._dialog = PenfoldSignDialog(TimestampServers(), may_limit=not document.signed, may_connect=may_connect())
         self._certificate = CertificateChoice(window, self._dialog)
+        # What the timestamp is asked with, while the document is signed.
+        self._request: TimestampRequest | None = None
         self._is_stopped = False
 
     def open_dialog(self) -> None:
-        """Ask with what certificate to sign it, and what may be changed afterwards."""
+        """Ask with what certificate to sign it, with what timestamp, and what may be changed afterwards."""
         dialog = self._dialog
         dialog.connect("sign-requested", lambda _dialog: self._choose_target())
         dialog.connect("closed", lambda _dialog: self.stop())
@@ -52,44 +61,58 @@ class DocumentSigning:
         """Stop, if it is not done: the dialogue was closed, also with the window, or the document is being closed."""
         self._is_stopped = True
         self._certificate.stop()
+        self._dialog.servers.stop()
+        if self._request is not None:
+            self._request.cancel()
 
     def _choose_target(self) -> None:
         proposed = Gio.File.new_for_path(str(signed_path(self._document)))
         pdf_file_dialog(_("Save As"), proposed).save(self._window, None, self._on_target_chosen)
 
     def _on_target_chosen(self, dialog: Gtk.FileDialog, result: Gio.AsyncResult) -> None:
-        path, signer = chosen_path(lambda: dialog.save_finish(result)), self._certificate.signer
-        if path is not None and signer is not None and not self._is_stopped:
-            self._sign(SigningPlan.take(self._document, path, self._dialog.limit), signer)
+        path = chosen_path(lambda: dialog.save_finish(result))
+        if path is not None and not self._is_stopped:
+            self._sign(path, self._dialog.server)
 
-    def _sign(self, plan: SigningPlan, signer: Signer) -> None:
-        """Sign the document in a worker thread, keeping the window responsive."""
+    def _sign(self, target: Path, server: TimestampServer | None) -> None:
+        """Sign the document in a worker thread, keeping the window responsive, with the timestamp of a server."""
+        signer = self._certificate.signer
+        if signer is None:
+            return
+        plan = SigningPlan.take(self._document, target, self._dialog.limit)
         self._dialog.set_busy(True)
+        self._request = request = None if server is None else TimestampRequest(server.url)
+        if request is not None:
+            self._dialog.show_progress()
         written = self._window.document_saving.background_write()
 
         def work() -> None:
             try:
-                sign_document(plan, signer)
+                sign_document(plan, signer, None if request is None else request.send)
             except SigningError as error:
                 if not self._is_stopped:
-                    logger.exception("Could not sign %s", plan.saving.target)
+                    logger.exception("Could not sign %s", target)
                 GLib.idle_add(finish, error)
             else:
                 GLib.idle_add(finish, None)
 
         def finish(error: SigningError | None) -> bool:
-            if self._is_stopped:
-                # Nobody waits for the copy any more: whoever waits to close the document goes on.
-                written(True)
-            elif error is not None:
-                written(False)
-                self._on_failed(error)
-            else:
-                written(True)
-                self._on_signed(plan.saving.target)
+            # Once stopped, nobody waits for the copy any more: whoever waits to close the document goes on.
+            written(error is None or self._is_stopped)
+            if not self._is_stopped:
+                self._on_finished(target, server, error)
             return GLib.SOURCE_REMOVE
 
         threading.Thread(target=work, name="penfold-sign", daemon=True).start()
+
+    def _on_finished(self, target: Path, server: TimestampServer | None, error: SigningError | None) -> None:
+        """Go on with the copy, or say what went wrong."""
+        if error is None:
+            self._on_signed(target)
+        elif server is not None and isinstance(error, NoTimestampAnswerError | InvalidTimestampError):
+            self._on_no_timestamp(target, server, error)
+        else:
+            self._on_failed(error)
 
     def _on_failed(self, error: SigningError) -> None:
         """Say so, with the dialogue still open: another certificate, or another file for the copy, may do."""
@@ -98,6 +121,28 @@ class DocumentSigning:
         cause = error.__cause__
         body = save_cause(cause) if isinstance(cause, SaveError) else ""
         self._window.show_message(_("Could not sign the document"), body)
+
+    def _on_no_timestamp(self, target: Path, server: TimestampServer, error: SigningError) -> None:
+        """Ask whether to sign without the timestamp, or go back to the dialogue: another server may do."""
+        self._dialog.set_busy(False)
+        if isinstance(error, NoTimestampAnswerError):
+            body = _("The server “{name}” does not respond. The document has not been signed yet.")
+        else:
+            body = _("The server “{name}” has not given a valid timestamp. The document has not been signed yet.")
+        question = Adw.AlertDialog(
+            heading=_("Could not get the timestamp"),
+            body=body.format(name=server.name),
+            close_response=RESPONSE_BACK,
+        )
+        question.add_response(RESPONSE_BACK, _("_Back"))
+        question.add_response(RESPONSE_SIGN, _("_Sign Without Timestamp"))
+
+        def answered(_question: Adw.AlertDialog, response: str) -> None:
+            if response == RESPONSE_SIGN and not self._is_stopped:
+                self._sign(target, None)
+
+        question.connect("response", answered)
+        question.present(self._window)
 
     def _on_signed(self, copy: Path) -> None:
         """Go on with the signed copy, and say so."""

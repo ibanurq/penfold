@@ -11,6 +11,7 @@ data/ui/dialogs/recognize_text_dialog.blp
 data/ui/dialogs/reduce_size_dialog.blp
 data/ui/dialogs/save_as_dialog.blp
 data/ui/dialogs/sign_dialog.blp
+data/ui/dialogs/timestamp_servers_page.blp
 data/ui/document_header.blp
 data/ui/main_menu.blp
 data/ui/page_entry.blp
@@ -47,6 +48,7 @@ penfold/ui/dialogs/reduce_size_dialog.py
 penfold/ui/dialogs/sign_dialog.py
 penfold/ui/dialogs/signature_dialog.py
 penfold/ui/dialogs/text_question.py
+penfold/ui/dialogs/timestamp_servers_page.py
 penfold/ui/document_header.py
 penfold/ui/document_opening.py
 penfold/ui/document_saving.py

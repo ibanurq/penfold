@@ -11,6 +11,7 @@ blueprints = custom_target(
     'ui/dialogs/reduce_size_dialog.blp',
     'ui/dialogs/save_as_dialog.blp',
     'ui/dialogs/sign_dialog.blp',
+    'ui/dialogs/timestamp_servers_page.blp',
     'ui/document_header.blp',
     'ui/main_menu.blp',
     'ui/page_entry.blp',

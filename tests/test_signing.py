@@ -155,8 +155,9 @@ def message_on(window: "PenfoldWindow") -> tuple[str, str]:
 @pytest.mark.usefixtures("application")
 def test_it_opens_without_a_certificate_and_without_limits() -> None:
     from penfold.ui.dialogs.sign_dialog import PenfoldSignDialog
+    from penfold.ui.timestamp_servers import TimestampServers
 
-    dialog = PenfoldSignDialog(may_limit=True)
+    dialog = PenfoldSignDialog(TimestampServers(), may_limit=True, may_connect=True)
     assert dialog.select_row.get_visible()
     assert not dialog.certificate_row.get_visible()
     assert not dialog.sign_button.get_sensitive()
@@ -187,8 +188,9 @@ def test_the_dialogue_keeps_its_height_when_its_pages_slide(shown: "PenfoldWindo
 def test_the_certificate_chosen_is_shown_as_it_is_written() -> None:
     from penfold.ui.dialogs.properties_dialog import format_day
     from penfold.ui.dialogs.sign_dialog import PenfoldSignDialog
+    from penfold.ui.timestamp_servers import TimestampServers
 
-    dialog = PenfoldSignDialog(may_limit=True)
+    dialog = PenfoldSignDialog(TimestampServers(), may_limit=True, may_connect=True)
     dialog.show_certificate(Certificate("Ana & <b>Co</b>", "Entidad", "CA & Co", None, MOMENT, "", ""))
     row = dialog.certificate_row
     assert (row.get_title(), row.get_subtitle()) == ("Ana & <b>Co</b>", f"CA & Co\nValid until {format_day(MOMENT)}")
@@ -627,7 +629,7 @@ def test_a_signature_that_fails_is_told_and_the_dialogue_stays(
 ) -> None:
     """If the process of the certificate ended, it has to be chosen again."""
 
-    def fail(_plan: SigningPlan, signer: Signer) -> None:
+    def fail(_plan: SigningPlan, signer: Signer, _ask: object) -> None:
         if ends:
             signer.close()
         raise SigningError from cause
@@ -650,7 +652,7 @@ def test_cancelling_while_it_is_signed_stops_it(
     """The certificate is closed, so nothing is signed; closing the window waits until that ends."""
     signing, may_end = threading.Event(), threading.Event()
 
-    def slow(_plan: SigningPlan, _signer: Signer) -> None:
+    def slow(_plan: SigningPlan, _signer: Signer, _ask: object) -> None:
         signing.set()
         assert may_end.wait(10)
         raise SigningError

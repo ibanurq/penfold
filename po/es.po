@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: penfold\n"
 "Report-Msgid-Bugs-To: https://github.com/ibanurq/penfold/issues\n"
-"POT-Creation-Date: 2026-12-29 06:01+0100\n"
+"POT-Creation-Date: 2026-12-29 06:10+0100\n"
 "PO-Revision-Date: 2026-11-18 16:00+0100\n"
 "Last-Translator: ibanurq\n"
 "Language-Team: Spanish\n"
@@ -325,8 +325,8 @@ msgstr "Añadir páginas"
 #: data/ui/dialogs/recognize_text_dialog.blp:306
 #: data/ui/dialogs/reduce_size_dialog.blp:35
 #: data/ui/dialogs/reduce_size_dialog.blp:180
-#: data/ui/dialogs/save_as_dialog.blp:22 data/ui/dialogs/sign_dialog.blp:35
-#: penfold/ui/comment_popover.py:37
+#: data/ui/dialogs/save_as_dialog.blp:22 data/ui/dialogs/sign_dialog.blp:43
+#: data/ui/dialogs/sign_dialog.blp:211 penfold/ui/comment_popover.py:37
 #: penfold/ui/dialogs/conversation_dialog.py:91
 #: penfold/ui/dialogs/password_question.py:85
 #: penfold/ui/dialogs/preset_questions.py:31
@@ -712,7 +712,7 @@ msgid "Letters lose sharpness"
 msgstr "Las letras pierden nitidez"
 
 #: data/ui/dialogs/save_as_dialog.blp:8 penfold/ui/document_saving.py:124
-#: penfold/ui/signing.py:58
+#: penfold/ui/signing.py:70
 msgid "Save As"
 msgstr "Guardar como"
 
@@ -728,45 +728,103 @@ msgstr ""
 "Los datos pasan a formar parte de la página y los campos ya no se pueden "
 "editar en el archivo guardado."
 
-#: data/ui/dialogs/sign_dialog.blp:8 data/ui/dialogs/sign_dialog.blp:24
+#: data/ui/dialogs/sign_dialog.blp:9 data/ui/dialogs/sign_dialog.blp:32
 msgid "Sign Digitally"
 msgstr "Firmar digitalmente"
 
-#: data/ui/dialogs/sign_dialog.blp:42
+#: data/ui/dialogs/sign_dialog.blp:50
 msgid "_Sign"
 msgstr "_Firmar"
 
-#: data/ui/dialogs/sign_dialog.blp:55
+#: data/ui/dialogs/sign_dialog.blp:63
 msgid "Certificate"
 msgstr "Certificado"
 
-#: data/ui/dialogs/sign_dialog.blp:59
+#: data/ui/dialogs/sign_dialog.blp:67
 msgid "Select Certificate…"
 msgstr "Seleccionar certificado…"
 
-#: data/ui/dialogs/sign_dialog.blp:71
+#: data/ui/dialogs/sign_dialog.blp:79
 msgid "C_hange"
 msgstr "Ca_mbiar"
 
-#: data/ui/dialogs/sign_dialog.blp:80
+#. Translators: the signature carries no timestamp.
+#: data/ui/dialogs/sign_dialog.blp:88 penfold/ui/dialogs/signature_dialog.py:90
+msgid "Timestamp"
+msgstr "Sello de tiempo"
+
+#: data/ui/dialogs/sign_dialog.blp:91
+msgid "Add Timestamp"
+msgstr "Añadir sello de tiempo"
+
+#: data/ui/dialogs/sign_dialog.blp:95
+msgid "Server"
+msgstr "Servidor"
+
+#: data/ui/dialogs/sign_dialog.blp:101 data/ui/dialogs/sign_dialog.blp:106
+#: data/ui/dialogs/timestamp_servers_page.blp:8
+msgid "More Servers"
+msgstr "Más servidores"
+
+#: data/ui/dialogs/sign_dialog.blp:117
+#: penfold/ui/dialogs/more_languages_page.py:223
+msgid "Penfold does not have permission to connect to the internet."
+msgstr "Penfold no tiene permiso para conectarse a internet."
+
+#: data/ui/dialogs/sign_dialog.blp:131
 msgid "Changes Allowed After Signing"
 msgstr "Cambios permitidos tras la firma"
 
-#: data/ui/dialogs/sign_dialog.blp:83
+#: data/ui/dialogs/sign_dialog.blp:134
 msgid "No Limits"
 msgstr "Sin limitaciones"
 
-#: data/ui/dialogs/sign_dialog.blp:93
+#: data/ui/dialogs/sign_dialog.blp:144
 msgid "Annotating, Filling In Forms and Signing"
 msgstr "Anotar, rellenar formularios y firmar"
 
-#: data/ui/dialogs/sign_dialog.blp:103
+#: data/ui/dialogs/sign_dialog.blp:154
 msgid "Forms and Signing"
 msgstr "Formularios y firmar"
 
-#: data/ui/dialogs/sign_dialog.blp:113
+#: data/ui/dialogs/sign_dialog.blp:164
 msgid "None (Not Even Signatures)"
 msgstr "Ninguno (tampoco firmas)"
+
+#: data/ui/dialogs/sign_dialog.blp:198
+msgid "Requesting the timestamp…"
+msgstr "Pidiendo el sello de tiempo…"
+
+#: data/ui/dialogs/timestamp_servers_page.blp:25
+msgid "Servers"
+msgstr "Servidores"
+
+#: data/ui/dialogs/timestamp_servers_page.blp:29
+msgid "Add a Server"
+msgstr "Añadir un servidor"
+
+#: data/ui/dialogs/timestamp_servers_page.blp:37
+#: penfold/ui/dialogs/preset_questions.py:23
+#: penfold/ui/dialogs/properties_dialog.py:235
+#: penfold/ui/dialogs/signature_dialog.py:97
+msgid "Name"
+msgstr "Nombre"
+
+#: data/ui/dialogs/timestamp_servers_page.blp:43
+msgid "Address"
+msgstr "Dirección"
+
+#: data/ui/dialogs/timestamp_servers_page.blp:50
+msgid "Check and Add"
+msgstr "Comprobar y añadir"
+
+#: data/ui/dialogs/timestamp_servers_page.blp:56
+msgid ""
+"Could not get a test timestamp. Check the address and the internet "
+"connection."
+msgstr ""
+"No se pudo obtener un sello de prueba. Comprueba la dirección y la conexión "
+"a internet."
 
 #: data/ui/document_header.blp:13
 msgid "Side Panel"
@@ -1415,7 +1473,7 @@ msgid_plural "{count} bookmarks deleted"
 msgstr[0] "Marcador eliminado"
 msgstr[1] "{count} marcadores eliminados"
 
-#: penfold/ui/certificate_choice.py:171 penfold/ui/signing.py:100
+#: penfold/ui/certificate_choice.py:171 penfold/ui/signing.py:123
 msgid "Could not sign the document"
 msgstr "No se pudo firmar el documento"
 
@@ -1610,6 +1668,8 @@ msgid "Cancel Download"
 msgstr "Cancelar la descarga"
 
 #: penfold/ui/dialogs/more_languages_page.py:60
+#: penfold/ui/dialogs/timestamp_servers_page.py:61
+#: penfold/ui/dialogs/timestamp_servers_page.py:63
 msgid "Remove"
 msgstr "Quitar"
 
@@ -1629,10 +1689,6 @@ msgid "{count} language."
 msgid_plural "{count} languages."
 msgstr[0] "{count} idioma."
 msgstr[1] "{count} idiomas."
-
-#: penfold/ui/dialogs/more_languages_page.py:223
-msgid "Penfold does not have permission to connect to the internet."
-msgstr "Penfold no tiene permiso para conectarse a internet."
 
 #: penfold/ui/dialogs/password_question.py:27
 #, python-brace-format
@@ -1672,12 +1728,6 @@ msgstr "Contraseña"
 #: penfold/ui/dialogs/password_question.py:73
 msgid "Incorrect password"
 msgstr "Contraseña incorrecta"
-
-#: penfold/ui/dialogs/preset_questions.py:23
-#: penfold/ui/dialogs/properties_dialog.py:235
-#: penfold/ui/dialogs/signature_dialog.py:97
-msgid "Name"
-msgstr "Nombre"
 
 #: penfold/ui/dialogs/preset_questions.py:29
 msgid "Passwords are saved unencrypted: anyone with the file can read them."
@@ -2264,7 +2314,7 @@ msgstr "{size} ({percentage} %)"
 msgid "Image {number} of {count}"
 msgstr "Imagen {number} de {count}"
 
-#: penfold/ui/dialogs/sign_dialog.py:56
+#: penfold/ui/dialogs/sign_dialog.py:88
 msgid ""
 "Only the first signature can limit them, and this document is already signed."
 msgstr ""
@@ -2302,11 +2352,6 @@ msgstr ""
 #: penfold/ui/dialogs/signature_dialog.py:76
 msgid "Signature not verified"
 msgstr "Firma no verificada"
-
-#. Translators: the signature carries no timestamp.
-#: penfold/ui/dialogs/signature_dialog.py:90
-msgid "Timestamp"
-msgstr "Sello de tiempo"
 
 #: penfold/ui/dialogs/signature_dialog.py:90
 msgctxt "timestamp"
@@ -3669,7 +3714,34 @@ msgstr "{name}_anotado"
 msgid "{name}_signed"
 msgstr "{name}_firmado"
 
-#: penfold/ui/signing.py:106
+#: penfold/ui/signing.py:129
+#, python-brace-format
+msgid ""
+"The server “{name}” does not respond. The document has not been signed yet."
+msgstr "El servidor «{name}» no responde. El documento aún no se ha firmado."
+
+#: penfold/ui/signing.py:131
+#, python-brace-format
+msgid ""
+"The server “{name}” has not given a valid timestamp. The document has not "
+"been signed yet."
+msgstr ""
+"El servidor «{name}» no ha dado un sello válido. El documento aún no se ha "
+"firmado."
+
+#: penfold/ui/signing.py:133
+msgid "Could not get the timestamp"
+msgstr "No se pudo obtener el sello"
+
+#: penfold/ui/signing.py:137
+msgid "_Back"
+msgstr "_Volver"
+
+#: penfold/ui/signing.py:138
+msgid "_Sign Without Timestamp"
+msgstr "_Firmar sin sello"
+
+#: penfold/ui/signing.py:151
 msgid "Document signed"
 msgstr "Documento firmado"
 

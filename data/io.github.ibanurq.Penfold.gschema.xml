@@ -113,5 +113,10 @@
       <default>'same'</default>
       <summary>How the images of the pages look in night mode: as the pages, unchanged or dimmed</summary>
     </key>
+    <!-- Those the user added in "More Servers": the name and the address of each (penfold/ui/timestamp_servers.py). -->
+    <key name="timestamp-servers" type="a(ss)">
+      <default>[]</default>
+      <summary>Servers added by the user to ask them for the timestamps of signatures</summary>
+    </key>
   </schema>
 </schemalist>

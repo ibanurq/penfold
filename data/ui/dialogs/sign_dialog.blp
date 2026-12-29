@@ -3,7 +3,8 @@ using Adw 1;
 
 translation-domain "penfold";
 
-// "Sign Digitally": the certificate, chosen in a page over the options, and what the signature lets others change.
+// "Sign Digitally": the certificate, chosen in a page over the options, whether to add a timestamp, and what the
+// signature lets others change; then, while a server is asked for the timestamp, a bar and Cancel.
 template $PenfoldSignDialog: Adw.Dialog {
   title: _("Sign Digitally");
   // As high as its options. The pages over them are as high as they are (vhomogeneous), whatever they have in them:
@@ -16,108 +17,206 @@ template $PenfoldSignDialog: Adw.Dialog {
     maximum-size: 440;
     tightening-threshold: 440;
 
-    child: Adw.NavigationView navigation {
+    child: Stack views {
       width-request: 440;
-      vhomogeneous: true;
+      vhomogeneous: false;
+      transition-type: crossfade;
 
-      Adw.NavigationPage {
-        title: _("Sign Digitally");
-        tag: "options";
+      StackPage {
+        name: "options";
+
+        child: Adw.NavigationView navigation {
+          vhomogeneous: true;
+
+          Adw.NavigationPage {
+            title: _("Sign Digitally");
+            tag: "options";
+
+            child: Adw.ToolbarView {
+              [top]
+              Adw.HeaderBar {
+                show-start-title-buttons: false;
+                show-end-title-buttons: false;
+
+                [start]
+                Button {
+                  label: _("_Cancel");
+                  use-underline: true;
+                  clicked => $_on_cancel_clicked();
+                }
+
+                [end]
+                Button sign_button {
+                  label: _("_Sign");
+                  use-underline: true;
+                  sensitive: false;
+                  clicked => $_on_sign_clicked();
+
+                  styles [
+                    "suggested-action",
+                  ]
+                }
+              }
+
+              content: Adw.PreferencesPage options {
+                Adw.PreferencesGroup {
+                  title: _("Certificate");
+
+                  // Until one is chosen.
+                  Adw.ButtonRow select_row {
+                    title: _("Select Certificate…");
+                    activated => $_on_select_activated();
+                  }
+
+                  // The one chosen: whom it was given to, who gave it and until when it is valid.
+                  Adw.ActionRow certificate_row {
+                    visible: false;
+                    use-markup: false;
+                    subtitle-lines: 0;
+
+                    [suffix]
+                    Button {
+                      label: _("C_hange");
+                      use-underline: true;
+                      valign: center;
+                      clicked => $_on_change_clicked();
+                    }
+                  }
+                }
+
+                Adw.PreferencesGroup {
+                  title: _("Timestamp");
+
+                  Adw.SwitchRow stamp_row {
+                    title: _("Add Timestamp");
+                  }
+
+                  Adw.ComboRow server_row {
+                    title: _("Server");
+                    sensitive: bind stamp_row.active;
+
+                    [suffix]
+                    Button {
+                      icon-name: "list-add-symbolic";
+                      tooltip-text: _("More Servers");
+                      valign: center;
+                      clicked => $_on_more_servers_clicked();
+
+                      accessibility {
+                        label: _("More Servers");
+                      }
+
+                      styles [
+                        "flat",
+                      ]
+                    }
+                  }
+
+                  // Only in the Flatpak, if the user took the network away from it.
+                  Label permission_note {
+                    label: _("Penfold does not have permission to connect to the internet.");
+                    visible: false;
+                    wrap: true;
+                    xalign: 0;
+                    margin-top: 12;
+
+                    styles [
+                      "dim-label",
+                      "caption",
+                    ]
+                  }
+                }
+
+                Adw.PreferencesGroup limits_group {
+                  title: _("Changes Allowed After Signing");
+
+                  Adw.ActionRow {
+                    title: _("No Limits");
+                    activatable-widget: no_limit_check;
+
+                    [prefix]
+                    CheckButton no_limit_check {
+                      active: true;
+                    }
+                  }
+
+                  Adw.ActionRow {
+                    title: _("Annotating, Filling In Forms and Signing");
+                    activatable-widget: annotating_check;
+
+                    [prefix]
+                    CheckButton annotating_check {
+                      group: no_limit_check;
+                    }
+                  }
+
+                  Adw.ActionRow {
+                    title: _("Forms and Signing");
+                    activatable-widget: filling_in_check;
+
+                    [prefix]
+                    CheckButton filling_in_check {
+                      group: no_limit_check;
+                    }
+                  }
+
+                  Adw.ActionRow {
+                    title: _("None (Not Even Signatures)");
+                    activatable-widget: nothing_check;
+
+                    [prefix]
+                    CheckButton nothing_check {
+                      group: no_limit_check;
+                    }
+                  }
+                }
+              };
+            };
+          }
+        };
+      }
+
+      StackPage {
+        name: "progress";
 
         child: Adw.ToolbarView {
           [top]
           Adw.HeaderBar {
             show-start-title-buttons: false;
             show-end-title-buttons: false;
+          }
 
-            [start]
+          // As in Recognize Text.
+          content: Box {
+            orientation: vertical;
+            margin-top: 12;
+            margin-bottom: 24;
+            margin-start: 24;
+            margin-end: 24;
+
+            Label {
+              label: _("Requesting the timestamp…");
+              xalign: 0;
+
+              styles [
+                "heading",
+              ]
+            }
+
+            ProgressBar progress_bar {
+              margin-top: 12;
+            }
+
             Button {
               label: _("_Cancel");
               use-underline: true;
+              halign: center;
+              margin-top: 24;
               clicked => $_on_cancel_clicked();
-            }
-
-            [end]
-            Button sign_button {
-              label: _("_Sign");
-              use-underline: true;
-              sensitive: false;
-              clicked => $_on_sign_clicked();
 
               styles [
-                "suggested-action",
+                "pill",
               ]
-            }
-          }
-
-          content: Adw.PreferencesPage options {
-            Adw.PreferencesGroup {
-              title: _("Certificate");
-
-              // Until one is chosen.
-              Adw.ButtonRow select_row {
-                title: _("Select Certificate…");
-                activated => $_on_select_activated();
-              }
-
-              // The one chosen: whom it was given to, who gave it and until when it is valid.
-              Adw.ActionRow certificate_row {
-                visible: false;
-                use-markup: false;
-                subtitle-lines: 0;
-
-                [suffix]
-                Button {
-                  label: _("C_hange");
-                  use-underline: true;
-                  valign: center;
-                  clicked => $_on_change_clicked();
-                }
-              }
-            }
-
-            Adw.PreferencesGroup limits_group {
-              title: _("Changes Allowed After Signing");
-
-              Adw.ActionRow {
-                title: _("No Limits");
-                activatable-widget: no_limit_check;
-
-                [prefix]
-                CheckButton no_limit_check {
-                  active: true;
-                }
-              }
-
-              Adw.ActionRow {
-                title: _("Annotating, Filling In Forms and Signing");
-                activatable-widget: annotating_check;
-
-                [prefix]
-                CheckButton annotating_check {
-                  group: no_limit_check;
-                }
-              }
-
-              Adw.ActionRow {
-                title: _("Forms and Signing");
-                activatable-widget: filling_in_check;
-
-                [prefix]
-                CheckButton filling_in_check {
-                  group: no_limit_check;
-                }
-              }
-
-              Adw.ActionRow {
-                title: _("None (Not Even Signatures)");
-                activatable-widget: nothing_check;
-
-                [prefix]
-                CheckButton nothing_check {
-                  group: no_limit_check;
-                }
-              }
             }
           };
         };

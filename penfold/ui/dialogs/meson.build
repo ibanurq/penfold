@@ -18,6 +18,7 @@ install_data(
   'sign_dialog.py',
   'signature_dialog.py',
   'text_question.py',
+  'timestamp_servers_page.py',
   'window_toasts.py',
   install_dir: pkgdatadir / 'penfold' / 'ui' / 'dialogs',
 )

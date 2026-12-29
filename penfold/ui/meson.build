@@ -60,6 +60,7 @@ install_data(
   'text_recognizing.py',
   'text_selection.py',
   'tick_list.py',
+  'timestamp_servers.py',
   'vertex_drawing.py',
   'view_drawing.py',
   'view_pointer.py',

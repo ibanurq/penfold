@@ -1,0 +1,71 @@
+using Gtk 4.0;
+using Adw 1;
+
+translation-domain "penfold";
+
+// "More Servers", inside "Sign Digitally": the servers of timestamps, and adding one, once it has given one.
+template $PenfoldTimestampServersPage: Adw.NavigationPage {
+  title: _("More Servers");
+  tag: "servers";
+  hidden => $_on_hidden();
+
+  child: Adw.ToolbarView {
+    [top]
+    Adw.HeaderBar {
+      show-start-title-buttons: false;
+      show-end-title-buttons: false;
+    }
+
+    // As in the page of the certificates, the dialogue has the height of its options.
+    content: ScrolledWindow {
+      hscrollbar-policy: never;
+
+      child: Adw.PreferencesPage {
+        Adw.PreferencesGroup servers_group {
+          title: _("Servers");
+        }
+
+        Adw.PreferencesGroup {
+          title: _("Add a Server");
+
+          // While the one written is tried.
+          header-suffix: Adw.Spinner spinner {
+            visible: false;
+          };
+
+          Adw.EntryRow name_row {
+            title: _("Name");
+            changed => $_on_changed();
+            entry-activated => $_on_entry_activated();
+          }
+
+          Adw.EntryRow address_row {
+            title: _("Address");
+            input-purpose: url;
+            changed => $_on_changed();
+            entry-activated => $_on_entry_activated();
+          }
+
+          Adw.ButtonRow add_row {
+            title: _("Check and Add");
+            sensitive: false;
+            activated => $_on_add_activated();
+          }
+
+          Label error_label {
+            label: _("Could not get a test timestamp. Check the address and the internet connection.");
+            visible: false;
+            wrap: true;
+            xalign: 0;
+            margin-top: 12;
+
+            styles [
+              "error",
+              "caption",
+            ]
+          }
+        }
+      };
+    };
+  };
+}
