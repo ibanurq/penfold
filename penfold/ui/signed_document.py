@@ -68,13 +68,23 @@ def signed_notice(document: OpenDocument) -> str:
         if not name:
             return _("Signed version, not verified. Read-only")
         return _("Version signed by {name}, not verified. Read-only").format(name=name)
-    if not document.permissions.annotate:
-        return _("Document with digital signatures. Changes are not allowed")
-    if document.signing_limit is not None:
-        return _("Document with digital signatures. Only annotating is allowed")
+    can_be_annotated = document.permissions.annotate
+    if not can_be_annotated or document.signing_limit is not None:
+        return _limited_notice(can_be_annotated=can_be_annotated, can_be_signed=document.can_be_signed)
     if _saves_signed():
         return _("Document with digital signatures")
     return _("Document with digital signatures. Changes are saved in a copy")
+
+
+def _limited_notice(*, can_be_annotated: bool, can_be_signed: bool) -> str:
+    """What may be done with a signed PDF to which not everything that Penfold can do is allowed."""
+    if can_be_annotated and can_be_signed:
+        return _("Document with digital signatures. Annotating and signing are allowed")
+    if can_be_annotated:
+        return _("Document with digital signatures. Only annotating is allowed")
+    if can_be_signed:
+        return _("Document with digital signatures. Signing is allowed")
+    return _("Document with digital signatures. Changes are not allowed")
 
 
 def shown_file_name(document: OpenDocument) -> str:

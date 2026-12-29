@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: penfold\n"
 "Report-Msgid-Bugs-To: https://github.com/ibanurq/penfold/issues\n"
-"POT-Creation-Date: 2026-12-29 06:10+0100\n"
+"POT-Creation-Date: 2026-12-29 07:16+0100\n"
 "PO-Revision-Date: 2026-11-18 16:00+0100\n"
 "Last-Translator: ibanurq\n"
 "Language-Team: Spanish\n"
@@ -3678,38 +3678,46 @@ msgstr "Versión firmada, sin verificar. Solo lectura"
 msgid "Version signed by {name}, not verified. Read-only"
 msgstr "Versión firmada por {name}, sin verificar. Solo lectura"
 
-#: penfold/ui/signed_document.py:72
-msgid "Document with digital signatures. Changes are not allowed"
-msgstr "Documento con firmas digitales. No se permiten cambios"
-
-#: penfold/ui/signed_document.py:74
-msgid "Document with digital signatures. Only annotating is allowed"
-msgstr "Documento con firmas digitales. Solo se permite anotar"
-
-#: penfold/ui/signed_document.py:76
+#: penfold/ui/signed_document.py:75
 msgid "Document with digital signatures"
 msgstr "Documento con firmas digitales"
 
-#: penfold/ui/signed_document.py:77
+#: penfold/ui/signed_document.py:76
 msgid "Document with digital signatures. Changes are saved in a copy"
 msgstr "Documento con firmas digitales. Los cambios se guardan en una copia"
 
+#: penfold/ui/signed_document.py:82
+msgid "Document with digital signatures. Annotating and signing are allowed"
+msgstr "Documento con firmas digitales. Se permite anotar y firmar"
+
+#: penfold/ui/signed_document.py:84
+msgid "Document with digital signatures. Only annotating is allowed"
+msgstr "Documento con firmas digitales. Solo se permite anotar"
+
+#: penfold/ui/signed_document.py:86
+msgid "Document with digital signatures. Signing is allowed"
+msgstr "Documento con firmas digitales. Se permite firmar"
+
+#: penfold/ui/signed_document.py:87
+msgid "Document with digital signatures. Changes are not allowed"
+msgstr "Documento con firmas digitales. No se permiten cambios"
+
 #. Translators: the file in which a signature of a PDF was made, in the title of its window ("contract.pdf (signed
 #. version)") and in the name proposed to save it apart ("contract (signed version).pdf").
-#: penfold/ui/signed_document.py:90
+#: penfold/ui/signed_document.py:100
 #, python-brace-format
 msgid "{file_name} (signed version)"
 msgstr "{file_name} (versión firmada)"
 
 #. Translators: the name proposed for the copy of a signed PDF with its annotations; {name} is the document's file
 #. name without ".pdf".
-#: penfold/ui/signed_document.py:121
+#: penfold/ui/signed_document.py:131
 #, python-brace-format
 msgid "{name}_annotated"
 msgstr "{name}_anotado"
 
 #. Translators: the name proposed for the signed copy of a document; {name} is its file name without ".pdf".
-#: penfold/ui/signed_document.py:130
+#: penfold/ui/signed_document.py:140
 #, python-brace-format
 msgid "{name}_signed"
 msgstr "{name}_firmado"

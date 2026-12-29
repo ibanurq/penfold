@@ -24,7 +24,9 @@ __all__ = ["window"]
 
 IN_A_COPY = "Document with digital signatures. Changes are saved in a copy"
 SAVED_OVER = "Document with digital signatures"
+ANNOTATING_AND_SIGNING = "Document with digital signatures. Annotating and signing are allowed"
 ONLY_ANNOTATING = "Document with digital signatures. Only annotating is allowed"
+SIGNING = "Document with digital signatures. Signing is allowed"
 NOTHING_ALLOWED = "Document with digital signatures. Changes are not allowed"
 # What changes the document but its annotations; with signatures, all of it is greyed out.
 CHANGING = ("add-pages", "add-bookmark", "add-attachments", "protection")
@@ -91,12 +93,14 @@ def test_a_signed_pdf_says_so_on_top_and_only_lets_annotate(window: "PenfoldWind
     assert (icon.get_visible(), icon.get_tooltip_text()) == (True, IN_A_COPY)
 
 
-LIMITED: dict[str, tuple[Callable[[Path], Path], str, bool]] = {
-    "certified for annotating": (lambda path: sign_pdf(path, certification=3), ONLY_ANNOTATING, True),
-    "locked but for annotating": (lambda path: sign_pdf(path, lock=3), ONLY_ANNOTATING, True),
-    "certified": (lambda path: sign_pdf(path, certification=2), NOTHING_ALLOWED, False),
-    "locked": (lambda path: sign_pdf(path, lock=1), NOTHING_ALLOWED, False),
-    "not as it should be": (lambda path: with_something_behind(sign_pdf(path)), NOTHING_ALLOWED, False),
+# How each is made, what is said of it, and whether it can be annotated and signed.
+LIMITED: dict[str, tuple[Callable[[Path], Path], str, bool, bool]] = {
+    "for annotating": (lambda path: sign_pdf(path, certification=3), ANNOTATING_AND_SIGNING, True, True),
+    "for annotating, with its fields locked": (lambda path: sign_pdf(path, lock=3), ONLY_ANNOTATING, True, False),
+    "for filling in forms": (lambda path: sign_pdf(path, certification=2), SIGNING, False, True),
+    "for nothing": (lambda path: sign_pdf(path, certification=1), NOTHING_ALLOWED, False, False),
+    "for nothing, with its fields locked": (lambda path: sign_pdf(path, lock=1), NOTHING_ALLOWED, False, False),
+    "not as it should be": (lambda path: with_something_behind(sign_pdf(path)), NOTHING_ALLOWED, False, False),
 }
 
 
@@ -105,7 +109,7 @@ def test_what_those_who_signed_do_not_allow_is_said_and_off(
     case: str, window: "PenfoldWindow", tmp_path: Path, settings: Gio.Settings
 ) -> None:
     """Neither ignoring the permissions of PDFs nor saving over signed ones changes it."""
-    make, notice, annotating = LIMITED[case]
+    make, notice, annotating, signing = LIMITED[case]
     assert open_and_wait(window, make(make_pdf(tmp_path / "signed.pdf")))
     for respecting, saving_over in ((True, False), (False, False), (False, True)):
         settings.set_boolean("respect-permissions", respecting)
@@ -113,7 +117,7 @@ def test_what_those_who_signed_do_not_allow_is_said_and_off(
         process_pending_events()
         assert window.signatures_banner.get_title() == notice
         assert window.document_header.signature_icon.get_tooltip_text() == notice
-        assert action_enabled(window, "annotate") == annotating
+        assert (action_enabled(window, "annotate"), action_enabled(window, "sign")) == (annotating, signing)
         assert enabled(window, CHANGING) == {False}
         assert enabled(window, KEPT) == {True}
         assert action_enabled(window, "save") == (annotating and saving_over)

@@ -1283,8 +1283,10 @@ rights some forms carry (a signature that lets other readers fill them in).
   certificate in front of the title, always there, has the same text in its tooltip. The text is one of these:
   - “Document with digital signatures. Changes are saved in a copy”;
   - “Document with digital signatures”, if Preferences let it be saved over;
-  - “Document with digital signatures. Only annotating is allowed”, if those who signed say so;
-  - “Document with digital signatures. Changes are not allowed”, if it cannot be annotated.
+  - “Document with digital signatures. Annotating and signing are allowed”, if those who signed say so, or “Only
+    annotating is allowed”, if it cannot be signed;
+  - “Document with digital signatures. Signing is allowed”, if it cannot be annotated, or “Changes are not allowed”, if
+    it cannot be signed either.
 - **Its changes are saved in a copy.** Save is grayed out; Ctrl+S, with changes, asks where to save them, as Save As…,
   which proposes “contract_annotated.pdf” (or “contract_annotated (2).pdf”, if it is taken). From then on the copy is
   the document’s file, and Save writes over it. **Enable “Save” in Digitally Signed Documents**, in Preferences (off),
