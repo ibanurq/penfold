@@ -39,9 +39,18 @@ def test_it_is_sent_again_where_the_server_says(server: TimestampServer) -> None
     assert [(path, content) for path, _headers, content in server.asked] == [("/tsa", QUERY), ("/elsewhere", QUERY)]
 
 
+def test_what_is_not_an_address_is_not_followed(server: TimestampServer) -> None:
+    server.location = "http://["
+    with pytest.raises(InvalidTimestampError, match="not an address"):
+        TimestampRequest(server.url).send(QUERY)
+
+
+@pytest.mark.parametrize("scheme", ["https", "HTTPS", "ht\ttps"])
 def test_it_is_not_sent_from_a_protected_address_to_another(
-    server: TimestampServer, monkeypatch: pytest.MonkeyPatch
+    server: TimestampServer, monkeypatch: pytest.MonkeyPatch, scheme: str
 ) -> None:
+    """However the user wrote it."""
+
     class FakeAnswer:
         status, reason = 302, "Found"
 
@@ -51,7 +60,7 @@ def test_it_is_not_sent_from_a_protected_address_to_another(
     connection = Connection(1)
     monkeypatch.setattr(connection, "_ask_once", lambda *_arguments: FakeAnswer())
     with pytest.raises(WrongAnswerError, match="not protected"):
-        connection.ask("https://timestamp.example.com", QUERY)
+        connection.ask(f"{scheme}://timestamp.example.com", QUERY)
     assert server.asked == []
 
 

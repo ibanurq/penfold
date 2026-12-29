@@ -97,8 +97,8 @@ class Connection:
             elsewhere = response.getheader("Location")
             if response.status not in REDIRECTS or not elsewhere:
                 raise WrongAnswerError(f"{url}: {response.status} {response.reason}")
-            before, url = url, urljoin(url, elsewhere)
-            if before.startswith("https:") and not url.startswith("https:"):
+            before, url = url, _elsewhere(url, elsewhere)
+            if _is_protected(before) and not _is_protected(url):
                 raise WrongAnswerError(f"{before} is sent to an address that is not protected")
             self.close()
         raise WrongAnswerError(f"{asked} is sent elsewhere too many times")
@@ -182,3 +182,20 @@ class Connection:
         if self._cancelled.is_set():
             return CancelledError()
         return ConnectionFailedError(str(error) or type(error).__name__)
+
+
+def _elsewhere(url: str, location: str) -> str:
+    """The address that a server says that what is asked of another is in, which may be only a part of one.
+
+    Raises:
+        WrongAnswerError: it is not an address.
+    """
+    try:
+        return urljoin(url, location)
+    except ValueError as error:
+        raise WrongAnswerError(f"{url} is sent to what is not an address") from error
+
+
+def _is_protected(url: str) -> bool:
+    """Whether an address is protected (https), as connecting to it reads it: also in capital letters."""
+    return urlsplit(url).scheme == "https"
