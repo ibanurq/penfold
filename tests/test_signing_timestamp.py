@@ -307,7 +307,11 @@ def test_the_copy_has_the_timestamp(
 
 
 def test_without_it_nothing_is_signed_unless_the_user_says_so(
-    shown: "PenfoldWindow", tmp_path: Path, choosers: list[FakeChooser], ana: Path
+    shown: "PenfoldWindow",
+    tmp_path: Path,
+    choosers: list[FakeChooser],
+    ana: Path,
+    caplog: pytest.LogCaptureFixture,
 ) -> None:
     document, copy = shown.document, tmp_path / "contract_signed.pdf"
     with serving(lambda _query: b"") as gone:
@@ -333,6 +337,10 @@ def test_without_it_nothing_is_signed_unless_the_user_says_so(
     assert shown.document.path == copy
     [signature] = shown.document.signatures
     assert signature.timestamp is None
+    # Why, in a line each time: a server that is not there is nothing odd.
+    logged = [record for record in caplog.records if record.name == "penfold.ui.signing"]
+    assert len(logged) == 2
+    assert all(gone.url in record.getMessage() and record.exc_info is None for record in logged)
 
 
 @pytest.mark.parametrize(

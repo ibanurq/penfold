@@ -91,7 +91,7 @@ class DocumentSigning:
                 sign_document(plan, signer, None if request is None else request.send)
             except SigningError as error:
                 if not self._is_stopped:
-                    logger.exception("Could not sign %s", target)
+                    _log_failure(target, error)
                 GLib.idle_add(finish, error)
             else:
                 GLib.idle_add(finish, None)
@@ -149,3 +149,11 @@ class DocumentSigning:
         self._dialog.force_close()
         if self._window.document_opening.go_on_with(copy):
             self._window.toast_overlay.add_toast(Adw.Toast(title=_("Document signed")))
+
+
+def _log_failure(target: Path, error: SigningError) -> None:
+    """Log why a document was not signed; if it is for its timestamp, in a line: a server that fails is nothing odd."""
+    if isinstance(error, NoTimestampAnswerError | InvalidTimestampError):
+        logger.warning("Could not get the timestamp: %s: %s", type(error).__name__, error)
+    else:
+        logger.error("Could not sign %s", target, exc_info=error)
