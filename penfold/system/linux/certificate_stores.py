@@ -145,7 +145,10 @@ class NssKey:
         if scheme is Scheme.RSA_PSS:
             pss = nss.PssParameters(CKM_SHA256, CKG_MGF1_SHA256, SALT_LENGTH)
             mechanism, parameters = CKM_RSA_PKCS_PSS, nss.item(bytes(pss))
+        length = self._nss.library.PK11_SignatureLen(self._key)
+        if length <= 0:
+            raise CertificateStoreError(self._nss.error())
         # With room for the signature, whose length is then what it takes.
-        made = nss.item(bytes(self._nss.library.PK11_SignatureLen(self._key)))
+        made = nss.item(bytes(length))
         self._nss.do("PK11_SignWithMechanism", self._key, mechanism, parameters, made, nss.item(hashed))
         return made.value()

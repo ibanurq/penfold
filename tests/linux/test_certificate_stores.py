@@ -8,13 +8,16 @@ import shutil
 import subprocess
 import sys
 from collections.abc import Callable
+from ctypes import c_void_p
 from datetime import timedelta
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
 from penfold.errors import (
     CertificatePasswordError,
+    CertificateStoreError,
     ExpiredCertificateError,
     FutureCertificateError,
     SigningError,
@@ -22,6 +25,7 @@ from penfold.errors import (
 from penfold.signing import signer
 from penfold.signing.signer import find_certificates, open_found_certificate
 from penfold.system.linux import certificate_stores
+from penfold.system.shared.stored_certificates import Scheme
 from tests.sample_certificates import (
     AUTHORITY,
     HOLDER,
@@ -200,3 +204,27 @@ def test_a_certificate_no_longer_there(make_store: MakeStore) -> None:
     make_store(".pki/nssdb", certificate("rsa"))
     with pytest.raises(SigningError, match="no longer in its store"):
         open_found_certificate(found)
+
+
+@pytest.mark.parametrize("length", [-1, 0])
+def test_a_key_that_does_not_know_what_its_signature_takes(length: int) -> None:
+    """It says why, as when it cannot sign."""
+
+    class FakeNss:
+        library = SimpleNamespace(PK11_SignatureLen=lambda _key: length)
+
+        def get(self, _function: str, *_arguments: object) -> c_void_p:
+            return c_void_p(1)
+
+        def now(self) -> int:
+            return 0
+
+        def certificates(self, _listed: c_void_p) -> list[c_void_p]:
+            return []
+
+        def error(self) -> str:
+            return "SEC_ERROR_INVALID_KEY"
+
+    key = certificate_stores.NssKey(FakeNss(), c_void_p(1), c_void_p(1))  # type: ignore[arg-type]
+    with pytest.raises(CertificateStoreError, match="SEC_ERROR_INVALID_KEY"):
+        key.sign(b"h" * 32, Scheme.ECDSA)
