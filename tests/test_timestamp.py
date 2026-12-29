@@ -3,6 +3,7 @@
 import subprocess
 from collections.abc import Callable, Iterator
 from pathlib import Path
+from typing import Any
 
 import pytest
 
@@ -11,19 +12,23 @@ from penfold.errors import InvalidTimestampError, NoTimestampAnswerError, Signin
 from penfold.signing.cms import is_timestamp_good
 from penfold.signing.signer import Signer, open_certificate_file
 from penfold.signing.timestamp import TimestampQuery, try_server
-from tests.sample_certificates import authority, certificate, gnutls, plain_file
+from tests.sample_certificates import MadeCertificate, authority, certificate, gnutls, plain_file
 from tests.sample_signatures import (
     AUTHORITY,
     SHA256,
+    SIGNING_CERTIFICATE,
+    SIGNING_TIME,
     TIMESTAMP_INFO,
     context,
     element,
     generalized_time,
     integer,
+    octets,
     sequence,
     signed_data,
     signer_info,
     timestamp_token,
+    utc_time,
     utf8,
 )
 from tests.test_signer import BEFORE, BEHIND, file_to_sign, put
@@ -35,15 +40,25 @@ MOMENT = generalized_time("20261229103000Z")
 VALUE = b"the value of a signature"
 QUERY = TimestampQuery.of(VALUE)
 GRANTED = sequence(integer(b"\0"))
+# What a certificate may say that it is for (RFC 5280, 4.2.1.12).
+MAIL = "1.3.6.1.5.5.7.3.4"
+ANYTHING = "2.5.29.37.0"
 
 
-def token(query: TimestampQuery = QUERY, algorithm: str = SHA256, nonce: bytes | None = QUERY.nonce) -> bytes:
-    """A timestamp that says it is that asked for in a query, though no one signs it."""
+def token(
+    query: TimestampQuery = QUERY,
+    algorithm: str = SHA256,
+    nonce: bytes | None = QUERY.nonce,
+    moment: bytes = MOMENT,
+    **more: Any,
+) -> bytes:
+    """A timestamp that says it is that asked for in a query, though no one signs it; more, as in timestamp_token."""
     # Between the time and the nonce may come how exact it is and whether it says an order, and behind, who gives it.
     behind = [sequence(integer(b"\x01")), element(0x01, b"\xff")]
     if nonce is not None:
         behind.append(integer(nonce))
-    return timestamp_token(MOMENT, hashed=query.hashed, algorithm=algorithm, behind=[*behind, context(0, utf8("TSA"))])
+    behind.append(context(0, utf8("TSA")))
+    return timestamp_token(moment, hashed=query.hashed, algorithm=algorithm, behind=behind, **more)
 
 
 @pytest.fixture(scope="module")
@@ -121,8 +136,28 @@ def test_what_is_not_the_timestamp_asked_for_is_not_taken(answer: bytes) -> None
         QUERY.token_in(answer)
 
 
+@pytest.mark.parametrize(
+    "wrong",
+    [
+        {"version": b"\x02"},
+        {"moment": generalized_time("20261329103000Z")},  # A 13th month.
+        {"moment": utc_time("261229103000Z")},
+        {"moment": octets(b"now")},
+        {"says_certificate": None},
+        {"says_certificate": SIGNING_TIME},
+        {"signatures": 0},
+        {"signatures": 2},
+    ],
+)
+def test_a_timestamp_not_as_the_standard_asks_is_not_taken(wrong: dict[str, Any]) -> None:
+    """Other programs would not take it in the signature."""
+    with pytest.raises(InvalidTimestampError, match="standard"):
+        QUERY.token_in(sequence(GRANTED, token(**wrong)))
+
+
 def test_what_a_timestamp_says_it_is_of() -> None:
     assert read_stamped(token()) == Stamped("sha256", QUERY.hashed, QUERY.nonce)
+    assert read_stamped(token(says_certificate=SIGNING_CERTIFICATE)) == read_stamped(token())
     assert read_stamped(timestamp_token(MOMENT, indefinite=True)) == Stamped("sha256", bytes(32), None)
     assert read_stamped(b"nothing") is None
 
@@ -147,11 +182,19 @@ def test_a_timestamp_has_to_be_signed(tmp_path: Path, kind: str) -> None:
 
 @needs_openssl
 @pytest.mark.parametrize(
-    ("purpose", "is_good"), [(TIME_STAMPING, True), ("1.3.6.1.5.5.7.3.4", False), ("2.5.29.37.0", False), (None, False)]
+    ("made", "is_good"),
+    [
+        (timestamp_authority, True),
+        (lambda: timestamp_authority(MAIL), False),
+        (lambda: timestamp_authority(ANYTHING), False),
+        (lambda: timestamp_authority(TIME_STAMPING, MAIL), False),
+        (lambda: timestamp_authority(is_critical=False), False),
+        (lambda: timestamp_authority(says_purpose=False), False),
+    ],
 )
-def test_only_a_certificate_for_that_stamps(tmp_path: Path, purpose: str | None, is_good: bool) -> None:
-    """Not one for signing mail, for anything, or that does not say."""
-    (tmp_path / "certificate").write_bytes(timestamp_authority(purpose).as_text())
+def test_only_a_certificate_for_that_stamps(tmp_path: Path, made: Callable[[], MadeCertificate], is_good: bool) -> None:
+    """Not one for signing mail, for anything, also for mail, that says it as if it did not matter, or does not say."""
+    (tmp_path / "certificate").write_bytes(made().as_text())
     (tmp_path / "said").write_bytes(sequence(integer(b"\1"), MOMENT))
     files = ("-in", "said", "-signer", "certificate", "-outform", "DER", "-out", "token")
     command = ("openssl", "cms", "-sign", "-binary", "-nodetach", "-econtent_type", TIMESTAMP_INFO, *files)

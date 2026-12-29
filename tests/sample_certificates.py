@@ -115,7 +115,8 @@ def make_certificate(  # noqa: PLR0913 (each thing a certificate may say)
     *,
     kind: str = "p-256",
     usage: int | None = KEY_DIGITAL_SIGNATURE | KEY_NON_REPUDIATION,
-    purpose: str | None = None,
+    purposes: Sequence[str] = (),
+    is_critical: bool = True,
     starts: timedelta = timedelta(days=-30),
     ends: timedelta = timedelta(days=365),
     authority: MadeCertificate | None = None,
@@ -123,8 +124,8 @@ def make_certificate(  # noqa: PLR0913 (each thing a certificate may say)
 ) -> MadeCertificate:
     """A certificate for a name, given by an authority or, without one, by itself.
 
-    When it starts and stops being valid is counted from now. Without a usage, it does not say what it is for; with a
-    purpose, it says that it is only for that.
+    When it starts and stops being valid is counted from now. Without a usage, it does not say what it is for; with
+    purposes, it says that it is only for them, and whether that is critical.
     """
     call = gnutls().call
     key, made = gnutls().new("x509_privkey"), gnutls().new("x509_crt")
@@ -141,8 +142,8 @@ def make_certificate(  # noqa: PLR0913 (each thing a certificate may say)
     call("x509_crt_set_basic_constraints", made, int(is_authority), -1)
     if usage is not None:
         call("x509_crt_set_key_usage", made, usage)
-    if purpose is not None:
-        call("x509_crt_set_key_purpose_oid", made, purpose.encode(), 1)
+    for purpose in purposes:
+        call("x509_crt_set_key_purpose_oid", made, purpose.encode(), int(is_critical))
     issuer = authority or MadeCertificate(made, key)
     call("x509_crt_sign2", made, issuer.certificate, issuer.key, DIG_SHA256, 0)
     return MadeCertificate(made, key, () if authority is None else (authority, *authority.authorities))

@@ -67,7 +67,10 @@ class TimestampQuery:
             message = "the server answers with something that is not a timestamp"
             raise InvalidTimestampError(message) from error
         stamped = read_stamped(token)
-        if stamped is None or (stamped.algorithm, stamped.hashed) != (HASH_ALGORITHM, self.hashed):
+        if stamped is None:
+            message = "the timestamp is not as the standard asks"
+            raise InvalidTimestampError(message)
+        if (stamped.algorithm, stamped.hashed) != (HASH_ALGORITHM, self.hashed):
             message = "the timestamp is not that of what was sent"
             raise InvalidTimestampError(message)
         if stamped.nonce != self.nonce:

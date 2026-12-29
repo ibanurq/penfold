@@ -29,9 +29,13 @@ ess_cert_id_chain = no
 """
 
 
-def timestamp_authority(purpose: str | None = TIME_STAMPING, kind: str = "rsa") -> MadeCertificate:
+def timestamp_authority(
+    *purposes: str, kind: str = "rsa", is_critical: bool = True, says_purpose: bool = True
+) -> MadeCertificate:
     """The certificate of a made-up authority that gives timestamps, or of one that says it is for something else."""
-    return make_certificate("CN=Sellos de prueba,C=ES", kind=kind, purpose=purpose, authority=authority())
+    given = (purposes or (TIME_STAMPING,)) if says_purpose else ()
+    name = "CN=Sellos de prueba,C=ES"
+    return make_certificate(name, kind=kind, purposes=given, is_critical=is_critical, authority=authority())
 
 
 class TimestampAuthority:

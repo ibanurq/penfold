@@ -37,7 +37,8 @@ SIGNING_CERTIFICATE_V2 = b"1.2.840.113549.1.9.16.2.47"
 TIMESTAMP_TOKEN = b"1.2.840.113549.1.9.16.2.14"
 # pkcs7.h: the certificate that signs, with the signature.
 PKCS7_INCLUDE_CERT = 1 << 2
-# What the certificate that signs a timestamp says it is for (RFC 3161, 2.3), and the most that such a name takes.
+# What the certificate that signs a timestamp says it is for, and nothing else (RFC 3161, 2.3), and the most that such a
+# name takes.
 TIME_STAMPING = b"1.3.6.1.5.5.7.3.8"
 LONGEST_OID = 256
 # abstract.h: what GnuTLS asks of a key that is not its own.
@@ -171,12 +172,13 @@ def is_timestamp_good(gnutls: Gnutls, token: bytes) -> bool:
 
 
 def _is_stamped_with(gnutls: Gnutls, token: c_void_p, place: int) -> bool:
-    """Whether a timestamp is signed with the certificate that has this place in it, which is for that use."""
+    """Whether a timestamp is signed with the certificate that has this place in it, which is only for that use."""
     try:
         encoded = Datum()
         gnutls.call("pkcs7_get_crt_raw2", token, place, encoded)
         certificate = gnutls.certificate(gnutls.taken(encoded))
-        if TIME_STAMPING not in _purposes(gnutls, certificate):
+        # Only for that, and in a way that no program may overlook (critical): others do not take it otherwise.
+        if _purposes(gnutls, certificate) != [(TIME_STAMPING, True)]:
             return False
         # Without other bytes, those that the signature has in it.
         gnutls.call("pkcs7_verify_direct", token, certificate, 0, None, 0)
@@ -185,13 +187,15 @@ def _is_stamped_with(gnutls: Gnutls, token: c_void_p, place: int) -> bool:
     return True
 
 
-def _purposes(gnutls: Gnutls, certificate: c_void_p) -> list[bytes]:
+def _purposes(gnutls: Gnutls, certificate: c_void_p) -> list[tuple[bytes, bool]]:
     """What a certificate says that it is for (extKeyUsage: RFC 5280, 4.2.1.12); nothing if it does not say.
+
+    Each, with whether it is critical: not to be overlooked by whoever does not know it.
 
     Raises:
         GnutlsError: it cannot be read.
     """
-    found: list[bytes] = []
+    found: list[tuple[bytes, bool]] = []
     for place in itertools.count():
         purpose, size, is_critical = ctypes.create_string_buffer(LONGEST_OID), c_size_t(LONGEST_OID), c_uint()
         try:
@@ -200,5 +204,5 @@ def _purposes(gnutls: Gnutls, certificate: c_void_p) -> list[bytes]:
             if error.code == E_REQUESTED_DATA_NOT_AVAILABLE:  # There are no more.
                 break
             raise
-        found.append(purpose.value)
+        found.append((purpose.value, bool(is_critical.value)))
     return found

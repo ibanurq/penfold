@@ -22,6 +22,8 @@ MESSAGE_DIGEST = "1.2.840.113549.1.9.4"
 SIGNING_TIME = "1.2.840.113549.1.9.5"
 TIMESTAMP_TOKEN = "1.2.840.113549.1.9.16.2.14"
 TIMESTAMP_INFO = "1.2.840.113549.1.9.16.1.4"
+SIGNING_CERTIFICATE = "1.2.840.113549.1.9.16.2.12"
+SIGNING_CERTIFICATE_V2 = "1.2.840.113549.1.9.16.2.47"
 COMMON_NAME = "2.5.4.3"
 ORGANIZATION = "2.5.4.10"
 COUNTRY = "2.5.4.6"
@@ -199,14 +201,20 @@ def timestamp_token(  # noqa: PLR0913 (each thing a timestamp may say)
     algorithm: str = SHA256,
     indefinite: bool = False,
     with_certificate: bool = True,
+    version: bytes = b"\x01",
+    says_certificate: str | None = SIGNING_CERTIFICATE_V2,
+    signatures: int = 1,
 ) -> bytes:
     """A timestamp token (RFC 3161) saying the signature existed at gen_time, made by AUTHORITY, with its certificate.
 
     It is of a hash, made with an algorithm, and its TSTInfo may have more behind its time, such as a nonce. With
-    indefinite, the TSTInfo's OCTET STRING is split in two pieces inside a built one, as BER allows.
+    indefinite, the TSTInfo's OCTET STRING is split in two pieces inside a built one, as BER allows. The attribute that
+    says which certificate signs has a type, or is not there, and it may be signed several times.
     """
+    said = [] if says_certificate is None else [attribute(says_certificate, sequence(sequence(octets(bytes(32)))))]
+    signer = signer_info(AUTHORITY.issuer_and_serial(), signed_attributes=said, indefinite=indefinite)
     info = sequence(
-        integer(b"\x01"),
+        integer(version),
         oid("1.2.3.4"),
         sequence(sequence(oid(algorithm)), octets(hashed)),
         integer(b"\x2a"),
@@ -216,7 +224,7 @@ def timestamp_token(  # noqa: PLR0913 (each thing a timestamp may say)
     wrapped = element(0x24, octets(info[:5]), octets(info[5:]), indefinite=True) if indefinite else octets(info)
     return signed_data(
         certificates=[AUTHORITY.encoded()] if with_certificate else [],
-        signer=signer_info(AUTHORITY.issuer_and_serial(), indefinite=indefinite),
+        signer=signer * signatures,
         content_type=TIMESTAMP_INFO,
         content=wrapped,
         indefinite=indefinite,

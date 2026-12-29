@@ -32,6 +32,7 @@ from penfold.document.asn1 import (
     BUILT_0,
     BUILT_1,
     BUILT_3,
+    GENERALIZED_TIME,
     INTEGER,
     MAX_DEPTH,
     OCTET_STRING,
@@ -58,6 +59,8 @@ MESSAGE_DIGEST = "1.2.840.113549.1.9.4"  # RFC 5652, 11.2
 SIGNING_TIME = "1.2.840.113549.1.9.5"  # RFC 5652, 11.3
 TIMESTAMP_TOKEN = "1.2.840.113549.1.9.16.2.14"  # RFC 3161, appendix A
 TIMESTAMP_INFO = "1.2.840.113549.1.9.16.1.4"  # RFC 3161, 2.4.2
+# Which certificate signs, as a timestamp has to say (RFC 3161, 2.4.2), with SHA-1 or with another hash (RFC 5816).
+SIGNING_CERTIFICATE = frozenset({"1.2.840.113549.1.9.16.2.12", "1.2.840.113549.1.9.16.2.47"})
 COMMON_NAME = "2.5.4.3"  # RFC 5280, appendix A
 ORGANIZATION = "2.5.4.10"
 # The hash algorithms whose name in hashlib is known here (RFC 5754, 2; RFC 3370, 2.1 for SHA-1).
@@ -77,6 +80,7 @@ TBS_PARTS = 6
 # Where genTime is in a TSTInfo: after version, policy, messageImprint and serialNumber.
 GEN_TIME_POSITION = 4
 MESSAGE_IMPRINT_POSITION = 2
+TIMESTAMP_VERSION = b"\x01"
 # How each kind of signature (/SubFilter) says the hash of what was signed (PDF 2.0, 12.8.3).
 DETACHED = frozenset({"/adbe.pkcs7.detached", "/ETSI.CAdES.detached"})
 SHA1_INSIDE = "/adbe.pkcs7.sha1"
@@ -197,7 +201,7 @@ def read_certificate(encoded: bytes) -> Certificate | None:
 
 
 def read_stamped(token: bytes) -> Stamped | None:
-    """What a timestamp token says it is the timestamp of; None if it is not one, or cannot be read."""
+    """What a timestamp token says it is the timestamp of; None if it is not one as RFC 3161 asks."""
     return _optional(lambda: _stamped(_signed_data(parse(token))))
 
 
@@ -396,12 +400,23 @@ def _stamped(signed_data: Element) -> Stamped:
     """What the timestamp token that a SignedData is says it stamps: of its TSTInfo, messageImprint and nonce.
 
     messageImprint ::= SEQUENCE { AlgorithmIdentifier, OCTET STRING }; nonce is the only INTEGER behind genTime.
+
+    The timestamp of a signature already made is read as far as it can be (_timestamp_of). This one is about to go in
+    one, and other programs would not take it if it is not as the standard asks (RFC 3161, 2.4.2): with one signature
+    only, which says which certificate makes it, of the version there is, and with a time.
     """
     (content_type,) = children_of(signed_data.children[2], SEQUENCE, 1)
-    if object_identifier(content_type) != TIMESTAMP_INFO:
+    signers = check(signed_data.children[-1], SET).children
+    if object_identifier(content_type) != TIMESTAMP_INFO or len(signers) != 1:
+        raise Unreadable
+    if SIGNING_CERTIFICATE.isdisjoint(_attributes(signers[0], BUILT_0)):
         raise Unreadable
     info = parse(octets(_encapsulated(signed_data)))
     parts = children_of(info, SEQUENCE, GEN_TIME_POSITION + 1)
+    if check(parts[0], INTEGER).content != TIMESTAMP_VERSION:
+        raise Unreadable
+    if time_of(check(parts[GEN_TIME_POSITION], GENERALIZED_TIME)) is None:
+        raise Unreadable
     algorithm, hashed = children_of(parts[MESSAGE_IMPRINT_POSITION], SEQUENCE, 2)
     (named,) = children_of(algorithm, SEQUENCE, 1)
     nonces = [each.content for each in info.children[GEN_TIME_POSITION + 1 :] if each.tag == INTEGER]
