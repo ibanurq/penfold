@@ -3,10 +3,13 @@ install_data(
   'checks.py',
   'cms.py',
   'gnutls.py',
+  'opened.py',
   'pkcs12.py',
+  'process.py',
   'signature_field.py',
   'signed_copy.py',
   'signer.py',
+  'stored.py',
   'worker.py',
   install_dir: pkgdatadir / 'penfold' / 'signing',
 )

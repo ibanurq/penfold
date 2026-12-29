@@ -68,15 +68,19 @@ class SigningError(PenfoldError):
     """The PDF could not be signed; there is no signed copy of it."""
 
 
+class CertificateStoreError(PenfoldError):
+    """The certificates the system keeps for the user could not be read, or one of them could not sign."""
+
+
 class CertificateFileError(PenfoldError):
-    """The certificate file cannot be used to sign; its subclasses tell why, when it is known.
+    """The certificate chosen, from a file or of the system, cannot be used to sign; its subclasses tell why, if known.
 
     Alone, it is not a certificate file, or it is damaged or cannot be read.
     """
 
 
 class CertificatePasswordError(CertificateFileError):
-    """The certificate file needs a password, and the one given is missing or wrong."""
+    """The certificate needs a password, and the one given is missing or wrong."""
 
 
 class MissingKeyError(CertificateFileError):

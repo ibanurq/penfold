@@ -13,6 +13,7 @@ Only the process apart that signs (worker.py) builds them.
 import hashlib
 from ctypes import c_void_p
 
+from penfold.errors import CertificateStoreError
 from penfold.signing.gnutls import (
     DIG_SHA256,
     E_INTERNAL_ERROR,
@@ -26,7 +27,7 @@ from penfold.signing.gnutls import (
     GnutlsError,
     datum,
 )
-from penfold.signing.pkcs12 import OpenedCertificate
+from penfold.signing.opened import OpenedCertificate
 
 # The attributes added to the signature: which certificate signs, and the timestamp (RFC 3161, appendix A).
 SIGNING_CERTIFICATE_V2 = b"1.2.840.113549.1.9.16.2.47"
@@ -52,16 +53,22 @@ class CmsSignature:
 
         Raises:
             GnutlsError: it could not be done.
+            CertificateStoreError: the system, which has the key, could not sign.
         """
         self._gnutls = gnutls
         self._certificate = certificate
         self._signed_hash: tuple[int, bytes] | None = None
         self.value = b""
+        # Why the key could not sign, which GnuTLS cannot be told.
+        self._failure: CertificateStoreError | None = None
         # What GnuTLS calls has to last as long as the key that has it.
         self._functions = (SIGN_HASH(self._sign_hash), KEY_INFO(self._key_info))
         self._key = gnutls.new("privkey")
         gnutls.call("privkey_import_ext4", self._key, None, None, self._functions[0], None, None, self._functions[1], 0)
-        self.encoded = self._build(covered)
+        try:
+            self.encoded = self._build(covered)
+        except GnutlsError as error:
+            raise self._failure or error from error
 
     def with_timestamp(self, covered: Datum, token: bytes) -> bytes:
         """The same signature of the same bytes, with the timestamp of its value (a TimeStampToken).
@@ -104,12 +111,14 @@ class CmsSignature:
         """Sign the hash GnuTLS gives, the first time; from then on, answer the same, if the hash is the same."""
         asked = (algorithm, hashed.contents.value())
         if self._signed_hash is None:
-            made = Datum()
             try:
-                self._gnutls.call("privkey_sign_hash2", self._certificate.key, algorithm, 0, hashed, made)
+                self.value = self._certificate.sign_hash(*asked)
             except GnutlsError as error:
                 return error.code
-            self._signed_hash, self.value = asked, self._gnutls.taken(made)
+            except CertificateStoreError as error:
+                self._failure = error
+                return E_INTERNAL_ERROR
+            self._signed_hash = asked
         elif asked != self._signed_hash:
             return E_INTERNAL_ERROR
         self._gnutls.give(self.value, signature.contents)

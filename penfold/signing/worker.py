@@ -1,9 +1,10 @@
 """The process apart that has the key of a certificate and signs with it. signer.py starts it and talks to it.
 
 It is asked in lines of JSON, one a request, and answers each with another; bytes go in hexadecimal. The first request
-opens a certificate file; the rest sign with it. The password and the key only come in by there, never in the arguments
-or the environment, which other programs can see, and nothing of them is written anywhere: neither in a file nor in
-what it says of its faults. It ends when there is nothing left to read, also if Penfold ends without warning.
+opens a certificate, of a file or of the system; the rest sign with it. Another asks which ones the system has. The
+password, and the key of a file, only come in by there, never in the arguments or the environment, which other programs
+can see, and nothing of them is written anywhere: neither in a file nor in what it says of its faults. It ends when
+there is nothing left to read, also if Penfold ends without warning.
 
 It only uses Python's own modules and Penfold's that need no other: it is run without the packages installed
 (penfold/system/own_processes.py).
@@ -18,9 +19,12 @@ from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
 
+from penfold.errors import CertificateStoreError
 from penfold.signing.cms import CmsSignature, is_good
 from penfold.signing.gnutls import Datum, Gnutls, GnutlsError
-from penfold.signing.pkcs12 import OpenedCertificate, Unusable, open_certificate
+from penfold.signing.opened import OpenedCertificate, Unusable
+from penfold.signing.pkcs12 import open_certificate
+from penfold.signing.stored import certificates_in, open_stored
 from penfold.system.own_processes import keep_memory_private
 
 # What the process reads the requests from, and writes the answers to.
@@ -50,7 +54,9 @@ class Worker:
     def answer(self, request: Message) -> Message:
         """Do what a request asks; what cannot be done is answered too ("problem" or "error")."""
         actions = {
+            "find": self._find,
             "open": self._open,
+            "open-found": self._open_found,
             "sign": self._sign,
             "add-timestamp": self._add_timestamp,
             "check": self._check,
@@ -59,13 +65,28 @@ class Worker:
             return actions[request["action"]](request)
         except Unusable as unusable:
             return {"problem": unusable.problem}
-        except (GnutlsError, OSError, FileError) as error:
+        except (GnutlsError, CertificateStoreError, OSError, FileError) as error:
             return {"error": f"{type(error).__name__}: {error}"}
+
+    def _find(self, request: Message) -> Message:
+        """The "certificates" for signing of a "store", each with whether its key can sign; and if it is "locked"."""
+        found, is_locked = certificates_in(self._gnutls, request["store"])
+        return {"certificates": [(encoded.hex(), is_known_key) for encoded, is_known_key in found], "locked": is_locked}
 
     def _open(self, request: Message) -> Message:
         """Open a certificate file ("file"), with its "password"; its certificates, the one that signs first."""
         self._certificate = open_certificate(self._gnutls, bytes.fromhex(request["file"]), request["password"])
-        return {"certificates": [self._gnutls.encoded(each).hex() for each in self._certificate.chain]}
+        return self._chain()
+
+    def _open_found(self, request: Message) -> Message:
+        """Open a "certificate" of a "store", with its "password", if it has one; the same as with a file."""
+        encoded = bytes.fromhex(request["certificate"])
+        self._certificate = open_stored(self._gnutls, request["store"], encoded, request["password"])
+        return self._chain()
+
+    def _chain(self) -> Message:
+        """The certificate opened and those of its authorities, in order."""
+        return {"certificates": [self._gnutls.encoded(each).hex() for each in self._opened().chain]}
 
     def _sign(self, request: Message) -> Message:
         """Sign the file in "path", all but the bytes from "start" to "end", where the signature goes.

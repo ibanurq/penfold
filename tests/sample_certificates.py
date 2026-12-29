@@ -35,6 +35,7 @@ AUTHORITY = "Autoridad de prueba"
 PK_ED25519 = 7
 KEY_ENCIPHERMENT = 32
 KEY_CERT_SIGN = 4
+FMT_PEM = 1
 PLAIN = 1
 OLD_ENCRYPTION = 1 << 1  # Triple DES, with SHA-1.
 OLDER_ENCRYPTION = 1 << 3  # RC2 of 40 bits.
@@ -57,7 +58,7 @@ KEYS = {
 FUNCTIONS: dict[str, tuple[type, ...]] = {
     "gnutls_x509_privkey_init": (NEW,),
     "gnutls_x509_privkey_generate": (HANDLE, c_int, c_uint, c_uint),
-    "gnutls_x509_crt_init": (NEW,),
+    "gnutls_x509_privkey_export2_pkcs8": (HANDLE, c_int, c_char_p, c_uint, DATUM),
     "gnutls_x509_crt_set_version": (HANDLE, c_uint),
     "gnutls_x509_crt_set_serial": (HANDLE, c_char_p, c_size_t),
     "gnutls_x509_crt_set_activation_time": (HANDLE, c_int64),
@@ -98,6 +99,14 @@ class MadeCertificate:
     def encoded(self) -> bytes:
         """The certificate as it is written (DER)."""
         return gnutls().encoded(self.certificate)
+
+    def as_text(self) -> bytes:
+        """The certificate, its key and the certificates of its authorities, in text (PEM), as OpenSSL takes them."""
+        written = [Datum() for _each in range(2 + len(self.authorities))]
+        gnutls().call("x509_privkey_export2_pkcs8", self.key, FMT_PEM, None, PLAIN, written[0])
+        for made, place in zip((self, *self.authorities), written[1:], strict=True):
+            gnutls().call("x509_crt_export2", made.certificate, FMT_PEM, place)
+        return b"".join(map(gnutls().taken, written))
 
 
 def make_certificate(  # noqa: PLR0913 (each thing a certificate may say)

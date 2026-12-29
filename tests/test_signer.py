@@ -21,10 +21,11 @@ from penfold.errors import (
     SigningError,
     UnknownKeyError,
 )
-from penfold.signing import signer
+from penfold.signing import process, signer
 from penfold.signing.cms import CmsSignature, is_good
 from penfold.signing.gnutls import GnutlsError, datum
 from penfold.signing.pkcs12 import open_certificate
+from penfold.signing.process import SigningProcess
 from penfold.signing.signer import Room, Signer, open_certificate_file
 from penfold.system import own_processes
 from tests.sample_certificates import (
@@ -236,11 +237,11 @@ def test_the_password_goes_nowhere_else(
     start = own_processes.start_own_module
 
     def started(module: str) -> "subprocess.Popen[bytes]":
-        process = start(module)
-        arguments.append(process.args)
-        return process
+        made = start(module)
+        arguments.append(made.args)
+        return made
 
-    monkeypatch.setattr(signer, "start_own_module", started)
+    monkeypatch.setattr(process, "start_own_module", started)
     caplog.set_level(logging.DEBUG)
     path = certificate_file(tmp_path / "ana.p12")
     with open_certificate_file(path, PASSWORD) as opened, pytest.raises(SigningError) as failed:
@@ -275,31 +276,31 @@ def test_once_closed_it_does_not_sign(ana: Signer, tmp_path: Path) -> None:
 
 def test_if_the_process_ends_penfold_does_not(ana: Signer, tmp_path: Path) -> None:
     room = file_to_sign(tmp_path / "file")
-    ana._worker._process.kill()
+    ana._process._process.kill()
     with pytest.raises(SigningError, match="ended"):
         ana.sign(room)
 
 
 def test_a_process_that_takes_too_long_is_stopped(ana: Signer, monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(signer._Worker, "_exchange", lambda worker, _request: worker._process.stdout.readline())
+    monkeypatch.setattr(SigningProcess, "_exchange", lambda asked, _request: asked._process.stdout.readline())
     with pytest.raises(SigningError, match="ended"):
-        ana._worker.ask({}, 0.1)
+        ana._process.ask({}, 0.1)
 
 
 def test_it_can_be_closed_from_another_thread_meanwhile(ana: Signer, monkeypatch: pytest.MonkeyPatch) -> None:
     waiting = threading.Event()
 
-    def exchange(worker: signer._Worker, _request: bytes) -> bytes:
+    def exchange(asked: SigningProcess, _request: bytes) -> bytes:
         waiting.set()
-        assert worker._process.stdout is not None
-        return worker._process.stdout.readline()
+        assert asked._process.stdout is not None
+        return asked._process.stdout.readline()
 
-    monkeypatch.setattr(signer._Worker, "_exchange", exchange)
+    monkeypatch.setattr(SigningProcess, "_exchange", exchange)
     errors: list[SigningError] = []
 
     def ask() -> None:
         try:
-            ana._worker.ask({}, 60)
+            ana._process.ask({}, 60)
         except SigningError as error:
             errors.append(error)
 
@@ -313,18 +314,18 @@ def test_it_can_be_closed_from_another_thread_meanwhile(ana: Signer, monkeypatch
 
 def test_the_process_ends_when_penfold_does(ana: Signer) -> None:
     """Also if it ends without warning: the system closes what it was writing to."""
-    process = ana._worker._process
-    assert process.stdin is not None
-    process.stdin.close()
-    assert process.wait(10) == 0
-    process.stdin = None
+    started = ana._process._process
+    assert started.stdin is not None
+    started.stdin.close()
+    assert started.wait(10) == 0
+    started.stdin = None
 
 
 def test_without_the_process_it_says_so(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     def fail(_module: str) -> None:
         raise OSError
 
-    monkeypatch.setattr(signer, "start_own_module", fail)
+    monkeypatch.setattr(process, "start_own_module", fail)
     with pytest.raises(SigningError, match="started"):
         open_certificate_file(plain_file(tmp_path / "ana.p12"))
 

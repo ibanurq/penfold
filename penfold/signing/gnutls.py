@@ -1,7 +1,7 @@
 """GnuTLS, the library that opens certificate files and makes signatures, as Python calls it (ctypes).
 
-Only the process apart that signs (worker.py) loads it. It is used to open a certificate file, sign, and build and
-check that same signature: never to connect, nor to decide whether a certificate can be trusted.
+Only the process apart that signs (worker.py) loads it. It is used to open a certificate file, read a certificate, sign,
+and build and check that same signature: never to connect, nor to decide whether a certificate can be trusted.
 
 What each function takes and returns is as GnuTLS's own headers say (gnutls.h, x509.h, abstract.h, pkcs12.h, pkcs7.h):
 a mistake there would not raise an error but break the process.
@@ -69,6 +69,10 @@ _FREE = CFUNCTYPE(None, c_void_p)
 _FUNCTIONS: dict[str, tuple[type | None, tuple[type, ...]]] = {
     "gnutls_strerror_name": (c_char_p, (c_int,)),
     # x509.h
+    "gnutls_x509_crt_init": (c_int, (NEW,)),
+    "gnutls_x509_crt_import": (c_int, (HANDLE, DATUM, c_int)),
+    "gnutls_x509_crt_get_pk_algorithm": (c_int, (HANDLE, NUMBER)),
+    "gnutls_x509_crt_check_issuer": (c_uint, (HANDLE, HANDLE)),
     "gnutls_x509_crt_export2": (c_int, (HANDLE, c_int, DATUM)),
     "gnutls_x509_crt_get_key_usage": (c_int, (HANDLE, NUMBER, NUMBER)),
     # pkcs12.h
@@ -93,6 +97,8 @@ _FUNCTIONS: dict[str, tuple[type | None, tuple[type, ...]]] = {
     ),
     "gnutls_privkey_get_pk_algorithm": (c_int, (HANDLE, NUMBER)),
     "gnutls_privkey_sign_hash2": (c_int, (HANDLE, c_int, c_uint, DATUM, DATUM)),
+    # crypto.h
+    "gnutls_encode_rs_value": (c_int, (DATUM, DATUM, DATUM)),
     # pkcs7.h
     "gnutls_pkcs7_init": (c_int, (NEW,)),
     "gnutls_pkcs7_import": (c_int, (HANDLE, DATUM, c_int)),
@@ -166,6 +172,16 @@ class Gnutls:
         value = given.value()
         self._free(given.data)
         return value
+
+    def certificate(self, encoded: bytes) -> c_void_p:
+        """A certificate, from how it is written (DER).
+
+        Raises:
+            GnutlsError: it could not be read.
+        """
+        read = self.new("x509_crt")
+        self.call("x509_crt_import", read, datum(encoded), FMT_DER)
+        return read
 
     def encoded(self, certificate: c_void_p) -> bytes:
         """A certificate as it is written (DER).

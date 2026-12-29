@@ -1,5 +1,6 @@
 install_data(
   '__init__.py',
+  'certificate_stores.py',
   'diagnostics.py',
   'file_types.py',
   'files.py',
@@ -8,6 +9,7 @@ install_data(
   'folders.py',
   'fonts.py',
   'localization.py',
+  'nss.py',
   'opening.py',
   'own_processes.py',
   'programs.py',

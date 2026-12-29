@@ -90,6 +90,14 @@ def models_folder(tmp_path_factory: pytest.TempPathFactory, monkeypatch: pytest.
     return path
 
 
+@pytest.fixture(autouse=True)
+def no_stored_certificates(monkeypatch: pytest.MonkeyPatch) -> None:
+    """No certificates kept by the system: never the user's own, which no test may look at."""
+    from penfold.signing import signer
+
+    monkeypatch.setattr(signer, "certificate_stores", list)
+
+
 @pytest.fixture
 def fake_downloads(monkeypatch: pytest.MonkeyPatch) -> list["FakeDownload"]:
     """Downloads of languages that the test moves on by hand, never connecting; returns those made, in order."""

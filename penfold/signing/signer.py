@@ -1,17 +1,16 @@
-"""A certificate ready to sign: its file opened in a process apart (worker.py), which keeps the key.
+"""A certificate ready to sign: opened in a process apart (worker.py), which has its key or asks the system for it.
 
-Penfold gives that process the certificate file and its password, and does not keep them: only what the certificate
-says of itself comes back. The process lasts until the certificate is closed.
+It comes from a file, or it is one of those the system keeps for the user, which find_certificates() lists. Penfold
+gives that process the password, and the file, and does not keep them: only what the certificate says of itself comes
+back. The process lasts until the certificate is closed.
 """
 
-import json
-import subprocess
-import threading
+import logging
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
 from types import TracebackType
-from typing import Any, Self
+from typing import Self
 
 from penfold.document.signatures import Certificate, read_certificate
 from penfold.errors import (
@@ -24,18 +23,18 @@ from penfold.errors import (
     SigningError,
     UnknownKeyError,
 )
-from penfold.signing.pkcs12 import Problem
-from penfold.system.own_processes import start_own_module
+from penfold.signing.opened import Problem
+from penfold.signing.process import SigningProcess
+from penfold.system.certificate_stores import certificate_stores
 
-WORKER = "penfold.signing.worker"
+logger = logging.getLogger(__name__)
+
 # A certificate file has a few thousand bytes: a larger one, chosen by mistake, is not read.
 LARGEST_CERTIFICATE_FILE = 10_000_000
-# How long the process may take, in seconds: to open a certificate file (tenths of a second, but the file itself says
-# how much work checking its password is), and to sign (a very large PDF, on a slow disk).
+# How long the process may take, in seconds: to open a certificate file or a store (tenths of a second, but the file
+# itself says how much work checking its password is), and to sign (a very large PDF, on a slow disk).
 OPENING_WAIT = 60
 SIGNING_WAIT = 600
-# How long it may take to end once it is stopped.
-ENDING_WAIT = 10
 
 PROBLEMS: dict[Problem, type[CertificateFileError]] = {
     Problem.UNREADABLE: CertificateFileError,
@@ -68,9 +67,9 @@ class Room:
 class Signer:
     """A certificate, with its key in a process apart. It has to be closed (or used in a "with")."""
 
-    def __init__(self, worker: "_Worker", certificate: Certificate) -> None:
+    def __init__(self, process: SigningProcess, certificate: Certificate) -> None:
         """Take the process that has the key, and what the certificate says of itself."""
-        self._worker = worker
+        self._process = process
         self.certificate = certificate
 
     def __enter__(self) -> Self:
@@ -86,7 +85,7 @@ class Signer:
     @property
     def is_closed(self) -> bool:
         """Whether it can no longer sign: it was closed, or its process ended by itself."""
-        return self._worker.has_ended
+        return self._process.has_ended
 
     def sign(self, room: Room) -> bytes:
         """The signature of a PDF, to be written in its place.
@@ -94,7 +93,7 @@ class Signer:
         Raises:
             SigningError: it could not be signed.
         """
-        return bytes.fromhex(self._worker.ask({"action": "sign", **room.request()}, SIGNING_WAIT)["signature"])
+        return bytes.fromhex(self._process.ask({"action": "sign", **room.request()}, SIGNING_WAIT)["signature"])
 
     def is_signed(self, room: Room) -> bool:
         """Whether a PDF has in its place the signature of this certificate, and it is that of the rest of the file.
@@ -102,80 +101,11 @@ class Signer:
         Raises:
             SigningError: it could not be told.
         """
-        return self._worker.ask({"action": "check", **room.request()}, SIGNING_WAIT)["good"] is True
+        return self._process.ask({"action": "check", **room.request()}, SIGNING_WAIT)["good"] is True
 
     def close(self) -> None:
         """End the process, and the key with it; also while it signs, from another thread, which then fails."""
-        self._worker.stop()
-
-
-class _Worker:
-    """The process apart, from here: what it is asked, one thing at a time, and its end."""
-
-    def __init__(self) -> None:
-        """Start it.
-
-        Raises:
-            SigningError: it could not be started.
-        """
-        try:
-            self._process = start_own_module(WORKER)
-        except OSError as error:
-            raise SigningError("The process that signs could not be started") from error
-        self._in_use = threading.Lock()
-        # Whether it ended: it was stopped, took too long or failed.
-        self.has_ended = False
-
-    def ask(self, request: dict[str, object], wait: float) -> dict[str, Any]:
-        """The answer to a request; the process is stopped if it takes longer than these seconds.
-
-        Raises:
-            SigningError: it failed, or it was stopped.
-        """
-        with self._in_use:
-            if self.has_ended:
-                raise SigningError("The certificate is closed")
-            too_long = threading.Timer(wait, self._process.kill)
-            too_long.start()
-            try:
-                line = self._exchange(json.dumps(request).encode() + b"\n")
-            finally:
-                too_long.cancel()
-            if not line:
-                raise SigningError(self._end())
-        answer: dict[str, Any] = json.loads(line)
-        if "error" in answer:
-            raise SigningError(answer["error"])
-        return answer
-
-    def stop(self) -> None:
-        """End the process, whatever it is doing."""
-        self._process.kill()
-        with self._in_use:
-            if not self.has_ended:
-                self._end()
-
-    def _exchange(self, request: bytes) -> bytes:
-        """Write a line to the process and read its answer; nothing if it has ended."""
-        requests, answers = self._process.stdin, self._process.stdout
-        if requests is None or answers is None:
-            return b""
-        try:
-            requests.write(request)
-            requests.flush()
-            return answers.readline()
-        except OSError:
-            return b""
-
-    def _end(self) -> str:
-        """Make sure the process ends; how it did, with what it said of its faults."""
-        self.has_ended = True
-        self._process.kill()
-        try:
-            _answers, said = self._process.communicate(timeout=ENDING_WAIT)
-        except (OSError, subprocess.TimeoutExpired):
-            said = b""
-        return f"The process that signs ended ({self._process.returncode}) {said.decode(errors='replace').strip()}"
+        self._process.stop()
 
 
 def open_certificate_file(path: Path, password: str = "") -> Signer:
@@ -193,30 +123,114 @@ def open_certificate_file(path: Path, password: str = "") -> Signer:
         data = path.read_bytes()
     except OSError as error:
         raise CertificateFileError from error
-    worker = _Worker()
-    try:
-        return Signer(worker, _open(worker, data, password))
-    except BaseException:
-        worker.stop()
-        raise
+    return _opened({"action": "open", "file": data.hex(), "password": password})
 
 
-def _open(worker: _Worker, data: bytes, password: str) -> Certificate:
-    """Have the process open a certificate file; what the certificate that signs says of itself.
+@dataclass(frozen=True)
+class FoundCertificate:
+    """A certificate for signing that the system keeps for the user.
+
+    Attributes:
+        certificate: what it says of itself.
+        encoded: it, as it is written (DER).
+        store: where it is (certificate_stores).
+        is_locked: whether its store has a password, which has to be given to sign.
+        problem: why it cannot sign, if it cannot.
+    """
+
+    certificate: Certificate
+    encoded: bytes
+    store: str
+    is_locked: bool
+    problem: CertificateFileError | None
+
+
+def find_certificates() -> list[FoundCertificate]:
+    """The certificates for signing that the system keeps for the user: first those that can sign, and the longest.
+
+    One that is in several stores is given once. A store that cannot be read is left out: it is only logged.
+    """
+    found: dict[bytes, FoundCertificate] = {}
+    for store in certificate_stores():
+        try:
+            certificates = _certificates_in(store)
+        except SigningError as error:
+            logger.warning("The certificates of a store could not be read: %s", error)
+            continue
+        for each in certificates:
+            before = found.get(each.encoded)
+            if before is None or (before.is_locked and not each.is_locked):
+                found[each.encoded] = each
+    return sorted(found.values(), key=_how_soon_to_show)
+
+
+def _how_soon_to_show(found: FoundCertificate) -> tuple[bool, float, str]:
+    """What to sort the certificates by: whether they can sign, until when, and their holder."""
+    until = found.certificate.valid_until
+    return found.problem is not None, float("inf") if until is None else -until.timestamp(), found.certificate.holder
+
+
+def _certificates_in(store: str) -> list[FoundCertificate]:
+    """The certificates for signing of a store, which a process apart opens: if it is damaged, only that one fails.
+
+    Raises:
+        SigningError: it cannot be read.
+    """
+    with SigningProcess() as process:
+        answer = process.ask({"action": "find", "store": store}, OPENING_WAIT)
+    found = []
+    for written, is_known_key in answer["certificates"]:
+        encoded = bytes.fromhex(written)
+        certificate = read_certificate(encoded)
+        if certificate is not None:
+            problem = _out_of_time(certificate) if is_known_key else UnknownKeyError()
+            found.append(FoundCertificate(certificate, encoded, store, answer["locked"], problem))
+    return found
+
+
+def open_found_certificate(found: FoundCertificate, password: str = "") -> Signer:
+    """Open a certificate of those the system keeps, to sign with it.
+
+    Without a password, one that needs it raises CertificatePasswordError.
+
+    Raises:
+        CertificateFileError: it cannot be used to sign; its subclasses say why.
+        SigningError: the process that signs failed, or the certificate is no longer where it was.
+    """
+    return _opened(
+        {"action": "open-found", "store": found.store, "certificate": found.encoded.hex(), "password": password}
+    )
+
+
+def _opened(request: dict[str, object]) -> Signer:
+    """The certificate that a process apart opens, as a request asks.
 
     Raises:
         CertificateFileError: it cannot be used to sign; its subclasses say why.
         SigningError: the process failed.
     """
-    answer = worker.ask({"action": "open", "file": data.hex(), "password": password}, OPENING_WAIT)
-    if "problem" in answer:
-        raise PROBLEMS[Problem(answer["problem"])]
-    certificate = read_certificate(bytes.fromhex(answer["certificates"][0]))
-    if certificate is None:
-        raise CertificateFileError
+    process = SigningProcess()
+    try:
+        answer = process.ask(request, OPENING_WAIT)
+        if "problem" in answer:
+            raise PROBLEMS[Problem(answer["problem"])]
+        certificate = read_certificate(bytes.fromhex(answer["certificates"][0]))
+        if certificate is None:
+            raise CertificateFileError
+        problem = _out_of_time(certificate)
+        if problem is not None:
+            raise problem
+    except BaseException:
+        process.stop()
+        raise
+    return Signer(process, certificate)
+
+
+def _out_of_time(certificate: Certificate) -> CertificateFileError | None:
+    """Why a certificate cannot sign now, if its time is over or has not come."""
     now = datetime.now(UTC)
     if certificate.valid_until is not None and certificate.valid_until < now:
-        raise ExpiredCertificateError(certificate.valid_until)
+        return ExpiredCertificateError(certificate.valid_until)
     if certificate.valid_from is not None and certificate.valid_from > now:
-        raise FutureCertificateError(certificate.valid_from)
-    return certificate
+        return FutureCertificateError(certificate.valid_from)
+    return None
