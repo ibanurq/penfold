@@ -10,6 +10,7 @@ import pikepdf
 import pytest
 from gi.repository import Adw, Gio, GLib, Gtk
 
+from penfold import config
 from penfold.document.annotations import Kind, new_annotation
 from penfold.document.commands.annotations import AddAnnotations
 from penfold.document.commands.protection import ChangeProtectionAndView
@@ -31,7 +32,7 @@ from penfold.signing.signed_copy import SigningPlan
 from penfold.signing.signer import FoundCertificate, Signer
 from tests.gtk_helpers import process_pending_events, wait_until
 from tests.sample_certificates import AUTHORITY, HOLDER, plain_file
-from tests.sample_pdfs import make_pdf, make_pdf_with_permissions
+from tests.sample_pdfs import OWNER_PASSWORD, USER_PASSWORD, make_pdf, make_pdf_with_password, make_pdf_with_permissions
 from tests.sample_signatures import sign_pdf
 from tests.test_document_window import action_enabled, open_and_wait, window
 from tests.test_open_windows import toasts_of
@@ -96,6 +97,15 @@ def shown(window: "PenfoldWindow", tmp_path: Path) -> "PenfoldWindow":
     """The window with a document that can be signed."""
     open_and_wait(window, make_pdf(tmp_path / "contract.pdf"))
     return window
+
+
+@pytest.fixture
+def settings() -> Iterator[Gio.Settings]:
+    """Penfold's settings, with "Respect Permissions" turned back on afterwards."""
+    settings = Gio.Settings(schema_id=config.APP_ID)
+    yield settings
+    settings.reset("respect-permissions")
+    process_pending_events()
 
 
 @pytest.fixture
@@ -678,25 +688,63 @@ def test_cancelling_while_it_is_signed_stops_it(
 # When it is offered.
 
 
-def test_it_is_off_for_what_cannot_be_signed(window: "PenfoldWindow", tmp_path: Path) -> None:
+def test_it_is_off_for_what_cannot_be_signed(window: "PenfoldWindow", tmp_path: Path, settings: Gio.Settings) -> None:
     assert not action_enabled(window, "sign")
     for path, can_be_signed in (
         (make_pdf(tmp_path / "blank.pdf"), True),
         (sign_pdf(make_pdf(tmp_path / "signed.pdf"), certification=2), True),
         (sign_pdf(make_pdf(tmp_path / "closed.pdf"), certification=1), False),
+        (make_pdf_with_permissions(tmp_path / "open.pdf", "modify_annotation", "modify_other"), True),
         (make_pdf_with_permissions(tmp_path / "locked.pdf", "print_highres"), False),
     ):
         open_and_wait(window, path)
         assert action_enabled(window, "sign") == can_be_signed
+    settings.set_boolean("respect-permissions", False)
+    process_pending_events()
+    assert action_enabled(window, "sign")
 
 
-def test_setting_a_password_turns_it_off(window: "PenfoldWindow", tmp_path: Path) -> None:
-    open_and_wait(window, make_pdf(tmp_path / "contract.pdf"))
+def test_a_password_is_not_asked_for_again_to_go_on_with_the_copy(
+    window: "PenfoldWindow", tmp_path: Path, choosers: list[FakeChooser], ana: Path
+) -> None:
+    """Neither the one the document was opened with, nor one just set."""
+    permissions = ("modify_annotation", "modify_other")
+    document = OpenDocument.open(make_pdf_with_password(tmp_path / "secret.pdf", *permissions), USER_PASSWORD)
+    assert window.show_document(document)
+    for password in (USER_PASSWORD, "1234"):
+        if password != USER_PASSWORD:
+            document = OpenDocument.open(make_pdf(tmp_path / "contract.pdf"))
+            assert window.show_document(document)
+            document.execute(ChangeProtectionAndView(document, protection=Protection(password, "")))
+        process_pending_events()
+        dialog = sign_dialog(window)
+        load(dialog, choosers, ana)
+        dialog.sign_button.emit("clicked")
+        choosers[-1].choose(tmp_path / "copy.pdf")
+        wait_until(lambda document=document: window.document is not document)  # type: ignore[misc]
+        assert window.document is not None
+        assert (window.document.path, len(window.document.signatures)) == (tmp_path / "copy.pdf", 1)
+        assert window.document.protection.opening_password == password
+        wait_until(lambda: window.get_visible_dialog() is None)
+
+
+def test_who_knows_the_permissions_password_still_does_with_the_copy(
+    window: "PenfoldWindow", tmp_path: Path, choosers: list[FakeChooser], ana: Path
+) -> None:
+    """It can be signed again, though its permissions do not let others."""
+    open_and_wait(window, make_pdf_with_permissions(tmp_path / "locked.pdf", "print_highres"))
     document = window.document
     assert document is not None
-    document.execute(ChangeProtectionAndView(document, protection=Protection("1234", "1234")))
-    assert not action_enabled(window, "sign")
-    document.undo()
+    assert document.unlock_protection(OWNER_PASSWORD)
+    process_pending_events()
+    dialog = sign_dialog(window)
+    load(dialog, choosers, ana)
+    dialog.sign_button.emit("clicked")
+    choosers[-1].choose(tmp_path / "copy.pdf")
+    wait_until(lambda: window.document is not document)
+    assert window.document is not None
+    assert (window.document.path, window.document.opened_by_owner) == (tmp_path / "copy.pdf", True)
+    assert window.document.protection == Protection("", OWNER_PASSWORD, window.document.protection.allowed)
     assert action_enabled(window, "sign")
 
 

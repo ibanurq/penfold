@@ -15,6 +15,7 @@ from gi.repository import Adw, Gdk, Gio, GLib, GObject, Gtk
 
 from penfold import config
 from penfold.document.document import OpenDocument
+from penfold.document.protection import Protection
 from penfold.document.signatures import Signature
 from penfold.errors import DocumentOpenError, PasswordRequiredError, PenfoldError
 from penfold.ui.dialogs.merge_dialog import PdfsToMerge, PenfoldMergeDialog
@@ -82,9 +83,9 @@ class DocumentOpening:
         window.present()
         window.document_opening.open_file(path)
 
-    def _open(self, path: Path, show: Callable[[OpenDocument], bool]) -> bool:
+    def _open(self, path: Path, show: Callable[[OpenDocument], bool], password: str = "") -> bool:
         try:
-            document = OpenDocument.open(path)
+            document = OpenDocument.open(path, password)
         except PasswordRequiredError:
             self._ask_password(path, show)
             return False
@@ -93,12 +94,19 @@ class DocumentOpening:
             return False
         return show(document)
 
-    def go_on_with(self, copy: Path) -> bool:
+    def go_on_with(self, copy: Path, protection: Protection) -> bool:
         """Show, instead of the document shown, a copy just made of it with its changes, where it was being read.
 
-        Return True; if the copy cannot be opened, say so and keep what was shown.
+        It is opened with the passwords it was made with, as far as they are known. Return True; if the copy cannot be
+        opened, say so and keep what was shown.
         """
-        return self._open(copy, lambda document: self._window.show_document(document, goes_on=True))
+
+        def show(document: OpenDocument) -> bool:
+            if protection.permissions_password:
+                document.unlock_protection(protection.permissions_password)
+            return self._window.show_document(document, goes_on=True)
+
+        return self._open(copy, show, protection.password)
 
     def _show_in_new_window(self, document: OpenDocument) -> bool:
         application = self._window.get_application()

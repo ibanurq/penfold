@@ -65,8 +65,8 @@ class PageActions:
 
         A PDF that does not allow assembling it has all of them off. A signed PDF too, but for extracting. Recognizing
         text changes the content of the pages, and so does reducing the size: a PDF that does not allow it (and a signed
-        one) has both off; recognizing from the thumbnails needs pages selected. Signing does not depend on what the PDF
-        allows, but on what those who signed it before do (OpenDocument.can_be_signed).
+        one) has both off; recognizing from the thumbnails needs pages selected. Signing depends too on what those who
+        signed it before allow (OpenDocument.can_be_signed).
         """
         window = self._window
         document = window.document

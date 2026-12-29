@@ -61,6 +61,7 @@ class Worker:
             "add-timestamp": self._add_timestamp,
             "check-timestamp": self._check_timestamp,
             "check": self._check,
+            "encrypt": self._encrypt,
         }
         try:
             return actions[request["action"]](request)
@@ -125,6 +126,14 @@ class Worker:
         signature = _written_signature(request)
         with _covered(request) as covered:
             return {"good": is_good(self._gnutls, signature, self._opened().chain[0], covered)}
+
+    def _encrypt(self, request: Message) -> Message:
+        """The "data" encrypted with AES, with its "key" and the block that goes "first" (document/encryption.py).
+
+        It is for what signing adds to an encrypted PDF: no certificate has to be open.
+        """
+        key, first, data = (bytes.fromhex(request[part]) for part in ("key", "first", "data"))
+        return {"encrypted": self._gnutls.encrypted(key, first, data).hex()}
 
     def _opened(self) -> OpenedCertificate:
         if self._certificate is None:

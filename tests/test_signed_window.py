@@ -4,6 +4,7 @@ from collections.abc import Callable, Iterator
 from pathlib import Path
 from typing import TYPE_CHECKING
 
+import pikepdf
 import pytest
 from gi.repository import Gio
 
@@ -11,7 +12,7 @@ from penfold import config
 from penfold.document.annotations import Kind, new_annotation
 from penfold.document.commands.annotations import AddAnnotations
 from tests.gtk_helpers import process_pending_events, wait_until
-from tests.sample_pdfs import make_pdf, make_signed_pdf
+from tests.sample_pdfs import allowing, make_pdf, make_signed_pdf
 from tests.sample_signatures import sign_pdf
 from tests.test_document_window import action_enabled, open_and_wait, window
 from tests.test_form_layer import ChosenFile
@@ -121,6 +122,25 @@ def test_what_those_who_signed_do_not_allow_is_said_and_off(
         assert enabled(window, CHANGING) == {False}
         assert enabled(window, KEPT) == {True}
         assert action_enabled(window, "save") == (annotating and saving_over)
+
+
+@pytest.mark.parametrize(
+    ("permissions", "allowed"), [(("modify_annotation", "modify_other"), True), (("print_highres",), False)]
+)
+def test_a_signed_pdf_with_permissions_can_only_be_signed(
+    permissions: tuple[str, ...], allowed: bool, window: "PenfoldWindow", tmp_path: Path, settings: Gio.Settings
+) -> None:
+    """If its permissions let, or they are not respected; its annotations cannot be saved behind what was signed yet."""
+    path = sign_pdf(make_pdf(tmp_path / "signed.pdf"))
+    with pikepdf.open(path, allow_overwriting_input=True) as pdf:
+        pdf.save(path, encryption=pikepdf.Encryption(owner="owner", user="", allow=allowing(*permissions)))
+    assert open_and_wait(window, path)
+    for respecting in (True, False):
+        settings.set_boolean("respect-permissions", respecting)
+        process_pending_events()
+        can_be_signed = allowed or not respecting
+        assert window.signatures_banner.get_title() == (SIGNING if can_be_signed else NOTHING_ALLOWED)
+        assert (action_enabled(window, "annotate"), action_enabled(window, "sign")) == (False, can_be_signed)
 
 
 def with_something_behind(path: Path) -> Path:

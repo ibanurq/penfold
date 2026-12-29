@@ -100,17 +100,17 @@ class DocumentSigning:
             # Once stopped, nobody waits for the copy any more: whoever waits to close the document goes on.
             written(error is None or self._is_stopped)
             if not self._is_stopped:
-                self._on_finished(target, server, error)
+                self._on_finished(plan, server, error)
             return GLib.SOURCE_REMOVE
 
         threading.Thread(target=work, name="penfold-sign", daemon=True).start()
 
-    def _on_finished(self, target: Path, server: TimestampServer | None, error: SigningError | None) -> None:
+    def _on_finished(self, plan: SigningPlan, server: TimestampServer | None, error: SigningError | None) -> None:
         """Go on with the copy, or say what went wrong."""
         if error is None:
-            self._on_signed(target)
+            self._on_signed(plan)
         elif server is not None and isinstance(error, NoTimestampAnswerError | InvalidTimestampError):
-            self._on_no_timestamp(target, server, error)
+            self._on_no_timestamp(plan.saving.target, server, error)
         else:
             self._on_failed(error)
 
@@ -144,10 +144,10 @@ class DocumentSigning:
         question.connect("response", answered)
         question.present(self._window)
 
-    def _on_signed(self, copy: Path) -> None:
+    def _on_signed(self, plan: SigningPlan) -> None:
         """Go on with the signed copy, and say so."""
         self._dialog.force_close()
-        if self._window.document_opening.go_on_with(copy):
+        if self._window.document_opening.go_on_with(plan.saving.target, plan.protection):
             self._window.toast_overlay.add_toast(Adw.Toast(title=_("Document signed")))
 
 

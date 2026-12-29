@@ -10,7 +10,7 @@ It runs in a worker thread: the main thread takes a SigningPlan and keeps workin
 import logging
 import shutil
 import tempfile
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from datetime import datetime
 from pathlib import Path
 from typing import Self
@@ -19,6 +19,7 @@ import pikepdf
 
 from penfold.document.appending import ObjectId, append_changes, can_append, check_appended, check_undamaged
 from penfold.document.document import OpenDocument
+from penfold.document.protection import Protection
 from penfold.document.saving import SavePlan, put_in_place, save
 from penfold.errors import InvalidTimestampError, SigningError
 from penfold.signing.checks import check_only_signed
@@ -37,11 +38,13 @@ class SigningPlan:
         saving: how the document is written, to the file of the signed copy.
         is_as_opened: nothing was changed in the document since it was opened: its file is signed as it is.
         limit: the level of changes that the signature allows afterwards (signature_limits.py); None for no limit.
+        protection: the passwords and the permissions of the document, which its signed copy keeps.
     """
 
     saving: SavePlan
     is_as_opened: bool
     limit: int | None = None
+    protection: Protection = field(default_factory=Protection)
 
     @classmethod
     def take(cls, document: OpenDocument, target: Path, limit: int | None = None) -> Self:
@@ -56,7 +59,7 @@ class SigningPlan:
         if limit is not None and document.signed:
             message = "only the first signature of a document limits its changes"
             raise ValueError(message)
-        return cls(document.save_plan(target), document.is_as_opened, limit)
+        return cls(document.save_plan(target), document.is_as_opened, limit, document.protection)
 
 
 def sign_document(plan: SigningPlan, signer: Signer, ask: AskServer | None = None) -> None:
@@ -72,7 +75,7 @@ def sign_document(plan: SigningPlan, signer: Signer, ask: AskServer | None = Non
         with tempfile.TemporaryDirectory(prefix="penfold-") as folder:
             unsigned = Path(folder) / "unsigned.pdf"
             _write_unsigned(plan, unsigned)
-            put_in_place(target, lambda temporary: _write_signed(unsigned, temporary, signer, plan.limit, ask))
+            put_in_place(target, lambda temporary: _write_signed(plan, unsigned, temporary, signer, ask))
     except SigningError:
         raise
     except Exception as error:
@@ -96,7 +99,7 @@ def _write_unsigned(plan: SigningPlan, unsigned: Path) -> None:
         opened = saving.sources[0]
         with pikepdf.open(opened.path, password=opened.password) as pdf:
             check_undamaged(opened.path, pdf)
-        if plan.is_as_opened and can_append(opened.path):
+        if plan.is_as_opened and can_append(opened.path, opened.password):
             shutil.copyfile(opened.path, unsigned)
             return
     failed = save(saving)
@@ -105,8 +108,8 @@ def _write_unsigned(plan: SigningPlan, unsigned: Path) -> None:
         raise SigningError(message)
 
 
-def _write_signed(unsigned: Path, written: Path, signer: Signer, limit: int | None, ask: AskServer | None) -> None:
-    """Write a PDF signed, and check it.
+def _write_signed(plan: SigningPlan, unsigned: Path, written: Path, signer: Signer, ask: AskServer | None) -> None:
+    """Write signed the PDF that has the document as it is going to be signed, and check it.
 
     Raises:
         InvalidTimestampError: the timestamp does not fit.
@@ -115,9 +118,13 @@ def _write_signed(unsigned: Path, written: Path, signer: Signer, limit: int | No
         OSError: a file cannot be read or written.
         pikepdf.PdfError: a file cannot be read as a PDF.
     """
-    blank, moment = Blank(), datetime.now().astimezone()
+    blank, moment, password = Blank(), datetime.now().astimezone(), plan.protection.password
     rewritten: frozenset[ObjectId] = append_changes(
-        unsigned, written, lambda pdf: add_signature(pdf, blank, moment, limit)
+        unsigned,
+        written,
+        lambda pdf: add_signature(pdf, blank, moment, plan.limit),
+        password,
+        signer.encrypt,
     )
     room = _write_places(written, unsigned.stat().st_size, blank)
     signature = signer.sign(room, ask).hex().encode()
@@ -130,8 +137,8 @@ def _write_signed(unsigned: Path, written: Path, signer: Signer, limit: int | No
         file.seek(room.start + 1)
         # The room left over is of zeros, as the standard says (12.8.3.3).
         file.write(signature.ljust(size, b"0"))
-    check_appended(unsigned, written)
-    check_only_signed(unsigned, written, rewritten, limit)
+    check_appended(unsigned, written, password)
+    check_only_signed(unsigned, written, rewritten, plan.limit, password)
     if not signer.is_signed(room):
         message = f"the signature of {written} is not good"
         raise SigningError(message)

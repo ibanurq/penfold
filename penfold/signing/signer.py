@@ -117,6 +117,15 @@ class Signer:
         """
         return self._process.ask({"action": "check", **room.request()}, SIGNING_WAIT)["good"] is True
 
+    def encrypt(self, key: bytes, first: bytes, data: bytes) -> bytes:
+        """Encrypt with AES what is added to a PDF with a password (an AesCbc of document/encryption.py).
+
+        Raises:
+            SigningError: it could not be done.
+        """
+        parts = {"key": key.hex(), "first": first.hex(), "data": data.hex()}
+        return bytes.fromhex(self._process.ask({"action": "encrypt", **parts}, SIGNING_WAIT)["encrypted"])
+
     def close(self) -> None:
         """End the process, and the key with it; also while it signs, from another thread, which then fails."""
         self._process.stop()

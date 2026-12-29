@@ -687,8 +687,6 @@ class PenfoldWindow(Adw.ApplicationWindow):
             self.document_view.form_changed()
         if Change.ATTACHMENTS in changes:
             self.attachments_view.attachments_changed()
-        if Change.PROTECTION in changes:
-            self.page_actions.update_actions()  # With a password, it cannot be signed.
         if Change.PERMISSIONS in changes:
             self.page_actions.update_actions()
             self.document_saving.update_actions()
@@ -696,6 +694,7 @@ class PenfoldWindow(Adw.ApplicationWindow):
             self.annotating.update_actions()
             self.attachment_editing.update_actions()
             self.document_view.permissions_changed()
+            self._signed_notice.update()
 
     def _on_respect_permissions_changed(self, settings: Gio.Settings, key: str) -> None:
         """Turning "Respect Permissions" on or off applies at once: the lock and the tools follow."""

@@ -17,7 +17,6 @@ from tests.sample_pdfs import (
     make_linearized_pdf,
     make_pdf,
     make_pdf_with_password,
-    make_pdf_with_permissions,
     write_by_hand,
 )
 
@@ -248,13 +247,9 @@ def test_the_zeros_after_a_signature_are_gone_through_at_once(tmp_path: Path) ->
     append_changes(path, tmp_path / "noted.pdf", add_note("Hello"))
 
 
-def encrypted(folder: Path) -> Path:
+def with_a_password(folder: Path) -> Path:
+    """Without its password, which is not given (see test_encryption.py)."""
     return make_pdf_with_password(folder / "encrypted.pdf")
-
-
-def with_permissions(folder: Path) -> Path:
-    """Encrypted too, though it opens without a password."""
-    return make_pdf_with_permissions(folder / "permissions.pdf", "modify_annotation")
 
 
 def hybrid(folder: Path) -> Path:
@@ -313,8 +308,7 @@ def wrongly_sized(folder: Path) -> Path:
 @pytest.mark.parametrize(
     "make",
     [
-        encrypted,
-        with_permissions,
+        with_a_password,
         hybrid,
         hybrid_before,
         something_after_the_end,

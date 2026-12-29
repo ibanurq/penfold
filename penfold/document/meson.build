@@ -12,6 +12,7 @@ install_data(
   'conversations.py',
   'destinations.py',
   'document.py',
+  'encryption.py',
   'extracting.py',
   'fonts.py',
   'form_filling.py',

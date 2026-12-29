@@ -4,10 +4,11 @@ The standard calls it an incremental update (ISO 32000-1, 7.5.6): the objects th
 after the end of the file, with a section of the cross-reference table that says where they are and names the section
 before it. It is how a signed PDF is saved: a signature covers exact bytes of the file, and they are all still there.
 
-Not every PDF can be changed safely in this way. One that is encrypted, that pikepdf has to repair, that mixes the two
-kinds of cross-reference sections (a hybrid) or that does not end as it should is told apart (can_append) and left as it
-is. An object no longer used stays in the file, as anything the file had; it is not marked as free, which other readers
-take for a damaged file.
+Not every PDF can be changed safely in this way. One that pikepdf has to repair, that mixes the two kinds of
+cross-reference sections (a hybrid) or that does not end as it should is told apart (can_append) and left as it is. What
+is added to one that is encrypted is encrypted too (encryption.py), and whoever changes it gives what does it. An object
+no longer used stays in the file, as anything the file had; it is not marked as free, which other readers take for a
+damaged file.
 """
 
 import copy
@@ -23,6 +24,7 @@ from pathlib import Path
 
 import pikepdf
 
+from penfold.document.encryption import AesCbc, Encryption, encryption_methods
 from penfold.errors import AppendError
 
 # An object of a PDF, by its number and its generation.
@@ -62,13 +64,13 @@ COPY_SIZE = 1024 * 1024
 logger = logging.getLogger(__name__)
 
 
-def can_append(path: Path) -> bool:
-    """Whether a PDF can be changed by only adding to its file; every object of it is read to know.
+def can_append(path: Path, password: str = "") -> bool:
+    """Whether a PDF, opened with a password, can be changed by only adding to its file; all of it is read to know.
 
     Whatever goes wrong, it cannot: it may still be read.
     """
     try:
-        with open_as_it_is(path) as pdf:
+        with open_as_it_is(path, password) as pdf:
             _check_source(path, pdf)
     except (AppendError, pikepdf.PdfError, pikepdf.PasswordError, OSError) as error:
         logger.info("Not to be changed: %s", error)
@@ -79,30 +81,43 @@ def can_append(path: Path) -> bool:
     return True
 
 
-def open_as_it_is(path: Path) -> pikepdf.Pdf:
+def open_as_it_is(path: Path, password: str = "") -> pikepdf.Pdf:
     """Open a PDF without copying to its pages what they inherit from the page tree, as pikepdf does.
 
     What it copies are new objects, that no file has, and the pages would refer to them once written.
     """
-    return pikepdf.open(path, inherit_page_attributes=False)
+    return pikepdf.open(path, password=password, inherit_page_attributes=False)
 
 
-def append_changes(source: Path, target: Path, change: Callable[[pikepdf.Pdf], object]) -> frozenset[ObjectId]:
+def append_changes(
+    source: Path, target: Path, change: Callable[[pikepdf.Pdf], object], password: str = "", aes: AesCbc | None = None
+) -> frozenset[ObjectId]:
     """Write to target the file of source, byte for byte, and behind it what change changes in its PDF.
 
     A change that changes nothing leaves target as an exact copy. Return the objects source had that are written again.
+
+    Args:
+        source: the PDF to change.
+        target: the file to write.
+        change: what changes it, once opened.
+        password: what opens it, if it needs it.
+        aes: what encrypts with AES, for a PDF that is encrypted: without it, one cannot be changed.
 
     Raises:
         AppendError: the PDF cannot be changed safely in this way.
         OSError: a file cannot be read or written.
         pikepdf.PdfError: the PDF cannot be read; whatever change raises, too.
     """
-    with open_as_it_is(source) as pdf:
+    with open_as_it_is(source, password) as pdf:
+        if pdf.is_encrypted and aes is None:
+            message = f"{source} is encrypted"
+            raise AppendError(message)
         last = _check_source(source, pdf)
         named = _named_numbers(source, pdf)
         # The number pikepdf gives to the next object made.
         free = pdf.make_indirect(pikepdf.Dictionary()).objgen[0]
-    with open_as_it_is(source) as pdf:
+    with open_as_it_is(source, password) as pdf:
+        encryption = None if aes is None or not pdf.is_encrypted else Encryption(pdf, aes)
         for _number in range(free, _last_taken(int(pdf.trailer.Size), named) + 1):
             pdf.make_indirect(pikepdf.Dictionary())
         before = {item.objgen: _digest(item) for item in _objects(pdf)}
@@ -114,7 +129,7 @@ def append_changes(source: Path, target: Path, change: Callable[[pikepdf.Pdf], o
                 added[item.objgen] = item
             elif _digest(item) != before[item.objgen]:
                 changed[item.objgen] = item
-        written = _with_what_they_use(changed, added)
+        written = _with_what_they_use(changed, added, encryption)
         if any(number in named for number, _generation in written.keys() - changed.keys()):
             message = f"{source} names objects with the numbers of the new ones"
             raise AppendError(message)
@@ -129,7 +144,7 @@ def append_changes(source: Path, target: Path, change: Callable[[pikepdf.Pdf], o
     return frozenset(changed)
 
 
-def check_appended(source: Path, written: Path) -> None:
+def check_appended(source: Path, written: Path, password: str = "") -> None:
     """Make sure that a file written with append_changes has all of source as it was, and that the whole of it is read.
 
     pikepdf repairs what it can of a wrong file and only warns, once it reads the object: so all of them are read.
@@ -142,7 +157,7 @@ def check_appended(source: Path, written: Path) -> None:
     if not _starts_as(written, source):
         message = f"{written} does not start as {source}"
         raise AppendError(message)
-    with open_as_it_is(written) as pdf, open_as_it_is(source) as original:
+    with open_as_it_is(written, password) as pdf, open_as_it_is(source, password) as original:
         _check_source(written, pdf)
         if len(pdf.pages) != len(original.pages):
             message = f"{written} has {len(pdf.pages)} pages instead of {len(original.pages)}"
@@ -164,8 +179,7 @@ def _check_source(path: Path, pdf: pikepdf.Pdf) -> _Section:
         AppendError: it cannot: the message, for the log, says why.
     """
     if pdf.is_encrypted:
-        message = f"{path} is encrypted"
-        raise AppendError(message)
+        encryption_methods(pdf)
     if path.stat().st_size > LARGEST_FILE:
         message = f"{path} is too large"
         raise AppendError(message)
@@ -273,21 +287,30 @@ def _used_by(item: pikepdf.Object) -> set[int]:
     return {int(found[1]) for found in REFERENCE.finditer(entries)}
 
 
-def _body(item: pikepdf.Object, *, is_new: bool) -> bytes:
-    """An object as it is written in a file; a new stream is compressed if it is not, as on saving any other PDF."""
+def _body(key: ObjectId, item: pikepdf.Object, encryption: Encryption | None, *, is_new: bool) -> bytes:
+    """An object as it is written in a file; a new stream is compressed if it is not, as on saving any other PDF.
+
+    Raises:
+        AppendError: it is a stream that an encrypted PDF had: each may be encrypted in its own way.
+    """
     if not isinstance(item, pikepdf.Stream):
-        return item.unparse(resolved=True)
-    entries = copy.copy(item.stream_dict)
+        return (item if encryption is None else encryption.object(item, key)).unparse(resolved=True)
+    entries: pikepdf.Object = copy.copy(item.stream_dict)
     data = item.read_raw_bytes()
     if is_new and "/Filter" not in entries:
         data = zlib.compress(data)
         entries.Filter = pikepdf.Name.FlateDecode
+    if encryption is not None:
+        if not is_new:
+            message = f"the stream {key} of an encrypted PDF would change"
+            raise AppendError(message)
+        entries, data = encryption.object(entries, key), encryption.stream(data, key)
     entries.Length = len(data)
     return entries.unparse() + b"\nstream\n" + data + b"\nendstream"
 
 
 def _with_what_they_use(
-    changed: dict[ObjectId, pikepdf.Object], added: dict[ObjectId, pikepdf.Object]
+    changed: dict[ObjectId, pikepdf.Object], added: dict[ObjectId, pikepdf.Object], encryption: Encryption | None
 ) -> dict[ObjectId, bytes]:
     """What to write: the objects changed, and those added that they use, directly or through others added.
 
@@ -302,8 +325,8 @@ def _with_what_they_use(
             used[key] = added[key]
             waiting.append(added[key])
     return {
-        **{key: _body(item, is_new=False) for key, item in changed.items()},
-        **{key: _body(item, is_new=True) for key, item in used.items()},
+        **{key: _body(key, item, encryption, is_new=False) for key, item in changed.items()},
+        **{key: _body(key, item, encryption, is_new=True) for key, item in used.items()},
     }
 
 

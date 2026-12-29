@@ -23,7 +23,7 @@ from penfold.errors import (
 )
 from penfold.signing import process, signer
 from penfold.signing.cms import CmsSignature, is_good
-from penfold.signing.gnutls import GnutlsError, datum
+from penfold.signing.gnutls import Gnutls, GnutlsError, datum
 from penfold.signing.pkcs12 import open_certificate
 from penfold.signing.process import SigningProcess
 from penfold.signing.signer import Room, Signer, open_certificate_file
@@ -278,6 +278,16 @@ def test_the_signature_does_not_go_where_it_is_said(ana: Signer, tmp_path: Path)
     # It goes on after a request it could not do.
     put(room, ana.sign(room))
     assert ana.is_signed(room)
+
+
+def test_it_encrypts_what_goes_in_a_pdf_with_a_password(ana: Signer) -> None:
+    """As GnuTLS does (see test_encryption.py); with what is not a key, it only says so."""
+    key, first, data = bytes(range(16)), bytes(16), b"sixteen bytes..." * 2
+    assert ana.encrypt(key, first, data) == Gnutls().encrypted(key, first, data)
+    for wrong in ((key[1:], first, data), (key, first[1:], data), (key, first, data[1:])):
+        with pytest.raises(SigningError, match="GNUTLS_E_"):
+            ana.encrypt(*wrong)
+    assert not ana.is_closed
 
 
 def test_once_closed_it_does_not_sign(ana: Signer, tmp_path: Path) -> None:

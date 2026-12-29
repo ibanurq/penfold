@@ -18,9 +18,11 @@ from penfold.document.annotations import Kind, new_annotation  # noqa: E402
 from penfold.document.appending import append_changes  # noqa: E402
 from penfold.document.commands.annotations import AddAnnotations  # noqa: E402
 from penfold.document.commands.pages import RotatePages  # noqa: E402
+from penfold.document.commands.protection import ChangeProtectionAndView  # noqa: E402
 from penfold.document.document import OpenDocument  # noqa: E402
 from penfold.document.forms import is_dynamic_form  # noqa: E402
 from penfold.document.pdf_values import numbers  # noqa: E402
+from penfold.document.protection import Allowed, Protection  # noqa: E402
 from penfold.document.signature_limits import allows_signing, signing_limit  # noqa: E402
 from penfold.document.signatures import read_signatures  # noqa: E402
 from penfold.document.signed_file import signed_length  # noqa: E402
@@ -33,6 +35,7 @@ from penfold.signing.signer import Signer, open_certificate_file  # noqa: E402
 from tests.sample_certificates import HOLDER, authority, certificate, plain_file  # noqa: E402
 from tests.sample_pdfs import (  # noqa: E402
     OWNER_PASSWORD,
+    USER_PASSWORD,
     make_pdf,
     make_pdf_with_password,
     make_pdf_with_permissions,
@@ -40,11 +43,12 @@ from tests.sample_pdfs import (  # noqa: E402
 )
 from tests.sample_signatures import sign_pdf  # noqa: E402
 from tests.test_appending import KINDS, damaged_inside, something_after_the_end, something_before_the_start  # noqa: E402
+from tests.test_encryption import ENCRYPTIONS, make_encrypted_pdf  # noqa: E402
 from tests.timestamp_server import HAS_OPENSSL, TimestampAuthority  # noqa: E402
 
 MOMENT = datetime(2026, 12, 28, 10, 30, tzinfo=timezone(timedelta(hours=1)))
 LIMITS = (None, 3, 2, 1)
-Opener = Callable[[Path], OpenDocument]
+Opener = Callable[..., OpenDocument]
 
 
 @pytest.fixture(scope="module")
@@ -59,8 +63,8 @@ def opened() -> Iterator[Opener]:
     """What opens documents, closed when the test ends."""
     documents: list[OpenDocument] = []
 
-    def open_document(path: Path) -> OpenDocument:
-        documents.append(OpenDocument.open(path))
+    def open_document(path: Path, password: str = "") -> OpenDocument:
+        documents.append(OpenDocument.open(path, password))
         return documents[-1]
 
     yield open_document
@@ -274,10 +278,7 @@ def test_the_documents_that_cannot_be_signed(
             SigningPlan.take(document, tmp_path / "signed.pdf")
 
 
-def test_a_document_with_a_password_or_an_old_version_cannot_be_signed(tmp_path: Path, opened: Opener) -> None:
-    document = OpenDocument.open(make_pdf_with_password(tmp_path / "secret.pdf"), OWNER_PASSWORD)
-    assert not document.can_be_signed
-    document.close()
+def test_an_old_version_cannot_be_signed(tmp_path: Path, opened: Opener) -> None:
     document = opened(sign_pdf(make_pdf(tmp_path / "contract.pdf")))
     version = document.open_signed_file(document.signatures[0])
     assert (document.can_be_signed, version.can_be_signed) == (True, False)
@@ -430,14 +431,14 @@ def test_a_timestamp_that_does_not_fit_is_told_apart(tmp_path: Path, opened: Ope
     assert [path.name for path in tmp_path.iterdir()] == ["contract.pdf"]
 
 
+HAS_JUDGES = all(shutil.which(program) for program in ("openssl", "pdfsig", "qpdf"))
+
+
 def run(*command: str | Path) -> subprocess.CompletedProcess[bytes]:
     return subprocess.run(command, capture_output=True, check=False)
 
 
-@pytest.mark.skipif(
-    not all(shutil.which(program) for program in ("openssl", "pdfsig", "qpdf")),
-    reason="openssl, pdfsig (Poppler) or qpdf is not installed",
-)
+@pytest.mark.skipif(not HAS_JUDGES, reason="openssl, pdfsig (Poppler) or qpdf is not installed")
 @pytest.mark.parametrize("kind", KINDS)
 def test_other_programs_say_both_signatures_are_good(kind: str, tmp_path: Path, opened: Opener, signer: Signer) -> None:
     """Signed twice, with a note between; and once a byte changes, they say that it is not."""
@@ -467,3 +468,113 @@ def test_other_programs_say_both_signatures_are_good(kind: str, tmp_path: Path, 
     changed[data.index(b"/MediaBox") if b"/MediaBox" in data else 12] ^= 1
     twice.write_bytes(changed)
     assert run("pdfsig", "-nocert", twice).stdout.count(b"Signature is Valid.") == 0
+
+
+# With a password, or with permissions.
+
+
+@pytest.mark.parametrize("password", [USER_PASSWORD, OWNER_PASSWORD])
+@pytest.mark.parametrize("mode", ["table", "streams"])
+@pytest.mark.parametrize("kind", ENCRYPTIONS)
+@pytest.mark.filterwarnings("ignore:Encryption R=5 is deprecated")
+def test_a_document_with_a_password_is_signed_twice(  # noqa: PLR0913 (what it is, and what signs it)
+    kind: str, mode: str, password: str, *, tmp_path: Path, opened: Opener, signer: Signer
+) -> None:
+    """It keeps its passwords, and all it had; the second signature leaves the first as it was."""
+    path = make_encrypted_pdf(tmp_path / "secret.pdf", kind, mode)
+    once, twice = tmp_path / "once.pdf", tmp_path / "twice.pdf"
+    sign_document(SigningPlan.take(opened(path, password), once, 3), signer)
+    copy = opened(once, password)
+    assert (copy.signed, copy.can_be_signed, copy.permissions.annotate) == (True, True, False)
+    sign_document(SigningPlan.take(copy, twice), signer)
+    assert once.read_bytes().startswith(path.read_bytes())
+    assert twice.read_bytes().startswith(once.read_bytes())
+    with pytest.raises(pikepdf.PasswordError):
+        pikepdf.open(twice)
+    for each in (USER_PASSWORD, OWNER_PASSWORD):
+        with pikepdf.open(twice, password=each) as pdf:
+            assert (len(read_signatures(pdf)), signing_limit(pdf)) == (2, 3)
+            assert [str(field.T) for field in pdf.Root.AcroForm.Fields.as_list()] == ["Signature1", "Signature2"]
+            assert (str(pdf.docinfo["/Title"]), str(pdf.Root.Lang)) == ("Contrato", "es-ES")
+    if HAS_JUDGES:
+        assert run("pdfsig", "-nocert", "-upw", USER_PASSWORD, twice).stdout.count(b"Signature is Valid.") == 2
+        assert run("qpdf", f"--password={USER_PASSWORD}", "--check", twice).returncode == 0
+        data = bytearray(twice.read_bytes())
+        data[path.stat().st_size + 20] ^= 1
+        twice.write_bytes(data)
+        assert run("pdfsig", "-nocert", "-upw", USER_PASSWORD, twice).stdout.count(b"Signature is Valid.") == 0
+
+
+@pytest.mark.parametrize("password", ["", OWNER_PASSWORD])
+def test_what_changed_in_a_document_with_permissions_is_signed(
+    password: str, tmp_path: Path, opened: Opener, signer: Signer
+) -> None:
+    path = make_pdf_with_permissions(tmp_path / "contract.pdf", "modify_annotation", "modify_other", "extract")
+    document = opened(path, password)
+    document.execute(AddAnnotations(document, [rectangle()]))
+    target = tmp_path / "signed.pdf"
+    sign_document(SigningPlan.take(document, target), signer)
+    with pikepdf.open(target) as pdf:
+        assert pdf.pages[0].obj.Annots[0].Subtype == "/Square"
+        assert len(read_signatures(pdf)) == 1
+        assert (pdf.allow.modify_other, pdf.allow.extract, pdf.allow.print_highres) == (True, True, False)
+        assert pdf.user_password_matched
+        assert not pdf.owner_password_matched
+
+
+def test_signing_takes_the_permissions_to_annotate_and_to_change_the_rest(tmp_path: Path, opened: Opener) -> None:
+    """Or to be its owner, or not to respect them, as for all the rest."""
+    for permissions, allowed in (
+        (("modify_annotation", "modify_other"), True),
+        (("modify_annotation", "modify_form", "extract"), False),
+        (("modify_other", "modify_form", "extract"), False),
+    ):
+        path = make_pdf_with_permissions(tmp_path / "locked.pdf", *permissions)
+        document = opened(path)
+        assert document.can_be_signed == allowed
+        document.respect_permissions(False)
+        assert document.can_be_signed
+        document.respect_permissions(True)
+        assert document.unlock_protection(OWNER_PASSWORD)
+        assert document.can_be_signed
+        assert opened(path, OWNER_PASSWORD).can_be_signed
+
+
+@pytest.mark.parametrize(
+    "protection",
+    [
+        Protection("to open", ""),
+        Protection("", "of the owner", Allowed(modify=False)),
+        Protection("to open", "of the owner"),
+    ],
+)
+def test_a_password_just_set_is_that_of_the_signed_copy(
+    protection: Protection, tmp_path: Path, opened: Opener, signer: Signer
+) -> None:
+    document = opened(make_pdf(tmp_path / "contract.pdf"))
+    document.execute(ChangeProtectionAndView(document, protection=protection))
+    plan = SigningPlan.take(document, tmp_path / "signed.pdf")
+    assert "to open" not in repr(plan)
+    assert "of the owner" not in repr(plan)
+    sign_document(plan, signer)
+    copy = opened(tmp_path / "signed.pdf", protection.opening_password)
+    assert (len(copy.signatures), copy.protection.opening_password) == (1, protection.opening_password)
+    assert copy.protection.allowed == protection.allowed
+    assert copy.unlock_protection(protection.permissions_password or "to open")
+
+
+def test_a_password_just_taken_away_is_not_in_the_signed_copy(tmp_path: Path, opened: Opener, signer: Signer) -> None:
+    document = opened(make_pdf_with_password(tmp_path / "secret.pdf"), OWNER_PASSWORD)
+    document.execute(ChangeProtectionAndView(document, protection=Protection()))
+    assert not signed(document, tmp_path / "signed.pdf", signer).read_bytes().count(b"/Encrypt")
+
+
+def test_a_document_with_a_password_that_cannot_be_added_to_is_written_again(
+    tmp_path: Path, opened: Opener, signer: Signer
+) -> None:
+    path = make_encrypted_pdf(tmp_path / "secret.pdf", "AES, 256 bits")
+    path.write_bytes(path.read_bytes() + b"\nsomething else\n")
+    target = tmp_path / "signed.pdf"
+    sign_document(SigningPlan.take(opened(path, USER_PASSWORD), target), signer)
+    with pikepdf.open(target, password=OWNER_PASSWORD) as pdf:
+        assert (len(read_signatures(pdf)), pdf.owner_password_matched) == (1, True)

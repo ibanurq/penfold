@@ -119,6 +119,11 @@ class Protection:
         """Whether it has a permissions password, without which its permissions do not count."""
         return self.permissions_password != ""
 
+    @property
+    def password(self) -> str:
+        """What opens it: its opening password, or that of the permissions if it is the one Penfold knows."""
+        return (self.permissions_password or "") if self.opening_password is None else self.opening_password
+
     def encryption(self) -> pikepdf.Encryption | bool:
         """How to write it: False for no protection at all.
 

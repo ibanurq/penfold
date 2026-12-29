@@ -1,11 +1,11 @@
 """GnuTLS, the library that opens certificate files and makes signatures, as Python calls it (ctypes).
 
 Only the process apart that signs (worker.py) loads it. It is used to open a certificate file, read a certificate, sign,
-build and check that same signature, and check its timestamp: never to connect, nor to decide whether a certificate can
-be trusted.
+build and check that same signature, check its timestamp, and encrypt what signing adds to a PDF with a password: never
+to connect, nor to decide whether a certificate can be trusted.
 
-What each function takes and returns is as GnuTLS's own headers say (gnutls.h, x509.h, abstract.h, pkcs12.h, pkcs7.h):
-a mistake there would not raise an error but break the process.
+What each function takes and returns is as GnuTLS's own headers say (gnutls.h, x509.h, abstract.h, crypto.h, pkcs12.h,
+pkcs7.h): a mistake there would not raise an error but break the process.
 
 What GnuTLS gives is not freed: the process opens one certificate, signs with it and ends, and its memory goes with it.
 """
@@ -25,6 +25,8 @@ DIG_SHA256 = 6
 PK_RSA = 1
 PK_ECDSA = 4
 PK_RSA_PSS = 6
+# gnutls.h: AES with its blocks chained (CBC), by the bytes of its key (gnutls_cipher_algorithm_t).
+AES_CBC = {16: 4, 32: 5}
 # gnutls.h: what a certificate says its key is for.
 KEY_DIGITAL_SIGNATURE = 128
 KEY_NON_REPUDIATION = 64
@@ -101,6 +103,8 @@ _FUNCTIONS: dict[str, tuple[type | None, tuple[type, ...]]] = {
     "gnutls_privkey_sign_hash2": (c_int, (HANDLE, c_int, c_uint, DATUM, DATUM)),
     # crypto.h
     "gnutls_encode_rs_value": (c_int, (DATUM, DATUM, DATUM)),
+    "gnutls_cipher_init": (c_int, (NEW, c_int, DATUM, DATUM)),
+    "gnutls_cipher_encrypt2": (c_int, (HANDLE, c_void_p, c_size_t, c_void_p, c_size_t)),
     # pkcs7.h
     "gnutls_pkcs7_init": (c_int, (NEW,)),
     "gnutls_pkcs7_import": (c_int, (HANDLE, DATUM, c_int)),
@@ -176,6 +180,18 @@ class Gnutls:
         value = given.value()
         self._free(given.data)
         return value
+
+    def encrypted(self, key: bytes, first: bytes, data: bytes) -> bytes:
+        """Some whole blocks encrypted with AES, chained (CBC), with the block that goes before the first.
+
+        Raises:
+            GnutlsError: the key, or the blocks, do not have the bytes they should.
+        """
+        cipher = HANDLE()
+        self.call("cipher_init", cipher, AES_CBC.get(len(key), 0), datum(key), datum(first))
+        encrypted = ctypes.create_string_buffer(len(data))
+        self.call("cipher_encrypt2", cipher, data, len(data), encrypted, len(data))
+        return encrypted.raw
 
     def certificate(self, encoded: bytes) -> c_void_p:
         """A certificate, from how it is written (DER).

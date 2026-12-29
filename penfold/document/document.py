@@ -129,10 +129,12 @@ class OpenDocument:
         self._untouched = source.untouched
         # The level of changes that those who signed it allow (signature_limits.py), if they say it.
         self.signing_limit = signing_limit(pdf) if self.signed else None
-        # Known from the start, so that nobody annotates or signs a PDF that cannot be saved then.
-        annotating, signing = allows_annotating(pdf), allows_signing(pdf) and not is_dynamic_form(pdf)
+        # Known from the start, so that nobody annotates or signs a PDF that cannot be saved then. Of what is added to a
+        # signed one that is encrypted, only a signature is encrypted too (encryption.py), not annotations.
+        annotating = allows_annotating(pdf) and not (source.signed and pdf.is_encrypted)
+        signing = allows_signing(pdf) and not is_dynamic_form(pdf)
         can_change = signed_version is None and (
-            source.untouched is None or ((annotating or signing) and can_append(source.untouched))
+            source.untouched is None or ((annotating or signing) and can_append(source.untouched, source.password))
         )
         self._can_be_annotated = annotating and can_change
         self._can_be_signed = signing and can_change
@@ -321,15 +323,11 @@ class OpenDocument:
 
         Not if those who signed it before do not allow it, or it cannot be done without breaking their signatures; nor
         if it is damaged or its form is drawn by the program that opens it (forms.is_dynamic_form), as what others see
-        would not be what was signed; nor with a password or permissions, which signing cannot write yet.
+        would not be what was signed; nor if its permissions do not allow adding a signature field, which takes both
+        that of annotating and that of changing the rest (ISO 32000-1, table 22).
         """
-        return self._can_be_signed and not self._is_damaged and not self._is_encrypted_on_saving
-
-    @property
-    def _is_encrypted_on_saving(self) -> bool:
-        """Whether saving the document writes it encrypted."""
-        chosen = self._protection_to_write()
-        return self.sources.pdf(0).is_encrypted if chosen is None else chosen.encryption() is not False
+        granted = self._granted
+        return self._can_be_signed and not self._is_damaged and granted.annotate and granted.modify
 
     @property
     def is_as_opened(self) -> bool:

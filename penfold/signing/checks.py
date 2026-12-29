@@ -24,7 +24,9 @@ PERMISSIONS_ENTRIES = frozenset({"/DocMDP"})
 PAGE_ENTRIES = frozenset({"/Annots"})
 
 
-def check_only_signed(unsigned: Path, written: Path, rewritten: frozenset[ObjectId], limit: int | None) -> None:
+def check_only_signed(
+    unsigned: Path, written: Path, rewritten: frozenset[ObjectId], limit: int | None, password: str = ""
+) -> None:
     """Make sure that a PDF only has a new signature, that covers the whole file, with the limit it was to have.
 
     Args:
@@ -32,12 +34,13 @@ def check_only_signed(unsigned: Path, written: Path, rewritten: frozenset[Object
         written: the signed one, with all of it and the signature behind (appending.append_changes).
         rewritten: the objects of the first written again in the second.
         limit: the level of changes the new signature was to allow (signature_limits.py); None if it was to say none.
+        password: what opens both, if they need it.
 
     Raises:
         SigningError: it has something else, or lacks something.
         pikepdf.PdfError: a file cannot be read as a PDF.
     """
-    with open_as_it_is(unsigned) as before, open_as_it_is(written) as after:
+    with open_as_it_is(unsigned, password) as before, open_as_it_is(written, password) as after:
         may_change = {item.objgen for item in _changed_by_signing(before) if item.is_indirect}
         if not rewritten <= may_change:
             message = f"{written} has changes in {sorted(rewritten - may_change)}, which signing does not touch"
