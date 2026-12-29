@@ -15,6 +15,7 @@ from urllib.parse import urljoin, urlsplit
 
 from penfold import config
 from penfold.errors import PenfoldError
+from penfold.system.connections import SHUTTING_WAKES
 
 # The answers that say it is elsewhere, and how many times it may be sent elsewhere.
 REDIRECTS = frozenset({301, 302, 303, 307, 308})
@@ -43,7 +44,8 @@ class Connection:
         # Guards the connection, which cancel closes from another thread, and what is done unless cancelled.
         self._lock = threading.Lock()
         self._connection: http.client.HTTPConnection | None = None
-        # Its socket, kept apart: the connection lets go of it when the answer is the last one it brings.
+        # Its socket, kept apart: the connection lets go of it when the answer is the last one it brings. It is only for
+        # cancel: it is closed with the connection and its answer.
         self._socket: socket.socket | None = None
         self._response: http.client.HTTPResponse | None = None
 
@@ -57,14 +59,16 @@ class Connection:
         with self._lock:
             self._cancelled.set()
             if self._socket is not None:
-                # Shut and closed below the TLS layer, so that the thread waiting to receive wakes up now, and not
-                # when the time to wait runs out: on Linux, shutting it wakes it; on Windows, only closing it does.
-                # Its answer holds it too, and close() leaves it open while it does: it is let go of (detach) and
-                # closed by its number.
+                # Shut below the TLS layer, so that the thread waiting to receive wakes up now, and not when the time to
+                # wait runs out. That thread then closes it.
                 with contextlib.suppress(OSError):
                     socket.socket.shutdown(self._socket, socket.SHUT_RDWR)
-                with contextlib.suppress(OSError):
-                    socket.close(socket.socket.detach(self._socket))
+                if not SHUTTING_WAKES:
+                    # Its answer holds it too, and close() leaves it open while it does: it is let go of (detach) and
+                    # closed by its number. Only where there is no other way: TLS goes on with that number, which may be
+                    # that of something else opened just then.
+                    with contextlib.suppress(OSError):
+                        socket.close(socket.socket.detach(self._socket))
                 self._socket = None
 
     @contextlib.contextmanager
@@ -169,7 +173,7 @@ class Connection:
         return connection
 
     def _hold(self, connected: socket.socket) -> None:
-        """Keep the socket of the connection just made, for cancel to shut and close it.
+        """Keep the socket of the connection just made, for cancel to shut it.
 
         Raises:
             CancelledError: it was cancelled while connecting.
