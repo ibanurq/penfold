@@ -5,6 +5,7 @@ PDF allows it. Recognizing their text, reducing the size of the document and sig
 dialogue.
 """
 
+from dataclasses import replace
 from gettext import gettext as _
 from gettext import ngettext
 from typing import TYPE_CHECKING
@@ -13,12 +14,14 @@ from gi.repository import Adw
 
 from penfold.document.commands.pages import AddPages, DeletePages, MovePages, RotatePages
 from penfold.document.document import OpenDocument
+from penfold.document.image_pages import ImageToMerge
 from penfold.document.pages import PaperSize
-from penfold.errors import AssemblyNotAllowedError, DocumentOpenError
+from penfold.errors import AssemblyNotAllowedError, DocumentOpenError, ImageOpenError
 from penfold.rendering.renderer import measure
 from penfold.ui.dialogs.add_pages_dialog import PagesToAdd, PenfoldAddPagesDialog
 from penfold.ui.dialogs.extract_pages_dialog import PagesToExtract, PenfoldExtractPagesDialog
 from penfold.ui.extraction import PageExtraction
+from penfold.ui.image_converting import ImageConversion
 from penfold.ui.open_failure import open_failure
 from penfold.ui.sidebar.pages_view import PagesView
 from penfold.ui.signing import DocumentSigning
@@ -129,11 +132,35 @@ class PageActions:
             window.pages_view.selected_pages(),
             document.page_label if document.has_page_labels else None,
         )
-        dialog.connect("add-requested", lambda _dialog, choice: self.add_pages(choice))
+        dialog.connect("add-requested", self._on_add_requested)
         dialog.present(window)
 
+    def _on_add_requested(self, dialog: PenfoldAddPagesDialog, choice: PagesToAdd) -> None:
+        """Add what was chosen; an image, once its pages are made: the dialogue waits for them."""
+        document = self._window.document
+        if document is None or isinstance(choice.source, PaperSize) or not choice.is_image:
+            dialog.finish()
+            self.add_pages(choice)
+            return
+        ImageConversion(
+            dialog,
+            [ImageToMerge(choice.source)],
+            before=document.size_before(choice.position),
+            finished=lambda files: self.add_pages(replace(choice, source=files[0].path, is_image=False)),
+            failed=self._cannot_add_image,
+        ).start()
+
+    def _cannot_add_image(self, error: Exception) -> None:
+        if isinstance(error, ImageOpenError):
+            self._window.show_message(*open_failure(error))
+        else:
+            self._window.show_message(_("Could not add the pages"))
+
     def add_pages(self, choice: PagesToAdd) -> None:
-        """Add the pages chosen in the dialogue and go to the first of them; say so, or why they cannot be added."""
+        """Add the pages chosen in the dialogue and go to the first of them; say so, or why they cannot be added.
+
+        Those of an image come in a PDF already.
+        """
         window = self._window
         document = window.document
         if document is None:

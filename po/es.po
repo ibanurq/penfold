@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: penfold\n"
 "Report-Msgid-Bugs-To: https://github.com/ibanurq/penfold/issues\n"
-"POT-Creation-Date: 2026-12-30 09:34+0100\n"
+"POT-Creation-Date: 2026-12-30 09:50+0100\n"
 "PO-Revision-Date: 2026-11-18 16:00+0100\n"
 "Last-Translator: ibanurq\n"
 "Language-Team: Spanish\n"
@@ -323,11 +323,11 @@ msgstr ""
 "Primera versión estable: leer, anotar y organizar PDF, combinar archivos, "
 "extraer páginas y rellenar formularios."
 
-#: data/ui/dialogs/add_pages_dialog.blp:8
+#: data/ui/dialogs/add_pages_dialog.blp:9
 msgid "Add Pages"
 msgstr "Añadir páginas"
 
-#: data/ui/dialogs/add_pages_dialog.blp:20
+#: data/ui/dialogs/add_pages_dialog.blp:28
 #: data/ui/dialogs/extract_pages_dialog.blp:21
 #: data/ui/dialogs/image_progress.blp:36 data/ui/dialogs/merge_dialog.blp:30
 #: data/ui/dialogs/print_dialog.blp:20
@@ -346,14 +346,14 @@ msgstr "Añadir páginas"
 msgid "_Cancel"
 msgstr "_Cancelar"
 
-#: data/ui/dialogs/add_pages_dialog.blp:27 penfold/ui/bookmark_editing.py:126
+#: data/ui/dialogs/add_pages_dialog.blp:35 penfold/ui/bookmark_editing.py:126
 #: penfold/ui/sidebar/attachments_view.py:123
 #: penfold/ui/sidebar/bookmarks_view.py:195
 #: penfold/ui/sidebar/pages_view.py:298
 msgid "_Add"
 msgstr "_Añadir"
 
-#: data/ui/dialogs/add_pages_dialog.blp:39
+#: data/ui/dialogs/add_pages_dialog.blp:47
 #: data/ui/dialogs/extract_pages_dialog.blp:43
 #: data/ui/dialogs/merge_dialog.blp:105
 #: data/ui/dialogs/recognize_text_dialog.blp:76
@@ -365,44 +365,44 @@ msgstr "_Añadir"
 msgid "Pages"
 msgstr "Páginas"
 
-#: data/ui/dialogs/add_pages_dialog.blp:42
-msgid "From a PDF"
-msgstr "Desde un PDF"
+#: data/ui/dialogs/add_pages_dialog.blp:50
+msgid "From a PDF or an Image"
+msgstr "Desde un PDF o una imagen"
 
-#: data/ui/dialogs/add_pages_dialog.blp:43
+#: data/ui/dialogs/add_pages_dialog.blp:51
 msgid "No file chosen"
 msgstr "Ningún archivo elegido"
 
-#: data/ui/dialogs/add_pages_dialog.blp:54
-msgid "_Choose PDF…"
-msgstr "_Elegir PDF…"
-
 #: data/ui/dialogs/add_pages_dialog.blp:62
+msgid "_Choose File…"
+msgstr "_Elegir archivo…"
+
+#: data/ui/dialogs/add_pages_dialog.blp:70
 msgid "Blank Page"
 msgstr "Página en blanco"
 
-#: data/ui/dialogs/add_pages_dialog.blp:77
+#: data/ui/dialogs/add_pages_dialog.blp:85
 #: penfold/ui/dialogs/properties_dialog.py:237
 msgid "Size"
 msgstr "Tamaño"
 
-#: data/ui/dialogs/add_pages_dialog.blp:84
+#: data/ui/dialogs/add_pages_dialog.blp:92
 msgid "Where"
 msgstr "Dónde"
 
-#: data/ui/dialogs/add_pages_dialog.blp:87
+#: data/ui/dialogs/add_pages_dialog.blp:95
 msgid "At the Start"
 msgstr "Al principio"
 
-#: data/ui/dialogs/add_pages_dialog.blp:95 penfold/ui/format_popover.py:189
+#: data/ui/dialogs/add_pages_dialog.blp:103 penfold/ui/format_popover.py:189
 msgid "At the End"
 msgstr "Al final"
 
-#: data/ui/dialogs/add_pages_dialog.blp:105
+#: data/ui/dialogs/add_pages_dialog.blp:113
 msgid "After Page"
 msgstr "Después de la página"
 
-#: data/ui/dialogs/add_pages_dialog.blp:127 data/ui/page_entry.blp:18
+#: data/ui/dialogs/add_pages_dialog.blp:135 data/ui/page_entry.blp:18
 #: penfold/ui/dialogs/protection_dialog.py:489
 msgid "Page"
 msgstr "Página"
@@ -1557,15 +1557,15 @@ msgid_plural "and {count} more replies; double-click to open the comment"
 msgstr[0] "y {count} respuesta más; doble clic para abrir el comentario"
 msgstr[1] "y {count} respuestas más; doble clic para abrir el comentario"
 
-#: penfold/ui/dialogs/add_pages_dialog.py:38
+#: penfold/ui/dialogs/add_pages_dialog.py:46
 msgid "Letter"
 msgstr "Carta"
 
-#: penfold/ui/dialogs/add_pages_dialog.py:144
-msgid "Choose PDF"
-msgstr "Elegir PDF"
+#: penfold/ui/dialogs/add_pages_dialog.py:186
+msgid "Choose File"
+msgstr "Elegir archivo"
 
-#: penfold/ui/dialogs/add_pages_dialog.py:175
+#: penfold/ui/dialogs/add_pages_dialog.py:217
 #, python-brace-format
 msgid "Page {label} ({number} of {count})"
 msgstr "Página {label} ({number} de {count})"
@@ -3309,48 +3309,48 @@ msgstr "no se pudo leer"
 msgid "“{name}”: {reason}"
 msgstr "«{name}»: {reason}"
 
-#: penfold/ui/page_actions.py:118
+#: penfold/ui/page_actions.py:121
 #, python-brace-format
 msgid "Page deleted"
 msgid_plural "{count} pages deleted"
 msgstr[0] "Página eliminada"
 msgstr[1] "{count} páginas eliminadas"
 
-#: penfold/ui/page_actions.py:149
+#: penfold/ui/page_actions.py:157 penfold/ui/page_actions.py:177
+msgid "Could not add the pages"
+msgstr "No se pudieron añadir las páginas"
+
+#: penfold/ui/page_actions.py:176
 #, python-brace-format
 msgid "The user access permissions of “{name}” do not allow it."
 msgstr "Los permisos de acceso del usuario de «{name}» no lo permiten."
 
-#: penfold/ui/page_actions.py:150
-msgid "Could not add the pages"
-msgstr "No se pudieron añadir las páginas"
-
-#: penfold/ui/page_actions.py:160
+#: penfold/ui/page_actions.py:187
 msgid "Blank page added"
 msgstr "Página en blanco añadida"
 
-#: penfold/ui/page_actions.py:162
+#: penfold/ui/page_actions.py:189
 #, python-brace-format
 msgid "{count} page added"
 msgid_plural "{count} pages added"
 msgstr[0] "{count} página añadida"
 msgstr[1] "{count} páginas añadidas"
 
-#: penfold/ui/page_actions.py:235
+#: penfold/ui/page_actions.py:262
 #, python-brace-format
 msgid "{count} page extracted into its own file"
 msgid_plural "{count} pages extracted, one file each"
 msgstr[0] "{count} página extraída en su propio archivo"
 msgstr[1] "{count} páginas extraídas, cada una en su archivo"
 
-#: penfold/ui/page_actions.py:238
+#: penfold/ui/page_actions.py:265
 #, python-brace-format
 msgid "{count} page extracted"
 msgid_plural "{count} pages extracted"
 msgstr[0] "{count} página extraída"
 msgstr[1] "{count} páginas extraídas"
 
-#: penfold/ui/page_actions.py:245
+#: penfold/ui/page_actions.py:272
 #, python-brace-format
 msgid "{count} page extracted and deleted"
 msgid_plural "{count} pages extracted and deleted"

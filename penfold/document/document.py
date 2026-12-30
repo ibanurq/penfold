@@ -27,7 +27,7 @@ from penfold.document.bookmarks import Bookmark, for_added_pages, leading_to, re
 from penfold.document.conversations import folded_replies
 from penfold.document.fonts import FontSource
 from penfold.document.forms import FieldValue, FormField, is_dynamic_form, read_form_fields
-from penfold.document.geometry import Rectangle, turned_size
+from penfold.document.geometry import Rectangle, Size, turned_size
 from penfold.document.history import Change, Command, History
 from penfold.document.initial_view import read_initial_view, read_opening
 from penfold.document.multimedia import annotation_file, made_file
@@ -629,6 +629,10 @@ class OpenDocument:
         source, index = locate(self.sources.spans, page.source_index)
         frame = PageFrame.of(self.sources.pdf(source).pages[index])
         return turned_size(frame.size, frame.rotation + page.rotation)
+
+    def size_before(self, position: int) -> Size:
+        """The size of the page before a position, as it is shown; at the start, of the first page."""
+        return self._shown_size(self.pages[max(position - 1, 0)])
 
     def find_page(self, text: str) -> int | None:
         """Find the page that someone typed in the page box: a label first, then a page number.

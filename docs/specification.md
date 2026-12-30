@@ -991,11 +991,13 @@ Delete
 
 ### Pages: adding, extracting and merging
 
-- **Add Pages** (Pages view): from a PDF or a blank page (portrait **A4**, **Letter**, **A5** or **A3**); at the start,
-  at the end or after a given page. With pages selected it proposes “After page X”, the last selected; without, “At the
-  End”. For a PDF with page labels the row shows the label and the position of the chosen page, “Page 2 (4 of 12)”.
+- **Add Pages** (Pages view): from a PDF or an image, chosen with **Choose File…**, or a blank page (portrait **A4**,
+  **Letter**, **A5** or **A3**); at the start, at the end or after a given page. With pages selected it proposes “After
+  page X”, the last selected; without, “At the End”. For a PDF with page labels the row shows the label and the position
+  of the chosen page, “Page 2 (4 of 12)”.
   The pages of a PDF arrive with a new expanded bookmark named after the file, holding that file’s bookmarks, and its
-  attachments with them. If its permissions, respected, do not allow it: “Could not add the pages”, “The user access
+  attachments with them; an image arrives as a page (a TIFF, as all of its pages: see “Images made pages”), with a
+  bookmark too. If its permissions, respected, do not allow it: “Could not add the pages”, “The user access
   permissions of “name” do not allow it.”.
 - **Extract Pages:** by ranges (`1, 4, 7-10, 15, 22-`), explained under the field with that example; the selected
   pages are written in it. Options: extract as separate pages, and delete the pages afterwards (one undo step). For a
@@ -1024,17 +1026,19 @@ Delete
     same number of pages”, and they can be merged all the same: paired from the first sheet, the pages left over go at
     the end. No bookmark is made for each file then (grayed out), as neither has a place of its own; the files’ own
     bookmarks lead to their pages, wherever they are.
-- **Images made pages** (1.9), by Merge Files: each image is a page, with nothing to choose. They are the formats that
-  the image tool inserts, read in the same way (see “Images from files”); a TIFF with several pages gives them all, but
-  not the small copies of them it may have (`/NewSubfileType` 1 or 4). HEIC photos cannot be read, nor other formats.
+- **Images made pages** (1.9), by Merge Files and Add Pages: each image is a page, with nothing to choose. They are the
+  formats that the image tool inserts, read in the same way (see “Images from files”); a TIFF with several pages gives
+  them all, but not the small copies of them it may have (`/NewSubfileType` 1 or 4). HEIC photos cannot be read, nor
+  other formats.
   - **The page** has the size of the one before it, as it is seen (cropped and turned); without one before, that of the
-    first page after it, and with images alone, an A4. It is upright or lying as the image is.
+    first page after it, and with images alone, an A4. In Add Pages, that of the page of the document it goes after, or
+    of the first, at the start. It is upright or lying as the image is.
   - **The image** is fitted in it, centered, with a margin of 0.5 cm, and never enlarged over its own size (as the image
     tool measures it). One with the shape and the size of the page, or almost, has no margin: a scanned sheet fills its
     page. It is content of the page, not an annotation.
   - It is done in the background. If it takes more than a moment, the dialog shows how far it went, as Reduce Size does:
     “Image 3 of 12”, a bar and Cancel. An image damaged further in is told of then: “Could not merge the files”, with
-    its name and why, and nothing is merged.
+    its name and why, and nothing is merged; adding pages, “Could not read the file”, and nothing is added.
   - Their text is not recognized unless asked (see “Recognizing text (OCR)”).
 - **Attachments when extracting:** the files attached to the document stay out of the pages extracted; those attached
   to pages go with their pages, when extracting, merging and adding pages alike.
