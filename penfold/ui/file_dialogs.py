@@ -6,6 +6,8 @@ from pathlib import Path
 
 from gi.repository import Gio, GLib, Gtk
 
+from penfold.system.file_types import show_types
+
 PDF_MIME_TYPE = "application/pdf"
 # The images that are read (document/image_files.py).
 IMAGE_MIME_TYPES = ("image/jpeg", "image/png", "image/webp", "image/gif", "image/bmp", "image/tiff")
@@ -17,7 +19,7 @@ CERTIFICATE_SUFFIXES = ("p12", "pfx")
 def pdf_file_dialog(title: str, initial_file: Gio.File | None = None) -> Gtk.FileDialog:
     """Return a file chooser that shows PDFs; for saving, initial_file proposes the folder and the name."""
     pdf_filter = Gtk.FileFilter(name=_("PDF Documents"))
-    pdf_filter.add_mime_type(PDF_MIME_TYPE)
+    show_types(pdf_filter, [PDF_MIME_TYPE])
     filters = Gio.ListStore.new(Gtk.FileFilter)
     filters.append(pdf_filter)
     dialog = Gtk.FileDialog(title=title, filters=filters, default_filter=pdf_filter)
@@ -29,8 +31,7 @@ def pdf_file_dialog(title: str, initial_file: Gio.File | None = None) -> Gtk.Fil
 def pdf_or_image_file_dialog(title: str) -> Gtk.FileDialog:
     """Return a file chooser that shows PDFs and the images that pages can be made of."""
     both_filter = Gtk.FileFilter(name=_("PDFs and Images"))
-    for mime_type in (PDF_MIME_TYPE, *IMAGE_MIME_TYPES):
-        both_filter.add_mime_type(mime_type)
+    show_types(both_filter, [PDF_MIME_TYPE, *IMAGE_MIME_TYPES])
     filters = Gio.ListStore.new(Gtk.FileFilter)
     filters.append(both_filter)
     return Gtk.FileDialog(title=title, filters=filters, default_filter=both_filter)
@@ -47,8 +48,7 @@ def file_dialog(title: str, initial_name: str | None = None) -> Gtk.FileDialog:
 def image_file_dialog() -> Gtk.FileDialog:
     """Return a file chooser, "Insert Image", that shows the images that can be inserted."""
     image_filter = Gtk.FileFilter(name=_("Images"))
-    for mime_type in IMAGE_MIME_TYPES:
-        image_filter.add_mime_type(mime_type)
+    show_types(image_filter, IMAGE_MIME_TYPES)
     filters = Gio.ListStore.new(Gtk.FileFilter)
     filters.append(image_filter)
     return Gtk.FileDialog(title=_("Insert Image"), filters=filters, default_filter=image_filter)
@@ -57,7 +57,7 @@ def image_file_dialog() -> Gtk.FileDialog:
 def png_file_dialog(title: str, initial_file: Gio.File) -> Gtk.FileDialog:
     """Return a file chooser to save a PNG; initial_file proposes the folder and the name."""
     image_filter = Gtk.FileFilter(name=_("Images"))
-    image_filter.add_mime_type("image/png")
+    show_types(image_filter, ["image/png"])
     filters = Gio.ListStore.new(Gtk.FileFilter)
     filters.append(image_filter)
     return Gtk.FileDialog(title=title, filters=filters, default_filter=image_filter, initial_file=initial_file)

@@ -1,10 +1,10 @@
-"""The icon of a file's type: on Linux, GIO's; on Windows, built from its MIME type as GIO builds it on Linux."""
+"""The types of files: their icons, and showing only some of them in a file chooser."""
 
 import sys
 
 if sys.platform == "win32":
-    from penfold.system.windows.file_types import symbolic_type_icon
+    from penfold.system.windows.file_types import show_types, symbolic_type_icon
 else:
-    from penfold.system.linux.file_types import symbolic_type_icon
+    from penfold.system.linux.file_types import show_types, symbolic_type_icon
 
-__all__ = ["symbolic_type_icon"]
+__all__ = ["show_types", "symbolic_type_icon"]
