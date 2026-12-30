@@ -33,6 +33,8 @@ HIT_REACH = 4.0
 SELECTION_STYLES = {1: Poppler.SelectionStyle.GLYPH, 2: Poppler.SelectionStyle.WORD, 3: Poppler.SelectionStyle.LINE}
 # The presses of a double click: on a comment's icon, it opens its conversation.
 DOUBLE_CLICK = 2
+# The cursor over a page to select an area of it.
+AREA_CURSOR = "crosshair"
 
 
 @dataclass(frozen=True)
@@ -184,7 +186,8 @@ class ViewPointer:
 
     def _on_query_tooltip(self, _view: Gtk.Widget, x: int, y: int, keyboard_mode: bool, tooltip: Gtk.Tooltip) -> bool:
         """Show the name of a file attached to a page while the pointer rests on its icon (not while dragging)."""
-        found = None if keyboard_mode or self._drag.is_active() else self.file_name_at(x, y)
+        dragging = self._drag.is_active() or self._view.area_drawer.is_drawing
+        found = None if keyboard_mode or dragging else self.file_name_at(x, y)
         if found is None:
             return False
         name, place = found
@@ -222,10 +225,12 @@ class ViewPointer:
     def show_cursor(self, x: float, y: float) -> None:
         """The drawing tool's cursor over pages; without one, a hand over links and the text cursor over pages.
 
-        The text cursor only if the PDF lets its text be copied.
+        The text cursor only if the PDF lets its text be copied. Selecting an area, its own, whatever is there.
         """
         on_page = self.page_point(x, y) is not None
-        if self._view.handle_editor is not None:
+        if self._view.area_drawer.takes_the_pointer:
+            self._view.set_cursor_from_name(AREA_CURSOR if on_page else None)
+        elif self._view.handle_editor is not None:
             self._view.set_cursor_from_name(self._view.handle_editor.cursor_at(x, y))
         elif self._drawing_cursor is not None:
             self._view.set_cursor_from_name(self._drawing_cursor if on_page else None)
@@ -401,6 +406,8 @@ class ViewPointer:
         if self._view.presenting:
             return  # The slides show or hide the pointer themselves (slideshow.py).
         self.show_cursor(x, y)
+        if self._view.area_drawer.takes_the_pointer:
+            return
         # While the button is held (a drag), no conversation opens.
         self._view.conversation_hover.point_at(None if self._drag.is_active() else self.comment_at(x, y))
         if self._view.image_placer is not None:

@@ -795,6 +795,23 @@ class OpenDocument:
             self._with_annotation_edits(plan), form_values=self._filled_in(), left_out=left_out, keeps_signatures=True
         )
 
+    def page_plan(self, source: int, target: Path) -> SavePlan:
+        """Take what writing a page alone needs (by its source index), to draw it as it is seen, with saving.save.
+
+        It has its turn, its annotations, the values of its form fields and its signatures.
+
+        Raises:
+            ValueError: the PDF does not allow copying what it has.
+        """
+        if not self.permissions.copy:
+            message = "this PDF does not allow copying what it has"
+            raise ValueError(message)
+        pages = [page for page in self.pages if page.source_index == source]
+        plan = SavePlan.take(self.sources.spans, target, pages, [], None)
+        return replace(
+            self._with_annotation_edits(plan), form_values=self._filled_in(), attachments=(), keeps_signatures=True
+        )
+
     def extract_plan(self, positions: list[int], target: Path) -> SavePlan:
         """Take what writing some pages to another file needs, to write it with saving.save.
 

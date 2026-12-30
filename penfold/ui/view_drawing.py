@@ -107,6 +107,8 @@ class ViewDrawing:
             if not self._view.presenting:
                 self._draw_matches(snapshot, x, y, box)
                 self._draw_selection(snapshot, x, y, box)
+                shown = self._view.renderer.layout[box.page]
+                self._view.area_drawer.snapshot(snapshot, shown, (x, y), self._view.zoom)
         for page in self._nearby_pages(visible):
             for key in self._all_tiles(page, scale):
                 wanted.setdefault(key, PRELOAD_PAGES + abs(page - self._view.current_page))

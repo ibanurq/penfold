@@ -26,6 +26,7 @@ from penfold.ui.annotation_toolbar import (
     fits_beside_zoom_buttons,
     hidden_tools,
 )
+from penfold.ui.area_selecting import AreaSelecting
 from penfold.ui.attachment_editing import AttachmentEditing
 from penfold.ui.bookmark_editing import BookmarkEditing
 
@@ -419,6 +420,7 @@ class PenfoldWindow(Adw.ApplicationWindow):
         self.page_actions.update_actions()
         self.bookmark_editing.update_actions()
         self.annotating.update_actions()
+        self.area_selecting.update_actions()
         self.document_saving.update_actions()
 
     def _on_annotation_toolbar_shown(self, toolbar: AnnotationToolbar, _property: GObject.ParamSpec) -> None:
@@ -509,6 +511,7 @@ class PenfoldWindow(Adw.ApplicationWindow):
             notify=lambda message: self.toast_overlay.add_toast(Adw.Toast(title=message)),
         )
         self._settings.connect(f"changed::{HIDDEN_TOOLS_KEY}", self._on_hidden_tools_changed)
+        self.area_selecting = AreaSelecting(self)
         self.attachments_view = AttachmentsView()
         self.attachment_editing = AttachmentEditing(self, self.attachments_view, lambda: self.document, self.show_toast)
         self.annotation_editing = AnnotationEditing(
@@ -697,6 +700,7 @@ class PenfoldWindow(Adw.ApplicationWindow):
             self.document_saving.update_actions()
             self.bookmark_editing.update_actions()
             self.annotating.update_actions()
+            self.area_selecting.update_actions()
             self.attachment_editing.update_actions()
             self.document_view.permissions_changed()
             self._signed_notice.update()

@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: penfold\n"
 "Report-Msgid-Bugs-To: https://github.com/ibanurq/penfold/issues\n"
-"POT-Creation-Date: 2026-12-30 09:50+0100\n"
+"POT-Creation-Date: 2026-12-30 10:12+0100\n"
 "PO-Revision-Date: 2026-11-18 16:00+0100\n"
 "Last-Translator: ibanurq\n"
 "Language-Team: Spanish\n"
@@ -407,7 +407,7 @@ msgstr "Después de la página"
 msgid "Page"
 msgstr "Página"
 
-#: data/ui/dialogs/certificates_page.blp:8 penfold/ui/file_dialogs.py:65
+#: data/ui/dialogs/certificates_page.blp:8 penfold/ui/file_dialogs.py:74
 msgid "Select Certificate"
 msgstr "Seleccionar certificado"
 
@@ -843,74 +843,78 @@ msgstr "Panel lateral"
 msgid "Annotate"
 msgstr "Anotar"
 
-#: data/ui/document_header.blp:27 penfold/ui/shortcuts_dialog.py:60
+#: data/ui/document_header.blp:28
+msgid "Select an Area (Alt and Drag)"
+msgstr "Seleccionar un área (Alt y arrastrar)"
+
+#: data/ui/document_header.blp:35 penfold/ui/shortcuts_dialog.py:60
 msgid "Undo"
 msgstr "Deshacer"
 
-#: data/ui/document_header.blp:34 penfold/ui/shortcuts_dialog.py:61
+#: data/ui/document_header.blp:42 penfold/ui/shortcuts_dialog.py:61
 msgid "Redo"
 msgstr "Rehacer"
 
-#: data/ui/document_header.blp:61 data/ui/sidebar/sidebar.blp:27
+#: data/ui/document_header.blp:69 data/ui/sidebar/sidebar.blp:27
 #: data/ui/window.blp:33
 msgid "Main Menu"
 msgstr "Menú principal"
 
-#: data/ui/document_header.blp:68
+#: data/ui/document_header.blp:76
 msgid "Document Menu"
 msgstr "Menú del documento"
 
-#: data/ui/document_header.blp:79
+#: data/ui/document_header.blp:87
 msgid "_Print…"
 msgstr "_Imprimir…"
 
-#: data/ui/document_header.blp:88 penfold/ui/attachment_editing.py:242
+#: data/ui/document_header.blp:96 penfold/ui/attachment_editing.py:242
 #: penfold/ui/attachment_editing.py:261 penfold/ui/bookmark_editing.py:173
 #: penfold/ui/dialogs/preset_questions.py:32 penfold/ui/document_saving.py:395
 msgid "_Save"
 msgstr "_Guardar"
 
-#: data/ui/document_header.blp:94
+#: data/ui/document_header.blp:102
 msgid "Save _As…"
 msgstr "Guardar _como…"
 
-#: data/ui/document_header.blp:101
+#: data/ui/document_header.blp:109
 msgid "_Continuous"
 msgstr "C_ontinuo"
 
-#: data/ui/document_header.blp:106
+#: data/ui/document_header.blp:114
 msgid "_Two Pages"
 msgstr "_Dos páginas"
 
-#: data/ui/document_header.blp:111
+#: data/ui/document_header.blp:119
 msgid "_First Page Alone"
 msgstr "Primera página _sola"
 
-#: data/ui/document_header.blp:118
+#: data/ui/document_header.blp:126
 msgid "F_ull Screen"
 msgstr "Pan_talla completa"
 
-#: data/ui/document_header.blp:123
+#: data/ui/document_header.blp:131
 msgid "Present as Sli_des"
 msgstr "Presentar como dia_positivas"
 
-#: data/ui/document_header.blp:130
+#: data/ui/document_header.blp:138
 msgid "R_educe Size…"
 msgstr "Red_ucir el tamaño…"
 
-#: data/ui/document_header.blp:135
+#: data/ui/document_header.blp:143
 msgid "_Recognize Text…"
 msgstr "_Reconocer texto…"
 
-#: data/ui/document_header.blp:140
+#: data/ui/document_header.blp:148
 msgid "Si_gn Digitally…"
 msgstr "_Firmar digitalmente…"
 
-#: data/ui/document_header.blp:147
+#: data/ui/document_header.blp:155
 msgid "Protection and _Initial View…"
 msgstr "Protección y vista _inicial…"
 
-#: data/ui/document_header.blp:152
+#: data/ui/document_header.blp:160
 msgid "_Properties"
 msgstr "_Propiedades"
 
@@ -1006,6 +1010,7 @@ msgid "Dark Gray"
 msgstr "Gris oscuro"
 
 #: data/ui/preferences_dialog.blp:99 penfold/ui/file_dialogs.py:49
+#: penfold/ui/file_dialogs.py:59
 msgid "Images"
 msgstr "Imágenes"
 
@@ -1429,6 +1434,35 @@ msgstr "Color"
 msgid "Choose Tools"
 msgstr "Elegir herramientas"
 
+#: penfold/ui/area_selecting.py:99
+msgid "Copy _Text"
+msgstr "Copiar _texto"
+
+#: penfold/ui/area_selecting.py:100
+msgid "Copy _Image"
+msgstr "Copiar _imagen"
+
+#: penfold/ui/area_selecting.py:102
+msgid "_Save as Image…"
+msgstr "_Guardar como imagen…"
+
+#: penfold/ui/area_selecting.py:133
+msgid "Could not copy the image"
+msgstr "No se pudo copiar la imagen"
+
+#: penfold/ui/area_selecting.py:143
+msgid "_image.png"
+msgstr "_imagen.png"
+
+#: penfold/ui/area_selecting.py:150
+msgid "Save as Image"
+msgstr "Guardar como imagen"
+
+#: penfold/ui/area_selecting.py:154
+#, python-brace-format
+msgid "Image saved as “{name}”"
+msgstr "Imagen guardada como «{name}»"
+
 #: penfold/ui/attachment_editing.py:98
 msgid "Programs and scripts can only be downloaded"
 msgstr "Los programas y los scripts solo se pueden descargar"
@@ -1648,7 +1682,7 @@ msgstr[0] "No se pudo añadir {count} archivo"
 msgstr[1] "No se pudieron añadir {count} archivos"
 
 #: penfold/ui/dialogs/merge_dialog.py:227 penfold/ui/extraction.py:141
-#: penfold/ui/window.py:727
+#: penfold/ui/window.py:731
 msgid "_OK"
 msgstr "_Aceptar"
 
@@ -2553,7 +2587,7 @@ msgstr "PDF e imágenes"
 msgid "Insert Image"
 msgstr "Insertar imagen"
 
-#: penfold/ui/file_dialogs.py:59
+#: penfold/ui/file_dialogs.py:68
 msgid "Certificates"
 msgstr "Certificados"
 
@@ -3838,11 +3872,11 @@ msgstr[0] ""
 msgstr[1] ""
 "Se reconocieron {done} de {count} páginas; las demás no se pudieron reconocer"
 
-#: penfold/ui/window.py:310
+#: penfold/ui/window.py:311
 msgid "_Undo"
 msgstr "_Deshacer"
 
-#: penfold/ui/window.py:375
+#: penfold/ui/window.py:376
 #, python-brace-format
 msgid "{file_name} — Penfold"
 msgstr "{file_name} — Penfold"

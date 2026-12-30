@@ -1,6 +1,7 @@
 install_data(
   '__init__.py',
   'annotation_painter.py',
+  'area_picture.py',
   'image_look.py',
   'kept_look.py',
   'layout.py',

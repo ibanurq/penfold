@@ -17,6 +17,9 @@ Rectangle = tuple[float, float, float, float]  # left, top, right, bottom
 CACHED_PAGES = 8
 # The selected area is measured to 1/8 of a point to tell which characters it covers.
 CHARACTER_PRECISION = 8.0
+# Two letters of a line with a gap between them wider than this, in heights of the letter, are two words, even if
+# Poppler reads them together (the cells of a table). It tells the words of a text apart itself, from narrower gaps.
+WORD_GAP = 0.3
 
 
 @dataclass(frozen=True)
@@ -86,10 +89,29 @@ class PageContent:
         text, boxes = self._page_text(page)
         letters = []
         for character, box in zip(text, boxes, strict=True):
-            x, y = (box[0] + box[2]) / 2, (box[1] + box[3]) / 2
-            inside = any(left <= x <= right and top <= y <= bottom for left, top, right, bottom in areas)
-            letters.append(character if inside else " ")
+            letters.append(character if any(_centre_inside(box, area) for area in areas) else " ")
         return " ".join("".join(letters).split())
+
+    def text_in_area(self, page: int, area: Rectangle) -> str:
+        """Return the text inside an area of a page, line by line, as Poppler orders the lines; empty without any.
+
+        A letter is in it when its centre is, as in text_in_areas.
+        """
+        text, boxes = self._page_text(page)
+        lines: list[list[str]] = [[]]
+        last: Rectangle | None = None  # Of the letter before, in the same line.
+        for character, box in zip(text, boxes, strict=True):
+            if character == "\n":
+                lines.append([])
+                last = None
+            elif not character.isspace() and _centre_inside(box, area):
+                if last is not None and _apart(last, box):
+                    lines[-1].append(" ")
+                lines[-1].append(character)
+                last = box
+            else:
+                lines[-1].append(" ")  # A space, or letters outside between two inside.
+        return "\n".join(line for letters in lines if (line := " ".join("".join(letters).split())))
 
     def _page_text(self, page: int) -> tuple[str, list[Rectangle]]:
         """The text of a page with the box of each character, kept for the last pages read."""
@@ -166,6 +188,23 @@ class PageContent:
             _width, height = document.get_page(index).get_size()
             top = max(0.0, height - destination.top)
         return InternalTarget(start + index, top)
+
+
+def _centre_inside(box: Rectangle, area: Rectangle) -> bool:
+    """Whether the centre of a letter's box is inside an area."""
+    x, y = (box[0] + box[2]) / 2, (box[1] + box[3]) / 2
+    left, top, right, bottom = area
+    return left <= x <= right and top <= y <= bottom
+
+
+def _apart(before: Rectangle, after: Rectangle) -> bool:
+    """Whether there is the gap of a space between two letters that follow each other, on a line across or down."""
+    across = max(after[0] - before[2], before[0] - after[2])
+    down = max(after[1] - before[3], before[1] - after[3])
+    # The letter's height is the narrower side of the taller box: on a line that goes down, its width.
+    sides = [(box[2] - box[0], box[3] - box[1]) for box in (before, after)]
+    height = max(tall for _wide, tall in sides) if across >= down else max(wide for wide, _tall in sides)
+    return max(across, down) > WORD_GAP * height
 
 
 def _poppler_rectangle(rectangle: Rectangle) -> Poppler.Rectangle:

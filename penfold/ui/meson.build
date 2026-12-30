@@ -6,6 +6,8 @@ install_data(
   'annotation_icons.py',
   'annotation_layer.py',
   'annotation_toolbar.py',
+  'area_drawing.py',
+  'area_selecting.py',
   'attachment_editing.py',
   'autoscroll.py',
   'bookmark_editing.py',

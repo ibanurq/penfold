@@ -61,8 +61,9 @@ code, with the system.
   - for the annotation types, in the annotation bar and the Annotations view, as `penfold-type-*-symbolic.svg`:
     `draw-rectangle` (rectangles), `draw-circle` (circles), `top-right-arrow` (arrows), `3d-box` (3D objects) and
     `drawing` (other types).
-  All by Jakub Steiner. The other icons in that folder (the highlight, squiggly underline, polygon, polyline,
-  freehand, text box, callout and stamp types, Collapse All and Expand All) and the app icon are Penfold’s own.
+  All by Jakub Steiner. The other icons in that folder (selecting an area, the highlight, squiggly underline, polygon,
+  polyline, freehand, text box, callout and stamp types, Collapse All and Expand All) and the app icon are Penfold’s
+  own.
 - Changed for Penfold: `comment`, by Jakub Steiner, with three lines of text added inside it, as
   `penfold-type-comment-symbolic.svg` (comments, in the annotation bar and the Annotations view). Its outline, with
   the same three lines, is also the speech bubble drawn on the page for a comment annotation, and written into the

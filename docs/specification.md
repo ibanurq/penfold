@@ -126,7 +126,8 @@ penfold/
 │   ├── size_reduction.py     Reducing the size of a document, in new versions of its source PDFs; and telling it before.
 │   ├── history.py, commands/ Undo and redo, and one command class per kind of change.
 │   └── saving.py, extracting.py, names.py, page_images.py
-├── rendering/                Drawing with Poppler and cairo: pages in worker threads, annotations, images, text boxes, stamps, search.
+├── rendering/                Drawing with Poppler and cairo: pages in worker threads, annotations, images, text boxes, stamps, search;
+│                             and the picture of an area of a page.
 ├── recognition/              Recognizing the text of pages with Tesseract, a program run apart, in a thread of its own;
 │                             the files of its languages (models.json: each with its size and fingerprint).
 ├── signing/                  Signing a document with a certificate: the signature field, the copy and its checks. The
@@ -243,7 +244,8 @@ also with a document already open. The same goes for several PDFs opened with �
 **Document header**, from left to right:
 
 - show or hide the side panel (F9); the pencil, which shows or hides the annotation bar (grayed out when the PDF does
-  not allow annotating); Undo and Redo (grayed out when there is nothing to undo or redo);
+  not allow annotating); the button that selects an area of a page (see “Selecting an area”; grayed out when the PDF
+  does not allow copying); Undo and Redo (grayed out when there is nothing to undo or redo);
 - in the center, the document’s title and, under it, the file name; with only the file name when the PDF has no
   title. A “• ” in front of the title marks unsaved changes. For a PDF with user access permissions, a padlock goes in
   front: red and closed while they are respected, gray and open while they are ignored (see “Passwords and user access
@@ -307,10 +309,38 @@ page), About Penfold.
 - **Going to a destination** (a bookmark, an annotation, a link, a search result) puts its height in the **top third**
   of the viewer, never above the start of the page; without a height, it goes to the start of the page.
 - Internal links go to their destination; external links open in the browser.
-- Text can be selected with the mouse, across pages, and copied.
+- Text can be selected with the mouse, across pages, and copied; or an area of a page (see “Selecting an area”).
 - **Reading position.** With “Remember Position” on (see “Preferences”), each document opens at the page,
   height and zoom where it was left. With “Respect Initial View” on, one opened for the first time (or with “Remember
   Position” off) opens where it asks (see “Following the initial view”).
+
+### Selecting an area
+
+An area of a page, to take its text (a column, some cells of a table) or its picture (1.9). Two ways, for the same: the
+**button in the document header**, right of the pencil, whose tooltip says the other, “Select an Area (Alt and Drag)”;
+and **Alt and dragging**, without choosing anything. It is neither in the annotation bar, as it makes no annotation, nor
+in the document menu, as it changes nothing. In a PDF that does not allow copying, the button is grayed out and Alt does
+nothing: the text and the picture are the same permission.
+
+- **Dragging draws a rectangle** over the page, with a border of the accent color and a faint background, whatever is
+  under it: text, a link, a form field. It stays inside the page where it starts. A click, or a drag narrower or shorter
+  than 3 px, selects nothing.
+- **On releasing, a menu** opens at its corner: **Copy Text**, **Copy Image** · **Save as Image…**. Copying says nothing,
+  as Ctrl+C. Copy Text is grayed out if the area has no text, as in a scan without its text recognized.
+- **It is for once:** choosing in the menu, closing it or Esc takes the rectangle away, and the annotation tool chosen
+  before is there again, as after putting an image. Choosing an annotation tool leaves it too.
+- **Its text** is that of the letters whose center is inside, line by line, in the order Poppler reads the page. Two
+  letters of a line with a gap between them of 0.3 times their height or more are told apart with a space: Poppler joins
+  the cells of some tables. The text of a page shown on its side comes in an order of its own.
+- **Its picture** is a PNG of 300 dots per inch that says so, for the programs that paste it as big as on the page; it
+  is also given in the formats GTK can write (BMP, TIFF…), for those that do not take a PNG. It has what is seen: the
+  annotations and the values of the form, saved or not, and the page turned as it is shown, always in the colors of the
+  page, also in night mode. An area so large that its picture would have over 64 million dots (that of a poster) has
+  fewer per inch. It is drawn in the background, from the page written alone in a temporary folder as saving would write
+  it.
+- **Save as Image…** proposes “report_image.png”, next to the document, and says “Image saved as “report_image.png””.
+  Closing the window waits for it, as for a save. If it cannot be written, “Could not save the file”, and why if another
+  program has it open; if the picture to copy cannot be made, “Could not copy the image”.
 
 ### Annotation bar
 
@@ -368,8 +398,9 @@ paper. While it is shown, toasts appear just above it.
   easy; annotations are edited with the right click (see “Editing annotations”). Form fields only respond with Select
   Text.
 - **Esc** does only the first of these that applies: close an open menu or palette → cancel the text being written →
-  close the Find view → clear the selection of Pages or Bookmarks → go back to the Select Text tool (from Image,
-  Stamp and Attach File, to the tool chosen before) → leave full screen. During the slides, Esc only leaves them.
+  close the Find view → clear the selection of Pages or Bookmarks → stop selecting an area → go back to
+  the Select Text tool (from Image, Stamp and Attach File, to the tool chosen before) → leave full screen. During the
+  slides, Esc only leaves them.
 
 ### Side panel
 
@@ -522,10 +553,10 @@ it could be in doubt (merging, adding pages, extracting), and says why, if it is
 ### Icons
 
 Adwaita’s symbolic icons; where there is no suitable one, an icon from the GNOME design team’s icon-development-kit,
-included in the app; where neither has one, an icon drawn for Penfold (the squiggly underline, polygon, cloud,
-polyline, freehand, text box, callout and stamp types, Collapse All and Expand All). Images have Adwaita’s `image-x-generic`. See `THIRD-PARTY-NOTICES.md`. Each
-annotation type has the same icon in the
-annotation bar and in the panel. Right-click menus have text, no icons.
+included in the app; where neither has one, an icon drawn for Penfold (selecting an area, the squiggly
+underline, polygon, cloud, polyline, freehand, text box, callout and stamp types, Collapse All and Expand All). Images
+have Adwaita’s `image-x-generic`. See `THIRD-PARTY-NOTICES.md`. Each annotation type has the same icon in the annotation
+bar and in the panel. Right-click menus have text, no icons.
 
 ### Light and dark style
 
@@ -551,7 +582,7 @@ that they look as they do on the page; image annotations (Image, and the images 
 images. The thumbnails look as the pages. Form fields and the text box being written take the look of the page too, so
 that they look as what is on it (the text of the box is black, as it will be once written, whatever the style or night
 mode). The text selection, the matches of Find, the handles and the frames keep their colors. A change applies at once
-to every window. Only on the screen: saving, printing and extracting never change.
+to every window. Only on the screen: saving, printing, extracting and the picture of an area never change.
 
 ## Behavior
 
@@ -1283,6 +1314,7 @@ annotating, assembling (changing pages), copying text, modifying.
   password.”), with a password box that can show the text, and Cancel · Open (grayed out while the box is empty). A
   wrong password says “Incorrect password” in red and empties the box. The password is never remembered: it lives only
   in memory, never in a log. Opened with the owner password, everything is allowed.
+- **Copying** is taking the text or the images out: selecting text to copy it, and an area of a page.
 - **Saving and extracting** keep the encryption, the passwords and the permissions, unless they were changed in
   Protection and Initial View, which needs the permissions password.
 - **Attachments:** adding, renaming and deleting those of the document need permission to modify the content; those

@@ -54,6 +54,15 @@ def image_file_dialog() -> Gtk.FileDialog:
     return Gtk.FileDialog(title=_("Insert Image"), filters=filters, default_filter=image_filter)
 
 
+def png_file_dialog(title: str, initial_file: Gio.File) -> Gtk.FileDialog:
+    """Return a file chooser to save a PNG; initial_file proposes the folder and the name."""
+    image_filter = Gtk.FileFilter(name=_("Images"))
+    image_filter.add_mime_type("image/png")
+    filters = Gio.ListStore.new(Gtk.FileFilter)
+    filters.append(image_filter)
+    return Gtk.FileDialog(title=title, filters=filters, default_filter=image_filter, initial_file=initial_file)
+
+
 def certificate_file_dialog() -> Gtk.FileDialog:
     """Return a file chooser, "Select Certificate", that shows the files with a certificate and its key."""
     certificate_filter = Gtk.FileFilter(name=_("Certificates"))

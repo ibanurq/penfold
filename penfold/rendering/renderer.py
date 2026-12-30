@@ -25,7 +25,7 @@ import cairo
 from gi.repository import Gdk, GLib, GObject, Poppler
 
 from penfold.document.annotations import Annotation
-from penfold.document.geometry import Size, turned_size
+from penfold.document.geometry import Rectangle, Size, turned_size
 from penfold.document.pages import Page
 from penfold.document.sources import SourceSpan, Spans
 from penfold.rendering.layout import PageLayout
@@ -382,6 +382,22 @@ def draw_page(page: Poppler.Page, rotation: int, scale: float, *, straighten: fl
         context.translate(-centre[0], -centre[1])
     none = Poppler.RenderAnnotsFlags.NONE  # type: ignore[attr-defined]
     _draw(page, surface, (0, 0), scale=scale, rotation=rotation, annotations=none, context=context)
+    return surface
+
+
+def draw_area(page: Poppler.Page, area: Rectangle, scale: float) -> cairo.ImageSurface:
+    """Draw an area of a page (in points, from its top left corner), with its annotations and form fields.
+
+    It is on a white background, in any thread. The scale is in pixels per PDF point; the picture has the area's size at
+    that scale, rounded to whole pixels.
+    """
+    left, top, right, bottom = area
+    width, height = max(1, round((right - left) * scale)), max(1, round((bottom - top) * scale))
+    surface = cairo.ImageSurface(cairo.FORMAT_RGB24, width, height)
+    context = cairo.Context(surface)
+    context.translate(-left * scale, -top * scale)
+    everything = Poppler.RenderAnnotsFlags.ALL  # type: ignore[attr-defined]
+    _draw(page, surface, (0, 0), scale=scale, rotation=0, annotations=everything, context=context)
     return surface
 
 

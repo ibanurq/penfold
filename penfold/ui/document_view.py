@@ -23,6 +23,7 @@ from penfold.rendering.page_content import PageContent
 from penfold.rendering.renderer import Renderer
 from penfold.rendering.text_box import Color
 from penfold.ui.annotation_layer import AnnotationLayer
+from penfold.ui.area_drawing import AreaDrawer
 from penfold.ui.conversation_popover import Conversation, ConversationHover
 from penfold.ui.dark_pages import filtered
 from penfold.ui.form_layer import FormLayer, ShownBox
@@ -113,6 +114,8 @@ class DocumentView(Gtk.Widget, Gtk.Scrollable):
         "conversation-requested": (GObject.SignalFlags.RUN_FIRST, None, (GObject.TYPE_PYOBJECT,)),
         # A double click on a file attachment's icon or on multimedia, to open its file: the annotation.
         "file-requested": (GObject.SignalFlags.RUN_FIRST, None, (GObject.TYPE_PYOBJECT,)),
+        # A drag with the area tool, or with Alt, has just drawn a rectangle over a page: a SelectedArea.
+        "area-selected": (GObject.SignalFlags.RUN_FIRST, None, (GObject.TYPE_PYOBJECT,)),
     }
 
     hscroll_policy = GObject.Property(type=Gtk.ScrollablePolicy, default=Gtk.ScrollablePolicy.MINIMUM)
@@ -171,6 +174,8 @@ class DocumentView(Gtk.Widget, Gtk.Scrollable):
         # The conversation of a comment, while the pointer rests on its icon.
         self.conversation_hover = ConversationHover(self, self._conversation_of)
         self.view_pointer = ViewPointer(self)
+        # The area of a page being selected.
+        self.area_drawer = AreaDrawer(self)
 
     # Scrollable interface: the scrolled window gives the view its adjustments.
 
@@ -221,6 +226,7 @@ class DocumentView(Gtk.Widget, Gtk.Scrollable):
         self.renderer = renderer
         if self.vertex_drawer is not None:
             self.vertex_drawer.cancel()  # It was on the pages of the PDF shown before.
+        self.area_drawer.clear()
         self._rendered_handler = renderer.connect("tile-rendered", lambda _renderer, _page: self.queue_draw())
         self.content = PageContent(renderer.poppler)
         self.annotation_layer.kept_looks = KeptLooks(lambda: renderer.sources)
@@ -903,6 +909,14 @@ class DocumentView(Gtk.Widget, Gtk.Scrollable):
     def set_fields_active(self, active: bool) -> None:
         """Let the form fields answer the mouse (Select Text), or annotate over them (the other tools)."""
         self._form_layer.set_active(active)
+
+    def choose_area_tool(self, chosen: bool) -> None:
+        """Select an area with every drag, whatever the annotation tool, or only with Alt held."""
+        self.area_drawer.chosen = chosen
+        if chosen and self.image_placer is not None:
+            self.image_placer.leave()
+        if self.view_pointer.position is not None:
+            self.view_pointer.show_cursor(*self.view_pointer.position)
 
     def write_text_box(  # noqa: PLR0913 (where, how wide, how it looks and what it says)
         self,

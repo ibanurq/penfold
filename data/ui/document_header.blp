@@ -20,6 +20,14 @@ template $PenfoldDocumentHeader: Adw.Bin {
       tooltip-text: _("Annotate");
     }
 
+    // Nothing else says that Alt selects an area without this button: the shortcuts window shows only keys.
+    [start]
+    ToggleButton {
+      icon-name: "penfold-select-area-symbolic";
+      action-name: "win.select-area";
+      tooltip-text: _("Select an Area (Alt and Drag)");
+    }
+
     [start]
     Button {
       icon-name: "edit-undo-symbolic";

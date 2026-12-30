@@ -208,23 +208,29 @@ class SidebarControl:
     ) -> bool:
         """Esc, when nothing in the window used the key before (a menu, a dialogue…), does the first that applies.
 
-        It closes Find, or else clears the selection of the panel view shown, or else goes back to the tool Select Text
-        (from the image tool, to the tool chosen before), or else leaves full screen.
+        It closes Find, or else clears the selection of the panel view shown, or else stops selecting an area, or else
+        goes back to the tool Select Text (from the image tool, to the tool chosen before), or else leaves full screen.
         """
         if keyval != Gdk.KEY_Escape:
             return False
         if self._window.sidebar.visible_view == sidebar_views.SEARCH:
             self.close_find()
             return True
-        if self._unselect_panel_view():
-            return True
-        if self._window.annotating.tool is not Tool.SELECT:
-            self._window.annotating.leave_tool()
+        if self._unselect_panel_view() or self._leave_tool():
             return True
         if self._window.is_fullscreen():
             self._window.unfullscreen()
             return True
         return False
+
+    def _leave_tool(self) -> bool:
+        """Stop selecting an area, or else leave the annotation tool chosen; return whether there was any."""
+        if self._window.area_selecting.leave():
+            return True
+        if self._window.annotating.tool is Tool.SELECT:
+            return False
+        self._window.annotating.leave_tool()
+        return True
 
     def _unselect_panel_view(self) -> bool:
         """Clear the selection of the view of the panel shown, if it has one; return whether anything was selected."""

@@ -9,7 +9,7 @@ from gi.repository import Poppler
 
 from penfold.document.pages import Page
 from penfold.rendering.layout import PageLayout
-from penfold.rendering.page_content import ExternalTarget, InternalTarget, PageContent
+from penfold.rendering.page_content import ExternalTarget, InternalTarget, PageContent, Rectangle
 from penfold.rendering.poppler_sources import PopplerSources
 from penfold.ui.text_selection import PagePoint, TextSelection
 from tests.sample_pdfs import make_pdf, source_spans
@@ -125,6 +125,54 @@ def test_selection_rectangles_cover_the_text(content: PageContent) -> None:
 def test_text_in_areas_takes_nothing_from_the_next_line(content: PageContent) -> None:
     # An area around the first line that reaches into the second one, as highlight boxes often do.
     assert content.text_in_areas(0, [(70, 88, 400, 112)]) == "Page 1 line 1"
+
+
+def make_columns_pdf(path: Path) -> Path:
+    """An A4 page with two columns of three lines, side by side."""
+    surface = cairo.PDFSurface(str(path), *A4)
+    context = cairo.Context(surface)
+    context.select_font_face(FONT)
+    context.set_font_size(12)
+    for column, x in (("Left", 72), ("Right", 320)):
+        for line in range(3):
+            context.move_to(x, 100 + line * 16)
+            context.show_text(f"{column} column, line {line + 1}")
+    surface.finish()
+    return path
+
+
+def letters(text: str, corner: tuple[float, float] = (0.0, 0.0), *, down: bool = False) -> list[Rectangle]:
+    """The boxes of the letters of a text, 5 points wide and 10 tall, one after another across the page, or down it."""
+    x, y = corner
+    if down:
+        return [(x, y + place * 5, x + 10, y + place * 5 + 5) for place in range(len(text))]
+    return [(x + place * 5, y, x + place * 5 + 5, y + 10) for place in range(len(text))]
+
+
+def test_the_text_of_an_area_is_that_of_its_column_line_by_line(tmp_path: Path) -> None:
+    spans = source_spans(make_columns_pdf(tmp_path / "columns.pdf"))
+    content = PageContent(PopplerSources(lambda: spans))
+    assert content.text_in_area(0, (310, 90, 500, 120)) == "Right column, line 1\nRight column, line 2"
+    assert content.text_in_area(0, (60, 105, 200, 140)) == "Left column, line 2\nLeft column, line 3"
+    assert content.text_in_area(0, (0, 400, 595, 842)) == ""
+
+
+def test_a_letter_is_in_an_area_when_its_centre_is(content: PageContent) -> None:
+    content._texts[0] = ("one\ntwo", [*letters("one"), (15, 0, 15, 10), *letters("two", (0, 12))])
+    assert content.text_in_area(0, (6, 0, 12, 30)) == "n\nw"
+    assert content.text_in_area(0, (0, 0, 20, 16)) == "one"
+    assert content.text_in_area(0, (0, 0, 20, 17)) == "one\ntwo"
+
+
+@pytest.mark.parametrize("down", [False, True])
+def test_the_cells_of_a_table_that_poppler_joins_are_told_apart(content: PageContent, down: bool) -> None:
+    """On a line that goes down the page too, as when it is shown on its side."""
+    boxes = [*letters("Ga", down=down), *letters("January", (0, 40) if down else (40, 0), down=down)]
+    content._texts[0] = ("GaJanuary", boxes)
+    assert content.text_in_area(0, (0, 0, 595, 842)) == "Ga January"
+    # Letters a little apart are of the same word.
+    content._texts[0] = ("To", [(0, 0, 5, 10), (7.5, 0, 12.5, 10)])
+    assert content.text_in_area(0, (0, 0, 595, 842)) == "To"
 
 
 def test_selection_on_a_turned_page_reads_the_text_under_it(content: PageContent) -> None:
