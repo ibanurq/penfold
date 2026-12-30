@@ -17,11 +17,11 @@ from gettext import gettext as _
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from gi.repository import Adw, Gdk, Gio, GLib, GObject, Gtk
+from gi.repository import Adw, Gdk, Gio, GLib, Gtk
 
 from penfold.document.saving import SavePlan, put_in_place
 from penfold.errors import SaveError
-from penfold.rendering.area_picture import area_picture
+from penfold.rendering.area_picture import area_picture, as_bmp
 from penfold.ui.annotation_toolbar import Tool
 from penfold.ui.area_drawing import SelectedArea
 from penfold.ui.context_menu import SEPARATOR, custom_item, separator, show_context_menu
@@ -197,8 +197,13 @@ def _made(plan: SavePlan, area: SelectedArea, target: Path | None) -> tuple[byte
 
 
 def _picture_content(picture: bytes) -> Gdk.ContentProvider:
-    """A PNG for the clipboard: as it is, with its resolution, and drawn, for whoever asks for another format."""
-    data = GLib.Bytes.new(picture)
-    # As a Gdk.Texture, not as the kind of texture it is: GTK knows only how to write the first in other formats.
-    drawn = Gdk.ContentProvider.new_for_value(GObject.Value(Gdk.Texture.__gtype__, Gdk.Texture.new_from_bytes(data)))
-    return Gdk.ContentProvider.new_union([Gdk.ContentProvider.new_for_bytes("image/png", data), drawn])
+    """A PNG for the clipboard: as it is, with its resolution, and as a BMP, for the programs that take no PNG.
+
+    Not as a Gdk.Texture, which GTK offers in every format it can write, icons too, and those have no room for a picture
+    of more than 256 pixels. On Windows, on quitting, GTK leaves the clipboard every format offered, and when one of
+    them cannot be written it crashes (GTK 4.24).
+    """
+    formats = {"image/png": picture, "image/bmp": as_bmp(picture)}
+    return Gdk.ContentProvider.new_union(
+        [Gdk.ContentProvider.new_for_bytes(mime_type, GLib.Bytes.new(data)) for mime_type, data in formats.items()]
+    )

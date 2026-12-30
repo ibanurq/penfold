@@ -334,11 +334,10 @@ nothing: the text and the picture are the same permission.
   letters of a line with a gap between them of 0.3 times their height or more are told apart with a space: Poppler joins
   the cells of some tables. The text of a page shown on its side comes in an order of its own.
 - **Its picture** is a PNG of 300 dots per inch that says so, for the programs that paste it as big as on the page; it
-  is also given in the formats GTK can write (BMP, TIFF…), for those that do not take a PNG. It has what is seen: the
-  annotations and the values of the form, saved or not, and the page turned as it is shown, always in the colors of the
-  page, also in night mode. An area so large that its picture would have over 64 million dots (that of a poster) has
-  fewer per inch. It is drawn in the background, from the page written alone in a temporary folder as saving would write
-  it.
+  is also given as a BMP, for those that do not take a PNG. It has what is seen: the annotations and the values of the
+  form, saved or not, and the page turned as it is shown, always in the colors of the page, also in night mode. An area
+  so large that its picture would have over 64 million dots (that of a poster) has fewer per inch. It is drawn in the
+  background, from the page written alone in a temporary folder as saving would write it.
 - **Save as Image…** proposes “report_image.png”, next to the document, and says “Image saved as “report_image.png””.
   Closing the window waits for it, as for a save. If it cannot be written, “Could not save the file”, and why if another
   program has it open; if the picture to copy cannot be made, “Could not copy the image”.

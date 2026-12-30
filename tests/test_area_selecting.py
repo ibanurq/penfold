@@ -214,12 +214,30 @@ def test_without_text_only_the_image_can_be_copied(text_window: "PenfoldWindow")
     assert action_enabled(window, "copy-area-image")
     pick(window, "copy-area-image")
     wait_until(lambda: window.document_view.get_clipboard().get_content() is not None)
-    # As it is, with its resolution, and drawn again for those that ask for another format.
+    # As it is, with its resolution, and in another format for the programs that do not take it.
     picture = Image.open(io.BytesIO(pasted(window, "image/png")))
     assert picture.size == pytest.approx((600, 300), abs=3)
     assert picture.info["dpi"] == pytest.approx((300, 300), abs=0.01)
-    for mime_type in ("image/tiff", "image/bmp"):
-        assert Image.open(io.BytesIO(pasted(window, mime_type))).size == picture.size, mime_type
+    drawn = Image.open(io.BytesIO(pasted(window, "image/bmp")))
+    assert drawn.size == picture.size
+    assert drawn.info["dpi"] == pytest.approx((300, 300), abs=0.01)
+
+
+def test_every_format_the_image_is_offered_in_can_be_written(text_window: "PenfoldWindow") -> None:
+    """One that cannot, as an icon of more than 256 pixels, makes GTK crash on Windows when Penfold quits."""
+    window = text_window
+    empty_clipboard(window)
+    choose_area_tool(window)
+    assert select(window, *NO_TEXT)
+    pick(window, "copy-area-image")
+    clipboard = window.document_view.get_clipboard()
+    wait_until(lambda: clipboard.get_content() is not None)
+    content = clipboard.get_content()
+    assert content is not None
+    offered = content.ref_storable_formats().union_serialize_mime_types().get_mime_types()
+    assert offered == ["image/png", "image/bmp"]
+    for mime_type in offered:
+        assert pasted(window, mime_type), mime_type
 
 
 def test_closing_the_menu_leaves_the_tool(text_window: "PenfoldWindow") -> None:

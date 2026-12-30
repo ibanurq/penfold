@@ -58,3 +58,11 @@ def _png(surface: cairo.ImageSurface, resolution: float) -> bytes:
     written = io.BytesIO()
     picture.save(written, "PNG", dpi=(resolution, resolution))
     return written.getvalue()
+
+
+def as_bmp(picture: bytes) -> bytes:
+    """The PNG of an area as a BMP, with its resolution too."""
+    written = io.BytesIO()
+    with Image.open(io.BytesIO(picture), formats=["PNG"]) as opened:
+        opened.save(written, "BMP", dpi=opened.info["dpi"])
+    return written.getvalue()
