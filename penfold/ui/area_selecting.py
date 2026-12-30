@@ -97,7 +97,7 @@ class AreaSelecting:
         self._copy_text.set_enabled(bool(self._text_of(area)))
         menu = Gio.Menu()
         menu.append(_("Copy _Text"), "win.copy-area-text")
-        menu.append(_("Copy _Image"), "win.copy-area-image")
+        menu.append(_("Copy as _Image"), "win.copy-area-image")
         menu.append_item(custom_item(SEPARATOR))
         menu.append(_("_Save as Image…"), "win.save-area-image")
         self.menu = show_context_menu(menu, view, area.end, {SEPARATOR: separator()}, focus_back=view)

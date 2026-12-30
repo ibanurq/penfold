@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: penfold\n"
 "Report-Msgid-Bugs-To: https://github.com/ibanurq/penfold/issues\n"
-"POT-Creation-Date: 2026-12-30 10:12+0100\n"
+"POT-Creation-Date: 2026-12-30 12:08+0100\n"
 "PO-Revision-Date: 2026-11-18 16:00+0100\n"
 "Last-Translator: ibanurq\n"
 "Language-Team: Spanish\n"
@@ -1439,8 +1439,8 @@ msgid "Copy _Text"
 msgstr "Copiar _texto"
 
 #: penfold/ui/area_selecting.py:100
-msgid "Copy _Image"
-msgstr "Copiar _imagen"
+msgid "Copy as _Image"
+msgstr "Copiar como _imagen"
 
 #: penfold/ui/area_selecting.py:102
 msgid "_Save as Image…"

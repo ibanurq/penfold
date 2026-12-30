@@ -325,8 +325,9 @@ nothing: the text and the picture are the same permission.
 - **Dragging draws a rectangle** over the page, with a border of the accent color and a faint background, whatever is
   under it: text, a link, a form field. It stays inside the page where it starts. A click, or a drag narrower or shorter
   than 3 px, selects nothing.
-- **On releasing, a menu** opens at its corner: **Copy Text**, **Copy Image** · **Save as Image…**. Copying says nothing,
-  as Ctrl+C. Copy Text is grayed out if the area has no text, as in a scan without its text recognized.
+- **On releasing, a menu** opens at its corner: **Copy Text**, **Copy as Image** · **Save as Image…**. Copying says
+  nothing, as Ctrl+C. Copy Text is grayed out if the area has no text, as in a scan without its text recognized. “As
+  Image”, as whatever is inside is drawn: an image of the PDF is never taken out of it, even alone in the area.
 - **It is for once:** choosing in the menu, closing it or Esc takes the rectangle away, and the annotation tool chosen
   before is there again, as after putting an image. Choosing an annotation tool leaves it too.
 - **Its text** is that of the letters whose center is inside, line by line, in the order Poppler reads the page. Two
