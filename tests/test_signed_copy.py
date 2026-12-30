@@ -23,6 +23,7 @@ from penfold.document.document import OpenDocument  # noqa: E402
 from penfold.document.forms import is_dynamic_form  # noqa: E402
 from penfold.document.pdf_values import numbers  # noqa: E402
 from penfold.document.protection import Allowed, Protection  # noqa: E402
+from penfold.document.saving import save  # noqa: E402
 from penfold.document.signature_limits import allows_signing, signing_limit  # noqa: E402
 from penfold.document.signatures import read_signatures  # noqa: E402
 from penfold.document.signed_file import signed_length  # noqa: E402
@@ -36,6 +37,7 @@ from tests.sample_certificates import HOLDER, authority, certificate, plain_file
 from tests.sample_pdfs import (  # noqa: E402
     OWNER_PASSWORD,
     USER_PASSWORD,
+    declare_pdf_a,
     make_pdf,
     make_pdf_with_password,
     make_pdf_with_permissions,
@@ -199,6 +201,33 @@ def test_a_file_that_cannot_be_added_to_is_written_again(
     path = make(tmp_path)
     target = signed(opened(path), tmp_path / "signed.pdf", signer)
     assert not target.read_bytes().startswith(path.read_bytes())
+
+
+@pytest.mark.parametrize("behind", [b"", b"\nsomething else\n"])
+def test_a_pdf_a_goes_on_being_it_once_signed(behind: bytes, tmp_path: Path, opened: Opener, signer: Signer) -> None:
+    """Its standard takes signatures; also if nothing can be added to its file, which is then written again."""
+    path = declare_pdf_a(make_pdf(tmp_path / "report.pdf"))
+    path.write_bytes(path.read_bytes() + behind)
+    document = opened(path)
+    target = signed(document, tmp_path / "signed.pdf", signer)
+    assert target.read_bytes().startswith(path.read_bytes()) is not bool(behind)
+    assert (opened(target).pdf_a, document.pdf_a) == ("PDF/A-2b", "PDF/A-2b")
+    # Signed again, and with a note in between.
+    again = opened(target)
+    again.execute(AddAnnotations(again, [rectangle()]))
+    assert opened(signed(again, tmp_path / "again.pdf", signer)).pdf_a == "PDF/A-2b"
+
+
+def test_a_pdf_a_with_changes_is_signed_without_declaring_it(tmp_path: Path, opened: Opener, signer: Signer) -> None:
+    """Changes not saved yet, or saved in a copy and then undone: the document is that copy."""
+    document = opened(declare_pdf_a(make_pdf(tmp_path / "report.pdf")))
+    document.execute(RotatePages(document, [0], 90))
+    assert opened(signed(document, tmp_path / "signed.pdf", signer)).pdf_a is None
+    plan = document.save_plan(tmp_path / "copy.pdf")
+    save(plan)
+    document.mark_saved(plan)
+    document.undo()
+    assert opened(signed(document, tmp_path / "undone.pdf", signer)).pdf_a is None
 
 
 def test_what_the_form_and_the_catalog_had_stays(tmp_path: Path, opened: Opener, signer: Signer) -> None:

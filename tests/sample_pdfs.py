@@ -59,6 +59,17 @@ def make_pdf(
     return path
 
 
+def declare_pdf_a(path: Path, part: str = "2", conformance: str | None = "B") -> Path:
+    """Make a PDF declare itself as PDF/A, as a PDF/A does, though it is not one, and return its path."""
+    with pikepdf.open(path, allow_overwriting_input=True) as pdf:
+        with pdf.open_metadata(set_pikepdf_as_editor=False, update_docinfo=False) as metadata:
+            metadata["pdfaid:part"] = part
+            if conformance is not None:
+                metadata["pdfaid:conformance"] = conformance
+        pdf.save(path)
+    return path
+
+
 def write_by_hand(path: Path, objects: Sequence[str]) -> Path:
     """Write a PDF of these objects as they are, numbered from 1 (the first, its catalog), and return its path.
 

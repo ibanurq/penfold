@@ -4,9 +4,10 @@ The PDF as it was opened is changed, not rebuilt: its pages are put in their new
 other PDFs copied in, their labels written again, the outline written from the bookmarks, and everything else is left as
 it was. The result is written to a temporary file next to the target, checked, and only then put in the target's place,
 so a failure never damages the file that was there. A signed PDF, whose signatures writing it again would break, is
-copied byte for byte instead, and its annotations, all that may change in it, are written behind (appending.py). Any
-other file written leaves out the signatures that come with the pages of a signed PDF (extracted, merged or added),
-which it would break; only printing keeps them, as they are drawn.
+copied byte for byte instead, and its annotations, all that may change in it, are written behind (appending.py). One
+that declares itself as PDF/A is copied byte for byte too if it has no changes; with them, the file written no longer
+declares it (pdf_a.py). Any other file written leaves out the signatures that come with the pages of a signed PDF
+(extracted, merged or added), which it would break; only printing keeps them, as they are drawn.
 
 Saving runs in a worker thread: the main thread takes a SavePlan, a copy of all it needs, and keeps working.
 """
@@ -52,6 +53,7 @@ from penfold.document.names import free_name
 from penfold.document.page_frame import PageFrame
 from penfold.document.page_labels import PageLabel, write_page_labels
 from penfold.document.pages import FULL_TURN, Page
+from penfold.document.pdf_a import remove_pdf_a
 from penfold.document.pdf_values import number, numbers, pdf_date
 from penfold.document.properties import EditableInformation, settle_metadata, write_information
 from penfold.document.protection import Protection
@@ -101,6 +103,9 @@ class SavePlan:
             pages extracted): XMP metadata that cannot be read is then made again (properties.settle_metadata).
         untouched: a signed PDF as it was opened: saving copies it byte for byte, and writes behind it only what changed
             in its annotations.
+        verbatim: a PDF as it was opened, which saving only copies byte for byte: one that declares itself as PDF/A, if
+            it has no changes. Whoever needs it written (signing, reducing) takes it out of the plan.
+        drops_pdf_a: the PDF opened declares itself as PDF/A, and the file written must not.
         keeps_signatures: keep the signatures that come with the pages, drawn as they are shown (printing); a file to
             keep leaves them out, as writing it breaks them.
         compact: write the objects of the PDF that are not streams compressed together (object streams, PDF 1.5), which
@@ -127,6 +132,8 @@ class SavePlan:
     modified: datetime | None = None
     changed: bool = False
     untouched: Path | None = None
+    verbatim: Path | None = None
+    drops_pdf_a: bool = False
     keeps_signatures: bool = False
     compact: bool = False
 
@@ -157,6 +164,9 @@ def save(plan: SavePlan) -> int:
             says what); the target is left as it was.
     """
     try:
+        if plan.verbatim is not None:
+            _copy(plan.verbatim, plan.target)
+            return 0
         if plan.untouched is not None:
             _save_signed(plan, plan.untouched)
             return 0
@@ -183,6 +193,8 @@ def save(plan: SavePlan) -> int:
             # Before the information, which is then written in the metadata made again too.
             update_metadata = settle_metadata(pdf, changed=plan.changed)
             write_information(pdf, plan.read_information, plan.information, plan.modified)
+            if plan.drops_pdf_a:
+                remove_pdf_a(pdf)
             encryption: pikepdf.Encryption | bool
             if plan.protection is None:
                 # A PDF with permissions or passwords keeps its encryption, its passwords and its permissions.
@@ -199,6 +211,11 @@ def save(plan: SavePlan) -> int:
     return failed
 
 
+def _copy(opened: Path, target: Path) -> None:
+    """Write a PDF as it was opened, byte for byte."""
+    put_in_place(target, lambda temporary: shutil.copyfile(opened, temporary))
+
+
 def _save_signed(plan: SavePlan, opened: Path) -> None:
     """Write a signed PDF, as it was opened, with what changed in its annotations behind it; if nothing, only copy it.
 
@@ -206,7 +223,7 @@ def _save_signed(plan: SavePlan, opened: Path) -> None:
     different.
     """
     if not (plan.annotations or plan.removed or plan.as_is):
-        put_in_place(plan.target, lambda temporary: shutil.copyfile(opened, temporary))
+        _copy(opened, plan.target)
         return
 
     def write(temporary: Path) -> None:

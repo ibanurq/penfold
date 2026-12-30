@@ -6,7 +6,7 @@ annotations that Penfold draws; the text and the drawings stay as they are, in t
 that new version: undoing goes back to the version before.
 
 Besides, the objects of the PDF are written compressed together when that takes less (SavePlan.compact), which loses
-nothing; not in a PDF/A-1, whose standard forbids it.
+nothing.
 
 The size a document would have is told before reducing it (SizeEstimator): some of its images, the largest ones and a
 few of every size, are made smaller to see how much they lose, and the rest are taken to lose as much as those of their
@@ -80,13 +80,11 @@ class ReducePlan:
         save: how the document would be saved now; its target is never written.
         annotations: its annotations that keep a drawing (images and stamps), those of the PDFs too.
         file_size: the bytes its file has, if it is as the document is now; None if it has changes or no file yet.
-        may_compact: whether its objects may be written together (not in a PDF/A-1).
     """
 
     save: SavePlan
     annotations: tuple[Annotation, ...] = ()
     file_size: int | None = None
-    may_compact: bool = True
 
 
 @dataclass(frozen=True)
@@ -251,7 +249,7 @@ class SizeEstimator:
         try:
             if self._pdfs is None:
                 self._pdfs = _OpenPdfs(self._plan, INLINE_SIZE)
-                self._compact = _written_size(self._plan.save, compact=self._plan.may_compact)
+                self._compact = _written_size(self._plan.save, compact=True)
                 self._before = _size_now(self._plan)
             saved = self._saved(self._pdfs.changeable(reduction.color), reduction, stopped)
         except READING_ERRORS as error:
@@ -439,7 +437,7 @@ def _measured(
     reduced = replace(plan.save, sources=spans, annotations=written, changed=True)
     size = _written_size(reduced, compact=plan.save.compact)
     compact = plan.save.compact
-    if plan.may_compact and not compact:
+    if not compact:
         together = _written_size(reduced, compact=True)
         compact = together < size * COMPACT_SHARE
         size = together if compact else size

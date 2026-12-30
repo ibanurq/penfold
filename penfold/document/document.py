@@ -40,7 +40,6 @@ from penfold.document.properties import (
     PdfInformation,
     common_size,
     read_language,
-    read_pdf_a,
 )
 from penfold.document.protection import Protection, read_protection
 from penfold.document.saving import SavePlan
@@ -58,9 +57,6 @@ from penfold.document.sources import (
     unforeseen_open_error,
 )
 from penfold.errors import AssemblyNotAllowedError, DamagedPdfError, PenfoldError
-
-# The PDF/A conformance whose standard, of PDF 1.4, forbids writing the objects of a PDF compressed together.
-WITHOUT_OBJECT_STREAMS = "PDF/A-1"
 
 
 @dataclass(frozen=True)
@@ -127,6 +123,10 @@ class OpenDocument:
         # saved behind what was signed. A merged document, built on a PDF of its own, never is.
         self.signed = source.signed
         self._untouched = source.untouched
+        # The PDF/A conformance it declares (pdf_a.py), as read and as its file does now: a copy with changes declares
+        # none, and the document does not get it back, even if they are undone.
+        self._read_pdf_a = source.pdf_a
+        self.pdf_a = self._read_pdf_a
         # The level of changes that those who signed it allow (signature_limits.py), if they say it.
         self.signing_limit = signing_limit(pdf) if self.signed else None
         # Known from the start, so that nobody annotates or signs a PDF that cannot be saved then. Of what is added to a
@@ -134,7 +134,12 @@ class OpenDocument:
         annotating = allows_annotating(pdf) and not (source.signed and pdf.is_encrypted)
         signing = allows_signing(pdf) and not is_dynamic_form(pdf)
         can_change = signed_version is None and (
-            source.untouched is None or ((annotating or signing) and can_append(source.untouched, source.password))
+            not source.signed
+            or (
+                source.untouched is not None
+                and (annotating or signing)
+                and can_append(source.untouched, source.password)
+            )
         )
         self._can_be_annotated = annotating and can_change
         self._can_be_signed = signing and can_change
@@ -331,8 +336,11 @@ class OpenDocument:
 
     @property
     def is_as_opened(self) -> bool:
-        """Whether nothing was changed in the document since it was opened, saved or not: it is as its file was."""
-        return not self._merged and self.last_edit is None
+        """Whether nothing was changed in the document since it was opened, saved or not: it is as its file was.
+
+        Not if it no longer declares itself as PDF/A, as its file did.
+        """
+        return not self._merged and self.last_edit is None and self.pdf_a == self._read_pdf_a
 
     def respect_permissions(self, respect: bool) -> None:
         """Follow the PDF's user access permissions, or ignore them ("Respect Permissions")."""
@@ -568,7 +576,7 @@ class OpenDocument:
             page_count=self.page_count,
             page_size=common_size([self._shown_size(page) for page in self.pages]),
             pdf_version=None if self._merged else opened.pdf_version,
-            pdf_a=None if self._merged else read_pdf_a(opened),
+            pdf_a=self.pdf_a,
             language=self.language,
             has_password=bool(self.sources.spans[0].password),
             denied=self.access_permissions.denied,
@@ -714,6 +722,9 @@ class OpenDocument:
         saved as it was opened, byte for byte, with what changed in its annotations behind it: writing it again breaks
         its signatures. It keeps its date: other programs may take a new one for a change in what was signed.
 
+        One that declares itself as PDF/A is copied byte for byte while it has no changes; with them, or flattened, the
+        file no longer declares it.
+
         Raises:
             ValueError: flattening was asked of a PDF that does not allow changing its content.
         """
@@ -725,6 +736,7 @@ class OpenDocument:
         )
         if self.signed:
             return replace(self._with_annotation_edits(plan), untouched=self._untouched)
+        keeps_pdf_a = self.is_as_opened and not flatten
         return replace(
             self._with_annotation_edits(plan),
             form_values=self._filled_in(),
@@ -738,6 +750,8 @@ class OpenDocument:
             modified=datetime.now(UTC).replace(microsecond=0),
             changed=self.is_modified or flatten,
             compact=self.saves_compact,
+            verbatim=self._untouched if keeps_pdf_a else None,
+            drops_pdf_a=self._read_pdf_a is not None and not keeps_pdf_a,
         )
 
     def reduce_plan(self) -> ReducePlan:
@@ -749,16 +763,15 @@ class OpenDocument:
         if not self.permissions.modify:
             message = "this PDF does not allow reducing its size"
             raise ValueError(message)
-        conformance = None if self._merged else read_pdf_a(self.sources.pdf(0))
         return ReducePlan(
-            self.save_plan(),
+            # As it is written once reduced, which is a change: not copied as it is.
+            replace(self.save_plan(), verbatim=None, drops_pdf_a=self._read_pdf_a is not None),
             tuple(
                 annotation
                 for annotation in self.annotations
                 if annotation.drawing and self.page_position(annotation.page) is not None
             ),
             None if self.is_new or self.is_modified else _file_size(self.path),
-            may_compact=conformance is None or not conformance.startswith(WITHOUT_OBJECT_STREAMS),
         )
 
     def print_plan(self, target: Path, left_out: frozenset[AnnotationGroup]) -> SavePlan:
@@ -784,7 +797,8 @@ class OpenDocument:
         The file gets those pages as they are now, in that order, with the bookmarks that lead to them, the information,
         the protection of the document and its initial view (opening at its first page if the page to open at is not
         among them), and says it was modified now; it has changes of its own (only some of the pages). It gets none of
-        the files attached to the document as a whole (only part of it is extracted), nor its signatures (saving.py).
+        the files attached to the document as a whole (only part of it is extracted), nor its signatures (saving.py),
+        nor does it declare itself as PDF/A.
 
         Raises:
             ValueError: the PDF does not allow assembling it, so neither extracting its pages.
@@ -807,6 +821,7 @@ class OpenDocument:
             modified=datetime.now(UTC).replace(microsecond=0),
             changed=True,
             compact=self.saves_compact,
+            drops_pdf_a=self._read_pdf_a is not None,
         )
 
     def _protection_to_write(self) -> Protection | None:
@@ -872,13 +887,15 @@ class OpenDocument:
     def mark_saved(self, plan: SavePlan) -> None:
         """Record that a plan was saved: the document now belongs to its file, and has nothing to save up to it.
 
-        Its information says when it was modified, as its file does now.
+        Its information says when it was modified, as its file does now, and it is PDF/A only if its file declares it.
         """
         self.path = plan.target
-        if plan.modified is not None:
+        if plan.modified is not None and plan.verbatim is None:
             self.information = replace(self.information, modified=plan.modified)
         self.is_new = False
         self.saved_in_copy = self.signed
+        if plan.drops_pdf_a:
+            self.pdf_a = None
         self._history.mark_saved(plan.checkpoint)
         self._notify(Change.FILE)
 

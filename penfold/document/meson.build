@@ -29,6 +29,7 @@ install_data(
   'page_images.py',
   'page_labels.py',
   'pages.py',
+  'pdf_a.py',
   'pdf_values.py',
   'properties.py',
   'protection.py',

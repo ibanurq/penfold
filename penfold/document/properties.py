@@ -107,31 +107,13 @@ class DocumentProperties:
     pdf_version: str | None
     """The version of the PDF, such as "1.7"; None for a new document."""
     pdf_a: str | None
-    """The PDF/A conformance it declares, such as "PDF/A-2b"; None if it declares none."""
+    """The PDF/A conformance it declares, such as "PDF/A-2b"; None if it declares none (pdf_a.py)."""
     language: str | None
     """The language it says its text is in, as a language tag such as "es-ES" (/Lang, 14.9.2); None if it says none."""
     has_password: bool
     """Whether it needs a password to be opened."""
     denied: list[str]
     """The names of the user access permissions it denies (access_permissions.py), whether respected or not."""
-
-
-def read_pdf_a(pdf: pikepdf.Pdf) -> str | None:
-    """The PDF/A conformance a PDF declares in its XMP metadata, such as "PDF/A-2b"; None if it declares none.
-
-    Only read: what it declares is not checked, and metadata that cannot be read declares nothing.
-    """
-    if "/Metadata" not in pdf.Root:
-        return None
-    try:
-        # Not opened to be changed ("with"): it is only read, and left as it is.
-        metadata = pdf.open_metadata(set_pikepdf_as_editor=False, update_docinfo=False, strict=True)
-        part, level = metadata.get("pdfaid:part"), metadata.get("pdfaid:conformance")
-    except UNREADABLE_METADATA:
-        return None
-    if not isinstance(part, str) or not part.strip():
-        return None
-    return f"PDF/A-{part.strip()}{level.strip().lower() if isinstance(level, str) else ''}"
 
 
 def read_language(pdf: pikepdf.Pdf) -> str | None:

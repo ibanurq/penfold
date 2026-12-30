@@ -89,13 +89,14 @@ def _write_unsigned(plan: SigningPlan, unsigned: Path) -> None:
 
     One already signed keeps every byte, with its new annotations behind. Any other is only written again if it has
     changes or cannot be added to; not if it is damaged, as what others read in it may not be what is seen in Penfold.
+    A PDF/A without changes goes on declaring itself as such, also written again: its standard takes signatures.
 
     Raises:
         SigningError: something in it could not be written, or it is damaged.
         SaveError: it could not be written.
         AppendError: it is damaged.
     """
-    saving = replace(plan.saving, target=unsigned)
+    saving = replace(plan.saving, target=unsigned, verbatim=None)
     if saving.untouched is None:
         opened = saving.sources[0]
         with pikepdf.open(opened.path, password=opened.password) as pdf:

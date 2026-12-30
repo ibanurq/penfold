@@ -18,6 +18,7 @@ from penfold.document.saving import save
 from tests.gtk_helpers import process_pending_events, wait_until
 from tests.sample_pdfs import (
     USER_PASSWORD,
+    declare_pdf_a,
     make_pdf,
     make_pdf_with_password,
     make_pdf_with_permissions,
@@ -377,12 +378,9 @@ def declaring(
     path: Path, *, part: str | None = None, conformance: str | None = None, language: str | None = None
 ) -> Path:
     """Make a PDF declare a PDF/A conformance in its XMP metadata, a language (/Lang), or both."""
+    if part is not None:
+        declare_pdf_a(path, part, conformance)
     with pikepdf.open(path, allow_overwriting_input=True) as pdf:
-        if part is not None:
-            with pdf.open_metadata(set_pikepdf_as_editor=False, update_docinfo=False) as metadata:
-                metadata["pdfaid:part"] = part
-                if conformance is not None:
-                    metadata["pdfaid:conformance"] = conformance
         if language is not None:
             pdf.Root.Lang = pikepdf.String(language)
         pdf.save(path)

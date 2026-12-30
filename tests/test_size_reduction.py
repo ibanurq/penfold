@@ -16,6 +16,7 @@ from penfold.document.commands.size import ReduceSize
 from penfold.document.document import OpenDocument, PdfToMerge
 from penfold.document.image_files import image_from_file
 from penfold.document.page_images import UsedImages
+from penfold.document.pdf_a import read_pdf_a
 from penfold.document.saving import save
 from penfold.document.size_reduction import (
     ReducedDocument,
@@ -25,7 +26,13 @@ from penfold.document.size_reduction import (
     reduce_size,
 )
 from penfold.document.smaller_images import ImageColor, ImageQuality, Reduction
-from tests.sample_pdfs import make_pdf, make_pdf_with_permissions, make_pdf_with_photos, make_signed_pdf
+from tests.sample_pdfs import (
+    declare_pdf_a,
+    make_pdf,
+    make_pdf_with_permissions,
+    make_pdf_with_photos,
+    make_signed_pdf,
+)
 
 COLOR = Reduction(ImageColor.COLOR, ImageQuality.MEDIUM)
 GRAYSCALE = Reduction(ImageColor.GRAYSCALE, ImageQuality.MEDIUM)
@@ -132,17 +139,22 @@ def test_a_document_without_images_is_only_compacted(tmp_path: Path, opened: Cal
     assert not document.save_plan().compact
 
 
-@pytest.mark.parametrize(("part", "compact"), [("1", False), ("2", True)])
-def test_a_pdf_a_1_is_never_compacted(
-    tmp_path: Path, opened: Callable[[Path], OpenDocument], part: str, compact: bool
-) -> None:
-    path = make_pdf(tmp_path / "archived.pdf", 60)
-    with pikepdf.open(path, allow_overwriting_input=True) as pdf:
-        with pdf.open_metadata() as metadata:
-            metadata["pdfaid:part"] = part
-            metadata["pdfaid:conformance"] = "B"
-        pdf.save(path)
-    assert reduced(opened(path)).compact is compact
+@pytest.mark.parametrize("part", ["1", "2"])
+def test_a_pdf_a_is_reduced_as_any_other(tmp_path: Path, opened: Callable[[Path], OpenDocument], part: str) -> None:
+    """Also one of the first part, whose standard forbids compacting it: reduced, it is a PDF/A no more."""
+    document = opened(declare_pdf_a(make_pdf(tmp_path / "archived.pdf", 60), part))
+    estimator = SizeEstimator(document.reduce_plan())
+    estimated = estimator.estimate(COLOR)
+    estimator.close()
+    made = reduced(document)
+    assert made.compact
+    assert estimated == made.size
+    assert made.size.after < made.size.before
+    document.execute(ReduceSize(document, made))
+    target = saved(document, tmp_path / "reduced.pdf")
+    assert target.stat().st_size == pytest.approx(made.size.after, abs=100)
+    with pikepdf.open(target) as pdf:
+        assert read_pdf_a(pdf) is None
 
 
 def test_a_document_with_a_password_keeps_it(tmp_path: Path, opened: Callable[..., OpenDocument]) -> None:
