@@ -687,11 +687,15 @@ Preferences as `/T` (`Penfold` if it is empty). Text in `/Contents` is UTF-16.
   spaced out by 1.4 pt, in the color. All are 28 pt (1 cm) tall; each is as wide as its word, with 11 pt at each side
   (“APPROVED”, about 4 cm). They are written with that drawing (the letters used inside), `/Name`, `/IT /Stamp` and
   their color, so every viewer shows them alike.
-- **Images from files:** JPEG, PNG, WebP, GIF (its first picture), BMP and
-  TIFF, read with Pillow. A JPEG goes in as it is (`/DCTDecode`), without loss and without growing; the others go in
-  without loss (`/FlateDecode` with PNG predictors), their transparency as a soft mask (`/SMask`). A photo is seen as
-  its EXIF orientation says, and the image is upright as the page is seen, however its PDF and Penfold turn it. Its
-  size is the one it is printed at (its resolution) or, if it says none, as on a screen at 96 dots per inch.
+- **Images from files:** JPEG, PNG, WebP, GIF, BMP and TIFF, read with Pillow; of a file with several pictures, the
+  first (not a smaller copy of another, in a TIFF). Also the photos that some phones save with another inside (MPO). A
+  JPEG goes in with its pixels as they are (`/DCTDecode`), without loss and without growing, but without the data of the
+  photo: where and when it was taken, and with what (EXIF, XMP, IPTC…), and any other picture or video in its file. The
+  others go in without loss (`/FlateDecode` with PNG predictors), their transparency as a soft mask (`/SMask`); but one
+  that had lost quality already, and would grow many times (a WebP with loss and without transparency, a TIFF compressed
+  as JPEG), goes in as a JPEG of quality 95. A photo is seen as its EXIF orientation says, and the image is upright as
+  the page is seen, however its PDF and Penfold turn it. Its size is the one it is printed at (its resolution) or, if it
+  says none, as on a screen at 96 dots per inch.
 - **Text markups** turn the selection into one quadrilateral per line (`/QuadPoints`).
 - **Highlighters of other programs** stay highlighters: a rectangle made with a highlighter pen (`/Square`, `/IT
   /Highlight`, its color in `/IC`, no line) and a freehand drawing made with one (`/Ink`, `/IT /InkHighlight`). Penfold

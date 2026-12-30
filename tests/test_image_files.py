@@ -1,6 +1,8 @@
 """Images from files: their drawing (each format, transparency, orientation), their size, and saved on a page."""
 
 import io
+import re
+import struct
 import zlib
 from pathlib import Path
 from typing import Any
@@ -9,12 +11,12 @@ import cairo
 import gi
 import pikepdf
 import pytest
-from PIL import Image, ImageOps
+from PIL import Image, ImageOps, TiffImagePlugin, TiffTags
 
 from penfold.document.annotations import Annotation, Kind, new_annotation, read_annotations
 from penfold.document.commands.annotations import AddAnnotations
 from penfold.document.document import OpenDocument
-from penfold.document.image_files import image_from_file
+from penfold.document.image_files import image_from_file, opened_image, picture_frames, read_picture
 from penfold.document.saving import save
 from penfold.errors import ImageOpenError
 from penfold.rendering.annotation_painter import paint_annotations
@@ -81,6 +83,8 @@ def quarters(surface: cairo.ImageSurface) -> list[tuple[int, int, int]]:
     return [color_at(surface, x, y) for y in (0.25, 0.75) for x in (0.25, 0.75)]
 
 
+# The TIFF tag that says what a picture is (NewSubfileType).
+SUBFILE_TAG = 254
 # How far a colour drawn may be from the one expected, in each of red, green and blue (JPEG and scaling blur them).
 TOLERANCE = 24
 
@@ -106,6 +110,7 @@ def test_a_jpeg_goes_in_as_it_is(tmp_path: Path) -> None:
         ("image.png", {}),
         ("image.webp", {"lossless": True}),
         ("image.gif", {}),
+        ("moving.webp", {"lossless": True, "save_all": True, "append_images": [picture("L")], "duration": 100}),
         ("image.bmp", {}),
         ("image.tif", {}),
         ("image.tiff", {"compression": "tiff_lzw"}),
@@ -119,6 +124,150 @@ def test_the_other_formats_go_in_without_loss(tmp_path: Path, name: str, options
     with Image.open(path) as original:
         assert inserted.convert("RGB").tobytes() == original.convert("RGB").tobytes()
     assert close(quarters(drawn(drawing)))
+
+
+def photo_data() -> Image.Exif:
+    """What a phone says of a photo: how to turn it, the phone, and where it was taken."""
+    exif = Image.Exif()
+    exif[0x0112] = 6
+    exif[0x0110] = "Invented Phone 3"
+    exif.get_ifd(0x8825).update({1: "N", 2: (42.0, 30.0, 0.0)})
+    return exif
+
+
+def jpeg_in(drawing: bytes) -> bytes:
+    """The JPEG in a drawing, as it is in the PDF."""
+    with pikepdf.open(io.BytesIO(drawing)) as pdf:
+        stream = pdf.pages[0].Resources.XObject["/Image"]
+        assert isinstance(stream, pikepdf.Stream)
+        assert str(stream.Filter) == "/DCTDecode"
+        return stream.read_raw_bytes()
+
+
+def pixels_of(data: bytes) -> bytes:
+    with Image.open(io.BytesIO(data)) as image:
+        return image.tobytes()
+
+
+@pytest.mark.parametrize("progressive", [False, True])
+def test_a_photo_goes_in_without_what_its_file_says_of_it(tmp_path: Path, progressive: bool) -> None:
+    """Where it was taken and with what must not travel in the PDF. Its pixels are the same, and its colour profile."""
+    path = written(
+        tmp_path,
+        picture(),
+        "photo.jpg",
+        exif=photo_data(),
+        xmp=b"<x:xmpmeta>Invented Person</x:xmpmeta>",
+        icc_profile=b"an invented profile",
+        comment="An invented comment",
+        progressive=progressive,
+    )
+    data = path.read_bytes()
+    credits = b"Photoshop 3.0\x008BIM\x04\x04\0\0\0\0\0\x08Invented"
+    path.write_bytes(data[:2] + b"\xff\xed" + (len(credits) + 2).to_bytes(2, "big") + credits + data[2:])
+    drawing, size = image_from_file(path)
+    inserted = jpeg_in(drawing)
+    assert (b"Invented" in path.read_bytes(), b"Exif" in path.read_bytes()) == (True, True)
+    assert not any(said in inserted for said in (b"Invented", b"nvented comment", b"Exif", b"8BIM"))
+    assert b"an invented profile" in inserted
+    assert pixels_of(inserted) == pixels_of(path.read_bytes())
+    assert size[0] < size[1]  # Turned, all the same.
+
+
+def test_of_a_photo_with_another_inside_only_the_first_goes_in(tmp_path: Path) -> None:
+    """As some phones make them; Pillow gives them another name. A video after the photo stays out too."""
+    path = written(tmp_path, picture(), "two.jpg", format="MPO", save_all=True, append_images=[picture("L")])
+    with Image.open(path) as image:
+        assert (image.format, getattr(image, "n_frames", 1)) == ("MPO", 2)
+    inserted = jpeg_in(image_from_file(path)[0])
+    with Image.open(io.BytesIO(inserted)) as image:
+        assert (image.format, image.mode) == ("JPEG", "RGB")
+    assert (inserted.count(b"\xff\xd8\xff"), b"MPF" in inserted) == (1, False)
+    assert pixels_of(inserted) == pixels_of(path.read_bytes())
+    moving = written(tmp_path, picture(), "moving.jpg")
+    data = moving.read_bytes()
+    moving.write_bytes(data + b"\0\0\0\x18ftypmp42 a video")
+    assert jpeg_in(image_from_file(moving)[0]) == data
+
+
+def test_a_badly_written_jpeg_that_can_be_read_goes_in_written_again(tmp_path: Path) -> None:
+    """Pillow skips what is between two segments and should not be there."""
+    path = written(tmp_path, picture(), "odd.jpg", quality=95, exif=photo_data(), comment="An Invented comment")
+    data = path.read_bytes()
+    path.write_bytes(data[:20] + b"\0\0" + data[20:])
+    drawing, _size = image_from_file(path)
+    inserted = jpeg_in(drawing)
+    assert not any(said in inserted for said in (b"Invented", b"Exif"))
+    assert close(quarters(drawn(drawing)), (BLUE, RED, YELLOW, GREEN))  # A quarter clockwise, as its data say.
+
+
+@pytest.mark.parametrize(
+    ("name", "options"),
+    [
+        ("photo.webp", {"quality": 90}),
+        ("moving.webp", {"quality": 90, "save_all": True, "append_images": [picture("L")], "duration": 100}),
+        ("scan.tif", {"compression": "jpeg", "quality": 95}),
+    ],
+)
+def test_what_had_lost_quality_goes_in_as_a_jpeg(tmp_path: Path, name: str, options: dict[str, object]) -> None:
+    """Without loss, it would take many times what it does."""
+    path = written(tmp_path, picture(), name, **options)
+    drawing, _size = image_from_file(path)
+    assert the_picture(drawing)[:2] == (["/DCTDecode"], "/DeviceRGB")
+    assert close(quarters(drawn(drawing)))
+
+
+def test_a_webp_with_loss_and_transparency_keeps_it(tmp_path: Path) -> None:
+    clear = picture("RGBA")
+    clear.paste((0, 0, 0, 0), (0, 0, WIDTH // 2, HEIGHT // 2))
+    drawing, _size = image_from_file(written(tmp_path, clear, "clear.webp", quality=90))
+    assert the_picture(drawing)[0] == ["/FlateDecode"]
+    assert quarters(drawn(drawing))[0] == (255, 255, 255)
+
+
+def tiff_of(path: Path, pictures: list[Image.Image], kinds: list[int], **options: Any) -> Path:
+    """A TIFF with several pictures, each of a kind (NewSubfileType: 0 none, 1 a smaller copy, 2 a page, 4 a mask)."""
+    tags = TiffImagePlugin.ImageFileDirectory_v2()
+    tags[SUBFILE_TAG] = 0
+    pictures[0].save(path, save_all=True, append_images=pictures[1:], tiffinfo=tags, **options)
+    # Pillow gives them all the same tags: each kind is written in its place (tag, type, count and value).
+    first, *rest = re.split(struct.pack("<HHII", SUBFILE_TAG, TiffTags.LONG, 1, 0), path.read_bytes())
+    entries = [struct.pack("<HHII", SUBFILE_TAG, TiffTags.LONG, 1, kind) for kind in kinds]
+    path.write_bytes(first + b"".join(entry + data for entry, data in zip(entries, rest, strict=True)))
+    return path
+
+
+def test_the_pages_of_a_tiff_are_its_pictures_but_for_smaller_copies(tmp_path: Path) -> None:
+    colors = [Image.new("RGB", (40 + index, 30), color) for index, color in enumerate([*QUARTERS, RED])]
+    path = tiff_of(tmp_path / "pages.tif", colors, [2, 1, 2, 4, 0])
+    with opened_image(path) as image, pikepdf.new() as pdf:
+        frames = picture_frames(image)
+        assert frames == [0, 2, 4]
+        found = []
+        for frame in frames:
+            image.seek(frame)
+            stream = read_picture(pdf, path, image).stream
+            found.append((int(stream.Width), pikepdf.PdfImage(stream).as_pil_image().getpixel((0, 0))))
+        assert found == [(40, RED), (42, BLUE), (44, RED)]
+    copy_first = tiff_of(tmp_path / "copy.tif", [picture("L"), picture()], [1, 0])
+    assert the_picture(image_from_file(copy_first)[0])[1] == "/DeviceRGB"  # Not the smaller copy, in grey.
+    only_copies = tiff_of(tmp_path / "copies.tif", [picture(), picture()], [1, 1])
+    with opened_image(only_copies) as image:
+        assert picture_frames(image) == [0]
+    with opened_image(written(tmp_path, picture(), "still.gif", save_all=True, append_images=[picture("L")])) as image:
+        assert picture_frames(image) == [0]
+
+
+def test_a_tiff_with_a_damaged_page_says_so(tmp_path: Path) -> None:
+    path = tiff_of(tmp_path / "pages.tif", [picture(), picture()], [0, 0])
+    data = bytearray(path.read_bytes())
+    second = data.rindex((0x0102).to_bytes(2, "little") + (3).to_bytes(2, "little"))  # The bits of its colours.
+    data[second + 2 : second + 12] = b"\xff" * 10
+    path.write_bytes(data)
+    with opened_image(written(tmp_path, picture(), "good.tif")) as image:
+        assert picture_frames(image) == [0]
+    with pytest.raises(ImageOpenError), opened_image(path) as image:
+        picture_frames(image)
 
 
 def test_grey_stays_grey_and_16_bits_become_8(tmp_path: Path) -> None:
@@ -173,6 +322,15 @@ def test_its_size_is_its_printed_size_or_as_on_a_screen(
 ) -> None:
     path = written(tmp_path, picture(), "sized.png", **({"dpi": dpi} if dpi else {}))
     assert image_from_file(path)[1] == pytest.approx(size, abs=0.1)
+
+
+@pytest.mark.parametrize("name", ["fax.jpg", "fax.tif"])
+def test_turned_its_resolution_turns_with_it(tmp_path: Path, name: str) -> None:
+    """A fax has twice as many dots across as down: turned, it is as big, the other way round."""
+    exif = Image.Exif()
+    exif[0x0112] = 6
+    path = written(tmp_path, picture(), name, exif=exif, dpi=(192, 96))
+    assert image_from_file(path)[1] == pytest.approx((36, 24), abs=0.1)
 
 
 @pytest.mark.parametrize("orientation", range(1, 9))
