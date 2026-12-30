@@ -142,12 +142,10 @@ def opened_image(path: Path) -> Iterator[Image.Image]:
     try:
         with Image.open(path) as image:
             if image.format not in FORMATS:
-                message = f"{path} is not an image of a format Penfold reads"
-                raise ImageOpenError(message)
+                raise ImageOpenError(path)
             yield image
     except UNREADABLE as error:
-        message = f"{path} could not be read as an image"
-        raise ImageOpenError(message) from error
+        raise ImageOpenError(path) from error
 
 
 def picture_frames(image: Image.Image) -> list[int]:

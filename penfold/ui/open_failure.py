@@ -2,7 +2,7 @@
 
 The heading of a message is short and does not name the file, which the user has just chosen: libadwaita fits it in a
 line (a heading in two makes GTK warn). Why goes in it, or in the body. Where several files are told of at once (Merge
-PDFs), each gets its name and why, in a few words.
+Files), each gets its name and why, in a few words. Images that cannot be read are told of in the same way.
 """
 
 from gettext import gettext as _
@@ -11,13 +11,14 @@ from penfold.errors import (
     DamagedPdfError,
     DocumentOpenError,
     EmptyFileError,
+    ImageOpenError,
     MissingFileError,
     NotPdfError,
     ReadNotAllowedError,
 )
 
 
-def open_failure(error: DocumentOpenError) -> tuple[str, str]:
+def open_failure(error: DocumentOpenError | ImageOpenError) -> tuple[str, str]:
     """The heading and the body of the message that says a file could not be opened; the body may be empty."""
     if isinstance(error, NotPdfError):
         return _("This file is not a PDF"), ""
@@ -47,10 +48,10 @@ def damaged_pdf() -> str:
     return _("This PDF is damaged")
 
 
-def reason(error: DocumentOpenError) -> str:
+def reason(error: DocumentOpenError | ImageOpenError) -> str:
     """Why a file could not be opened, in a few words, to go after its name when several are told of."""
     if isinstance(error, NotPdfError):
-        return _("it is not a PDF")
+        return _("it is neither a PDF nor an image that Penfold can read")
     if isinstance(error, EmptyFileError):
         return _("it is empty")
     if isinstance(error, DamagedPdfError):
@@ -62,6 +63,6 @@ def reason(error: DocumentOpenError) -> str:
     return _("it could not be read")
 
 
-def file_reason(name: str, error: DocumentOpenError) -> str:
+def file_reason(name: str, error: DocumentOpenError | ImageOpenError) -> str:
     """A file that could not be opened, by its name, and why."""
     return _("“{name}”: {reason}").format(name=name, reason=reason(error))

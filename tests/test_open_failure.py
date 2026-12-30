@@ -13,7 +13,7 @@ from penfold.errors import (
 from penfold.ui.open_failure import file_reason, open_failure
 
 FAILURES = [
-    (NotPdfError, ("This file is not a PDF", ""), "it is not a PDF"),
+    (NotPdfError, ("This file is not a PDF", ""), "it is neither a PDF nor an image that Penfold can read"),
     (EmptyFileError, ("This file is empty", ""), "it is empty"),
     (DamagedPdfError, ("This PDF is damaged", ""), "it is damaged"),
     (

@@ -107,14 +107,14 @@ def test_it_is_asked_once_and_then_shows_how_far_it_went() -> None:
     assert not dialog.options.get_sensitive()
     dialog.show_progress(11, 20)
     assert dialog.views.get_visible_child_name() == "progress"
-    assert dialog.image_label.get_label() == "Image 12 of 20"
-    assert dialog.progress_bar.get_fraction() == pytest.approx(0.55)
+    assert dialog.progress.image_label.get_label() == "Image 12 of 20"
+    assert dialog.progress.progress_bar.get_fraction() == pytest.approx(0.55)
     dialog.show_progress(20, 20)  # Reduced: only writing the document is left.
-    assert dialog.image_label.get_label() == "Image 20 of 20"
+    assert dialog.progress.image_label.get_label() == "Image 20 of 20"
     dialog.show_progress(0, 0)  # Without images, there is none to name.
-    assert not dialog.image_label.get_visible()
+    assert not dialog.progress.image_label.get_visible()
     dialog.show_done()
-    assert dialog.progress_bar.get_fraction() == 1
+    assert dialog.progress.progress_bar.get_fraction() == 1
 
 
 # From the window.
@@ -156,7 +156,7 @@ def test_the_document_is_reduced_about_as_much_as_was_told_and_undone_at_once(
     told = dialog.size_label.get_label()
     assert told.endswith("%)")
     dialog.reduce_button.emit("clicked")
-    wait_until(lambda: dialog.progress_bar.get_fraction() == 1)
+    wait_until(lambda: dialog.progress.progress_bar.get_fraction() == 1)
     wait_until(lambda: window.get_visible_dialog() is None)
     assert photo_sides(window) == [150] * 3
     [toast] = toasts
@@ -248,9 +248,9 @@ def test_cancelled_the_document_stays_as_it_was(
     toasts = toasts_of(monkeypatch, window)
     dialog = reduce_dialog(window)
     dialog.reduce_button.emit("clicked")
-    wait_until(lambda: dialog.image_label.get_label() == "Image 2 of 3")
+    wait_until(lambda: dialog.progress.image_label.get_label() == "Image 2 of 3")
     if how == "cancel":
-        dialog.cancel_button.emit("clicked")
+        dialog.progress.cancel_button.emit("clicked")
     elif how == "esc":
         dialog.close()
     else:
@@ -268,8 +268,13 @@ def test_cancelled_while_the_bar_shows_full_it_stays_as_it_was_too(window: "Penf
     open_and_wait(window, make_pdf_with_photos(tmp_path / "photos.pdf", 1))
     dialog = reduce_dialog(window)
     dialog.reduce_button.emit("clicked")
-    wait_until(lambda: dialog.progress_bar.get_fraction() == 1 and dialog.image_label.get_label() == "Image 1 of 1")
-    dialog.cancel_button.emit("clicked")
+    wait_until(
+        lambda: (
+            dialog.progress.progress_bar.get_fraction() == 1
+            and dialog.progress.image_label.get_label() == "Image 1 of 1"
+        )
+    )
+    dialog.progress.cancel_button.emit("clicked")
     wait_until(lambda: window.get_visible_dialog() is None)
     for _ in range(80):
         GLib.usleep(10_000)

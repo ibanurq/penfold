@@ -4,6 +4,7 @@ Every error raised on purpose derives from PenfoldError, so the interface can te
 """
 
 from datetime import datetime
+from pathlib import Path
 
 
 class PenfoldError(Exception):
@@ -61,7 +62,12 @@ class FileInUseError(SaveError):
 
 
 class ImageOpenError(PenfoldError):
-    """The file could not be read as an image to insert (missing, unreadable, damaged, or of another format)."""
+    """The file could not be read as an image (missing, unreadable, damaged, or of another format)."""
+
+    def __init__(self, path: Path) -> None:
+        """Say which file."""
+        super().__init__(f"{path} could not be read as an image")
+        self.path = path
 
 
 class SigningError(PenfoldError):

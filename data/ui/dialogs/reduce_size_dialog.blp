@@ -149,45 +149,8 @@ template $PenfoldReduceSizeDialog: Adw.Dialog {
       StackPage {
         name: "progress";
 
-        child: Adw.ToolbarView {
-          [top]
-          Adw.HeaderBar {
-            show-start-title-buttons: false;
-            show-end-title-buttons: false;
-          }
-
-          // As in Recognize Text.
-          content: Box {
-            orientation: vertical;
-            margin-top: 12;
-            margin-bottom: 24;
-            margin-start: 24;
-            margin-end: 24;
-
-            Label image_label {
-              xalign: 0;
-
-              styles [
-                "heading",
-              ]
-            }
-
-            ProgressBar progress_bar {
-              margin-top: 12;
-            }
-
-            Button cancel_button {
-              label: _("_Cancel");
-              use-underline: true;
-              halign: center;
-              margin-top: 24;
-              clicked => $_on_cancel_clicked();
-
-              styles [
-                "pill",
-              ]
-            }
-          };
+        child: $PenfoldImageProgress progress {
+          cancelled => $_on_cancelled();
         };
       }
     };

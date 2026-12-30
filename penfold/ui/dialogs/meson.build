@@ -4,6 +4,7 @@ install_data(
   'certificates_page.py',
   'conversation_dialog.py',
   'extract_pages_dialog.py',
+  'image_progress.py',
   'merge_dialog.py',
   'more_languages_page.py',
   'password_question.py',

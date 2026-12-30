@@ -309,10 +309,10 @@ def test_a_document_saved_under_another_name_is_remembered_by_its_new_file(
 def test_a_new_document_is_remembered_once_saved(
     window: "PenfoldWindow", tmp_path: Path, remembering: Gio.Settings
 ) -> None:
-    from penfold.ui.dialogs.merge_dialog import PdfsToMerge  # Its template needs the resources (conftest).
+    from penfold.ui.dialogs.merge_dialog import MergeRequest  # Its template needs the resources (conftest).
 
     files = [PdfToMerge(make_pdf(tmp_path / name)) for name in ("first.pdf", "second.pdf")]
-    window.document_opening.merge(PdfsToMerge(files, bookmark_per_file=False, keep_bookmarks=False))
+    window.document_opening.merge(files, MergeRequest(files, bookmark_per_file=False, keep_bookmarks=False))
     assert window.document is not None
     assert window.document.is_new
     assert recent_documents(remembering).documents() == []

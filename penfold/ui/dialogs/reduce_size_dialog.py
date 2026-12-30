@@ -1,9 +1,9 @@
 """The "Reduce Size" dialogue: the color and the quality of the images, and the size the document would have.
 
 It says the size for what is chosen, once it is known ("Calculating…" until then), and how much that changes it, however
-little: whether it is worth it is up to the user, so "Reduce" is always on. While the images are reduced it shows the
-image it is at, a bar and Cancel. Closing it, with Cancel or Esc, stops whatever is being done, and the document stays
-as it was; whoever reduces it closes it (finish) at the end.
+little: whether it is worth it is up to the user, so "Reduce" is always on. While the images are reduced it shows how
+far it went (image_progress.py). Closing it, with Cancel or Esc, stops whatever is being done, and the document stays as
+it was; whoever reduces it closes it (finish) at the end.
 """
 
 from gettext import gettext as _
@@ -13,6 +13,7 @@ from gi.repository import Adw, GLib, GObject, Gtk
 from penfold import config
 from penfold.document.size_reduction import SizeChange
 from penfold.document.smaller_images import ImageColor, ImageQuality, Reduction
+from penfold.ui.dialogs.image_progress import PenfoldImageProgress
 
 PROGRESS = "progress"
 
@@ -47,9 +48,7 @@ class PenfoldReduceSizeDialog(Adw.Dialog):
     high_check: Gtk.CheckButton = Gtk.Template.Child()
     medium_check: Gtk.CheckButton = Gtk.Template.Child()
     low_check: Gtk.CheckButton = Gtk.Template.Child()
-    image_label: Gtk.Label = Gtk.Template.Child()
-    progress_bar: Gtk.ProgressBar = Gtk.Template.Child()
-    cancel_button: Gtk.Button = Gtk.Template.Child()
+    progress: PenfoldImageProgress = Gtk.Template.Child()
 
     @property
     def chosen(self) -> Reduction:
@@ -71,19 +70,13 @@ class PenfoldReduceSizeDialog(Adw.Dialog):
         self.size_label.set_label(described(size))
 
     def show_progress(self, done: int, count: int) -> None:
-        """Show the progress view, with how many images are reduced of how many: it says the one it is at.
-
-        Without images, it only has the bar.
-        """
+        """Show the progress view, with how many images are reduced of how many."""
         self.views.set_visible_child_name(PROGRESS)
-        self.image_label.set_visible(count > 0)
-        number = min(done + 1, count)
-        self.image_label.set_label(_("Image {number} of {count}").format(number=number, count=count))
-        self.progress_bar.set_fraction(done / count if count else 0.0)
+        self.progress.show_progress(done, count)
 
     def show_done(self) -> None:
         """Show the bar full: every image is reduced."""
-        self.progress_bar.set_fraction(1.0)
+        self.progress.show_done()
 
     def finish(self) -> None:
         """Close the dialogue: the document is reduced, or could not be."""
@@ -98,6 +91,10 @@ class PenfoldReduceSizeDialog(Adw.Dialog):
 
     @Gtk.Template.Callback()
     def _on_cancel_clicked(self, _button: Gtk.Button) -> None:
+        self.close()
+
+    @Gtk.Template.Callback()
+    def _on_cancelled(self, _progress: PenfoldImageProgress) -> None:
         self.close()
 
     @Gtk.Template.Callback()

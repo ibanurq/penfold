@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: penfold\n"
 "Report-Msgid-Bugs-To: https://github.com/ibanurq/penfold/issues\n"
-"POT-Creation-Date: 2026-12-30 07:17+0100\n"
+"POT-Creation-Date: 2026-12-30 09:34+0100\n"
 "PO-Revision-Date: 2026-11-18 16:00+0100\n"
 "Last-Translator: ibanurq\n"
 "Language-Team: Spanish\n"
@@ -329,11 +329,11 @@ msgstr "Añadir páginas"
 
 #: data/ui/dialogs/add_pages_dialog.blp:20
 #: data/ui/dialogs/extract_pages_dialog.blp:21
-#: data/ui/dialogs/merge_dialog.blp:22 data/ui/dialogs/print_dialog.blp:20
+#: data/ui/dialogs/image_progress.blp:36 data/ui/dialogs/merge_dialog.blp:30
+#: data/ui/dialogs/print_dialog.blp:20
 #: data/ui/dialogs/recognize_text_dialog.blp:43
 #: data/ui/dialogs/recognize_text_dialog.blp:306
 #: data/ui/dialogs/reduce_size_dialog.blp:35
-#: data/ui/dialogs/reduce_size_dialog.blp:180
 #: data/ui/dialogs/save_as_dialog.blp:22 data/ui/dialogs/sign_dialog.blp:43
 #: data/ui/dialogs/sign_dialog.blp:211 penfold/ui/comment_popover.py:37
 #: penfold/ui/dialogs/conversation_dialog.py:91
@@ -355,7 +355,7 @@ msgstr "_Añadir"
 
 #: data/ui/dialogs/add_pages_dialog.blp:39
 #: data/ui/dialogs/extract_pages_dialog.blp:43
-#: data/ui/dialogs/merge_dialog.blp:97
+#: data/ui/dialogs/merge_dialog.blp:105
 #: data/ui/dialogs/recognize_text_dialog.blp:76
 #: data/ui/dialogs/recognize_text_dialog.blp:93
 #: data/ui/preferences_dialog.blp:87 data/ui/sidebar/sidebar.blp:47
@@ -407,7 +407,7 @@ msgstr "Después de la página"
 msgid "Page"
 msgstr "Página"
 
-#: data/ui/dialogs/certificates_page.blp:8 penfold/ui/file_dialogs.py:55
+#: data/ui/dialogs/certificates_page.blp:8 penfold/ui/file_dialogs.py:65
 msgid "Select Certificate"
 msgstr "Seleccionar certificado"
 
@@ -462,41 +462,41 @@ msgstr "Extraer como páginas sueltas"
 msgid "Delete Pages After Extraction"
 msgstr "Eliminar las páginas después"
 
-#: data/ui/dialogs/merge_dialog.blp:9
-msgid "Merge PDFs"
-msgstr "Combinar PDF"
+#: data/ui/dialogs/merge_dialog.blp:10
+msgid "Merge Files"
+msgstr "Combinar archivos"
 
-#: data/ui/dialogs/merge_dialog.blp:29
+#: data/ui/dialogs/merge_dialog.blp:37
 msgid "_Merge"
 msgstr "_Combinar"
 
-#: data/ui/dialogs/merge_dialog.blp:59
+#: data/ui/dialogs/merge_dialog.blp:67
 msgid "Files"
 msgstr "Archivos"
 
-#: data/ui/dialogs/merge_dialog.blp:67
-msgid "_Add PDFs…"
-msgstr "_Añadir PDF…"
+#: data/ui/dialogs/merge_dialog.blp:75
+msgid "_Add Files…"
+msgstr "_Añadir archivos…"
 
-#: data/ui/dialogs/merge_dialog.blp:101
+#: data/ui/dialogs/merge_dialog.blp:109
 msgid "Alternate Pages of Two Files"
 msgstr "Alternar páginas de dos archivos"
 
-#: data/ui/dialogs/merge_dialog.blp:106
+#: data/ui/dialogs/merge_dialog.blp:114
 msgid "Reverse the Order of the Pages of the Second File"
 msgstr "Invertir el orden de las páginas del segundo archivo"
 
-#: data/ui/dialogs/merge_dialog.blp:117 data/ui/sidebar/sidebar.blp:58
+#: data/ui/dialogs/merge_dialog.blp:125 data/ui/sidebar/sidebar.blp:58
 #: penfold/ui/dialogs/protection_dialog.py:484
 #: penfold/ui/sidebar/bookmarks_view.py:194
 msgid "Bookmarks"
 msgstr "Marcadores"
 
-#: data/ui/dialogs/merge_dialog.blp:121
+#: data/ui/dialogs/merge_dialog.blp:129
 msgid "Create a Bookmark for Each File"
 msgstr "Crear un marcador para cada archivo"
 
-#: data/ui/dialogs/merge_dialog.blp:127
+#: data/ui/dialogs/merge_dialog.blp:135
 msgid "Keep the Files’ Bookmarks"
 msgstr "Conservar los marcadores de los archivos"
 
@@ -669,7 +669,7 @@ msgid "Estimated Size After Reduction"
 msgstr "Tamaño estimado tras la reducción"
 
 #: data/ui/dialogs/reduce_size_dialog.blp:59
-#: penfold/ui/dialogs/reduce_size_dialog.py:96
+#: penfold/ui/dialogs/reduce_size_dialog.py:89
 msgid "Calculating…"
 msgstr "Calculando…"
 
@@ -923,8 +923,8 @@ msgid "_Recent"
 msgstr "_Recientes"
 
 #: data/ui/main_menu.blp:20
-msgid "_Merge PDFs…"
-msgstr "_Combinar PDF…"
+msgid "_Merge Files…"
+msgstr "_Combinar archivos…"
 
 #: data/ui/main_menu.blp:25
 msgid "_New Window"
@@ -1005,7 +1005,7 @@ msgstr "Negro"
 msgid "Dark Gray"
 msgstr "Gris oscuro"
 
-#: data/ui/preferences_dialog.blp:99 penfold/ui/file_dialogs.py:39
+#: data/ui/preferences_dialog.blp:99 penfold/ui/file_dialogs.py:49
 msgid "Images"
 msgstr "Imágenes"
 
@@ -1066,8 +1066,8 @@ msgid "Welcome to Penfold"
 msgstr "Bienvenido a Penfold"
 
 #: data/ui/welcome_page.blp:10
-msgid "Drag a PDF here to open it, or several to merge them"
-msgstr "Arrastra aquí un PDF para abrirlo, o varios para combinarlos"
+msgid "Drag a PDF here to open it, or several files to merge them"
+msgstr "Arrastra aquí un PDF para abrirlo, o varios archivos para combinarlos"
 
 #: data/ui/welcome_page.blp:28
 msgid "_Merge…"
@@ -1082,8 +1082,8 @@ msgid ""
 "The document declares itself as PDF/A. If it is modified, a copy without "
 "that declaration will be saved"
 msgstr ""
-"El documento se declara como PDF/A. Si se modifica, se guardará una copia sin "
-"esa declaración"
+"El documento se declara como PDF/A. Si se modifica, se guardará una copia "
+"sin esa declaración"
 
 #: data/ui/window.blp:63
 msgid "Got It"
@@ -1535,8 +1535,8 @@ msgstr "No sirve para firmar digitalmente"
 msgid "Unsupported type"
 msgstr "Tipo no admitido"
 
-#: penfold/ui/certificate_failure.py:33 penfold/ui/open_failure.py:29
-#: penfold/ui/open_failure.py:31 penfold/ui/open_failure.py:32
+#: penfold/ui/certificate_failure.py:33 penfold/ui/open_failure.py:30
+#: penfold/ui/open_failure.py:32 penfold/ui/open_failure.py:33
 msgid "Could not read the file"
 msgstr "No se pudo leer el archivo"
 
@@ -1627,58 +1627,67 @@ msgstr ""
 "No puedes eliminar todas las páginas: desactiva «Eliminar las páginas "
 "después»."
 
-#: penfold/ui/dialogs/merge_dialog.py:111
-msgid "Drag PDFs here or click “Add PDFs…”"
-msgstr "Arrastra aquí los PDF o pulsa «Añadir PDF…»"
+#: penfold/ui/dialogs/image_progress.py:30
+#, python-brace-format
+msgid "Image {number} of {count}"
+msgstr "Imagen {number} de {count}"
 
-#: penfold/ui/dialogs/merge_dialog.py:171
+#: penfold/ui/dialogs/merge_dialog.py:78
+msgid "merged.pdf"
+msgstr "combinado.pdf"
+
+#: penfold/ui/dialogs/merge_dialog.py:130
+msgid "Drag PDFs or images here, or click “Add Files…”"
+msgstr "Arrastra aquí PDF o imágenes, o pulsa «Añadir archivos…»"
+
+#: penfold/ui/dialogs/merge_dialog.py:219
 #, python-brace-format
 msgid "Could not add {count} file"
 msgid_plural "Could not add {count} files"
 msgstr[0] "No se pudo añadir {count} archivo"
 msgstr[1] "No se pudieron añadir {count} archivos"
 
-#: penfold/ui/dialogs/merge_dialog.py:179 penfold/ui/extraction.py:141
+#: penfold/ui/dialogs/merge_dialog.py:227 penfold/ui/extraction.py:141
 #: penfold/ui/window.py:727
 msgid "_OK"
 msgstr "_Aceptar"
 
-#: penfold/ui/dialogs/merge_dialog.py:220
+#: penfold/ui/dialogs/merge_dialog.py:280
 #, python-brace-format
 msgid "{count} file"
 msgid_plural "{count} files"
 msgstr[0] "{count} archivo"
 msgstr[1] "{count} archivos"
 
-#: penfold/ui/dialogs/merge_dialog.py:221
+#: penfold/ui/dialogs/merge_dialog.py:281
 #, python-brace-format
 msgid "{count} page in total"
 msgid_plural "{count} pages in total"
 msgstr[0] "{count} página en total"
 msgstr[1] "{count} páginas en total"
 
-#: penfold/ui/dialogs/merge_dialog.py:234
+#: penfold/ui/dialogs/merge_dialog.py:295
 msgid "The files do not have the same number of pages"
 msgstr "Los archivos no tienen el mismo número de páginas"
 
-#: penfold/ui/dialogs/merge_dialog.py:241
+#: penfold/ui/dialogs/merge_dialog.py:302
 msgid "Cannot be merged"
 msgstr "No se puede combinar"
 
-#: penfold/ui/dialogs/merge_dialog.py:244
+#: penfold/ui/dialogs/merge_dialog.py:305
 #, python-brace-format
 msgid "{count} page"
 msgid_plural "{count} pages"
 msgstr[0] "{count} página"
 msgstr[1] "{count} páginas"
 
-#: penfold/ui/dialogs/merge_dialog.py:249 penfold/ui/recent_list.py:67
+#: penfold/ui/dialogs/merge_dialog.py:310 penfold/ui/recent_list.py:67
 msgid "Remove From List"
 msgstr "Quitar de la lista"
 
-#: penfold/ui/dialogs/merge_dialog.py:331
-msgid "Add PDFs"
-msgstr "Añadir PDF"
+#: penfold/ui/dialogs/merge_dialog.py:392
+msgid "Add Files"
+msgstr "Añadir archivos"
 
 #: penfold/ui/dialogs/more_languages_page.py:57
 msgid "Download"
@@ -2325,15 +2334,10 @@ msgstr "Descargando el archivo necesario"
 msgid "{received} of {size}"
 msgstr "{received} de {size}"
 
-#: penfold/ui/dialogs/reduce_size_dialog.py:23
+#: penfold/ui/dialogs/reduce_size_dialog.py:24
 #, python-brace-format
 msgid "{size} ({percentage}%)"
 msgstr "{size} ({percentage} %)"
-
-#: penfold/ui/dialogs/reduce_size_dialog.py:81
-#, python-brace-format
-msgid "Image {number} of {count}"
-msgstr "Imagen {number} de {count}"
 
 #: penfold/ui/dialogs/sign_dialog.py:88
 msgid ""
@@ -2436,32 +2440,29 @@ msgstr "Se han ignorado de acuerdo a lo indicado en Preferencias."
 msgid "They can be ignored in Preferences."
 msgstr "Se pueden ignorar desde Preferencias."
 
-#: penfold/ui/document_opening.py:169
+#: penfold/ui/document_opening.py:172
 msgid "This document no longer exists or has been moved"
 msgstr "Este documento ya no existe o se ha movido"
 
-#: penfold/ui/document_opening.py:233
+#: penfold/ui/document_opening.py:236
 msgid "This document is already open in another window"
 msgstr "Este documento ya está abierto en otra ventana"
 
-#: penfold/ui/document_opening.py:233
+#: penfold/ui/document_opening.py:236
 msgid "_Show"
 msgstr "_Mostrar"
 
-#: penfold/ui/document_opening.py:355
-msgid "merged.pdf"
-msgstr "combinado.pdf"
+#: penfold/ui/document_opening.py:369 penfold/ui/document_opening.py:385
+#: penfold/ui/document_opening.py:389
+msgid "Could not merge the files"
+msgstr "No se pudieron combinar los archivos"
 
-#: penfold/ui/document_opening.py:367 penfold/ui/document_opening.py:371
-msgid "Could not merge the PDFs"
-msgstr "No se pudieron combinar los PDF"
-
-#: penfold/ui/document_opening.py:376
+#: penfold/ui/document_opening.py:394
 #, python-brace-format
-msgid "PDFs merged: {count} page"
-msgid_plural "PDFs merged: {count} pages"
-msgstr[0] "PDF combinados: {count} página"
-msgstr[1] "PDF combinados: {count} páginas"
+msgid "Files merged: {count} page"
+msgid_plural "Files merged: {count} pages"
+msgstr[0] "Archivos combinados: {count} página"
+msgstr[1] "Archivos combinados: {count} páginas"
 
 #: penfold/ui/document_saving.py:122
 msgid "_flattened.pdf"
@@ -2544,11 +2545,15 @@ msgstr "{name}_extraído"
 msgid "PDF Documents"
 msgstr "Documentos PDF"
 
-#: penfold/ui/file_dialogs.py:44
+#: penfold/ui/file_dialogs.py:31
+msgid "PDFs and Images"
+msgstr "PDF e imágenes"
+
+#: penfold/ui/file_dialogs.py:54
 msgid "Insert Image"
 msgstr "Insertar imagen"
 
-#: penfold/ui/file_dialogs.py:49
+#: penfold/ui/file_dialogs.py:59
 msgid "Certificates"
 msgstr "Certificados"
 
@@ -3243,27 +3248,27 @@ msgstr "Yidis"
 msgid "Yoruba"
 msgstr "Yoruba"
 
-#: penfold/ui/open_failure.py:23
+#: penfold/ui/open_failure.py:24
 msgid "This file is not a PDF"
 msgstr "Este archivo no es un PDF"
 
-#: penfold/ui/open_failure.py:25
+#: penfold/ui/open_failure.py:26
 msgid "This file is empty"
 msgstr "Este archivo está vacío"
 
-#: penfold/ui/open_failure.py:29
+#: penfold/ui/open_failure.py:30
 msgid "It no longer exists or has been moved."
 msgstr "Ya no existe o se ha movido."
 
-#: penfold/ui/open_failure.py:31
+#: penfold/ui/open_failure.py:32
 msgid "You do not have permission to read it."
 msgstr "No tienes permiso para leerlo."
 
-#: penfold/ui/open_failure.py:40
+#: penfold/ui/open_failure.py:41
 msgid "Could not read what you dropped"
 msgstr "No se pudo leer lo que has soltado"
 
-#: penfold/ui/open_failure.py:41
+#: penfold/ui/open_failure.py:42
 msgid ""
 "If it is on a phone or inside a compressed file, copy it to a folder on the "
 "computer first."
@@ -3271,35 +3276,35 @@ msgstr ""
 "Si está en un móvil o dentro de un archivo comprimido, cópialo antes a una "
 "carpeta del ordenador."
 
-#: penfold/ui/open_failure.py:47
+#: penfold/ui/open_failure.py:48
 msgid "This PDF is damaged"
 msgstr "Este PDF está dañado"
 
-#: penfold/ui/open_failure.py:53
-msgid "it is not a PDF"
-msgstr "no es un PDF"
+#: penfold/ui/open_failure.py:54
+msgid "it is neither a PDF nor an image that Penfold can read"
+msgstr "no es un PDF ni una imagen que Penfold pueda leer"
 
-#: penfold/ui/open_failure.py:55
+#: penfold/ui/open_failure.py:56
 msgid "it is empty"
 msgstr "está vacío"
 
-#: penfold/ui/open_failure.py:57
+#: penfold/ui/open_failure.py:58
 msgid "it is damaged"
 msgstr "está dañado"
 
-#: penfold/ui/open_failure.py:59
+#: penfold/ui/open_failure.py:60
 msgid "it no longer exists or has been moved"
 msgstr "ya no existe o se ha movido"
 
-#: penfold/ui/open_failure.py:61
+#: penfold/ui/open_failure.py:62
 msgid "you do not have permission to read it"
 msgstr "no tienes permiso para leerlo"
 
-#: penfold/ui/open_failure.py:62
+#: penfold/ui/open_failure.py:63
 msgid "it could not be read"
 msgstr "no se pudo leer"
 
-#: penfold/ui/open_failure.py:67
+#: penfold/ui/open_failure.py:68
 #, python-brace-format
 msgid "“{name}”: {reason}"
 msgstr "«{name}»: {reason}"

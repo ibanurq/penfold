@@ -26,6 +26,7 @@
     <file preprocess="xml-stripblanks">ui/dialogs/add_pages_dialog.ui</file>
     <file preprocess="xml-stripblanks">ui/dialogs/certificates_page.ui</file>
     <file preprocess="xml-stripblanks">ui/dialogs/extract_pages_dialog.ui</file>
+    <file preprocess="xml-stripblanks">ui/dialogs/image_progress.ui</file>
     <file preprocess="xml-stripblanks">ui/dialogs/merge_dialog.ui</file>
     <file preprocess="xml-stripblanks">ui/dialogs/more_languages_page.ui</file>
     <file preprocess="xml-stripblanks">ui/dialogs/print_dialog.ui</file>

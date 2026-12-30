@@ -21,6 +21,7 @@ install_data(
   'geometry.py',
   'history.py',
   'image_files.py',
+  'image_pages.py',
   'images.py',
   'initial_view.py',
   'multimedia.py',

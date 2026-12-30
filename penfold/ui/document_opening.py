@@ -1,4 +1,4 @@
-"""Opening documents in a window: a PDF chosen, dropped or recent, with its password if it has one, and merged PDFs.
+"""Opening documents in a window: a PDF chosen, dropped or recent, with its password if it has one, and merged files.
 
 A PDF already open in a window is not opened twice: that window comes to the front. With a document shown, one chosen
 may open in a new window, as Preferences say. The history keeps the documents opened and where each one was left.
@@ -14,15 +14,18 @@ from typing import TYPE_CHECKING
 from gi.repository import Adw, Gdk, Gio, GLib, GObject, Gtk
 
 from penfold import config
-from penfold.document.document import OpenDocument
+from penfold.document.document import OpenDocument, PdfToMerge
+from penfold.document.image_pages import is_image
 from penfold.document.protection import Protection
 from penfold.document.signatures import Signature
-from penfold.errors import DocumentOpenError, PasswordRequiredError, PenfoldError
-from penfold.ui.dialogs.merge_dialog import PdfsToMerge, PenfoldMergeDialog
+from penfold.document.sources import starts_as_pdf
+from penfold.errors import DocumentOpenError, ImageOpenError, PasswordRequiredError, PenfoldError
+from penfold.ui.dialogs.merge_dialog import MergeRequest, PenfoldMergeDialog
 from penfold.ui.dialogs.password_question import password_question
 from penfold.ui.document_view import ReadingPosition
 from penfold.ui.given_files import dropped_files, paths_of
-from penfold.ui.open_failure import damaged_pdf, open_failure, unreadable_drop
+from penfold.ui.image_converting import ImageConversion
+from penfold.ui.open_failure import damaged_pdf, file_reason, open_failure, unreadable_drop
 from penfold.ui.preferences_dialog import OPEN_IN_NEW_WINDOWS_KEY, REMEMBER_POSITION_KEY, RESPECT_PERMISSIONS_KEY
 from penfold.ui.recent_documents import recent_documents
 from penfold.ui.recent_list import RecentPopover
@@ -332,31 +335,46 @@ class DocumentOpening:
         self._window.show_message(*open_failure(error))
 
     def merge_files(self, paths: list[Path], without_path: Sequence[str] = ()) -> None:
-        """Open Merge PDFs, with these files in the list, asking first about unsaved changes.
+        """Open Merge Files, with these files in the list, asking first about unsaved changes.
 
-        It says which are left out: those that are not PDFs or cannot be read, as the ones without a path, by their
-        names.
+        It says which are left out: those that are neither PDFs nor images or cannot be read, as the ones without a
+        path, by their names.
         """
 
         def open_dialog(proceed: bool) -> None:
             if not proceed:
                 return
             dialog = PenfoldMergeDialog()
-            dialog.connect("merge-requested", lambda _dialog, request: self.merge(request))
+            dialog.connect("merge-requested", self._on_merge_requested)
             # Shown first: what it says of the files (a password, those left out) shows in it, not in a window apart.
             dialog.present(self._window)
             dialog.add_files(paths, without_path)
 
         self._window.document_saving.confirm_discard(open_dialog)
 
-    def merge(self, request: PdfsToMerge) -> None:
-        """Show the merged PDFs, unsaved, and say so, or that they cannot be merged."""
+    def _on_merge_requested(self, dialog: PenfoldMergeDialog, request: MergeRequest) -> None:
+        """Merge what was chosen, once the images, if any, are made pages; the dialogue waits for them."""
+        pdfs = [file for file in request.files if isinstance(file, PdfToMerge)]
+        if len(pdfs) == len(request.files):
+            dialog.finish()
+            self.merge(pdfs, request)
+            return
+        ImageConversion(
+            dialog, request.files, finished=lambda files: self.merge(files, request), failed=self._cannot_merge
+        ).start()
+
+    def _cannot_merge(self, error: Exception) -> None:
+        """Say that the files cannot be merged; if it is for an image, which one."""
+        body = file_reason(error.path.name, error) if isinstance(error, ImageOpenError) else ""
+        self._window.show_message(_("Could not merge the files"), body)
+
+    def merge(self, files: Sequence[PdfToMerge], request: MergeRequest) -> None:
+        """Show the files merged as asked, unsaved, and say so, or that they cannot be; the images are PDFs already."""
         window = self._window
-        proposed = request.paths[0].parent / _("merged.pdf")
         try:
             document = OpenDocument.merge(
-                request.files,
-                proposed,
+                files,
+                request.proposed,
                 order=request.order,
                 bookmark_per_file=request.bookmark_per_file,
                 keep_bookmarks=request.keep_bookmarks,
@@ -364,16 +382,16 @@ class DocumentOpening:
             )
         except PenfoldError as error:
             logger.warning("Could not merge (%s)", type(error).__name__)
-            window.show_message(_("Could not merge the PDFs"))
+            window.show_message(_("Could not merge the files"))
             return
         # Its pages may not be drawable (Poppler counts fewer than pikepdf): its file, not saved yet, is not named.
         if not window.show_document(document, quiet=True):
-            window.show_message(_("Could not merge the PDFs"))
+            window.show_message(_("Could not merge the files"))
             return
         count = document.page_count
         window.toast_overlay.add_toast(
             Adw.Toast(
-                title=ngettext("PDFs merged: {count} page", "PDFs merged: {count} pages", count).format(count=count)
+                title=ngettext("Files merged: {count} page", "Files merged: {count} pages", count).format(count=count)
             )
         )
 
@@ -400,10 +418,11 @@ class DocumentOpening:
     def _on_drop(self, _target: Gtk.DropTarget, value: Gdk.FileList | None, _x: float, _y: float) -> bool:
         """A PDF dropped on the window opens as one chosen in it (see open_chosen).
 
-        Several at once open Merge PDFs with them in the list. A message says when there is none that can be read.
+        Several at once, or an image, open Merge Files with them in the list. A message says when there is none that can
+        be read.
         """
         paths, without_path = paths_of(dropped_files(value))
-        if len(paths) > 1:
+        if len(paths) > 1 or (paths and not starts_as_pdf(paths[0]) and is_image(paths[0])):
             self.merge_files(paths, without_path)
         elif paths:
             self.open_chosen(paths[0])

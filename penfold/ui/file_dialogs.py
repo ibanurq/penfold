@@ -1,4 +1,4 @@
-"""The system's file chooser, set up for PDFs, for images, for certificates or for any file."""
+"""The system's file chooser, set up for PDFs, for images, for both, for certificates or for any file."""
 
 from collections.abc import Callable
 from gettext import gettext as _
@@ -7,7 +7,7 @@ from pathlib import Path
 from gi.repository import Gio, GLib, Gtk
 
 PDF_MIME_TYPE = "application/pdf"
-# The images that can be inserted (document/image_files.py).
+# The images that are read (document/image_files.py).
 IMAGE_MIME_TYPES = ("image/jpeg", "image/png", "image/webp", "image/gif", "image/bmp", "image/tiff")
 
 # The endings of the files with a certificate and its key (PKCS #12): Windows gives them the second.
@@ -24,6 +24,16 @@ def pdf_file_dialog(title: str, initial_file: Gio.File | None = None) -> Gtk.Fil
     if initial_file is not None:
         dialog.set_initial_file(initial_file)
     return dialog
+
+
+def pdf_or_image_file_dialog(title: str) -> Gtk.FileDialog:
+    """Return a file chooser that shows PDFs and the images that pages can be made of."""
+    both_filter = Gtk.FileFilter(name=_("PDFs and Images"))
+    for mime_type in (PDF_MIME_TYPE, *IMAGE_MIME_TYPES):
+        both_filter.add_mime_type(mime_type)
+    filters = Gio.ListStore.new(Gtk.FileFilter)
+    filters.append(both_filter)
+    return Gtk.FileDialog(title=title, filters=filters, default_filter=both_filter)
 
 
 def file_dialog(title: str, initial_name: str | None = None) -> Gtk.FileDialog:

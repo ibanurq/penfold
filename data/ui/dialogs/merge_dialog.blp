@@ -3,133 +3,152 @@ using Adw 1;
 
 translation-domain "penfold";
 
-// "Merge PDFs": a list of files, added with a button or dropped on it, reordered by dragging their handle
-// and removed with their button; whether the pages of two of them alternate; and how their bookmarks are kept.
+// "Merge Files": a list of PDFs and images, added with a button or dropped on it, reordered by dragging their handle
+// and removed with their button; whether the pages of two of them alternate; and how their bookmarks are kept. Then, if
+// making the pages of the images takes a moment, the progress and Cancel.
 template $PenfoldMergeDialog: Adw.Dialog {
-  title: _("Merge PDFs");
+  title: _("Merge Files");
   content-width: 480;
   content-height: 700;
   default-widget: merge_button;
 
-  child: Adw.ToolbarView {
-    [top]
-    Adw.HeaderBar {
-      show-start-title-buttons: false;
-      show-end-title-buttons: false;
+  child: Stack views {
+    vhomogeneous: false;
+    transition-type: crossfade;
 
-      [start]
-      Button {
-        label: _("_Cancel");
-        use-underline: true;
-        clicked => $_on_cancel_clicked();
-      }
+    StackPage {
+      name: "files";
 
-      [end]
-      Button merge_button {
-        label: _("_Merge");
-        use-underline: true;
-        sensitive: false;
-        clicked => $_on_merge_clicked();
+      child: Adw.ToolbarView {
+        [top]
+        Adw.HeaderBar {
+          show-start-title-buttons: false;
+          show-end-title-buttons: false;
 
-        styles [
-          "suggested-action",
-        ]
-      }
-    }
-
-    // A scrolled window of its own (not an AdwPreferencesPage, which keeps it inside), so the list can scroll by
-    // itself while a file is dragged near its edges; the clamp and margins are those of a preferences page.
-    content: ScrolledWindow scrolled {
-      hscrollbar-policy: never;
-      propagate-natural-height: true;
-
-      child: Adw.Clamp {
-        maximum-size: 600;
-        tightening-threshold: 400;
-        margin-top: 24;
-        margin-bottom: 24;
-        margin-start: 12;
-        margin-end: 12;
-
-        child: Box {
-          orientation: vertical;
-          spacing: 24;
-
-          Adw.PreferencesGroup files_group {
-            title: _("Files");
-
-            header-suffix: Button {
-              valign: center;
-              clicked => $_on_add_clicked();
-
-              child: Adw.ButtonContent {
-                icon-name: "list-add-symbolic";
-                label: _("_Add PDFs…");
-                use-underline: true;
-              };
-
-              styles [
-                "flat",
-              ]
-            };
-
-            ListBox file_list {
-              selection-mode: none;
-
-              styles [
-                "boxed-list",
-              ]
-            }
-
-            Label total_label {
-              xalign: 0;
-              margin-top: 12;
-
-              styles [
-                "dim-label",
-                "caption",
-              ]
-            }
+          [start]
+          Button {
+            label: _("_Cancel");
+            use-underline: true;
+            clicked => $_on_cancel_clicked();
           }
 
-          // Its description, a warning, says when the two files do not have the same number of pages.
-          Adw.PreferencesGroup pages_group {
-            title: _("Pages");
-
-            // Grey unless there are two files.
-            Adw.SwitchRow alternate_row {
-              title: _("Alternate Pages of Two Files");
-              notify::active => $_on_alternate_changed();
-            }
-
-            Adw.SwitchRow reverse_row {
-              title: _("Reverse the Order of the Pages of the Second File");
-              active: true;
-              sensitive: bind alternate_row.active;
-            }
+          [end]
+          Button merge_button {
+            label: _("_Merge");
+            use-underline: true;
+            sensitive: false;
+            clicked => $_on_merge_clicked();
 
             styles [
-              "warning-description",
+              "suggested-action",
             ]
           }
+        }
 
-          Adw.PreferencesGroup {
-            title: _("Bookmarks");
+        // A scrolled window of its own (not an AdwPreferencesPage, which keeps it inside), so the list can scroll by
+        // itself while a file is dragged near its edges; the clamp and margins are those of a preferences page.
+        content: ScrolledWindow scrolled {
+          hscrollbar-policy: never;
+          propagate-natural-height: true;
 
-            // Grey while the pages alternate: no file has a place of its own to lead to.
-            Adw.SwitchRow bookmark_per_file_row {
-              title: _("Create a Bookmark for Each File");
-              active: true;
-              sensitive: bind alternate_row.active inverted;
-            }
+          child: Adw.Clamp {
+            maximum-size: 600;
+            tightening-threshold: 400;
+            margin-top: 24;
+            margin-bottom: 24;
+            margin-start: 12;
+            margin-end: 12;
 
-            Adw.SwitchRow keep_bookmarks_row {
-              title: _("Keep the Files’ Bookmarks");
-              active: true;
-            }
-          }
+            child: Box {
+              orientation: vertical;
+              spacing: 24;
+
+              Adw.PreferencesGroup files_group {
+                title: _("Files");
+
+                header-suffix: Button {
+                  valign: center;
+                  clicked => $_on_add_clicked();
+
+                  child: Adw.ButtonContent {
+                    icon-name: "list-add-symbolic";
+                    label: _("_Add Files…");
+                    use-underline: true;
+                  };
+
+                  styles [
+                    "flat",
+                  ]
+                };
+
+                ListBox file_list {
+                  selection-mode: none;
+
+                  styles [
+                    "boxed-list",
+                  ]
+                }
+
+                Label total_label {
+                  xalign: 0;
+                  margin-top: 12;
+
+                  styles [
+                    "dim-label",
+                    "caption",
+                  ]
+                }
+              }
+
+              // Its description, a warning, says when the two files do not have the same number of pages.
+              Adw.PreferencesGroup pages_group {
+                title: _("Pages");
+
+                // Grey unless there are two files.
+                Adw.SwitchRow alternate_row {
+                  title: _("Alternate Pages of Two Files");
+                  notify::active => $_on_alternate_changed();
+                }
+
+                Adw.SwitchRow reverse_row {
+                  title: _("Reverse the Order of the Pages of the Second File");
+                  active: true;
+                  sensitive: bind alternate_row.active;
+                }
+
+                styles [
+                  "warning-description",
+                ]
+              }
+
+              Adw.PreferencesGroup {
+                title: _("Bookmarks");
+
+                // Grey while the pages alternate: no file has a place of its own to lead to.
+                Adw.SwitchRow bookmark_per_file_row {
+                  title: _("Create a Bookmark for Each File");
+                  active: true;
+                  sensitive: bind alternate_row.active inverted;
+                }
+
+                Adw.SwitchRow keep_bookmarks_row {
+                  title: _("Keep the Files’ Bookmarks");
+                  active: true;
+                }
+              }
+            };
+          };
         };
       };
-    };
+    }
+
+    StackPage {
+      name: "progress";
+
+      child: $PenfoldImageProgress progress {
+        width-request: 480;
+        cancelled => $_on_cancelled();
+      };
+    }
   };
 }

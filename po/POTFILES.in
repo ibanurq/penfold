@@ -4,6 +4,7 @@ data/io.github.ibanurq.Penfold.metainfo.xml.in
 data/ui/dialogs/add_pages_dialog.blp
 data/ui/dialogs/certificates_page.blp
 data/ui/dialogs/extract_pages_dialog.blp
+data/ui/dialogs/image_progress.blp
 data/ui/dialogs/merge_dialog.blp
 data/ui/dialogs/more_languages_page.blp
 data/ui/dialogs/print_dialog.blp
@@ -36,6 +37,7 @@ penfold/ui/dialogs/add_pages_dialog.py
 penfold/ui/dialogs/certificates_page.py
 penfold/ui/dialogs/conversation_dialog.py
 penfold/ui/dialogs/extract_pages_dialog.py
+penfold/ui/dialogs/image_progress.py
 penfold/ui/dialogs/merge_dialog.py
 penfold/ui/dialogs/more_languages_page.py
 penfold/ui/dialogs/password_question.py

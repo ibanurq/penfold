@@ -140,7 +140,7 @@ def test_merging_asks_for_each_password_and_leaves_out_a_cancelled_file(
         ("first.pdf", 2),
         ("last.pdf", 3),
     ]
-    assert [file.password for file in merging.request.files] == ["", USER_PASSWORD, ""]
+    assert [getattr(file, "password", None) for file in merging.request.files] == ["", USER_PASSWORD, ""]
     merging.force_close()
 
 

@@ -56,7 +56,7 @@
   border-radius: 2px;
 }
 
-/* Where a dragged file goes in the list of Merge PDFs: a line in the accent colour above or below a row. */
+/* Where a dragged file goes in the list of Merge Files: a line in the accent colour above or below a row. */
 .drop-above {
   box-shadow: inset 0 2px var(--accent-bg-color);
 }

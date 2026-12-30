@@ -1,17 +1,21 @@
-"""The "Merge PDFs" dialogue and merging from the window."""
+"""The "Merge Files" dialogue and merging from the window."""
 
+import threading
 from collections.abc import Iterator
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 import pytest
 from gi.repository import Adw, Gdk, Gio, GObject, Gtk
 
 from penfold.document.commands.pages import RotatePages
-from tests.gtk_helpers import process_pending_events
+from penfold.document.image_files import read_picture
+from penfold.document.image_pages import make_image_pages
+from tests.gtk_helpers import process_pending_events, wait_until
 from tests.sample_pdfs import make_pdf
 from tests.test_adding_pages import outlined_pdf
 from tests.test_document_window import open_and_wait
+from tests.test_image_files import picture, tiff_of, written
 
 if TYPE_CHECKING:
     from penfold.application import PenfoldApplication
@@ -66,7 +70,8 @@ def test_the_list_shows_the_pdfs_and_which_cannot_be_merged(
     assert dialog.total_label.get_label() == "2 files · 5 pages in total"
     assert dialog.merge_button.get_sensitive()
     request = dialog.request
-    assert [path.name for path in request.paths] == ["one.pdf", "two.pdf"]  # the protected one is left out
+    assert [file.path.name for file in request.files] == ["one.pdf", "two.pdf"]  # the protected one is left out
+    assert request.proposed == tmp_path / "merged.pdf"
     assert (request.bookmark_per_file, request.keep_bookmarks) == (True, True)
 
 
@@ -86,13 +91,15 @@ def test_the_pdfs_that_cannot_be_read_are_told_of_together_each_with_why(
     assert names(dialog) == ["one.pdf"]
     message = window.get_visible_dialog()
     assert isinstance(message, Adw.AlertDialog)
-    assert (message.get_heading(), message.get_body()) == (
-        "Could not add 3 files",
-        "“empty.pdf”: it is empty\n“page.pdf”: it is not a PDF\n“broken.pdf”: it is damaged",
-    )
+    assert message.get_heading() == "Could not add 3 files"
+    assert message.get_body().splitlines() == [
+        "“empty.pdf”: it is empty",
+        "“page.pdf”: it is neither a PDF nor an image that Penfold can read",
+        "“broken.pdf”: it is damaged",
+    ]
 
 
-def test_the_files_that_are_not_pdfs_are_told_of_too(window: "PenfoldWindow", tmp_path: Path) -> None:
+def test_the_files_that_are_neither_pdfs_nor_images_are_told_of_too(window: "PenfoldWindow", tmp_path: Path) -> None:
     """None is left out in silence, among many others; one is a PDF by how it starts, whatever its name."""
     from penfold.ui.dialogs.merge_dialog import PenfoldMergeDialog
 
@@ -110,11 +117,12 @@ def test_the_files_that_are_not_pdfs_are_told_of_too(window: "PenfoldWindow", tm
     message = window.get_visible_dialog()
     assert isinstance(message, Adw.AlertDialog)
     assert message.get_heading() == "Could not add 4 files"
+    reason = "it is neither a PDF nor an image that Penfold can read"
     assert message.get_body().splitlines() == [
         "“a.pdf”: it could not be read",
-        "“photo.jpg”: it is not a PDF",
-        "“budget.pdf.lnk”: it is not a PDF",
-        "“folder”: it is not a PDF",
+        f"“photo.jpg”: {reason}",
+        f"“budget.pdf.lnk”: {reason}",
+        f"“folder”: {reason}",
     ]
 
 
@@ -263,11 +271,11 @@ def test_merging_shows_the_new_document_with_its_bookmarks(
     window: "PenfoldWindow", tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     from penfold.document.document import PdfToMerge
-    from penfold.ui.dialogs.merge_dialog import PdfsToMerge
+    from penfold.ui.dialogs.merge_dialog import MergeRequest
     from penfold.ui.sidebar import sidebar
 
     files = [PdfToMerge(outlined_pdf(tmp_path / "one.pdf")), PdfToMerge(make_pdf(tmp_path / "two.pdf"))]
-    window.document_opening.merge(PdfsToMerge(files, True, True))
+    window.document_opening.merge(files, MergeRequest(files, True, True))
     document = window.document
     assert document is not None
     assert (document.page_count, document.file_name, document.is_modified) == (8, "merged.pdf", True)
@@ -284,15 +292,15 @@ def test_pdfs_whose_pages_cannot_be_prepared_for_drawing_are_not_merged(
 ) -> None:
     """As when Poppler counts fewer pages than pikepdf: it says they could not be merged, not a file not saved yet."""
     from penfold.document.document import PdfToMerge
-    from penfold.ui.dialogs.merge_dialog import PdfsToMerge
+    from penfold.ui.dialogs.merge_dialog import MergeRequest
     from tests.sample_pdfs import make_miscounted_pdf
 
     open_and_wait(window, make_pdf(tmp_path / "plain.pdf"))
     files = [PdfToMerge(make_pdf(tmp_path / "one.pdf")), PdfToMerge(make_miscounted_pdf(tmp_path / "short.pdf"))]
-    window.document_opening.merge(PdfsToMerge(files, True, True))
+    window.document_opening.merge(files, MergeRequest(files, True, True))
     message = window.get_visible_dialog()
     assert isinstance(message, Adw.AlertDialog)
-    assert message.get_heading() == "Could not merge the PDFs"
+    assert message.get_heading() == "Could not merge the files"
     message.force_close()
     assert window.document is not None
     assert window.document.file_name == "plain.pdf"
@@ -328,7 +336,10 @@ def test_the_files_left_out_of_those_dropped_on_the_window_are_told_of_in_it(
     assert window.document_opening._on_drop(None, dropped, 0, 0)  # type: ignore[arg-type]
     message = window.get_visible_dialog()
     assert isinstance(message, Adw.AlertDialog)
-    assert (message.get_heading(), message.get_body()) == ("Could not add 1 file", "“notes.txt”: it is not a PDF")
+    assert (message.get_heading(), message.get_body()) == (
+        "Could not add 1 file",
+        "“notes.txt”: it is neither a PDF nor an image that Penfold can read",
+    )
     message.force_close()
 
 
@@ -388,3 +399,194 @@ def test_with_permissions_ignored_every_pdf_without_password_can_be_merged(
         assert dialog.total_label.get_label() == "3 files · 8 pages in total"
     finally:
         settings.reset("respect-permissions")
+
+
+# With images.
+
+
+def merging_dialog(window: "PenfoldWindow", paths: list[Path]) -> "PenfoldMergeDialog":
+    """The dialogue open in the window, with some files in the list."""
+    from penfold.ui.dialogs.merge_dialog import PenfoldMergeDialog
+
+    window.document_opening.merge_files(paths)
+    dialog = window.get_visible_dialog()
+    assert isinstance(dialog, PenfoldMergeDialog)
+    return dialog
+
+
+def scan(path: Path) -> Path:
+    """A TIFF with two pages, and a smaller copy of the first."""
+    return tiff_of(path, [picture(), picture("L"), picture()], [2, 1, 2])
+
+
+def test_without_files_the_list_says_what_to_do(window: "PenfoldWindow", tmp_path: Path) -> None:
+    """Also after taking the last one out of it."""
+    dialog = merging_dialog(window, [])
+
+    def says_it() -> bool:
+        labels = [label for label in labels_in(dialog.file_list) if label.get_label().startswith("Drag PDFs or images")]
+        return any(label.get_mapped() for label in labels)
+
+    wait_until(says_it)
+    dialog.add_files([make_pdf(tmp_path / "one.pdf")])
+    wait_until(lambda: not says_it())
+    dialog.remove_file(0)
+    wait_until(says_it)
+
+
+def test_the_list_shows_the_images_with_their_pages(window: "PenfoldWindow", tmp_path: Path) -> None:
+    """An image alone can be merged, not a PDF alone. It is an image by its content, whatever its name."""
+    photo = written(tmp_path, picture(), "photo.jpg").rename(tmp_path / "photo.of.the.beach")
+    dialog = merging_dialog(window, [make_pdf(tmp_path / "one.pdf")])
+    assert not dialog.merge_button.get_sensitive()
+    dialog.add_files([scan(tmp_path / "scan.tif"), photo])
+    assert [(file.path.name, file.page_count, file.is_image) for file in dialog.files] == [
+        ("one.pdf", 3, False),
+        ("scan.tif", 2, True),
+        ("photo.of.the.beach", 1, True),
+    ]
+    assert dialog.total_label.get_label() == "3 files · 6 pages in total"
+    dialog.remove_file(0)
+    dialog.remove_file(0)
+    assert dialog.merge_button.get_sensitive()
+    assert dialog.request.proposed == tmp_path / "photo.of.the.pdf"
+    dialog.remove_file(0)
+    assert not dialog.merge_button.get_sensitive()
+
+
+def test_images_and_pdfs_are_merged(window: "PenfoldWindow", tmp_path: Path) -> None:
+    paths = [written(tmp_path, picture(), "photo.jpg"), make_pdf(tmp_path / "one.pdf"), scan(tmp_path / "scan.tif")]
+    dialog = merging_dialog(window, paths)
+    dialog.merge_button.emit("clicked")
+    assert not dialog.merge_button.get_sensitive()  # Asked once.
+    assert not dialog.scrolled.get_sensitive()
+    wait_until(lambda: window.document is not None)
+    document = window.document
+    assert document is not None
+    assert (document.page_count, document.file_name) == (6, "merged.pdf")
+    assert [bookmark.title for bookmark in document.bookmarks] == ["photo", "one", "scan"]
+    assert window.get_visible_dialog() is None
+
+
+def test_an_image_alone_keeps_its_name(window: "PenfoldWindow", tmp_path: Path) -> None:
+    merging_dialog(window, [written(tmp_path, picture(), "photo.jpg")]).merge_button.emit("clicked")
+    wait_until(lambda: window.document is not None)
+    assert window.document is not None
+    assert (window.document.page_count, window.document.path) == (1, tmp_path / "photo.pdf")
+    assert window.document.is_modified  # Not saved yet.
+
+
+def test_the_pages_of_two_images_alternate(window: "PenfoldWindow", tmp_path: Path) -> None:
+    """The fronts and the backs of some sheets, as a scanner leaves them in two TIFF."""
+    dialog = merging_dialog(window, [scan(tmp_path / "fronts.tif"), scan(tmp_path / "backs.tif")])
+    dialog.alternate_row.set_active(True)
+    dialog.merge_button.emit("clicked")
+    wait_until(lambda: window.document is not None)
+    assert window.document is not None
+    assert [page.source_index for page in window.document.pages] == [0, 3, 1, 2]
+
+
+class SlowPages:
+    """Stands for making the pages of the images: it stops at each until it is told to go on."""
+
+    def __init__(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        """Put it in the place of what makes them."""
+        self.go_on = threading.Semaphore(0)
+        self.ended = threading.Event()
+        self.folder: Path | None = None
+
+        def read_slowly(*arguments: Any) -> Any:
+            assert self.go_on.acquire(timeout=10)
+            return read_picture(*arguments)
+
+        def make_slowly(files: Any, folder: Path, **options: Any) -> Any:
+            self.folder = folder
+            try:
+                return make_image_pages(files, folder, **options)
+            finally:
+                self.ended.set()
+
+        monkeypatch.setattr("penfold.document.image_pages.read_picture", read_slowly)
+        monkeypatch.setattr("penfold.ui.image_converting.make_image_pages", make_slowly)
+
+
+def test_images_that_take_a_moment_show_how_far_they_went(
+    window: "PenfoldWindow", tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    pages = SlowPages(monkeypatch)
+    dialog = merging_dialog(window, [scan(tmp_path / "scan.tif"), written(tmp_path, picture(), "photo.jpg")])
+    dialog.merge_button.emit("clicked")
+    wait_until(lambda: dialog.views.get_visible_child_name() == "progress")
+    wait_until(lambda: dialog.progress.image_label.get_label() == "Image 1 of 3")
+    pages.go_on.release()
+    wait_until(lambda: dialog.progress.image_label.get_label() == "Image 2 of 3")
+    assert dialog.progress.progress_bar.get_fraction() == pytest.approx(1 / 3)
+    pages.go_on.release(2)
+    # The bar shows full a moment, before the dialogue closes.
+    wait_until(lambda: dialog.progress.progress_bar.get_fraction() == 1 or window.document is not None)
+    assert dialog.progress.progress_bar.get_fraction() == 1
+    wait_until(lambda: window.document is not None)
+    document = window.document
+    assert document is not None
+    assert document.page_count == 3
+    assert pages.folder is not None
+    assert not pages.folder.exists()
+
+
+@pytest.mark.parametrize("by_button", [True, False])
+def test_cancelled_nothing_is_merged(
+    window: "PenfoldWindow", tmp_path: Path, monkeypatch: pytest.MonkeyPatch, by_button: bool
+) -> None:
+    pages = SlowPages(monkeypatch)
+    dialog = merging_dialog(window, [scan(tmp_path / "scan.tif")])
+    dialog.merge_button.emit("clicked")
+    wait_until(lambda: dialog.views.get_visible_child_name() == "progress")
+    if by_button:
+        dialog.progress.cancel_button.emit("clicked")
+    else:
+        dialog.close()  # With Esc.
+    wait_until(lambda: window.get_visible_dialog() is None)
+    pages.go_on.release(2)
+    wait_until(lambda: pages.ended.is_set() and pages.folder is not None and not pages.folder.exists())
+    assert window.document is None
+
+
+def test_an_image_damaged_is_told_of_by_its_name(window: "PenfoldWindow", tmp_path: Path) -> None:
+    path = written(tmp_path, picture(), "photo.png")
+    path.write_bytes(path.read_bytes()[:80])  # It starts as an image, so it is listed.
+    dialog = merging_dialog(window, [make_pdf(tmp_path / "one.pdf"), path])
+    dialog.merge_button.emit("clicked")
+    wait_until(lambda: isinstance(window.get_visible_dialog(), Adw.AlertDialog))
+    message = window.get_visible_dialog()
+    assert isinstance(message, Adw.AlertDialog)
+    assert (message.get_heading(), message.get_body()) == (
+        "Could not merge the files",
+        "“photo.png”: it could not be read",
+    )
+    assert window.document is None
+
+
+def test_anything_unexpected_with_the_images_is_told(
+    window: "PenfoldWindow", tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def fail(*_arguments: object, **_options: object) -> None:
+        message = "no space left"
+        raise OSError(message)
+
+    monkeypatch.setattr("penfold.ui.image_converting.make_image_pages", fail)
+    merging_dialog(window, [written(tmp_path, picture(), "photo.jpg")]).merge_button.emit("clicked")
+    wait_until(lambda: isinstance(window.get_visible_dialog(), Adw.AlertDialog))
+    message = window.get_visible_dialog()
+    assert isinstance(message, Adw.AlertDialog)
+    assert (message.get_heading(), message.get_body()) == ("Could not merge the files", "")
+
+
+@pytest.mark.parametrize("name", ["photo.jpg", "scan.tif"])
+def test_an_image_dropped_opens_merge_with_it(window: "PenfoldWindow", tmp_path: Path, name: str) -> None:
+    from penfold.ui.dialogs.merge_dialog import PenfoldMergeDialog
+
+    dropped = Gdk.FileList.new_from_list([Gio.File.new_for_path(str(written(tmp_path, picture(), name)))])
+    assert window.document_opening._on_drop(None, dropped, 0, 0)  # type: ignore[arg-type]
+    dialog = window.get_visible_dialog()
+    assert isinstance(dialog, PenfoldMergeDialog)
+    assert names(dialog) == [name]

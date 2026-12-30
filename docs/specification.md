@@ -12,7 +12,7 @@ How the app is developed with an AI assistant is described in [working-with-ai.m
 Penfold is a PDF reader for GNOME that also annotates documents, fills in forms and organizes their pages. It is a
 native GTK 4 and libadwaita app, written in Python, distributed as a Flatpak for Linux and with an installer for
 Windows 10 and 11: the same app, which looks and does the same on both. It can read PDFs and find text in them,
-annotate them and edit those annotations, reorganize their pages, edit their bookmarks, merge several PDFs, extract
+annotate them and edit those annotations, reorganize their pages, edit their bookmarks, merge PDFs and images, extract
 pages, reduce their size, fill in forms, set their passwords, permissions and initial view, write their title and
 author, manage their attached files, open and download their videos, sounds and 3D objects, sign them digitally, show
 what their digital signatures say (without checking them), show them in full screen or as slides, and print.
@@ -28,7 +28,8 @@ Two principles guide what it does:
 
 Penfold connects to the internet only when the user asks for it, never on its own: to download a file for recognizing
 text (a language, or the file for high accuracy; see “Recognizing text”), and to get the timestamp of a signature (see
-“Signing”). It does not create annotation types beyond those listed below.
+“Signing”). It does not create annotation types beyond those listed below, nor convert other formats to PDF: only images
+are made pages, as they are (see “Pages: adding, extracting and merging”).
 
 ## Name, version and license
 
@@ -228,12 +229,12 @@ and type come from libadwaita, not from Penfold. Principles:
 ### Welcome page
 
 An `AdwStatusPage` with a gray drawing of a sheet with a marker pen, the title “Welcome to Penfold”, the line “Drag a
-PDF here to open it, or several to merge them”, and two rounded blue buttons, **Open…** and **Merge…**. The header
+PDF here to open it, or several files to merge them”, and two rounded blue buttons, **Open…** and **Merge…**. The header
 holds the recent documents (a clock, `document-open-recent-symbolic`, “Recent Documents” on hovering it) on the left,
 “Penfold”, the main menu and the window buttons.
 
-Dropping one PDF on a window opens it; dropping two or more opens Merge with them in the list. The same goes for “Open
-With → Penfold” in the file manager, and also with a document already open.
+Dropping one PDF on a window opens it; dropping two or more files, or an image, opens Merge with them in the list, and
+also with a document already open. The same goes for several PDFs opened with “Open With → Penfold” in the file manager.
 
 ### Headers
 
@@ -265,8 +266,8 @@ Recognize Text… are grayed out when they cannot be used, for example Print for
 Save (unless Preferences say otherwise), Reduce Size…, Recognize Text… and Protection and Initial View… for a signed
 PDF.
 
-**Main menu ☰:** Open… (Ctrl+O), Recent (the recent documents; see “History”), Merge PDFs…, New Window · Night
-Mode (Ctrl+I), with a tick while it is on · Preferences (Ctrl+,), Keyboard Shortcuts (Ctrl+?), Donate (opens the Ko-fi
+**Main menu ☰:** Open… (Ctrl+O), Recent (the recent documents; see “History”), Merge Files…, New Window ·
+Night Mode (Ctrl+I), with a tick while it is on · Preferences (Ctrl+,), Keyboard Shortcuts (Ctrl+?), Donate (opens the Ko-fi
 page), About Penfold.
 
 ### Document and zoom
@@ -506,7 +507,7 @@ What the four list views share:
 | Short messages and “Undo” | `AdwToast` at the bottom of the window, also those of a dialog open over it |
 | What a whole document is (signed, PDF/A) | `AdwBanner` under the document header |
 | Open, Save As, choosing a folder, choosing a PDF to add | The system’s file chooser (`GtkFileDialog`) |
-| Merge PDFs, Extract Pages, Add Pages, Print, Reduce Size, Recognize Text, Sign Digitally | `AdwDialog` with Cancel at the top left and the main button at the top right |
+| Merge Files, Extract Pages, Add Pages, Print, Reduce Size, Recognize Text, Sign Digitally | `AdwDialog` with Cancel at the top left and the main button at the top right |
 | Preferences, Properties | `AdwPreferencesDialog`, one page (Properties: and a subpage for the fonts), 460 pixels wide |
 | What a signature says | `AdwPreferencesDialog`, one page, 520 pixels wide (issuers have long names), closed with its X |
 | Protection and Initial View | `AdwDialog` with an `AdwNavigationSplitView`: the blocks on the left under Cancel, the one chosen on the right under its title and Apply |
@@ -557,7 +558,7 @@ to every window. Only on the screen: saving, printing and extracting never chang
 ### Opening
 
 - A PDF opens from Open… (Ctrl+O), the welcome page, the file manager (“Open With”), the command line, or by dropping it
-  on a window. Several at once open Merge with them in the list.
+  on a window. Several at once open Merge with them in the list; so does an image dropped, even alone.
 - **One instance, several windows.** A PDF from the desktop opens in an empty window if there is one, otherwise in a
   new window; whichever it is, it comes to the front. “New Window” opens an empty one. On Windows it is the same: a
   Penfold started with a PDF hands it over to the one running, with the permission to come to the front, which Windows
@@ -568,7 +569,7 @@ to every window. Only on the screen: saving, printing and extracting never chang
   permission to read it.”. The same goes for the PDF whose pages are to be added.
 - **Something dropped that is no file on the computer** (on Windows, what is dragged from a phone or from inside a
   compressed file, of which Windows gives no path): “Could not read what you dropped”, “If it is on a phone or inside a
-  compressed file, copy it to a folder on the computer first.”, on the window and on Merge PDFs alike.
+  compressed file, copy it to a folder on the computer first.”, on the window and on Merge Files alike.
 - **Open Them in New Windows** (1.3, in the Documents group of Preferences, off by default). Off, a PDF chosen in a window with a
   document (Recent, Open…, or dropped on it) replaces that document, asking first about unsaved changes. On, it opens in
   a new window and the document stays in its own, with nothing asked. From the welcome page it always opens in that same
@@ -576,7 +577,7 @@ to every window. Only on the screen: saving, printing and extracting never chang
   the window it was chosen in, and no empty window is left behind. A PDF dropped waits (a second at most) for its window
   to have the focus, so that the new one comes to the front; if that window is closed meanwhile, the new one opens it as
   “Open With” does (asking for a password, or saying why it cannot be opened, there). It does not change “Open With”,
-  Merge PDFs… or New Window.
+  Merge Files… or New Window.
 - **A PDF is never open twice** (1.3). Opening one already open in a window, from Recent, Open…, by dropping it or with
   “Open With”, brings that window to the front instead, with no notice (two copies could each be saved over the
   other’s changes). In its own window nothing happens, not even the question about unsaved changes. The same file
@@ -1004,15 +1005,16 @@ Delete
   same name in the destination folder. Do you want to overwrite them or rename the new ones?”: Cancel · Rename
   (`report_extracted (2).pdf`) · Overwrite. If a file cannot be written: “Could not extract the pages”, “Could not save
   “name”.”, and why if another program has it open (see “Saving”).
-- **Merge PDFs:** a list where PDFs are added with a button or dropped from the file manager, reordered by dragging and
-  removed. **No file is left out without a word:** once the files given are read, an alert tells of those that could
-  not be added, “Could not add 2 files”, each with its name and why (“it is not a PDF”, “it is damaged”…). A PDF whose
-  name does not end in `.pdf` is added too: how a file starts says whether it is one. A PDF whose permissions,
-  respected, do not let it be merged stays in the list, in red. Options: create a bookmark for each file, and keep the
-  files’ bookmarks. At least two files that can be merged are needed. Form fields brought from another PDF with a name
-  already used are renamed (`name` → `name_2`). The result has the attachments of every PDF; a name already used becomes
-  “photo (2).png”. A merged document is new: it has no file until it is saved. As with any other, the side panel shows
-  its bookmarks, or its pages if it has none.
+- **Merge Files:** a list where PDFs and images are added with a button or dropped from the file manager, reordered by
+  dragging and removed. **No file is left out without a word:** once the files given are read, an alert tells of those
+  that could not be added, “Could not add 2 files”, each with its name and why (“it is neither a PDF nor an image that
+  Penfold can read”, “it is damaged”…). A PDF whose name does not end in `.pdf` is added too: how a file starts says
+  whether it is one. A PDF whose permissions, respected, do not let it be merged stays in the list, in red. Options:
+  create a bookmark for each file, and keep the files’ bookmarks. At least two files that can be merged are needed, or
+  an image: alone, it is made a PDF. Form fields brought from another PDF with a name already used are renamed (`name`
+  → `name_2`). The result has the attachments of every PDF; a name already used becomes “photo (2).png”. A merged
+  document is new: it has no file until it is saved, and Save As… proposes `merged.pdf`, or for an image alone, its own
+  name (`photo.pdf`). As with any other, the side panel shows its bookmarks, or its pages if it has none.
   - **Alternate Pages of Two Files** (group Pages; off): one page of each in turn, for sheets scanned on both sides
     with a scanner that reads one, a file with the fronts and another with the backs. The first of the list is the
     fronts. **Reverse the Order of the Pages of the Second File** (on) takes that file from its last page to its first,
@@ -1022,6 +1024,18 @@ Delete
     same number of pages”, and they can be merged all the same: paired from the first sheet, the pages left over go at
     the end. No bookmark is made for each file then (grayed out), as neither has a place of its own; the files’ own
     bookmarks lead to their pages, wherever they are.
+- **Images made pages** (1.9), by Merge Files: each image is a page, with nothing to choose. They are the formats that
+  the image tool inserts, read in the same way (see “Images from files”); a TIFF with several pages gives them all, but
+  not the small copies of them it may have (`/NewSubfileType` 1 or 4). HEIC photos cannot be read, nor other formats.
+  - **The page** has the size of the one before it, as it is seen (cropped and turned); without one before, that of the
+    first page after it, and with images alone, an A4. It is upright or lying as the image is.
+  - **The image** is fitted in it, centered, with a margin of 0.5 cm, and never enlarged over its own size (as the image
+    tool measures it). One with the shape and the size of the page, or almost, has no margin: a scanned sheet fills its
+    page. It is content of the page, not an annotation.
+  - It is done in the background. If it takes more than a moment, the dialog shows how far it went, as Reduce Size does:
+    “Image 3 of 12”, a bar and Cancel. An image damaged further in is told of then: “Could not merge the files”, with
+    its name and why, and nothing is merged.
+  - Their text is not recognized unless asked (see “Recognizing text (OCR)”).
 - **Attachments when extracting:** the files attached to the document stay out of the pages extracted; those attached
   to pages go with their pages, when extracting, merging and adding pages alike.
 - **Signatures when extracting:** the pages of a signed PDF can be extracted, merged and added to another document,

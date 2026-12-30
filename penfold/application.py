@@ -122,7 +122,7 @@ class PenfoldApplication(Adw.Application):
     def do_open(self, files: Sequence[Gio.File], _n_files: int, _hint: str) -> None:
         """Open a PDF from the desktop in an empty window, the active one first, or else in a new window.
 
-        One already open in a window is not opened twice. Several at once open Merge PDFs with them in the list, in an
+        One already open in a window is not opened twice. Several at once open Merge Files with them in the list, in an
         empty window. Whichever window it is, it comes to the front: from the desktop, the system lets it, as the file
         manager hands over its permission.
         """
@@ -194,7 +194,7 @@ class PenfoldApplication(Adw.Application):
             choose(True)
 
     def _on_merge(self) -> None:
-        """Open Merge PDFs in the active window, asking first about unsaved changes."""
+        """Open Merge Files in the active window, asking first about unsaved changes."""
         window = self.get_active_window()
         target = window if isinstance(window, PenfoldWindow) else self._empty_window()
         target.document_opening.merge_files([])
