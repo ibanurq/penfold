@@ -59,7 +59,9 @@ class DocumentOpening:
         self._set_up_recent_documents()
         drop_target = Gtk.DropTarget.new(Gdk.FileList, Gdk.DragAction.COPY)
         drop_target.connect("drop", self._on_drop)
-        window.add_controller(drop_target)
+        # On what the window holds, not on the window: with a dialogue open, libadwaita lets no drag reach the contents.
+        # The window would see it come in, but not end, and the next file dropped would be lost.
+        window.toast_overlay.add_controller(drop_target)
 
     def open_file(self, path: Path) -> bool:
         """Show a PDF in this window and return True; if it cannot be opened, say so and keep what was shown.

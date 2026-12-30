@@ -590,7 +590,8 @@ to every window. Only on the screen: saving, printing, extracting and the pictur
 ### Opening
 
 - A PDF opens from Open… (Ctrl+O), the welcome page, the file manager (“Open With”), the command line, or by dropping it
-  on a window. Several at once open Merge with them in the list; so does an image dropped, even alone.
+  on a window. Several at once open Merge with them in the list; so does an image dropped, even alone. With a dialog
+  open, a window takes nothing dropped on it: only Merge Files does, for its list.
 - **One instance, several windows.** A PDF from the desktop opens in an empty window if there is one, otherwise in a
   new window; whichever it is, it comes to the front. “New Window” opens an empty one. On Windows it is the same: a
   Penfold started with a PDF hands it over to the one running, with the permission to come to the front, which Windows

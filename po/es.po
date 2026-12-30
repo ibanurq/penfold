@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: penfold\n"
 "Report-Msgid-Bugs-To: https://github.com/ibanurq/penfold/issues\n"
-"POT-Creation-Date: 2026-12-30 12:08+0100\n"
+"POT-Creation-Date: 2026-12-30 12:21+0100\n"
 "PO-Revision-Date: 2026-11-18 16:00+0100\n"
 "Last-Translator: ibanurq\n"
 "Language-Team: Spanish\n"
@@ -2474,24 +2474,24 @@ msgstr "Se han ignorado de acuerdo a lo indicado en Preferencias."
 msgid "They can be ignored in Preferences."
 msgstr "Se pueden ignorar desde Preferencias."
 
-#: penfold/ui/document_opening.py:172
+#: penfold/ui/document_opening.py:174
 msgid "This document no longer exists or has been moved"
 msgstr "Este documento ya no existe o se ha movido"
 
-#: penfold/ui/document_opening.py:236
+#: penfold/ui/document_opening.py:238
 msgid "This document is already open in another window"
 msgstr "Este documento ya está abierto en otra ventana"
 
-#: penfold/ui/document_opening.py:236
+#: penfold/ui/document_opening.py:238
 msgid "_Show"
 msgstr "_Mostrar"
 
-#: penfold/ui/document_opening.py:369 penfold/ui/document_opening.py:385
-#: penfold/ui/document_opening.py:389
+#: penfold/ui/document_opening.py:371 penfold/ui/document_opening.py:387
+#: penfold/ui/document_opening.py:391
 msgid "Could not merge the files"
 msgstr "No se pudieron combinar los archivos"
 
-#: penfold/ui/document_opening.py:394
+#: penfold/ui/document_opening.py:396
 #, python-brace-format
 msgid "Files merged: {count} page"
 msgid_plural "Files merged: {count} pages"

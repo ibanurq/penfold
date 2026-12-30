@@ -379,6 +379,33 @@ def test_a_file_without_a_path_dropped_on_the_window_is_told_of(window: "Penfold
     close_unreadable_drop(window)
 
 
+def takers_of_files(window: "PenfoldWindow", x: float, y: float) -> list[Gtk.Widget]:
+    """The widgets that take files dropped on a point of the window."""
+    takers = []
+    widget = window.pick(x, y, Gtk.PickFlags.DEFAULT)
+    while widget is not None:
+        controllers = widget.observe_controllers()
+        for controller in (controllers.get_item(position) for position in range(controllers.get_n_items())):
+            formats = controller.get_formats() if isinstance(controller, Gtk.DropTarget) else None
+            if formats is not None and formats.contain_gtype(Gdk.FileList.__gtype__):
+                takers.append(widget)
+        widget = widget.get_parent()
+    return takers
+
+
+def test_a_drag_does_not_reach_the_window_with_a_dialogue_open(window: "PenfoldWindow") -> None:
+    """The window would see it come in, but not end, and the next file dropped would be lost."""
+    wait_until(lambda: window.get_height() > 0)
+    points = [(20, window.get_height() - 20), (window.get_width() / 2, window.get_height() / 2)]
+    wait_until(lambda: all(len(takers_of_files(window, *point)) == 1 for point in points))
+    dialog = Adw.Dialog(child=Gtk.Label(label="Anything"), content_width=300, content_height=300)
+    dialog.present(window)
+    wait_until(lambda: window.pick(*points[1], Gtk.PickFlags.DEFAULT) is dialog.get_child())
+    assert [takers_of_files(window, *point) for point in points] == [[], []]
+    dialog.force_close()
+    wait_until(lambda: all(len(takers_of_files(window, *point)) == 1 for point in points))
+
+
 def test_merge_is_an_action_of_the_application(application: "PenfoldApplication") -> None:
     assert application.lookup_action("merge") is not None
 
