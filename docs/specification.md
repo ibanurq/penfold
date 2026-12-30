@@ -55,6 +55,7 @@ shortcuts window, `AdwShortcutsDialog`, needs libadwaita 1.8; with 1.7, `GtkShor
 | libadwaita | 1.7 | `gir1.2-adw-1` | GNOME’s widgets and style |
 | Poppler (glib) | 25.03 | `gir1.2-poppler-0.18` | Reading and drawing pages, text, links, page labels |
 | pikepdf (on qpdf 12) | 9.5 | `python3-pikepdf` | Reading the PDF’s objects and writing PDFs |
+| lxml | 5.4 | `python3-lxml` (comes with pikepdf) | Reading and taking out what a PDF declares of PDF/A |
 | Pillow | 11.1 | `python3-pil` (comes with pikepdf) | Reading the images to insert |
 | PyCairo | 1.27 | `python3-cairo`, `python3-gi-cairo` | Drawing annotations |
 | Tesseract | 5.5 | `tesseract-ocr`, `tesseract-ocr-spa` (English comes with it) | Recognizing the text of scanned pages |
@@ -100,7 +101,7 @@ penfold/
 ├── main.py, application.py   Start-up, the single application instance, its windows and global actions.
 ├── config.py, errors.py      Version and app ID (filled in by Meson); the errors explained to the user.
 ├── session_log.py            The log of the session, without the names of documents: for About and, on Windows, a file.
-├── document/                 The PDF and its changes. No GTK, no Poppler: pikepdf (and Pillow, for images) only.
+├── document/                 The PDF and its changes. No GTK, no Poppler: only pikepdf, lxml and Pillow.
 │   ├── document.py           OpenDocument: an open PDF and everything that can be edited in it, with its history.
 │   ├── sources.py            The source PDFs whose pages make up the document (the opened one and those added).
 │   ├── pages.py, page_labels.py, page_frame.py, geometry.py
@@ -110,6 +111,7 @@ penfold/
 │   ├── initial_view.py       What a PDF asks a reader to show when it is opened: read, written, and where to open it.
 │   ├── attachments.py        The files attached to the document: reading them, their private copies, writing them.
 │   ├── protection.py         The passwords and permissions of a PDF, as read, chosen and written.
+│   ├── pdf_a.py              What a PDF declares of PDF/A in its metadata: reading it, and taking it out.
 │   ├── signatures.py         What the digital signatures of a PDF say, unchecked: all their reading, on its own.
 │   ├── signature_limits.py   What those who signed a PDF allow changing in it.
 │   ├── appending.py          Writing what changed in a PDF behind what it had, which stays byte for byte.
@@ -247,8 +249,8 @@ With → Penfold” in the file manager, and also with a document already open.
   permissions”). For a signed PDF, a certificate goes in front of all, once its banner is gone (see “Signed PDFs”);
 - the page box and, next to it, “of N” or “(n of N)”; the document menu ⋮; the window buttons.
 
-There is no Save button: saving is Ctrl+S or the document menu. Under the header of a signed PDF, a banner says so
-(see “Signed PDFs”).
+There is no Save button: saving is Ctrl+S or the document menu. Under the header of a signed PDF, or of one
+that declares itself as PDF/A, a banner says so (see “Signed PDFs” and “PDF/A documents”).
 
 **Page box.** For a PDF without page labels it shows the page number and “of 113” next to it. For a PDF with page
 labels it shows the label (“ix”) and the real position next to it, “(11 of 800)”. Either the label or the number can
@@ -502,7 +504,7 @@ What the four list views share:
 | Short questions (unsaved changes, overwriting) | `AdwAlertDialog`; the destructive answer in red |
 | Asking for a text (a new bookmark’s title, renaming a bookmark) | `AdwAlertDialog` with a text box |
 | Short messages and “Undo” | `AdwToast` at the bottom of the window, also those of a dialog open over it |
-| What a whole document is (signed) | `AdwBanner` under the document header |
+| What a whole document is (signed, PDF/A) | `AdwBanner` under the document header |
 | Open, Save As, choosing a folder, choosing a PDF to add | The system’s file chooser (`GtkFileDialog`) |
 | Merge PDFs, Extract Pages, Add Pages, Print, Reduce Size, Recognize Text, Sign Digitally | `AdwDialog` with Cancel at the top left and the main button at the top right |
 | Preferences, Properties | `AdwPreferencesDialog`, one page (Properties: and a subpage for the fonts), 460 pixels wide |
@@ -1140,8 +1142,7 @@ open document, not on a copy: how it looks can be checked, and undone, before sa
   - Images of one bit are in black and white already and never change. One that is damaged, or stored in a way Penfold
     does not read, stays as it is.
 - **Nothing is taken out of the PDF:** attachments, fonts, bookmarks, forms, annotations, passwords and permissions are
-  kept. Besides, the objects of the PDF are written compressed together if that takes less, which loses nothing, but not
-  in a PDF/A-1, whose standard forbids it. A document that was PDF/A still is.
+  kept. Besides, the objects of the PDF are written compressed together if that takes less, which loses nothing.
 - **The estimate** makes smaller some of the images, the largest ones and a few of every size, and takes the rest to lose
   as much as those of their size.
 - **Meanwhile** the dialog shows its title, “Image 12 of 20”, a bar and a Cancel button; Esc cancels too, and so does
@@ -1169,7 +1170,7 @@ open document, not on a copy: how it looks can be checked, and undone, before sa
 
 - **Save** (Ctrl+S) writes over the file; a new (merged) document asks where, as Save As…. **Save As…** writes a new
   file, which becomes the document’s file. A signed PDF is not saved over unless Preferences say so, and it is written
-  in a way of its own (see “Signed PDFs”).
+  in a way of its own (see “Signed PDFs”); nor is one that declares itself as PDF/A (see “PDF/A documents”).
 - **The PDF is changed, not rebuilt.** pikepdf takes the private copy and applies the changes: pages in their new order
   and rotation, pages added from other PDFs, pages deleted (with their form fields), annotations made, changed, moved
   or deleted, bookmarks (`/Outlines`, with their color and bold and italic flags), page labels and form values.
@@ -1405,6 +1406,32 @@ others can check afterwards is that the document is as it was signed, and with w
   to it safely (see “Signed PDFs”), and in forms that the program that opens them draws (dynamic XFA): what others see
   would not be what was signed.
 
+### PDF/A documents
+
+PDF/A (ISO 19005) is a kind of PDF made to be archived: it has all it needs to be shown the same years later. A file
+says in its XMP metadata that it is one, and of which kind. Penfold reads that declaration but does not check whether it
+is true, nor can it tell whether a document with changes still follows the standard. So what it writes with changes no
+longer declares it (1.9). It does not make, check or repair PDF/A files.
+
+- **A banner** under the document header says so as soon as it opens: “The document declares itself as PDF/A. If it is
+  modified, a copy without that declaration will be saved”, with a button, **Got It**, that takes it away. There is
+  nothing else in the window; Properties says which PDF/A it is.
+- **Everything can be changed,** as in any other PDF.
+- **Its changes are saved in a copy.** Save is grayed out; Ctrl+S, with changes, asks where to save them, as Save As…,
+  which proposes “report_modified.pdf” (or “report_modified (2).pdf”, if it is taken). The copy does not declare itself
+  as PDF/A; nothing else is taken out of it. From then on it is the document’s file, a PDF as any other, and Save writes
+  over it. The original stays as it was, unless it is the file chosen in Save As….
+- **Without changes,** Save As… copies it byte for byte, and the copy is PDF/A as the original.
+- **Files made from its pages** (extracted, merged, or with its pages added) and the flattened copy do not declare
+  themselves as PDF/A, and nothing more is said.
+- **Signing it** keeps the declaration, as the standard takes signatures. Signed with changes not saved yet, the copy
+  does not have it.
+- **If it is signed,** it is above all a signed PDF (see “Signed PDFs”): it has that banner, not this one, and what is
+  added to its end leaves the declaration as it was, as taking it out would change more than its annotations. But its
+  first changes go to a copy even with **Enable “Save” in Digitally Signed Documents** on, and the banner says so.
+- **What declares it** (`document/pdf_a.py`) is what the metadata has in the namespace of the standard
+  (`http://www.aiim.org/pdfa/ns/id/`): the part, the conformance, the revision and the amendment.
+
 ### Protection and Initial View
 
 Document menu → Protection and Initial View…: an `AdwDialog` of 860 × 790 (smaller if the window is), as GNOME’s
@@ -1578,9 +1605,9 @@ the value under it, selectable to copy it. Groups:
   names of what is not allowed, one a line, as the padlock’s tooltip has them.
 
 Empty rows and empty groups are not shown (but for Document). The version, PDF/A, language and security are those of
-the file as it was opened; the document information, the pages, their sizes and fonts, those of the document as it is
-now. A merged document without saving has no File group, version, PDF/A or language, and its title and author are
-empty, to be written.
+the file as it was opened (but a copy saved with changes is no longer PDF/A, see “PDF/A documents”); the document
+information, the pages, their sizes and fonts, those of the document as it is now. A merged document without saving has
+no File group, version, PDF/A or language, and its title and author are empty, to be written.
 
 ### Preferences
 
@@ -1778,6 +1805,9 @@ what helps to look into a problem, in English:
   and annotating is the change that those who sign usually allow; any other could break the signatures, or look as if it
   did. The file that came signed stays as it is unless the user asks for it. The files made from its pages leave its
   signatures out rather than carry a broken one.
+- **A PDF/A with changes no longer says it is one, and goes to a copy:** telling which changes break the standard takes
+  checking the whole file against it, and a false declaration deceives whoever archives it. The file that came is the
+  one to keep.
 - **What stays in a signed PDF is told when it is deleted,** not when it is sent: it is then that a private note can be
   taken for gone.
 - **Signatures are reported, never checked:** checking one well needs trusted lists, the network and code where a

@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: penfold\n"
 "Report-Msgid-Bugs-To: https://github.com/ibanurq/penfold/issues\n"
-"POT-Creation-Date: 2026-12-29 13:49+0100\n"
+"POT-Creation-Date: 2026-12-30 07:17+0100\n"
 "PO-Revision-Date: 2026-11-18 16:00+0100\n"
 "Last-Translator: ibanurq\n"
 "Language-Team: Spanish\n"
@@ -178,8 +178,8 @@ msgid ""
 "file or one of those kept in the computer, and with a timestamp."
 msgstr ""
 "Nueva versión: los documentos se pueden firmar digitalmente, con un "
-"certificado de un archivo o uno de los guardados en el ordenador, y con sello "
-"de tiempo."
+"certificado de un archivo o uno de los guardados en el ordenador, y con "
+"sello de tiempo."
 
 #: data/io.github.ibanurq.Penfold.metainfo.xml.in:92
 msgid ""
@@ -341,7 +341,7 @@ msgstr "Añadir páginas"
 #: penfold/ui/dialogs/preset_questions.py:31
 #: penfold/ui/dialogs/preset_questions.py:75
 #: penfold/ui/dialogs/protection_dialog.py:134
-#: penfold/ui/dialogs/text_question.py:72 penfold/ui/document_saving.py:394
+#: penfold/ui/dialogs/text_question.py:72 penfold/ui/document_saving.py:393
 #: penfold/ui/extraction.py:95 penfold/ui/preferences_dialog.py:155
 msgid "_Cancel"
 msgstr "_Cancelar"
@@ -720,7 +720,7 @@ msgstr "Baja"
 msgid "Letters lose sharpness"
 msgstr "Las letras pierden nitidez"
 
-#: data/ui/dialogs/save_as_dialog.blp:8 penfold/ui/document_saving.py:124
+#: data/ui/dialogs/save_as_dialog.blp:8 penfold/ui/document_saving.py:123
 #: penfold/ui/signing.py:76
 msgid "Save As"
 msgstr "Guardar como"
@@ -866,7 +866,7 @@ msgstr "_Imprimir…"
 
 #: data/ui/document_header.blp:88 penfold/ui/attachment_editing.py:242
 #: penfold/ui/attachment_editing.py:261 penfold/ui/bookmark_editing.py:173
-#: penfold/ui/dialogs/preset_questions.py:32 penfold/ui/document_saving.py:396
+#: penfold/ui/dialogs/preset_questions.py:32 penfold/ui/document_saving.py:395
 msgid "_Save"
 msgstr "_Guardar"
 
@@ -1076,6 +1076,18 @@ msgstr "_Combinar…"
 #: data/ui/window.blp:26
 msgid "Recent Documents"
 msgstr "Documentos recientes"
+
+#: data/ui/window.blp:62
+msgid ""
+"The document declares itself as PDF/A. If it is modified, a copy without "
+"that declaration will be saved"
+msgstr ""
+"El documento se declara como PDF/A. Si se modifica, se guardará una copia sin "
+"esa declaración"
+
+#: data/ui/window.blp:63
+msgid "Got It"
+msgstr "Entendido"
 
 #: data/ui/zoom_controls.blp:18 penfold/ui/dialogs/protection_dialog.py:493
 msgid "Fit Width"
@@ -1627,7 +1639,7 @@ msgstr[0] "No se pudo añadir {count} archivo"
 msgstr[1] "No se pudieron añadir {count} archivos"
 
 #: penfold/ui/dialogs/merge_dialog.py:179 penfold/ui/extraction.py:141
-#: penfold/ui/window.py:722
+#: penfold/ui/window.py:727
 msgid "_OK"
 msgstr "_Aceptar"
 
@@ -2451,15 +2463,15 @@ msgid_plural "PDFs merged: {count} pages"
 msgstr[0] "PDF combinados: {count} página"
 msgstr[1] "PDF combinados: {count} páginas"
 
-#: penfold/ui/document_saving.py:123
+#: penfold/ui/document_saving.py:122
 msgid "_flattened.pdf"
 msgstr "_aplanado.pdf"
 
-#: penfold/ui/document_saving.py:150
+#: penfold/ui/document_saving.py:149
 msgid "This PDF does not allow printing"
 msgstr "Este PDF no permite imprimir"
 
-#: penfold/ui/document_saving.py:213
+#: penfold/ui/document_saving.py:212
 #, python-brace-format
 msgid "The value of {count} form field could not be saved"
 msgid_plural "The values of {count} form fields could not be saved"
@@ -2467,21 +2479,21 @@ msgstr[0] "No se pudo guardar el valor de {count} campo del formulario"
 msgstr[1] "No se pudieron guardar los valores de {count} campos del formulario"
 
 #. An exported copy: the document keeps its file and its changes. A signed version goes on being one.
-#: penfold/ui/document_saving.py:224
+#: penfold/ui/document_saving.py:223
 #, python-brace-format
 msgid "Flattened copy saved as “{name}”"
 msgstr "Copia aplanada guardada como «{name}»"
 
-#: penfold/ui/document_saving.py:224
+#: penfold/ui/document_saving.py:223
 #, python-brace-format
 msgid "Signed version saved as “{name}”"
 msgstr "Versión firmada guardada como «{name}»"
 
-#: penfold/ui/document_saving.py:389
+#: penfold/ui/document_saving.py:388
 msgid "Save Changes?"
 msgstr "¿Guardar los cambios?"
 
-#: penfold/ui/document_saving.py:390
+#: penfold/ui/document_saving.py:389
 msgid ""
 "The document contains unsaved changes. If you don’t save them, they will be "
 "permanently lost."
@@ -2489,7 +2501,7 @@ msgstr ""
 "El documento contiene cambios sin guardar. Si no los guardas, se perderán "
 "permanentemente."
 
-#: penfold/ui/document_saving.py:395
+#: penfold/ui/document_saving.py:394
 msgid "_Discard"
 msgstr "_Descartar"
 
@@ -3674,59 +3686,66 @@ msgstr[1] "{count} resultados"
 msgid "Signature without a name"
 msgstr "Firma sin nombre"
 
-#: penfold/ui/signed_document.py:54
+#: penfold/ui/signed_document.py:57
 msgid "View Signatures"
 msgstr "Ver firmas"
 
-#: penfold/ui/signed_document.py:69
+#: penfold/ui/signed_document.py:97
 msgid "Signed version, not verified. Read-only"
 msgstr "Versión firmada, sin verificar. Solo lectura"
 
-#: penfold/ui/signed_document.py:70
+#: penfold/ui/signed_document.py:98
 #, python-brace-format
 msgid "Version signed by {name}, not verified. Read-only"
 msgstr "Versión firmada por {name}, sin verificar. Solo lectura"
 
-#: penfold/ui/signed_document.py:75
+#: penfold/ui/signed_document.py:103
 msgid "Document with digital signatures"
 msgstr "Documento con firmas digitales"
 
-#: penfold/ui/signed_document.py:76
+#: penfold/ui/signed_document.py:104
 msgid "Document with digital signatures. Changes are saved in a copy"
 msgstr "Documento con firmas digitales. Los cambios se guardan en una copia"
 
-#: penfold/ui/signed_document.py:82
+#: penfold/ui/signed_document.py:110
 msgid "Document with digital signatures. Annotating and signing are allowed"
 msgstr "Documento con firmas digitales. Se permite anotar y firmar"
 
-#: penfold/ui/signed_document.py:84
+#: penfold/ui/signed_document.py:112
 msgid "Document with digital signatures. Only annotating is allowed"
 msgstr "Documento con firmas digitales. Solo se permite anotar"
 
-#: penfold/ui/signed_document.py:86
+#: penfold/ui/signed_document.py:114
 msgid "Document with digital signatures. Signing is allowed"
 msgstr "Documento con firmas digitales. Se permite firmar"
 
-#: penfold/ui/signed_document.py:87
+#: penfold/ui/signed_document.py:115
 msgid "Document with digital signatures. Changes are not allowed"
 msgstr "Documento con firmas digitales. No se permiten cambios"
 
 #. Translators: the file in which a signature of a PDF was made, in the title of its window ("contract.pdf (signed
 #. version)") and in the name proposed to save it apart ("contract (signed version).pdf").
-#: penfold/ui/signed_document.py:100
+#: penfold/ui/signed_document.py:128
 #, python-brace-format
 msgid "{file_name} (signed version)"
 msgstr "{file_name} (versión firmada)"
 
-#. Translators: the name proposed for the copy of a signed PDF with its annotations; {name} is the document's file
-#. name without ".pdf".
-#: penfold/ui/signed_document.py:131
+#. Translators: the name proposed for the copy of a signed PDF with its annotations; {name} is the document's
+#. file name without ".pdf".
+#: penfold/ui/signed_document.py:163
 #, python-brace-format
 msgid "{name}_annotated"
 msgstr "{name}_anotado"
 
+#. Translators: the name proposed for the copy with changes of a document that declares itself as PDF/A; {name}
+#. is the document's file name without ".pdf".
+#: penfold/ui/signed_document.py:167
+#, python-brace-format
+msgid "{name}_modified"
+msgstr "{name}_modificado"
+
 #. Translators: the name proposed for the signed copy of a document; {name} is its file name without ".pdf".
-#: penfold/ui/signed_document.py:140
+#: penfold/ui/signed_document.py:177
 #, python-brace-format
 msgid "{name}_signed"
 msgstr "{name}_firmado"
@@ -3814,11 +3833,11 @@ msgstr[0] ""
 msgstr[1] ""
 "Se reconocieron {done} de {count} páginas; las demás no se pudieron reconocer"
 
-#: penfold/ui/window.py:307
+#: penfold/ui/window.py:310
 msgid "_Undo"
 msgstr "_Deshacer"
 
-#: penfold/ui/window.py:372
+#: penfold/ui/window.py:375
 #, python-brace-format
 msgid "{file_name} — Penfold"
 msgstr "{file_name} — Penfold"

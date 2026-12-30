@@ -56,6 +56,13 @@ template $PenfoldWindow: Adw.ApplicationWindow {
               use-markup: false;
             }
 
+            [top]
+            // Of a PDF that declares itself as PDF/A, if it is not signed (signed_document.py).
+            Adw.Banner pdf_a_banner {
+              title: _("The document declares itself as PDF/A. If it is modified, a copy without that declaration will be saved");
+              button-label: _("Got It");
+            }
+
             content: Overlay document_overlay {
               child: ScrolledWindow {
                 child: $PenfoldDocumentView document_view {

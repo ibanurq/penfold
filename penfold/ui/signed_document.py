@@ -1,4 +1,4 @@
-"""What a window says of a signed PDF, and what is particular in saving it.
+"""What a window says of a PDF that came signed or declares itself as PDF/A, and what is particular in saving it.
 
 A banner on top says what may be done with it as soon as it opens, and an icon in front of the title says the same, in
 its tooltip. "View Signatures" shows them in the side panel and takes the banner away; the icon stays. Its changes, only
@@ -7,6 +7,9 @@ save over it. The copy made by signing is named here too.
 
 "View Signed File", in the window of a signature, shows the file in which it was made, in another window and only to be
 read: its banner says whose signature it is, and Save As saves it as it was, byte for byte.
+
+The changes of a PDF/A are always kept in another file, that no longer declares itself as such (document/pdf_a.py). A
+banner says so until it is dismissed, but not if it is signed too: only what is said of a signed PDF is said then.
 """
 
 import re
@@ -61,6 +64,31 @@ class SignedNotice:
         self.update()
 
 
+class PdfANotice:
+    """The banner of a window with a document that declares itself as PDF/A, until it is dismissed."""
+
+    def __init__(self, window: "PenfoldWindow") -> None:
+        """Follow "Got It", in the banner of the window."""
+        self._window = window
+        self._dismissed = False
+        window.pdf_a_banner.connect("button-clicked", self._on_dismissed)
+
+    def show_document(self) -> None:
+        """Say it of a document just opened, if it declares it."""
+        self._dismissed = False
+        self.update()
+
+    def update(self) -> None:
+        """Say it while it is so: saved with changes, the document is a copy that no longer declares it."""
+        document = self._window.document
+        declares = document is not None and document.pdf_a is not None and not document.signed
+        self._window.pdf_a_banner.set_revealed(declares and not self._dismissed)
+
+    def _on_dismissed(self, _banner: object) -> None:
+        self._dismissed = True
+        self.update()
+
+
 def signed_notice(document: OpenDocument) -> str:
     """What may be done with a signed PDF, in a sentence; of a signed version of one, whose signature it is."""
     if document.signed_version is not None:
@@ -71,7 +99,7 @@ def signed_notice(document: OpenDocument) -> str:
     can_be_annotated = document.permissions.annotate
     if not can_be_annotated or document.signing_limit is not None:
         return _limited_notice(can_be_annotated=can_be_annotated, can_be_signed=document.can_be_signed)
-    if _saves_signed():
+    if _may_save_over_signed(document):
         return _("Document with digital signatures")
     return _("Document with digital signatures. Changes are saved in a copy")
 
@@ -104,31 +132,40 @@ def saves_over(document: OpenDocument) -> bool:
     """Whether Save writes over the file of a document; if not, only Save As saves it.
 
     That of a signed PDF stays as it came, unless Preferences say otherwise; once saved in a copy, Save writes over the
-    copy. If it cannot be changed at all, there is nothing to save.
+    copy. If it cannot be changed at all, there is nothing to save. That of a PDF/A always stays as it came: its copy,
+    saved with changes, is a PDF as any other.
     """
     if not document.signed:
-        return True
-    return document.permissions.annotate and (document.saved_in_copy or _saves_signed())
+        return document.pdf_a is None
+    return document.permissions.annotate and (document.saved_in_copy or _may_save_over_signed(document))
 
 
-def _saves_signed() -> bool:
-    return Gio.Settings(schema_id=config.APP_ID).get_boolean(SAVE_SIGNED_KEY)
+def _may_save_over_signed(document: OpenDocument) -> bool:
+    """Whether Preferences let a signed PDF be saved over as it came; one that is PDF/A too, never."""
+    return document.pdf_a is None and Gio.Settings(schema_id=config.APP_ID).get_boolean(SAVE_SIGNED_KEY)
 
 
 def proposed_path(document: OpenDocument) -> Path:
-    """The file Save As proposes for a document: its own, or for a signed PDF with changes, one next to it.
+    """The file Save As proposes for a document: its own, or for a signed PDF or a PDF/A with changes, one next to it.
 
-    "contract.pdf" gives "contract_annotated.pdf", or "contract_annotated (2).pdf" if it is taken; a copy annotated
-    another day, already named so, gives the next number. For a signed version, "contract (signed version).pdf".
+    "contract.pdf" gives "contract_annotated.pdf" if it is signed, or else "contract_modified.pdf"; with a number,
+    "contract_annotated (2).pdf", if it is taken; a copy annotated another day, already named so, gives the next number.
+    For a signed version, "contract (signed version).pdf".
     """
     path = document.path
     if document.signed_version is not None:
         return path.with_name(free_name(f"{_signed_version_name(path.stem)}.pdf", _names_beside(path)))
-    if not document.signed or document.saved_in_copy or not document.is_modified:
+    if document.saved_in_copy or not document.is_modified:
         return path
-    # Translators: the name proposed for the copy of a signed PDF with its annotations; {name} is the document's file
-    # name without ".pdf".
-    return _marked_path(path, _("{name}_annotated"))
+    if document.signed:
+        # Translators: the name proposed for the copy of a signed PDF with its annotations; {name} is the document's
+        # file name without ".pdf".
+        return _marked_path(path, _("{name}_annotated"))
+    if document.pdf_a is not None:
+        # Translators: the name proposed for the copy with changes of a document that declares itself as PDF/A; {name}
+        # is the document's file name without ".pdf".
+        return _marked_path(path, _("{name}_modified"))
+    return path
 
 
 def signed_path(document: OpenDocument) -> Path:

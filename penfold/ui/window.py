@@ -54,7 +54,7 @@ from penfold.ui.sidebar.bookmarks_view import BookmarksView
 from penfold.ui.sidebar.pages_view import PagesView
 from penfold.ui.sidebar.sidebar import PenfoldSidebar
 from penfold.ui.sidebar_control import SidebarControl
-from penfold.ui.signed_document import SignedNotice, shown_file_name
+from penfold.ui.signed_document import PdfANotice, SignedNotice, shown_file_name
 from penfold.ui.slideshow import Slideshow
 from penfold.ui.welcome_page import PenfoldWelcomePage  # noqa: F401
 from penfold.ui.zoom_controls import PenfoldZoomControls
@@ -78,7 +78,7 @@ DOCUMENT_ACTIONS = {
     "find": ["<Control>f"],
     "find-next": ["<Control>g"],
     "find-previous": ["<Shift><Control>g"],
-    # Ctrl+S: saves, or in a signed PDF whose file is not saved over asks where; the menu item is win.save.
+    # Ctrl+S: saves, or in a PDF whose file is not saved over (signed, or PDF/A) asks where; the menu item is win.save.
     "save-shortcut": ["<Control>s"],
     # Ctrl+P: prints, or in a PDF that does not allow it says so; the menu item is win.print.
     "print-shortcut": ["<Control>p"],
@@ -92,7 +92,8 @@ EDIT_ACTIONS = {
     "undo": ["<Control>z"],
     "redo": ["<Shift><Control>z"],
 }
-# Saving and printing: on while not saving; saving over the file, not that of a signed PDF; printing, if it allows it.
+# Saving and printing: on while not saving; saving over the file, not that of a signed PDF or a PDF/A; printing, if it
+# allows it.
 SAVE_ACTIONS = {
     "save": [],
     "save-as": ["<Shift><Control>s"],
@@ -145,6 +146,7 @@ class PenfoldWindow(Adw.ApplicationWindow):
     zoom_controls: PenfoldZoomControls = Gtk.Template.Child()
     document_toolbar_view: Adw.ToolbarView = Gtk.Template.Child()
     signatures_banner: Adw.Banner = Gtk.Template.Child()
+    pdf_a_banner: Adw.Banner = Gtk.Template.Child()
     document_overlay: Gtk.Overlay = Gtk.Template.Child()
 
     def __init__(self, application: Gtk.Application) -> None:
@@ -161,6 +163,7 @@ class PenfoldWindow(Adw.ApplicationWindow):
         self.slideshow = Slideshow(self, self.document_view, self._show_around_pages)
         self.document_saving = DocumentSaving(self)
         self._signed_notice = SignedNotice(self)
+        self._pdf_a_notice = PdfANotice(self)
         self._settings.connect(f"changed::{SAVE_SIGNED_KEY}", self._on_save_signed_changed)
         # Whether the panel and the annotation bar were shown before the slides hid them.
         self._shown_around = (True, False)
@@ -407,6 +410,7 @@ class PenfoldWindow(Adw.ApplicationWindow):
         for name in DOCUMENT_ACTIONS:
             self.enable_action(name, enabled)
         self._signed_notice.show_document()
+        self._pdf_a_notice.show_document()
         if self.document is not None and self.document.signed:
             self.enable_action("protection", False)  # As anything that changes a signed PDF, but for annotating.
         self._update_layout_actions()
@@ -662,6 +666,7 @@ class PenfoldWindow(Adw.ApplicationWindow):
         self._show_title()
         if Change.FILE in changes:
             self.document_opening.remember_document()  # Saved under another name: the new file is the one open.
+            self._pdf_a_notice.update()
         if Change.PAGES in changes:
             self.page_actions.update_actions()
             self.renderer.set_pages(self.document.pages, self.document.sources.spans)

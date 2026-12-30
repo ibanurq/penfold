@@ -22,7 +22,7 @@ the Flatpak manifest (`build-aux/flatpak/io.github.ibanurq.Penfold.json`).
 - **qpdf**: Apache License 2.0. The library pikepdf works on.
 - **pybind11**: BSD 3-Clause License. It is not installed on its own: part of it is compiled into pikepdf, to reach
   qpdf from Python.
-- **lxml**: BSD 3-Clause License. Needed by pikepdf.
+- **lxml**: BSD 3-Clause License. Needed by pikepdf, and it reads what a PDF declares of PDF/A.
 - **Pillow**: MIT-CMU License (Historical Permission Notice and Disclaimer). It reads the images to insert.
 - **Deprecated**: MIT License. Needed by pikepdf.
 - **wrapt**: BSD 2-Clause License. Needed by Deprecated.

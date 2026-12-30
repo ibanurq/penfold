@@ -72,8 +72,8 @@ class DocumentSaving:
     def save(self, then: Callable[[bool], object] | None = None) -> None:
         """Save over the document's file, in the background; then, if it is written, waits for it (see _write).
 
-        A new document (merged) has no file yet, and that of a signed PDF stays as it is (signed_document.saves_over):
-        they are saved as Save As does. If no file is chosen, then is told not to go on.
+        A new document (merged) has no file yet, and that of a signed PDF or a PDF/A stays as it is
+        (signed_document.saves_over): they are saved as Save As does. If no file is chosen, then is told not to go on.
         """
         document = self._window.document
         if document is not None and (document.is_new or not saves_over(document)):
@@ -82,7 +82,7 @@ class DocumentSaving:
             self._write(document.save_plan(), then)
 
     def save_shortcut(self) -> None:
-        """Ctrl+S saves; in a signed PDF not saved over, where Save is greyed out, it asks where to save its changes.
+        """Ctrl+S saves; in a PDF not saved over (signed, or PDF/A), where Save is greyed out, it asks where to save.
 
         What is being edited on a page counts: it is accepted first. Without changes, nothing is asked.
         """
@@ -113,14 +113,13 @@ class DocumentSaving:
     def _choose_target(self, then: Callable[[bool], object] | None, *, flatten: bool) -> None:
         """Choose where to save; a flattened copy is proposed as "name_flattened.pdf".
 
-        For a signed PDF with changes, another name is proposed too (signed_document.proposed_path).
+        For a signed PDF or a PDF/A with changes, another name is proposed too (signed_document.proposed_path).
         """
         document = self._window.document
         if document is None:
             return
-        path = proposed_path(document)
-        if flatten:
-            path = path.with_name(path.stem + _("_flattened.pdf"))
+        path = document.path
+        path = path.with_name(path.stem + _("_flattened.pdf")) if flatten else proposed_path(document)
         dialog = pdf_file_dialog(_("Save As"), Gio.File.new_for_path(str(path)))
         dialog.save(self._window, None, self._on_save_as_chosen, (then, flatten))
 
@@ -254,7 +253,7 @@ class DocumentSaving:
     def update_actions(self) -> None:
         """Save while not saving; a PDF with permissions too, keeping them. Print only if the PDF allows it.
 
-        A signed PDF is not saved over until it is saved in a copy, unless Preferences say so.
+        A signed PDF is not saved over until it is saved in a copy, unless Preferences say so; nor is a PDF/A.
         """
         document = self._window.document
         enabled = document is not None and not self._saving
