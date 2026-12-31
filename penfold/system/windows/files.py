@@ -3,7 +3,9 @@
 import ctypes
 import sys
 import time
+from collections.abc import Callable
 from ctypes import wintypes
+from io import BufferedReader
 from pathlib import Path
 
 from penfold.errors import FileInUseError
@@ -11,8 +13,8 @@ from penfold.errors import FileInUseError
 # Only for Windows, where penfold/system/ picks it: checking the types for Linux skips the rest of this file.
 assert sys.platform == "win32"
 
-# How many times a file is tried to be put in place, and how long to wait between them, in seconds: about 3 seconds in
-# all, as an antivirus may hold a file just written, or the File Explorer the file it shows a preview of.
+# How many times a file is tried to be put in place, or read, and how long to wait between them, in seconds: about 3
+# seconds in all, as an antivirus may hold a file just written, or the File Explorer the file it shows a preview of.
 ATTEMPTS = 10
 WAIT = 0.3
 # CreateFileW: asking to delete a file, sharing it with whatever else has it open, if it already exists.
@@ -48,18 +50,31 @@ def replace_file(new: Path, target: Path) -> None:
         FileInUseError: another program still has the target open.
         OSError: it cannot be put there for another reason; the new file is left as it is.
     """
+    _once_let_go(target, lambda: new.replace(target))
+
+
+def open_to_read(path: Path) -> BufferedReader:
+    """Open a file to read it, trying again for a while if another program does not let it be read meanwhile.
+
+    Raises:
+        FileInUseError: another program still has it open, and does not let it be read.
+        OSError: it cannot be read for another reason.
+    """
+    return _once_let_go(path, lambda: path.open("rb"))
+
+
+def _once_let_go[Result](path: Path, act: Callable[[], Result]) -> Result:
+    """Do something with a file, as many times as needed until no other program holds it; FileInUseError if one does."""
     for _attempt in range(ATTEMPTS - 1):
         try:
-            new.replace(target)
+            return act()
         except PermissionError:
             time.sleep(WAIT)
-        else:
-            return
     try:
-        new.replace(target)
+        return act()
     except PermissionError as error:
-        if in_use(target):
-            raise FileInUseError(str(target)) from error
+        if in_use(path):
+            raise FileInUseError(str(path)) from error
         raise
 
 

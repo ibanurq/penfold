@@ -275,7 +275,7 @@ def test_the_history_comes_last_with_the_number_first(dialog: "PenfoldPreference
         dialog.position_row,
         dialog.last_document_row,
     ]
-    assert dialog.save_signed_row.get_next_sibling() is None  # The last one of Documents.
+    assert dialog.new_windows_row.get_next_sibling() is None  # The last one of Documents.
 
 
 def test_ten_documents_are_remembered_by_default_from_zero_to_twenty(

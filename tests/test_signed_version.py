@@ -115,7 +115,7 @@ def test_the_next_document_of_its_window_says_its_own(version: "PenfoldWindow", 
     assert open_and_wait(version, tmp_path / "contract.pdf")
     banner = version.signatures_banner
     assert (banner.get_title(), banner.get_button_label()) == (
-        "Document with digital signatures. Changes are saved in a copy",
+        "Document with digital signatures",
         "View Signatures",
     )
     assert version.document_header.signature_icon.get_tooltip_text() == banner.get_title()

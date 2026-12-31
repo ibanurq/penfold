@@ -20,13 +20,13 @@ from typing import TYPE_CHECKING
 from gi.repository import Adw, Gdk, Gio, GLib, Gtk
 
 from penfold.document.saving import SavePlan, save
-from penfold.errors import FileInUseError, SaveError
+from penfold.errors import FileChangedError, FileInUseError, SaveError
 from penfold.ui.dialogs.print_dialog import PenfoldPrintDialog
 from penfold.ui.dialogs.save_as_dialog import PenfoldSaveAsDialog
 from penfold.ui.file_dialogs import pdf_file_dialog
 from penfold.ui.printing import DocumentPrinting
 from penfold.ui.save_failure import save_failure
-from penfold.ui.signed_document import proposed_path, saves_over
+from penfold.ui.signed_document import SignedFileLook, proposed_path, saves_over
 
 if TYPE_CHECKING:
     from penfold.document.document import OpenDocument
@@ -38,6 +38,8 @@ logger = logging.getLogger(__name__)
 RESPONSE_CANCEL = "cancel"
 RESPONSE_DISCARD = "discard"
 RESPONSE_SAVE = "save"
+# And to the one about a file that another program changed.
+RESPONSE_SAVE_AS = "save-as"
 
 # What the reader does in the window: what waits for the writes to end no longer goes on (see _on_event).
 READER_ACTS = frozenset({Gdk.EventType.KEY_PRESS, Gdk.EventType.BUTTON_PRESS, Gdk.EventType.TOUCH_BEGIN})
@@ -58,6 +60,8 @@ class DocumentSaving:
         self._waiting: Callable[[bool], object] | None = None
         # The question about unsaved changes once answered, until it has closed: what it went on to finds it still open.
         self._answered: Adw.AlertDialog | None = None
+        # Whether the file signed can be got back from the document shown, if it is signed.
+        self._signed_file: SignedFileLook | None = None
         # Every key pressed and every click in the window, before anything in it answers them.
         watching = Gtk.EventControllerLegacy(propagation_phase=Gtk.PropagationPhase.CAPTURE)
         watching.connect("event", self._on_event)
@@ -69,27 +73,44 @@ class DocumentSaving:
         document = self._window.document
         return self._close_confirmed or not (self._writes or (document is not None and document.is_modified))
 
+    def show_document(self) -> None:
+        """Find out, in the background, whether a signed document just opened may be saved over."""
+        document = self._window.document
+        if document is not None and document.signed and document.signed_version is None:
+            self._signed_file = SignedFileLook(document, self.update_actions)
+
+    def leave_document(self) -> None:
+        """Stop using the document shown, which is about to be closed."""
+        look, self._signed_file = self._signed_file, None
+        if look is not None:
+            look.leave()
+
+    def _saves_over(self, document: "OpenDocument") -> bool:
+        """Whether Save writes over the file of the document (signed_document.saves_over)."""
+        look = self._signed_file
+        return saves_over(document, keeps_signed_file=look is not None and look.is_kept)
+
     def save(self, then: Callable[[bool], object] | None = None) -> None:
         """Save over the document's file, in the background; then, if it is written, waits for it (see _write).
 
-        A new document (merged) has no file yet, and that of a signed PDF or a PDF/A stays as it is
+        A new document (merged) has no file yet, and that of a PDF/A, or of some signed PDFs, stays as it is
         (signed_document.saves_over): they are saved as Save As does. If no file is chosen, then is told not to go on.
         """
         document = self._window.document
-        if document is not None and (document.is_new or not saves_over(document)):
+        if document is not None and (document.is_new or not self._saves_over(document)):
             self.save_as(then)
         elif document is not None:
             self._write(document.save_plan(), then)
 
     def save_shortcut(self) -> None:
-        """Ctrl+S saves; in a PDF not saved over (signed, or PDF/A), where Save is greyed out, it asks where to save.
+        """Ctrl+S saves; in a PDF not saved over (a PDF/A, say), where Save is greyed out, it asks where to save.
 
         What is being edited on a page counts: it is accepted first. Without changes, nothing is asked.
         """
         window = self._window
         window.document_view.finish_editing()
         document = window.document
-        if document is None or saves_over(document):
+        if document is None or self._saves_over(document):
             window.activate_action("win.save", None)
         elif document.is_modified:
             window.activate_action("win.save-as", None)
@@ -110,16 +131,17 @@ class DocumentSaving:
         else:
             self._choose_target(then, flatten=False)
 
-    def _choose_target(self, then: Callable[[bool], object] | None, *, flatten: bool) -> None:
+    def _choose_target(self, then: Callable[[bool], object] | None, *, flatten: bool, apart: bool = False) -> None:
         """Choose where to save; a flattened copy is proposed as "name_flattened.pdf".
 
-        For a signed PDF or a PDF/A with changes, another name is proposed too (signed_document.proposed_path).
+        For a signed PDF or a PDF/A with changes, another name is proposed too (signed_document.proposed_path); with
+        apart, for any document.
         """
         document = self._window.document
         if document is None:
             return
         path = document.path
-        path = path.with_name(path.stem + _("_flattened.pdf")) if flatten else proposed_path(document)
+        path = path.with_name(path.stem + _("_flattened.pdf")) if flatten else proposed_path(document, apart=apart)
         dialog = pdf_file_dialog(_("Save As"), Gio.File.new_for_path(str(path)))
         dialog.save(self._window, None, self._on_save_as_chosen, (then, flatten))
 
@@ -186,6 +208,9 @@ class DocumentSaving:
             except FileInUseError as error:
                 logger.warning("Could not save %s: another program has it open", plan.target)
                 GLib.idle_add(finish, 0, error)
+            except FileChangedError as error:
+                logger.warning("Did not save over %s: another program changed it", plan.target)
+                GLib.idle_add(finish, 0, error)
             except SaveError as error:
                 logger.exception("Could not save %s", plan.target)
                 GLib.idle_add(finish, 0, error)
@@ -216,7 +241,11 @@ class DocumentSaving:
             window.toast_overlay.add_toast(Adw.Toast(title=message.format(count=failed_fields)))
         if document is None or document is not window.document:
             return
-        if error is not None:
+        if isinstance(error, FileChangedError):
+            notice = _changed_notice()
+            notice.connect("response", self._on_changed_answered)
+            notice.present(window)
+        elif error is not None:
             window.show_message(*save_failure(error))
         elif plan.flatten or document.signed_version is not None:
             # An exported copy: the document keeps its file and its changes. A signed version goes on being one.
@@ -225,6 +254,12 @@ class DocumentSaving:
             window.toast_overlay.add_toast(Adw.Toast(title=title, use_markup=False))
         else:
             document.mark_saved(plan)
+
+    def _on_changed_answered(self, dialog: Adw.AlertDialog, response: str) -> None:
+        # Closing the notice answers again with the close response: only the first answer counts.
+        dialog.disconnect_by_func(self._on_changed_answered)
+        if response == RESPONSE_SAVE_AS:
+            self._choose_target(None, flatten=False, apart=True)
 
     def background_write(self) -> Callable[[bool], None]:
         """Count something written from the document in the background (a save, pages extracted, a print) until it ends.
@@ -253,12 +288,13 @@ class DocumentSaving:
     def update_actions(self) -> None:
         """Save while not saving; a PDF with permissions too, keeping them. Print only if the PDF allows it.
 
-        A signed PDF is not saved over until it is saved in a copy, unless Preferences say so; nor is a PDF/A.
+        A PDF/A is not saved over, nor some signed PDFs, until they are saved in a copy (signed_document.saves_over).
         """
         document = self._window.document
         enabled = document is not None and not self._saving
+        seems_kept = self._signed_file is not None and self._signed_file.seems_kept
         for name, allowed in (
-            ("save", document is not None and saves_over(document)),
+            ("save", document is not None and saves_over(document, keeps_signed_file=seems_kept)),
             ("save-as", True),
             ("print", document is not None and document.permissions.print),
         ):
@@ -395,4 +431,18 @@ def _save_question() -> Adw.AlertDialog:
     dialog.add_response(RESPONSE_SAVE, _("_Save"))
     dialog.set_response_appearance(RESPONSE_DISCARD, Adw.ResponseAppearance.DESTRUCTIVE)
     dialog.set_response_appearance(RESPONSE_SAVE, Adw.ResponseAppearance.SUGGESTED)
+    return dialog
+
+
+def _changed_notice() -> Adw.AlertDialog:
+    """Another program changed the file since it was opened: saving over it would erase that, so it is not touched."""
+    dialog = Adw.AlertDialog(
+        heading=_("Another program has changed the file"),
+        body=_("So as not to lose those changes, save yours in a copy."),
+        close_response=RESPONSE_CANCEL,
+        default_response=RESPONSE_SAVE_AS,
+    )
+    dialog.add_response(RESPONSE_CANCEL, _("_Cancel"))
+    dialog.add_response(RESPONSE_SAVE_AS, _("Save _As…"))
+    dialog.set_response_appearance(RESPONSE_SAVE_AS, Adw.ResponseAppearance.SUGGESTED)
     return dialog

@@ -61,6 +61,10 @@ class FileInUseError(SaveError):
     """The file could not be replaced: another program has it open, and the system does not let it be (Windows)."""
 
 
+class FileChangedError(SaveError):
+    """Another program changed the file since Penfold read it or last saved it: saving over it would erase that."""
+
+
 class ImageOpenError(PenfoldError):
     """The file could not be read as an image (missing, unreadable, damaged, or of another format)."""
 

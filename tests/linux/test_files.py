@@ -21,3 +21,10 @@ def test_a_file_is_put_in_the_place_of_another_that_is_open(tmp_path: Path) -> N
         assert held.read() == b"old"
     assert target.read_bytes() == b"new"
     assert not new.exists()
+
+
+def test_a_file_another_program_has_open_is_read(tmp_path: Path) -> None:
+    path = tmp_path / "invoice.pdf"
+    path.write_bytes(b"old")
+    with path.open("ab"), files.open_to_read(path) as file:
+        assert file.read() == b"old"

@@ -265,8 +265,7 @@ be typed; Enter goes to that page; Ctrl+L puts the focus in the box.
 (three ticks; see “Document and zoom”) · Full Screen (F11, with a tick), Present as Slides (F5) · Reduce Size…,
 Recognize Text…, Sign Digitally… · Protection and Initial View…, Properties. Save, Save As…, Print, Reduce Size… and
 Recognize Text… are grayed out when they cannot be used, for example Print for a PDF that does not allow printing, or
-Save (unless Preferences say otherwise), Reduce Size…, Recognize Text… and Protection and Initial View… for a signed
-PDF.
+Reduce Size…, Recognize Text… and Protection and Initial View… for a signed PDF.
 
 **Main menu ☰:** Open… (Ctrl+O), Recent (the recent documents; see “History”), Merge Files…, New Window ·
 Night Mode (Ctrl+I), with a tick while it is on · Preferences (Ctrl+,), Keyboard Shortcuts (Ctrl+?), Donate (opens the Ko-fi
@@ -1225,8 +1224,8 @@ open document, not on a copy: how it looks can be checked, and undone, before sa
 ### Saving
 
 - **Save** (Ctrl+S) writes over the file; a new (merged) document asks where, as Save As…. **Save As…** writes a new
-  file, which becomes the document’s file. A signed PDF is not saved over unless Preferences say so, and it is written
-  in a way of its own (see “Signed PDFs”); nor is one that declares itself as PDF/A (see “PDF/A documents”).
+  file, which becomes the document’s file. A signed PDF is written in a way of its own (see “Signed PDFs”), and one that
+  declares itself as PDF/A is not saved over (see “PDF/A documents”).
 - **The PDF is changed, not rebuilt.** pikepdf takes the private copy and applies the changes: pages in their new order
   and rotation, pages added from other PDFs, pages deleted (with their form fields), annotations made, changed, moved
   or deleted, bookmarks (`/Outlines`, with their color and bold and italic flags), page labels and form values.
@@ -1240,6 +1239,13 @@ open document, not on a copy: how it looks can be checked, and undone, before sa
 - **A file another program has open** cannot be replaced on Windows (on Linux it can). Penfold tries again for about
   three seconds, as an antivirus or the File Explorer may hold it only for a moment; if it is still open, the alert says
   “Another program has it open. Close it in that program and save again.”. The changes stay in the document.
+- **A file another program changed** while it was open in Penfold is not saved over (1.9), as that would erase what the
+  other program did (a second signature, say). Penfold knows what the file had when it read it, or what it left in it
+  the last time it saved it, by its size and its SHA-256 hash (`document/known_file.py`), never by its date; it compares
+  them just before replacing the file, also when there is nothing of one’s own to save. If they differ, the file is left
+  alone and an alert says “Another program has changed the file”, with “So as not to lose those changes, save yours in a
+  copy.”: Cancel · Save As…, which proposes another name (“contract (2).pdf”). A file that is no longer there is written
+  again, and one chosen in Save As… is replaced whatever it has, as the system’s dialog has asked already.
 - An encrypted PDF is saved with its encryption, passwords and permissions, unless another protection was chosen in
   Protection and Initial View (see there).
 - **Initial view:** only the parts chosen in Protection and Initial View differently from what the PDF had are written
@@ -1350,16 +1356,17 @@ rights some forms carry (a signature that lets other readers fill them in).
 - **A banner** (`AdwBanner`) under the document header says so as soon as it opens, with a button, **View Signatures**,
   that shows the Signatures view of the side panel (and the panel, if it is hidden) and takes the banner away. A
   certificate in front of the title, always there, has the same text in its tooltip. The text is one of these:
-  - “Document with digital signatures. Changes are saved in a copy”;
-  - “Document with digital signatures”, if Preferences let it be saved over;
+  - “Document with digital signatures”;
   - “Document with digital signatures. Annotating and signing are allowed”, if those who signed say so, or “Only
     annotating is allowed”, if it cannot be signed;
   - “Document with digital signatures. Signing is allowed”, if it cannot be annotated, or “Changes are not allowed”, if
     it cannot be signed either.
-- **Its changes are saved in a copy.** Save is grayed out; Ctrl+S, with changes, asks where to save them, as Save As…,
-  which proposes “contract_annotated.pdf” (or “contract_annotated (2).pdf”, if it is taken). From then on the copy is
-  the document’s file, and Save writes over it. **Enable “Save” in Digitally Signed Documents**, in Preferences (off),
-  lets the original be saved over.
+- **Its changes are saved over it,** with Save, as those of any other PDF: the file that was signed stays whole inside,
+  and **View Signed File** gives it back. If it cannot be got back (somebody changed or wrote again what was signed), the
+  file is left as it came: Save is grayed out, and Ctrl+S, with changes, asks where to save them, as Save As…; from then
+  on the copy is the document’s file, and Save writes over it. Of several signatures, the last one counts. It is found
+  out in the background as the PDF opens, as it takes reading all of it. Save As…, with changes, proposes
+  “contract_annotated.pdf” (or “contract_annotated (2).pdf”, if it is taken).
 - **How it is saved** (`document/appending.py`): the file as it was opened, byte for byte, then the objects that changed
   (the annotations, their drawings and the lists of annotations of their pages) and a cross-reference section of the
   same kind as the last one it had (ISO 32000-1, 7.5.6). The dates and the rest of the information stay as they were:
@@ -1483,9 +1490,9 @@ longer declares it (1.9). It does not make, check or repair PDF/A files.
   themselves as PDF/A, and nothing more is said.
 - **Signing it** keeps the declaration, as the standard takes signatures. Signed with changes not saved yet, the copy
   does not have it.
-- **If it is signed,** it is above all a signed PDF (see “Signed PDFs”): it has that banner, not this one, and what is
-  added to its end leaves the declaration as it was, as taking it out would change more than its annotations. But its
-  first changes go to a copy even with **Enable “Save” in Digitally Signed Documents** on, and the banner says so.
+- **If it is signed,** it is above all a signed PDF (see “Signed PDFs”): it has that banner, not this one, it is saved
+  over as any other signed PDF, and what is added to its end leaves the declaration as it was, as taking it out would
+  change more than its annotations.
 - **What declares it** (`document/pdf_a.py`) is what the metadata has in the namespace of the standard
   (`http://www.aiim.org/pdfa/ns/id/`): the part, the conformance, the revision and the amendment.
 
@@ -1673,9 +1680,7 @@ Main menu → Preferences (Ctrl+,): an `AdwPreferencesDialog`, one page, no OK o
 - **Annotations:** **Author**: the row is the entry itself, its title always small on top; empty, it shows “Penfold”
   as a hint, the name used when it is empty. **Show Annotation Bar at Start** (off by default).
 - **Documents:** **Respect Permissions** (on). **Respect Initial View** (1.6; off, with nothing under it): see
-  “Following the initial view”. **Open Them in New Windows** (1.3; off): see “Opening”. **Enable “Save” in Digitally
-  Signed Documents** (1.9; off), with “It overwrites the original document. “Save As” is always available.” under it:
-  see “Signed PDFs”.
+  “Following the initial view”. **Open Them in New Windows** (1.3; off): see “Opening”.
 - **Night Mode** (1.2), with no explanation under it, two drop-down lists (`AdwComboRow`): **Pages**
   (Black or Dark Gray —the default—; not Sepia, for now) and **Images** (Same as Pages —the default—, Unchanged or Dimmed): how
   they look while night mode is on (it is turned on in the main menu); see “Light and dark style”.
@@ -1858,10 +1863,10 @@ what helps to look into a problem, in English:
   keeps the passwords the user saves in it, unencrypted, as its dialog says: presets are shared by copying their files.
 - **Penfold never lifts a protection on its own:** changing the passwords or the permissions of a PDF needs its
   permissions password.
-- **In a signed PDF, only annotations, and in a copy:** adding to the end of the file leaves what was signed as it was,
-  and annotating is the change that those who sign usually allow; any other could break the signatures, or look as if it
-  did. The file that came signed stays as it is unless the user asks for it. The files made from its pages leave its
-  signatures out rather than carry a broken one.
+- **In a signed PDF, only annotations, added to its end:** that leaves what was signed as it was, and annotating is the
+  change that those who sign usually allow; any other could break the signatures, or look as if it did. It is saved over
+  because the file that was signed can always be got back from it; when it cannot, the changes go to a copy. The files
+  made from its pages leave its signatures out rather than carry a broken one.
 - **A PDF/A with changes no longer says it is one, and goes to a copy:** telling which changes break the standard takes
   checking the whole file against it, and a false declaration deceives whoever archives it. The file that came is the
   one to keep.

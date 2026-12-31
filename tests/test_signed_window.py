@@ -1,4 +1,4 @@
-"""A signed PDF in a window: what it says of it, the tools it leaves, and saving its annotations in a copy."""
+"""A signed PDF in a window: what it says of it, the tools it leaves, and saving its annotations over it."""
 
 from collections.abc import Callable, Iterator
 from pathlib import Path
@@ -23,8 +23,7 @@ if TYPE_CHECKING:
 
 __all__ = ["window"]
 
-IN_A_COPY = "Document with digital signatures. Changes are saved in a copy"
-SAVED_OVER = "Document with digital signatures"
+SIGNED = "Document with digital signatures"
 ANNOTATING_AND_SIGNING = "Document with digital signatures. Annotating and signing are allowed"
 ONLY_ANNOTATING = "Document with digital signatures. Only annotating is allowed"
 SIGNING = "Document with digital signatures. Signing is allowed"
@@ -37,11 +36,10 @@ KEPT = ("save-as", "print", "extract-pages", "properties", "find")
 
 @pytest.fixture
 def settings() -> Iterator[Gio.Settings]:
-    """Return Penfold's settings, with those used here as they start afterwards."""
+    """Return Penfold's settings, with the one used here as it starts afterwards."""
     settings = Gio.Settings(schema_id=config.APP_ID)
     yield settings
-    for key in ("respect-permissions", "save-signed-documents"):
-        settings.reset(key)
+    settings.reset("respect-permissions")
     process_pending_events()
 
 
@@ -49,6 +47,16 @@ def settings() -> Iterator[Gio.Settings]:
 def contract(tmp_path: Path) -> Path:
     """A signed PDF whose signers say nothing of changing it."""
     return sign_pdf(make_pdf(tmp_path / "contract.pdf", page_count=2))
+
+
+@pytest.fixture
+def altered(tmp_path: Path) -> Path:
+    """A signed PDF somebody changed inside afterwards: the file that was signed cannot be got back from it."""
+    path = sign_pdf(make_pdf(tmp_path / "altered.pdf", page_count=2))
+    data = bytearray(path.read_bytes())
+    data[len(b"%PDF-1.")] ^= 1  # Another version of the format: nothing moves.
+    path.write_bytes(data)
+    return path
 
 
 @pytest.fixture
@@ -84,14 +92,14 @@ def test_a_signed_pdf_says_so_on_top_and_only_lets_annotate(window: "PenfoldWind
     assert open_and_wait(window, contract)
     banner = window.signatures_banner
     assert banner.get_revealed()
-    assert banner.get_title() == IN_A_COPY
+    assert banner.get_title() == SIGNED
     assert banner.get_button_label() == "View Signatures"
     assert enabled(window, CHANGING) == {False}
     assert enabled(window, KEPT) == {True}
-    assert (action_enabled(window, "annotate"), action_enabled(window, "save")) == (True, False)
+    assert enabled(window, ("annotate", "save")) == {True}
     assert not window.document_header.protected_icon.get_visible()
     icon = window.document_header.signature_icon
-    assert (icon.get_visible(), icon.get_tooltip_text()) == (True, IN_A_COPY)
+    assert (icon.get_visible(), icon.get_tooltip_text()) == (True, SIGNED)
 
 
 # How each is made, what is said of it, and whether it can be annotated and signed.
@@ -109,19 +117,18 @@ LIMITED: dict[str, tuple[Callable[[Path], Path], str, bool, bool]] = {
 def test_what_those_who_signed_do_not_allow_is_said_and_off(
     case: str, window: "PenfoldWindow", tmp_path: Path, settings: Gio.Settings
 ) -> None:
-    """Neither ignoring the permissions of PDFs nor saving over signed ones changes it."""
+    """Ignoring the permissions of PDFs does not change it."""
     make, notice, annotating, signing = LIMITED[case]
     assert open_and_wait(window, make(make_pdf(tmp_path / "signed.pdf")))
-    for respecting, saving_over in ((True, False), (False, False), (False, True)):
+    for respecting in (True, False):
         settings.set_boolean("respect-permissions", respecting)
-        settings.set_boolean("save-signed-documents", saving_over)
         process_pending_events()
         assert window.signatures_banner.get_title() == notice
         assert window.document_header.signature_icon.get_tooltip_text() == notice
         assert (action_enabled(window, "annotate"), action_enabled(window, "sign")) == (annotating, signing)
         assert enabled(window, CHANGING) == {False}
         assert enabled(window, KEPT) == {True}
-        assert action_enabled(window, "save") == (annotating and saving_over)
+        assert action_enabled(window, "save") == annotating
 
 
 @pytest.mark.parametrize(
@@ -159,38 +166,75 @@ def test_a_pdf_without_signatures_has_no_banner(window: "PenfoldWindow", contrac
 
 
 def test_seeing_the_signatures_takes_the_banner_away_and_leaves_the_icon(
-    window: "PenfoldWindow", contract: Path, settings: Gio.Settings
+    window: "PenfoldWindow", contract: Path
 ) -> None:
     assert open_and_wait(window, contract)
     icon = window.document_header.signature_icon
     window.signatures_banner.emit("button-clicked")
     process_pending_events()
     assert not window.signatures_banner.get_revealed()
-    assert (icon.get_visible(), icon.get_tooltip_text()) == (True, IN_A_COPY)
-    settings.set_boolean("save-signed-documents", True)
-    process_pending_events()
-    assert (icon.get_visible(), icon.get_tooltip_text()) == (True, SAVED_OVER)
-    assert not window.signatures_banner.get_revealed()
+    assert (icon.get_visible(), icon.get_tooltip_text()) == (True, SIGNED)
     # Opened again, it is said again.
     assert open_and_wait(window, contract)
     assert window.signatures_banner.get_revealed()
-    assert window.signatures_banner.get_title() == SAVED_OVER
-    assert (icon.get_visible(), icon.get_tooltip_text()) == (True, SAVED_OVER)
+    assert window.signatures_banner.get_title() == SIGNED
+    assert (icon.get_visible(), icon.get_tooltip_text()) == (True, SIGNED)
 
 
 # Saving.
 
 
-def test_the_changes_are_saved_in_a_copy_and_then_save_writes_over_it(
+def test_the_changes_are_saved_over_it_and_what_was_signed_stays(
     window: "PenfoldWindow", contract: Path, chosen: ChosenFile
 ) -> None:
     before = contract.read_bytes()
     assert open_and_wait(window, contract)
+    lengths = [len(before)]
+    for shortcut in ("win.save", "win.save-shortcut"):
+        annotate(window)
+        assert action_enabled(window, "save")
+        window.activate_action(shortcut, None)
+        saved(window)
+        after = contract.read_bytes()
+        assert after.startswith(before)
+        lengths.append(len(after))
+    assert lengths == sorted(set(lengths))
+    assert chosen.proposed == ""
+    # Save As still proposes a file apart for it.
+    annotate(window)
+    window.activate_action("win.save-as", None)
+    saved(window)
+    assert chosen.proposed == "contract_annotated.pdf"
+
+
+def test_opened_annotated_and_saved_several_times_the_signed_file_is_still_in_it(
+    window: "PenfoldWindow", contract: Path
+) -> None:
+    before = contract.read_bytes()
+    for count in range(1, 4):
+        assert open_and_wait(window, contract)
+        annotate(window)
+        window.activate_action("win.save", None)
+        saved(window)
+        document = window.document
+        assert document is not None
+        assert len(document.annotations) == count
+        assert document.keeps_signed_file
+    assert contract.read_bytes().startswith(before)
+
+
+def test_one_whose_signed_file_cannot_be_got_back_is_saved_in_a_copy_and_then_over_it(
+    window: "PenfoldWindow", altered: Path, chosen: ChosenFile
+) -> None:
+    before = altered.read_bytes()
+    assert open_and_wait(window, altered)
+    wait_until(lambda: not action_enabled(window, "save"))
+    assert window.signatures_banner.get_title() == SIGNED
     annotate(window)
     assert not action_enabled(window, "save")
     window.activate_action("win.save-as", None)
     saved(window)
-    assert chosen.proposed == "contract_annotated.pdf"
+    assert chosen.proposed == "altered_annotated.pdf"
     assert window.document is not None
     assert window.document.path == chosen.path
     first = chosen.path.read_bytes()
@@ -202,7 +246,7 @@ def test_the_changes_are_saved_in_a_copy_and_then_save_writes_over_it(
     second = chosen.path.read_bytes()
     assert second.startswith(before)
     assert len(second) > len(first)
-    assert contract.read_bytes() == before
+    assert altered.read_bytes() == before
     # Its own name from now on: it is no longer the PDF that came signed.
     annotate(window)
     window.activate_action("win.save-as", None)
@@ -210,15 +254,18 @@ def test_the_changes_are_saved_in_a_copy_and_then_save_writes_over_it(
     saved(window)
 
 
-def test_control_s_asks_where_to_save_the_changes(window: "PenfoldWindow", contract: Path, chosen: ChosenFile) -> None:
-    assert open_and_wait(window, contract)
+def test_control_s_asks_then_where_to_save_the_changes(
+    window: "PenfoldWindow", altered: Path, chosen: ChosenFile
+) -> None:
+    """Also at once, before it is known whether the signed file can be got back."""
+    assert window.document_opening.open_file(altered)
     window.activate_action("win.save-shortcut", None)
     process_pending_events()
     assert (chosen.proposed, chosen.path.exists()) == ("", False)  # Without changes, there is nothing to ask.
     annotate(window)
     window.activate_action("win.save-shortcut", None)
     saved(window)
-    assert chosen.proposed == "contract_annotated.pdf"
+    assert chosen.proposed == "altered_annotated.pdf"
     chosen.proposed = ""
     annotate(window)
     window.activate_action("win.save-shortcut", None)
@@ -239,51 +286,44 @@ def test_control_s_saves_any_other_pdf(window: "PenfoldWindow", tmp_path: Path, 
     assert chosen.proposed == ""
 
 
-def test_saving_from_the_question_on_closing_asks_where(
-    window: "PenfoldWindow", contract: Path, chosen: ChosenFile
+def test_saving_it_from_the_question_on_closing_asks_where(
+    window: "PenfoldWindow", altered: Path, chosen: ChosenFile
 ) -> None:
-    before = contract.read_bytes()
-    assert open_and_wait(window, contract)
+    before = altered.read_bytes()
+    assert open_and_wait(window, altered)
     annotate(window)
     window.close()
     answer(unsaved_question(window), "save")
     wait_until(lambda: not window.get_visible())
-    assert chosen.proposed == "contract_annotated.pdf"
+    assert chosen.proposed == "altered_annotated.pdf"
     assert chosen.path.read_bytes().startswith(before)
-    assert contract.read_bytes() == before
+    assert altered.read_bytes() == before
 
 
-def test_with_the_preference_save_writes_over_the_signed_pdf(
-    window: "PenfoldWindow", contract: Path, chosen: ChosenFile, settings: Gio.Settings
-) -> None:
-    before = contract.read_bytes()
-    assert open_and_wait(window, contract)
-    settings.set_boolean("save-signed-documents", True)
-    process_pending_events()
-    assert action_enabled(window, "save")
-    assert window.signatures_banner.get_title() == SAVED_OVER
+def test_its_original_may_be_chosen_in_save_as(window: "PenfoldWindow", altered: Path, chosen: ChosenFile) -> None:
+    before = altered.read_bytes()
+    assert open_and_wait(window, altered)
     annotate(window)
-    window.activate_action("win.save-shortcut", None)
-    saved(window)
-    assert chosen.proposed == ""
-    after = contract.read_bytes()
-    assert after.startswith(before)
-    assert len(after) > len(before)
-    settings.set_boolean("save-signed-documents", False)
-    process_pending_events()
-    assert window.signatures_banner.get_title() == IN_A_COPY
-
-
-def test_the_original_may_be_chosen_in_save_as(window: "PenfoldWindow", contract: Path, chosen: ChosenFile) -> None:
-    before = contract.read_bytes()
-    assert open_and_wait(window, contract)
-    annotate(window)
-    chosen.path = contract
+    chosen.path = altered
     window.activate_action("win.save-as", None)
     saved(window)
-    after = contract.read_bytes()
+    after = altered.read_bytes()
     assert after.startswith(before)
     assert len(after) > len(before)
+    assert action_enabled(window, "save")
+
+
+def test_of_several_signatures_the_last_one_says_whether_it_is_saved_over(
+    window: "PenfoldWindow", altered: Path
+) -> None:
+    """The file of the first cannot be got back; that of the last, made after it was changed, can."""
+    assert open_and_wait(window, sign_pdf(altered, "Second"))
+    document = window.document
+    assert document is not None
+    assert [document.has_signed_file(signature) for signature in document.signatures] == [False, True]
+    assert window.document_saving._signed_file is not None
+    assert window.document_saving._signed_file.is_kept
+    process_pending_events()
     assert action_enabled(window, "save")
 
 

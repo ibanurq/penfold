@@ -76,12 +76,14 @@ def test_a_signed_pdf_written_again_is_kept_as_it_was_opened_too(tmp_path: Path)
     assert not source.untouched.exists()
 
 
-def test_a_pdf_without_signatures_is_not_kept_twice(tmp_path: Path) -> None:
-    source = SourceFile(make_signed_pdf(tmp_path / "to-sign.pdf", empty=True, broken_linearization=True))
+def test_one_without_signatures_is_kept_only_to_know_its_file_by_it(tmp_path: Path) -> None:
+    opened = make_signed_pdf(tmp_path / "to-sign.pdf", empty=True, broken_linearization=True)
+    source = SourceFile(opened)
     assert not source.signed
     assert source.untouched is None
-    assert [path.name for path in source.path.parent.iterdir()] == [source.path.name]
+    assert source.as_read.read_bytes() == opened.read_bytes()
     source.close()
+    assert not source.as_read.exists()
 
 
 def test_a_document_knows_it_is_signed(tmp_path: Path) -> None:

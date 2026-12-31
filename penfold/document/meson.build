@@ -24,6 +24,7 @@ install_data(
   'image_pages.py',
   'images.py',
   'initial_view.py',
+  'known_file.py',
   'multimedia.py',
   'names.py',
   'page_frame.py',

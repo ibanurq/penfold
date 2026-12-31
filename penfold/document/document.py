@@ -30,6 +30,7 @@ from penfold.document.forms import FieldValue, FormField, is_dynamic_form, read_
 from penfold.document.geometry import Rectangle, Size, turned_size
 from penfold.document.history import Change, Command, History
 from penfold.document.initial_view import read_initial_view, read_opening
+from penfold.document.known_file import KnownFile
 from penfold.document.multimedia import annotation_file, made_file
 from penfold.document.page_frame import PageFrame
 from penfold.document.page_images import picture_areas
@@ -123,6 +124,8 @@ class OpenDocument:
         # saved behind what was signed. A merged document, built on a PDF of its own, never is.
         self.signed = source.signed
         self._untouched = source.untouched
+        # What its file has, to save over it only while no other program changes it.
+        self._file = KnownFile(source.as_read)
         # The PDF/A conformance it declares (pdf_a.py), as read and as its file does now: a copy with changes declares
         # none, and the document does not get it back, even if they are undone.
         self._read_pdf_a = source.pdf_a
@@ -143,7 +146,7 @@ class OpenDocument:
         )
         self._can_be_annotated = annotating and can_change
         self._can_be_signed = signing and can_change
-        # Whether a signed PDF was already saved under the name chosen for it: its file is then no longer the original.
+        # Whether a signed PDF was already saved in a file chosen for it, which is then no longer the original.
         self.saved_in_copy = False
         # What its signatures say, in the order they were made, unchecked (signatures.py).
         self.signatures: list[Signature] = read_signatures(pdf)
@@ -197,6 +200,14 @@ class OpenDocument:
     def has_signed_file(self, signature: Signature) -> bool:
         """Whether the file in which a signature was made can be got back from the PDF (signed_file.py)."""
         return self._untouched is not None and signed_length(self._untouched, signature.covered) is not None
+
+    @property
+    def keeps_signed_file(self) -> bool:
+        """Whether the file as its last signature left it can be got back from the PDF, so that it may be saved over.
+
+        Finding it out reads all of it, which takes a while if it is large.
+        """
+        return bool(self.signatures) and self.has_signed_file(self.signatures[-1])
 
     def open_signed_file(self, signature: Signature) -> Self:
         """Open the file in which a signature was made, as it was then, to be read and saved apart.
@@ -729,14 +740,21 @@ class OpenDocument:
         One that declares itself as PDF/A is copied byte for byte while it has no changes; with them, or flattened, the
         file no longer declares it.
 
+        Its own file is only written over if no other program changed it since it was read or last saved; any other,
+        chosen by the user, whatever it has.
+
         Raises:
             ValueError: flattening was asked of a PDF that does not allow changing its content.
         """
         if flatten and not self.permissions.modify:
             message = "this PDF does not allow flattening its form"
             raise ValueError(message)
-        plan = SavePlan.take(
-            self.sources.spans, target or self.path, self.pages, self.bookmarks, self._history.checkpoint()
+        plan = replace(
+            SavePlan.take(
+                self.sources.spans, target or self.path, self.pages, self.bookmarks, self._history.checkpoint()
+            ),
+            replaces=self._file if target is None and self.has_file else None,
+            leaves=KnownFile(),
         )
         if self.signed:
             return replace(self._with_annotation_edits(plan), untouched=self._untouched)
@@ -769,7 +787,9 @@ class OpenDocument:
             raise ValueError(message)
         return ReducePlan(
             # As it is written once reduced, which is a change: not copied as it is.
-            replace(self.save_plan(), verbatim=None, drops_pdf_a=self._read_pdf_a is not None),
+            replace(
+                self.save_plan(), verbatim=None, drops_pdf_a=self._read_pdf_a is not None, replaces=None, leaves=None
+            ),
             tuple(
                 annotation
                 for annotation in self.annotations
@@ -914,7 +934,9 @@ class OpenDocument:
         if plan.modified is not None and plan.verbatim is None:
             self.information = replace(self.information, modified=plan.modified)
         self.is_new = False
-        self.saved_in_copy = self.signed
+        if plan.leaves is not None:
+            self._file = plan.leaves
+        self.saved_in_copy = self.saved_in_copy or (self.signed and plan.replaces is None)
         if plan.drops_pdf_a:
             self.pdf_a = None
         self._history.mark_saved(plan.checkpoint)

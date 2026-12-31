@@ -70,12 +70,6 @@ template $PenfoldPreferencesDialog: Adw.PreferencesDialog {
       Adw.SwitchRow new_windows_row {
         title: _("Open Them in New Windows");
       }
-
-      // Off, the changes of a signed PDF are saved in a copy (signed_document.py).
-      Adw.SwitchRow save_signed_row {
-        title: _("Enable “Save” in Digitally Signed Documents");
-        subtitle: _("It overwrites the original document. “Save As” is always available.");
-      }
     }
 
     // How the pages look in night mode, turned on and off in the main menu.

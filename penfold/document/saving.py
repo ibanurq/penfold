@@ -3,11 +3,14 @@
 The PDF as it was opened is changed, not rebuilt: its pages are put in their new order and turn, the pages added from
 other PDFs copied in, their labels written again, the outline written from the bookmarks, and everything else is left as
 it was. The result is written to a temporary file next to the target, checked, and only then put in the target's place,
-so a failure never damages the file that was there. A signed PDF, whose signatures writing it again would break, is
-copied byte for byte instead, and its annotations, all that may change in it, are written behind (appending.py). One
-that declares itself as PDF/A is copied byte for byte too if it has no changes; with them, the file written no longer
-declares it (pdf_a.py). Any other file written leaves out the signatures that come with the pages of a signed PDF
-(extracted, merged or added), which it would break; only printing keeps them, as they are drawn.
+so a failure never damages the file that was there. The file of the document itself is only replaced if no other program
+changed it since it was read or last saved (known_file.py).
+
+A signed PDF, whose signatures writing it again would break, is copied byte for byte instead, and its annotations, all
+that may change in it, are written behind (appending.py). One that declares itself as PDF/A is copied byte for byte too
+if it has no changes; with them, the file written no longer declares it (pdf_a.py). Any other file written leaves out
+the signatures that come with the pages of a signed PDF (extracted, merged or added), which it would break; only
+printing keeps them, as they are drawn.
 
 Saving runs in a worker thread: the main thread takes a SavePlan, a copy of all it needs, and keeps working.
 """
@@ -49,6 +52,7 @@ from penfold.document.forms import (
 )
 from penfold.document.history import Command
 from penfold.document.initial_view import InitialView, keep_opening_page, write_initial_view
+from penfold.document.known_file import KnownFile
 from penfold.document.names import free_name
 from penfold.document.page_frame import PageFrame
 from penfold.document.page_labels import PageLabel, write_page_labels
@@ -110,6 +114,9 @@ class SavePlan:
             keep leaves them out, as writing it breaks them.
         compact: write the objects of the PDF that are not streams compressed together (object streams, PDF 1.5), which
             takes less and loses nothing (size_reduction.py); if not, they are written as the PDF opened has them.
+        replaces: what the target has to have to be replaced, when saving over the file of the document; None replaces
+            whatever is there, as the user chose it.
+        leaves: saving takes here what it writes, to know the file by it from then on; None if it does not matter.
     """
 
     sources: Spans
@@ -136,6 +143,8 @@ class SavePlan:
     drops_pdf_a: bool = False
     keeps_signatures: bool = False
     compact: bool = False
+    replaces: KnownFile | None = None
+    leaves: KnownFile | None = None
 
     @classmethod
     def take(
@@ -160,12 +169,13 @@ def save(plan: SavePlan) -> int:
 
     Raises:
         FileInUseError: another program has the target open, and the system does not let it be replaced (Windows).
+        FileChangedError: another program changed the file of the document, which saving over it would erase.
         SaveError: the PDF could not be written or the result is not valid, or anything else went wrong (its cause
             says what); the target is left as it was.
     """
     try:
         if plan.verbatim is not None:
-            _copy(plan.verbatim, plan.target)
+            _copy(plan.verbatim, plan)
             return 0
         if plan.untouched is not None:
             _save_signed(plan, plan.untouched)
@@ -211,9 +221,21 @@ def save(plan: SavePlan) -> int:
     return failed
 
 
-def _copy(opened: Path, target: Path) -> None:
+def _copy(opened: Path, plan: SavePlan) -> None:
     """Write a PDF as it was opened, byte for byte."""
-    put_in_place(target, lambda temporary: shutil.copyfile(opened, temporary))
+    _put(plan, lambda temporary: shutil.copyfile(opened, temporary))
+
+
+def _put(plan: SavePlan, write: Callable[[Path], object]) -> None:
+    """Write the target of a plan and put it in place, unless another program changed what it replaces."""
+
+    def check(written: Path) -> None:
+        if plan.leaves is not None:
+            plan.leaves.learn(written)
+        if plan.replaces is not None:
+            plan.replaces.check(plan.target)
+
+    put_in_place(plan.target, write, check)
 
 
 def _save_signed(plan: SavePlan, opened: Path) -> None:
@@ -223,7 +245,7 @@ def _save_signed(plan: SavePlan, opened: Path) -> None:
     different.
     """
     if not (plan.annotations or plan.removed or plan.as_is):
-        _copy(opened, plan.target)
+        _copy(opened, plan)
         return
 
     def write(temporary: Path) -> None:
@@ -233,7 +255,7 @@ def _save_signed(plan: SavePlan, opened: Path) -> None:
         check_appended(opened, temporary)
         check_only_annotations(opened, temporary, rewritten)
 
-    put_in_place(plan.target, write)
+    _put(plan, write)
 
 
 def _change_annotations(pdf: pikepdf.Pdf, plan: SavePlan, placed: dict[int, pikepdf.Page]) -> None:
@@ -887,21 +909,24 @@ def _write_safely(
         pdf.save(temporary, encryption=encryption, fix_metadata_version=update_metadata, object_stream_mode=objects)
         _check(temporary, len(plan.pages), password)
 
-    put_in_place(plan.target, write)
+    _put(plan, write)
 
 
-def put_in_place(target: Path, write: Callable[[Path], object]) -> None:
+def put_in_place(
+    target: Path, write: Callable[[Path], object], check: Callable[[Path], object] = lambda _written: None
+) -> None:
     """Write a new file next to the target and, only once it is written, put it in the target's place.
 
     It takes the target's permissions, if the target exists. If writing fails, or the new file cannot be put in place
-    (on Windows, while another program has the target open: FileInUseError), the new file is removed and the target is
-    left as it was.
+    (on Windows, while another program has the target open: FileInUseError), or check, given the new file at the very
+    last moment, finds a reason not to, the new file is removed and the target is left as it was.
     """
     temporary = _new_file_next_to(target)
     try:
         write(temporary)
         if target.exists():
             shutil.copymode(target, temporary)
+        check(temporary)
         files.replace_file(temporary, target)
     except BaseException:
         temporary.unlink(missing_ok=True)

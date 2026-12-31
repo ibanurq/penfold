@@ -76,6 +76,25 @@ def test_a_read_only_file_is_not_taken_for_one_in_use(written: Path, target: Pat
     assert target.read_bytes() == b"old"
 
 
+def test_a_file_another_program_has_open_is_read(target: Path) -> None:
+    """Most programs let others read what they have open."""
+    with target.open("rb"), files.open_to_read(target) as file:
+        assert file.read() == b"old"
+
+
+@pytest.mark.usefixtures("few_attempts")
+def test_a_file_that_cannot_be_read_because_another_program_holds_it_says_so(target: Path) -> None:
+    handle = files.kernel32.CreateFileW(str(target), files.DELETE, 0, None, files.OPEN_EXISTING, 0, None)
+    assert handle != files.INVALID_HANDLE_VALUE
+    try:
+        with pytest.raises(FileInUseError):
+            files.open_to_read(target)
+    finally:
+        files.kernel32.CloseHandle(handle)
+    with files.open_to_read(target) as file:
+        assert file.read() == b"old"
+
+
 def test_a_file_no_one_has_open_or_missing_is_not_in_use(target: Path, tmp_path: Path) -> None:
     assert not files.in_use(target)
     assert not files.in_use(tmp_path / "missing.pdf")

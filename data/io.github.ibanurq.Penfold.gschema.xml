@@ -61,10 +61,6 @@
       <default>true</default>
       <summary>Whether to respect the user access permissions of a PDF</summary>
     </key>
-    <key name="save-signed-documents" type="b">
-      <default>false</default>
-      <summary>Whether Save writes over a signed PDF, instead of only saving its changes in a copy</summary>
-    </key>
     <key name="respect-initial-view" type="b">
       <default>false</default>
       <summary>Whether to open each PDF as its initial view asks, as far as Penfold can show it</summary>

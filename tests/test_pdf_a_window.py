@@ -1,13 +1,10 @@
 """A document that declares itself as PDF/A in a window: its banner, and saving its changes only in a copy."""
 
-from collections.abc import Iterator
 from pathlib import Path
 from typing import TYPE_CHECKING
 
 import pytest
-from gi.repository import Gio
 
-from penfold import config
 from penfold.document.document import OpenDocument
 from tests.gtk_helpers import process_pending_events, wait_until
 from tests.sample_pdfs import declare_pdf_a, make_pdf
@@ -16,7 +13,7 @@ from tests.test_document_window import action_enabled, open_and_wait, window
 from tests.test_form_layer import ChosenFile
 from tests.test_forms import build_form
 from tests.test_page_editing import answer, unsaved_question
-from tests.test_signed_window import IN_A_COPY, annotate, saved
+from tests.test_signed_window import SIGNED, annotate, saved
 
 if TYPE_CHECKING:
     from penfold.ui.window import PenfoldWindow
@@ -38,17 +35,6 @@ def chosen(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> ChosenFile:
     file = ChosenFile(tmp_path / "copy.pdf")
     monkeypatch.setattr("penfold.ui.document_saving.pdf_file_dialog", file)
     return file
-
-
-@pytest.fixture
-def saving_over_signed() -> Iterator[None]:
-    """Preferences let signed PDFs be saved over."""
-    settings = Gio.Settings(schema_id=config.APP_ID)
-    settings.set_boolean("save-signed-documents", True)
-    process_pending_events()
-    yield
-    settings.reset("save-signed-documents")
-    process_pending_events()
 
 
 def save_as(window: "PenfoldWindow") -> None:
@@ -214,36 +200,32 @@ def test_the_flattened_copy_is_named_as_that_of_any_other(
 # Signed too.
 
 
-@pytest.mark.usefixtures("saving_over_signed")
-def test_of_a_signed_one_only_the_signatures_are_told_and_its_changes_go_to_a_copy_first(
+def test_of_a_signed_one_only_the_signatures_are_told_and_its_changes_are_saved_over_it(
     window: "PenfoldWindow", report: Path, chosen: ChosenFile
 ) -> None:
-    """Also if Preferences let signed PDFs be saved over; its copy goes on declaring it."""
+    """As any other signed PDF, as the file signed can be got back from it; it goes on declaring it."""
     signed = sign_pdf(report)
     before = signed.read_bytes()
     assert open_and_wait(window, signed)
     assert not window.pdf_a_banner.get_revealed()
-    assert (window.signatures_banner.get_revealed(), window.signatures_banner.get_title()) == (True, IN_A_COPY)
-    assert window.document_header.signature_icon.get_tooltip_text() == IN_A_COPY
+    assert (window.signatures_banner.get_revealed(), window.signatures_banner.get_title()) == (True, SIGNED)
+    assert window.document_header.signature_icon.get_tooltip_text() == SIGNED
     annotate(window)
-    assert not action_enabled(window, "save")
+    assert action_enabled(window, "save")
     window.activate_action("win.save-shortcut", None)
     saved(window)
-    assert chosen.proposed == "report_annotated.pdf"
-    assert chosen.path.read_bytes().startswith(before)
-    assert declares(chosen.path)
-    assert signed.read_bytes() == before
+    assert chosen.proposed == ""
+    assert signed.read_bytes().startswith(before)
+    assert signed.read_bytes() != before
+    assert declares(signed)
     assert action_enabled(window, "save")
     assert not window.pdf_a_banner.get_revealed()
 
 
-@pytest.mark.usefixtures("saving_over_signed")
-def test_the_name_proposed_for_a_signed_pdf_stays_the_same(
-    window: "PenfoldWindow", tmp_path: Path, chosen: ChosenFile
+def test_the_name_proposed_for_a_signed_one_is_that_of_any_signed_pdf(
+    window: "PenfoldWindow", report: Path, chosen: ChosenFile
 ) -> None:
-    """One that is not PDF/A, which may be saved over."""
-    assert open_and_wait(window, sign_pdf(make_pdf(tmp_path / "contract.pdf")))
+    assert open_and_wait(window, sign_pdf(report))
     annotate(window)
-    assert action_enabled(window, "save")
     save_as(window)
-    assert chosen.proposed == "contract_annotated.pdf"
+    assert chosen.proposed == "report_annotated.pdf"

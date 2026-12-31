@@ -96,7 +96,7 @@ def _write_unsigned(plan: SigningPlan, unsigned: Path) -> None:
         SaveError: it could not be written.
         AppendError: it is damaged.
     """
-    saving = replace(plan.saving, target=unsigned, verbatim=None)
+    saving = replace(plan.saving, target=unsigned, verbatim=None, leaves=None)
     if saving.untouched is None:
         opened = saving.sources[0]
         with pikepdf.open(opened.path, password=opened.password) as pdf:

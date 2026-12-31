@@ -44,7 +44,6 @@ from penfold.ui.preferences_dialog import (
     AUTHOR_NAME_KEY,
     RESPECT_INITIAL_VIEW_KEY,
     RESPECT_PERMISSIONS_KEY,
-    SAVE_SIGNED_KEY,
     SHOW_ANNOTATION_BAR_KEY,
 )
 from penfold.ui.respected_view import NO_PANEL, requested_destination, requested_layout, requested_panel
@@ -165,7 +164,6 @@ class PenfoldWindow(Adw.ApplicationWindow):
         self.document_saving = DocumentSaving(self)
         self._signed_notice = SignedNotice(self)
         self._pdf_a_notice = PdfANotice(self)
-        self._settings.connect(f"changed::{SAVE_SIGNED_KEY}", self._on_save_signed_changed)
         # Whether the panel and the annotation bar were shown before the slides hid them.
         self._shown_around = (True, False)
         # The layout the reader chose last, for the documents that do not impose theirs ("Respect Initial View").
@@ -593,6 +591,7 @@ class PenfoldWindow(Adw.ApplicationWindow):
         # before this one is put first.
         showing = showing or self._first_shown(document, renderer)
         self.document, self.renderer = document, renderer
+        self.document_saving.show_document()
         renderer.hide_annotations(document.left_out_by_poppler)
         renderer.hide_fields(document.form_fields)
         self.document_opening.remember_document()
@@ -712,13 +711,9 @@ class PenfoldWindow(Adw.ApplicationWindow):
         if self.document is not None:
             self.document.respect_permissions(settings.get_boolean(key))
 
-    def _on_save_signed_changed(self, _settings: Gio.Settings, _key: str) -> None:
-        """Turning "Save" on or off in signed documents applies at once too."""
-        self._signed_notice.update()
-        self.document_saving.update_actions()
-
     def _close_document(self) -> None:
         self.page_actions.stop_background_work()
+        self.document_saving.leave_document()
         self.document_opening.remember_document(with_position=True)
         if self.renderer is not None:
             self.renderer.close()

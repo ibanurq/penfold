@@ -6,9 +6,9 @@ PDFs whose pages are added to the document are copied in the same way.
 
 A PDF prepared for fast web viewing (linearized) whose linearization data is broken is not copied as it is but written
 again without it: Poppler, which draws the pages, trusts that data and may then miss a page and shift the others, while
-pikepdf ignores it, so the two would not read the same pages. A signed PDF written again is also kept as it was opened:
-it is saved as it is (writing it again breaks its signatures). So is one that declares itself as PDF/A, which is copied
-as it is while it has no changes.
+pikepdf ignores it, so the two would not read the same pages. The copy of the file as it was opened is kept too: a
+signed PDF is saved as it is (writing it again breaks its signatures), and so is one that declares itself as PDF/A,
+while it has no changes; and saving over any file, it has to be as it was when it was read (known_file.py).
 
 Every page of every source has a number of its own, its source index: the pages of the opened PDF are numbered first,
 from 0, then those of each PDF added, in turn. Bookmarks, annotations and the pages of the document name a page by its
@@ -79,6 +79,8 @@ class SourceFile:
                 shutil.move(path, self.path)
             else:
                 shutil.copyfile(path, self.path)
+            # The file byte for byte as it was read, whatever is done with the copy to open it.
+            self.as_read = self.path
             self.pdf = open_source(self.path, password)
             try:
                 # Whether one of its fields holds a signature (forms.signed_fields).
@@ -86,9 +88,10 @@ class SourceFile:
                 # The PDF/A conformance it declares, if any (pdf_a.read_pdf_a).
                 self.pdf_a = read_pdf_a(self.pdf)
                 # One of either byte for byte as it was opened, to be saved as it is; None for any other.
-                self.untouched: Path | None = self.path if self.signed or self.pdf_a else None
+                keeps_bytes = self.signed or self.pdf_a is not None
                 if has_broken_linearization(self.pdf):
                     self.pdf = self._write_again(path)
+                self.untouched: Path | None = self.as_read if keeps_bytes else None
             except BaseException:
                 self.pdf.close()
                 raise
@@ -110,8 +113,7 @@ class SourceFile:
     def _write_again(self, path: Path) -> pikepdf.Pdf:
         """Write the copy again from the PDF read, without its linearization, and open it.
 
-        It keeps the encryption, the passwords and the permissions of the file. A signed PDF keeps its first copy too,
-        and so does one that declares itself as PDF/A.
+        It keeps the encryption, the passwords and the permissions of the file. The first copy is kept too (as_read).
 
         Raises:
             DamagedPdfError: the PDF cannot be written again.
@@ -124,8 +126,7 @@ class SourceFile:
             raise DamagedPdfError(str(path)) from error
         finally:
             self.pdf.close()
-        if self.untouched is not None:
-            self.untouched = self.path.replace(self.path.with_name(UNTOUCHED_NAME))
+        self.as_read = self.path.replace(self.path.with_name(UNTOUCHED_NAME))
         written.replace(self.path)
         return open_source(self.path, self.password)
 

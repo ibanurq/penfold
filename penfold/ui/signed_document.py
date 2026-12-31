@@ -2,8 +2,8 @@
 
 A banner on top says what may be done with it as soon as it opens, and an icon in front of the title says the same, in
 its tooltip. "View Signatures" shows them in the side panel and takes the banner away; the icon stays. Its changes, only
-in its annotations, are kept in another file, so that the one that came signed stays as it is, unless Preferences say to
-save over it. The copy made by signing is named here too.
+in its annotations, are saved over it, as the file signed can be got back from it: only if it cannot are they kept in
+another file, so that the one that came signed stays as it is. The copy made by signing is named here too.
 
 "View Signed File", in the window of a signature, shows the file in which it was made, in another window and only to be
 read: its banner says whose signature it is, and Save As saves it as it was, byte for byte.
@@ -13,16 +13,16 @@ banner says so until it is dismissed, but not if it is signed too: only what is 
 """
 
 import re
+import threading
+from collections.abc import Callable
 from gettext import gettext as _
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from gi.repository import Gio
+from gi.repository import GLib
 
-from penfold import config
 from penfold.document.document import OpenDocument
 from penfold.document.names import free_name
-from penfold.ui.preferences_dialog import SAVE_SIGNED_KEY
 
 if TYPE_CHECKING:
     from penfold.ui.window import PenfoldWindow
@@ -46,7 +46,7 @@ class SignedNotice:
         self.update()
 
     def update(self) -> None:
-        """Say what may be done with the document now: Preferences may have changed."""
+        """Say what may be done with the document now: its permissions may no longer be respected."""
         document = self._window.document
         signed = document is not None and document.signed
         notice = signed_notice(document) if document is not None and signed else ""
@@ -99,9 +99,7 @@ def signed_notice(document: OpenDocument) -> str:
     can_be_annotated = document.permissions.annotate
     if not can_be_annotated or document.signing_limit is not None:
         return _limited_notice(can_be_annotated=can_be_annotated, can_be_signed=document.can_be_signed)
-    if _may_save_over_signed(document):
-        return _("Document with digital signatures")
-    return _("Document with digital signatures. Changes are saved in a copy")
+    return _("Document with digital signatures")
 
 
 def _limited_notice(*, can_be_annotated: bool, can_be_signed: bool) -> str:
@@ -128,30 +126,74 @@ def _signed_version_name(name: str) -> str:
     return _("{file_name} (signed version)").format(file_name=name)
 
 
-def saves_over(document: OpenDocument) -> bool:
+class SignedFileLook:
+    """Whether the file signed can be got back from the document shown, found out in the background as it opens.
+
+    Reading all of a large file would hold the window for a moment. Until it is known, it is taken for one that can, as
+    nearly all can.
+    """
+
+    def __init__(self, document: OpenDocument, on_known: Callable[[], object]) -> None:
+        """Start looking; on_known is told, in the main thread, once it is known (unless it is no longer wanted)."""
+        self._found = True
+        self._on_known: Callable[[], object] | None = on_known
+
+        def look() -> None:
+            self._found = document.keeps_signed_file
+            GLib.idle_add(self._tell)
+
+        self._thread = threading.Thread(target=look, name="penfold-signed-file", daemon=True)
+        self._thread.start()
+
+    @property
+    def seems_kept(self) -> bool:
+        """Whether it can, as far as it is known now."""
+        return self._found
+
+    @property
+    def is_kept(self) -> bool:
+        """Whether it can, waiting until it is known."""
+        self._thread.join()
+        return self._found
+
+    def leave(self) -> None:
+        """Wait until it no longer reads the document, which is about to be closed, and tell nothing."""
+        self._on_known = None
+        self._thread.join()
+
+    def _tell(self) -> bool:
+        if self._on_known is not None:
+            self._on_known()
+        return GLib.SOURCE_REMOVE
+
+
+def saves_over(document: OpenDocument, *, keeps_signed_file: bool) -> bool:
     """Whether Save writes over the file of a document; if not, only Save As saves it.
 
-    That of a signed PDF stays as it came, unless Preferences say otherwise; once saved in a copy, Save writes over the
-    copy. If it cannot be changed at all, there is nothing to save. That of a PDF/A always stays as it came: its copy,
+    That of a signed PDF, if the file signed can be got back from it afterwards (or it is already a copy of it). If it
+    cannot be changed at all, there is nothing to save. That of a PDF/A that is not signed stays as it came: its copy,
     saved with changes, is a PDF as any other.
     """
     if not document.signed:
         return document.pdf_a is None
-    return document.permissions.annotate and (document.saved_in_copy or _may_save_over_signed(document))
+    return document.permissions.annotate and (document.saved_in_copy or keeps_signed_file)
 
 
-def _may_save_over_signed(document: OpenDocument) -> bool:
-    """Whether Preferences let a signed PDF be saved over as it came; one that is PDF/A too, never."""
-    return document.pdf_a is None and Gio.Settings(schema_id=config.APP_ID).get_boolean(SAVE_SIGNED_KEY)
-
-
-def proposed_path(document: OpenDocument) -> Path:
+def proposed_path(document: OpenDocument, *, apart: bool = False) -> Path:
     """The file Save As proposes for a document: its own, or for a signed PDF or a PDF/A with changes, one next to it.
 
     "contract.pdf" gives "contract_annotated.pdf" if it is signed, or else "contract_modified.pdf"; with a number,
     "contract_annotated (2).pdf", if it is taken; a copy annotated another day, already named so, gives the next number.
-    For a signed version, "contract (signed version).pdf".
+    For a signed version, "contract (signed version).pdf". With apart, never its own: "contract (2).pdf".
     """
+    path = document.path
+    proposed = _proposed_by_kind(document)
+    if apart and proposed == path:
+        return path.with_name(free_name(path.name, _names_beside(path)))
+    return proposed
+
+
+def _proposed_by_kind(document: OpenDocument) -> Path:
     path = document.path
     if document.signed_version is not None:
         return path.with_name(free_name(f"{_signed_version_name(path.stem)}.pdf", _names_beside(path)))
