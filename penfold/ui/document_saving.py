@@ -439,7 +439,7 @@ def _save_question() -> Adw.AlertDialog:
 def _changed_notice() -> Adw.AlertDialog:
     """Another program changed the file since it was opened: saving over it would erase that, so it is not touched."""
     dialog = Adw.AlertDialog(
-        heading=_("Another program has changed the file"),
+        heading=_("Another program edited the file"),
         body=_("So as not to lose those changes, save yours in a copy."),
         close_response=RESPONSE_CANCEL,
         default_response=RESPONSE_SAVE_AS,

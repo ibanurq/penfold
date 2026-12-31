@@ -1243,7 +1243,7 @@ open document, not on a copy: how it looks can be checked, and undone, before sa
   other program did (a second signature, say). Penfold knows what the file had when it read it, or what it left in it
   the last time it saved it, by its size and its SHA-256 hash (`document/known_file.py`), never by its date; it compares
   them just before replacing the file, also when there is nothing of one’s own to save. If they differ, the file is left
-  alone and an alert says “Another program has changed the file”, with “So as not to lose those changes, save yours in a
+  alone and an alert says “Another program edited the file”, with “So as not to lose those changes, save yours in a
   copy.”: Cancel · Save As…, which proposes another name (“contract (2).pdf”). A file that is no longer there is written
   again, and one chosen in Save As… is replaced whatever it has, as the system’s dialog has asked already.
 - An encrypted PDF is saved with its encryption, passwords and permissions, unless another protection was chosen in

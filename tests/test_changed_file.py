@@ -26,7 +26,7 @@ def notice(window: "PenfoldWindow") -> Adw.AlertDialog:
     process_pending_events()
     dialog = window.get_visible_dialog()
     assert isinstance(dialog, Adw.AlertDialog)
-    assert dialog.get_heading() == "Another program has changed the file"
+    assert dialog.get_heading() == "Another program edited the file"
     assert dialog.get_body() == "So as not to lose those changes, save yours in a copy."
     assert (dialog.get_response_label("cancel"), dialog.get_response_label("save-as")) == ("_Cancel", "Save _As…")
     return dialog

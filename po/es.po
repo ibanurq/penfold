@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: penfold\n"
 "Report-Msgid-Bugs-To: https://github.com/ibanurq/penfold/issues\n"
-"POT-Creation-Date: 2026-12-31 14:23+0100\n"
+"POT-Creation-Date: 2026-12-31 16:04+0100\n"
 "PO-Revision-Date: 2026-11-18 16:00+0100\n"
 "Last-Translator: ibanurq\n"
 "Language-Team: Spanish\n"
@@ -2565,8 +2565,8 @@ msgid "_Discard"
 msgstr "_Descartar"
 
 #: penfold/ui/document_saving.py:442
-msgid "Another program has changed the file"
-msgstr "Otro programa ha cambiado el archivo"
+msgid "Another program edited the file"
+msgstr "Otro programa cambió el archivo"
 
 #: penfold/ui/document_saving.py:443
 msgid "So as not to lose those changes, save yours in a copy."
