@@ -5,6 +5,21 @@ All notable changes to Penfold are listed here. The format follows [Keep a Chang
 Version numbers: the second number goes up when features are added (0.5 → 0.6); the third one (0.6.1, 0.6.2…) only
 for visual polish, translations and bug fixes.
 
+## 1.9-alpha.5 — 2026-12-31
+
+### Added
+- Merge Files (before, Merge PDFs) and Add Pages take images too: each one is a page.
+- Select an Area, with its button in the header or with Alt and dragging: it copies the text of a part of a page, or
+  copies or saves that part as an image.
+
+### Changed
+- The changes of a PDF/A are saved in a copy, which is a PDF as any other; a banner says so.
+
+### Fixed
+- Some photos of phones could not be inserted, and where they were taken stayed in the PDF.
+- The first file dropped on a window after closing a dialog could be lost.
+- The empty list of Merge Files did not say how to add files to it.
+
 ## 1.9-alpha.4 — 2026-12-29
 
 ### Added
