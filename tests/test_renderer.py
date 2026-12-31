@@ -327,6 +327,101 @@ def test_annotations_are_found_by_name_then_rectangle_then_place(
     assert (found.red / 65535, found.green / 65535, found.blue / 65535) == pytest.approx(color, abs=0.01)
 
 
+RED, BLUE, GREEN = (255, 0, 0), (0, 0, 255), (0, 255, 0)
+FIRST, SECOND, THIRD = (50, 700, 250, 780), (50, 500, 250, 580), (50, 300, 250, 380)
+
+
+def make_form_drawn(path: Path, *widgets: tuple[str, tuple[int, ...]], rotate: int = 0) -> Path:
+    """A page with the widgets of a form, each with its drawing: a field in red, a signature in blue, a button in green.
+
+    Each is told by what it is ("field", "signature" or "button") and its rectangle.
+    """
+    kinds = {
+        "field": (pikepdf.Name.Tx, RED),
+        "signature": (pikepdf.Name.Sig, BLUE),
+        "button": (pikepdf.Name.Btn, GREEN),
+    }
+    pdf = pikepdf.new()
+    pdf.add_blank_page(page_size=A4)
+    made = []
+    for number, (what, rect) in enumerate(widgets):
+        kind, color = kinds[what]
+        paint = b"%d %d %d rg 0 0 200 80 re f" % tuple(part // 255 for part in color)
+        drawing = pdf.make_stream(paint, Type=pikepdf.Name.XObject, Subtype=pikepdf.Name.Form, BBox=[0, 0, 200, 80])
+        entries = pikepdf.Dictionary(
+            Type=pikepdf.Name.Annot, Subtype=pikepdf.Name.Widget, FT=kind, F=4, Rect=pikepdf.Array(rect)
+        )
+        entries.T, entries.AP = pikepdf.String(f"{what}{number}"), pikepdf.Dictionary(N=drawing)
+        if what == "button":
+            entries.Ff = 1 << 16
+        made.append(pdf.make_indirect(entries))
+    page = pdf.pages[0].obj
+    page.Annots, page.Rotate = pikepdf.Array(made), rotate
+    pdf.Root.AcroForm = pikepdf.Dictionary(Fields=pikepdf.Array(made))
+    pdf.save(path)
+    return path
+
+
+def colors_drawn(renderer: Renderer, key: TileKey) -> set[tuple[int, int, int]]:
+    """Draw a tile and return which of the three colours it has."""
+    draw(renderer, key)
+    texture = renderer.texture(key)
+    assert texture is not None
+    pixels, _stride = Gdk.TextureDownloader.new(texture).download_bytes()
+    data = pixels.get_data()
+    assert data is not None
+    found = {data[place : place + 3] for place in range(0, len(data), 4)}
+    return {color for color in (RED, BLUE, GREEN) if bytes(reversed(color)) in found}
+
+
+@pytest.mark.parametrize("rotate", [0, 90])
+@pytest.mark.parametrize("turn", [0, 180])
+def test_signatures_and_buttons_are_drawn_and_the_fields_to_fill_in_are_not(
+    tmp_path: Path, rotate: int, turn: int
+) -> None:
+    path = make_form_drawn(
+        tmp_path / "form.pdf", ("field", FIRST), ("signature", SECOND), ("button", THIRD), rotate=rotate
+    )
+    document = OpenDocument.open(path)
+    page_renderer = Renderer(document.sources.spans, worker_count=2)
+    key = TileKey(0, turn, 0.25)
+    try:
+        assert [field.name for field in document.form_fields] == ["field0"]
+        assert colors_drawn(page_renderer, key) == {RED, BLUE, GREEN}
+        page_renderer.hide_fields(document.form_fields)
+        assert page_renderer.texture(key) is None
+        assert colors_drawn(page_renderer, key) == {BLUE, GREEN}
+        # Hiding other annotations does not bring the fields back.
+        page_renderer.hide_annotations([])
+        page_renderer.hide_annotations(document.annotations)
+        assert colors_drawn(page_renderer, key) == {BLUE, GREEN}
+    finally:
+        page_renderer.close()
+        document.close()
+
+
+@pytest.mark.parametrize(
+    "widgets",
+    [
+        [("field", FIRST), ("signature", FIRST)],
+        [("signature", FIRST), ("field", FIRST)],
+        [("signature", (0, 0)), ("signature", FIRST), ("field", FIRST)],  # The first is broken: Poppler skips it.
+    ],
+    ids=["field first", "signature first", "after a broken one"],
+)
+def test_a_field_in_the_very_place_of_a_signature_is_told_from_it(
+    widgets: list[tuple[str, tuple[int, ...]]], tmp_path: Path
+) -> None:
+    document = OpenDocument.open(make_form_drawn(tmp_path / "form.pdf", *widgets))
+    page_renderer = Renderer(document.sources.spans, worker_count=1)
+    try:
+        page_renderer.hide_fields(document.form_fields)
+        assert colors_drawn(page_renderer, TileKey(0, 0, 0.25)) == {BLUE}
+    finally:
+        page_renderer.close()
+        document.close()
+
+
 def test_a_source_read_from_a_new_version_is_drawn_again(tmp_path: Path) -> None:
     blank = source_spans(make_pdf(tmp_path / "blank.pdf", page_count=1))
     square = source_spans(make_black_square_pdf(tmp_path / "square.pdf"))

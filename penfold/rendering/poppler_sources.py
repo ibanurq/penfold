@@ -1,5 +1,6 @@
 """The source PDFs of a document read with Poppler: the page of each source index (document/sources.py)."""
 
+import bisect
 from collections.abc import Callable, Collection
 from typing import NamedTuple
 
@@ -93,14 +94,24 @@ class _PageAnnotations:
     """The annotations Poppler reads on a page, to find those Penfold knows among them.
 
     Poppler is asked the type of an annotation only to tell apart two that are alike otherwise: it does not know every
-    type (rich media annotations, say), and warns when it is asked the type of one of those.
+    type (rich media annotations, say), and warns when it is asked the type of one of those. The rest it is asked only
+    once: a page of a form may have hundreds of fields, each looked for among all.
     """
 
     def __init__(self, page: Poppler.Page) -> None:
         """Read the annotations of a page."""
         self._annotations = [mapping.annot for mapping in page.get_annot_mapping()]
         crop = page.get_crop_box()
-        self._origin = (crop.x1, crop.y1)
+        self._named: dict[str, list[int]] = {}
+        # The rectangle of each, as the PDF has it (Poppler gives it from the corner of the page's crop box), with its
+        # place in the list, by their left sides.
+        self._rects: list[tuple[tuple[float, float, float, float], int]] = []
+        for index, annotation in enumerate(self._annotations):
+            self._named.setdefault(annotation.get_name() or "", []).append(index)
+            read = annotation.get_rectangle()
+            rect = (read.x1 + crop.x1, read.y1 + crop.y1, read.x2 + crop.x1, read.y2 + crop.y1)
+            self._rects.append((rect, index))
+        self._rects.sort()
         self._types: dict[int, str] = {}
 
     def find(self, key: DrawnAnnotation) -> Poppler.Annot | None:
@@ -113,13 +124,11 @@ class _PageAnnotations:
 
     def _found(self, key: DrawnAnnotation) -> int | None:
         """The place in the page's list of the annotation find looks for."""
-        everyone = range(len(self._annotations))
-        if key.name:
-            named = [index for index in everyone if self._annotations[index].get_name() == key.name]
-            if len(named) == 1:
-                return named[0]
+        named = self._named.get(key.name, []) if key.name else []
+        if len(named) == 1:
+            return named[0]
         if key.rect is not None:
-            alike = [index for index in everyone if self._has_rect(index, key.rect)]
+            alike = self._with_rect(key.rect)
             if len(alike) == 1:
                 return alike[0]
             if alike:
@@ -134,12 +143,15 @@ class _PageAnnotations:
         of_type = [index for index in alike if self._type(index) == key.subtype.lower()]
         return of_type[0] if len(of_type) == 1 else None
 
-    def _has_rect(self, index: int, rect: tuple[float, float, float, float]) -> bool:
-        """Whether an annotation has this rectangle (Poppler gives it from the corner of the page's crop box)."""
-        read = self._annotations[index].get_rectangle()
-        x, y = self._origin
-        found = (read.x1 + x, read.y1 + y, read.x2 + x, read.y2 + y)
-        return all(abs(first - second) <= RECT_TOLERANCE for first, second in zip(found, rect, strict=True))
+    def _with_rect(self, rect: tuple[float, float, float, float]) -> list[int]:
+        """The annotations that have this rectangle, by their place in the list, in order."""
+        first = bisect.bisect_left(self._rects, rect[0] - RECT_TOLERANCE, key=lambda item: item[0][0])
+        last = bisect.bisect_right(self._rects, rect[0] + RECT_TOLERANCE, key=lambda item: item[0][0])
+        return sorted(
+            index
+            for found, index in self._rects[first:last]
+            if all(abs(one - other) <= RECT_TOLERANCE for one, other in zip(found, rect, strict=True))
+        )
 
     def _at_place(self, key: DrawnAnnotation) -> int | None:
         """The annotation at this drawn place among those of its type."""

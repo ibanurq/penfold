@@ -13,7 +13,7 @@ from dataclasses import dataclass
 import pikepdf
 
 from penfold.document.page_frame import PageFrame
-from penfold.document.pdf_values import decoded, number, text
+from penfold.document.pdf_values import decoded, number, rectangle, text
 
 # A field tree deeper than this is broken (or circular): the rest of it is ignored.
 MAX_DEPTH = 32
@@ -74,11 +74,17 @@ class Widget:
     The page is its source index (sources.py); the rectangle is in PDF points from the top left corner of the page
     as Poppler shows it (its crop box, turned by its own /Rotate): left, top, right, bottom. The state is the name a
     checkbox or radio button has when this widget is selected, as the PDF writes it (see _name).
+
+    To find it among what Poppler draws on the page, and leave it out: its unique name (/NM), if any; its rectangle as
+    the PDF has it (/Rect), from its lowest corner to its highest; and its place among the widgets of the page.
     """
 
     page: int
     rectangle: tuple[float, float, float, float]
     state: str = ""
+    unique_name: str = ""
+    pdf_rect: tuple[float, float, float, float] | None = None
+    drawn_place: int = 0
 
 
 @dataclass(frozen=True)
@@ -276,18 +282,35 @@ def _is_field(node: object) -> bool:
     return isinstance(node, pikepdf.Dictionary) and "/T" in node
 
 
-def _widget_places(pdf: pikepdf.Pdf, first_page: int) -> dict[tuple[int, int], tuple[int, PageFrame]]:
-    """Map each widget on a page (by object number) to the page's source index and frame."""
+@dataclass(frozen=True)
+class _Place:
+    """Where a widget is: the source index of its page, the frame of that page and its place among its widgets."""
+
+    page: int
+    frame: PageFrame
+    drawn_place: int
+
+
+def _widget_places(pdf: pikepdf.Pdf, first_page: int) -> dict[tuple[int, int], _Place]:
+    """Map each widget on a page (by object number) to where it is.
+
+    One without a right rectangle does not count among those of its page: Poppler leaves it out.
+    """
     places = {}
     for index, page in enumerate(pdf.pages, start=first_page):
         annots = page.obj.get("/Annots")
         if not isinstance(annots, pikepdf.Array):
             continue
         frame = PageFrame.of(page)
+        drawn = 0
         for position in range(len(annots)):
             annotation = annots[position]
-            if isinstance(annotation, pikepdf.Dictionary) and annotation.is_indirect:
-                places[annotation.objgen] = (index, frame)
+            if not isinstance(annotation, pikepdf.Dictionary):
+                continue
+            if annotation.is_indirect:
+                places[annotation.objgen] = _Place(index, frame, drawn)
+            if annotation.get("/Subtype") == pikepdf.Name.Widget and rectangle(annotation.get("/Rect")) is not None:
+                drawn += 1
     return places
 
 
@@ -295,7 +318,7 @@ def _read_field(
     node: pikepdf.Dictionary,
     name: str,
     inherited: _Inherited,
-    places: dict[tuple[int, int], tuple[int, PageFrame]],
+    places: dict[tuple[int, int], _Place],
     first_page: int,
 ) -> FormField | None:
     kind = _kind(inherited.field_type, inherited.flags)
@@ -338,7 +361,7 @@ def _kind(field_type: str, flags: int) -> FieldKind | None:
     return None  # Signatures and unknown types.
 
 
-def _widgets(node: pikepdf.Dictionary, places: dict[tuple[int, int], tuple[int, PageFrame]]) -> Iterator[Widget]:
+def _widgets(node: pikepdf.Dictionary, places: dict[tuple[int, int], _Place]) -> Iterator[Widget]:
     """Give the visible widgets of a field that are on a page: its kids, or the field itself when it is one."""
     for widget in widget_dictionaries(node):
         if not widget.is_indirect:
@@ -346,10 +369,16 @@ def _widgets(node: pikepdf.Dictionary, places: dict[tuple[int, int], tuple[int, 
         place = places.get(widget.objgen)
         if place is None or (_integer(widget.get("/F")) or 0) & HIDDEN:
             continue
-        page, frame = place
-        area = frame.place(widget.get("/Rect"))
+        area = place.frame.place(widget.get("/Rect"))
         if area is not None:
-            yield Widget(page=page, rectangle=area, state=on_state(widget))
+            yield Widget(
+                page=place.page,
+                rectangle=area,
+                state=on_state(widget),
+                unique_name=text(widget.get("/NM")),
+                pdf_rect=rectangle(widget.get("/Rect")),
+                drawn_place=place.drawn_place,
+            )
 
 
 def _name(value: pikepdf.Name) -> str:

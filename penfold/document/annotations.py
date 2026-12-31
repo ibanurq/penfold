@@ -32,7 +32,7 @@ from penfold.document.clouds import CLOUD_INTENSITY, CLOUD_INTENT, cloud_reach
 from penfold.document.images import image_drawing, stamp_drawing
 from penfold.document.multimedia import media_of
 from penfold.document.page_frame import PageFrame
-from penfold.document.pdf_values import date, name, number, numbers, text
+from penfold.document.pdf_values import date, name, number, numbers, rectangle, text
 
 # The author of new annotations when none is set in the preferences.
 DEFAULT_AUTHOR = "Penfold"
@@ -694,7 +694,9 @@ def read_annotations(pdf: pikepdf.Pdf, first_page: int = 0) -> list[Annotation]:
                 answered = _answered(annotation, positions)
                 in_reply_to = f"{index}:{answered}" if answered is not None else ""
                 on_page.append(
-                    replace(read, drawn_place=drawn, pdf_rect=_pdf_rect(annotation), in_reply_to=in_reply_to)
+                    replace(
+                        read, drawn_place=drawn, pdf_rect=rectangle(annotation.get("/Rect")), in_reply_to=in_reply_to
+                    )
                 )
         annotations.extend(_answering_listed(on_page))
     return sorted(annotations, key=lambda item: (item.page, item.rectangle[1], item.rectangle[0]))
@@ -821,15 +823,6 @@ def _with_file(
     if media.specification is None:
         return Kind(media.kind), made_attachment(page, origin, media.extension, can_make=media.can_make)
     return Kind(media.kind), page_attachment(media.specification, page, origin, locked=files_locked)
-
-
-def _pdf_rect(annotation: pikepdf.Dictionary) -> tuple[float, float, float, float] | None:
-    """An annotation's rectangle as its PDF has it (/Rect), from its lowest corner to its highest; None if broken."""
-    rect = numbers(annotation.get("/Rect"))
-    if rect is None or len(rect) != 4:  # noqa: PLR2004 (two corners)
-        return None
-    left, bottom, right, top = rect
-    return (min(left, right), min(bottom, top), max(left, right), max(bottom, top))
 
 
 def _flags(value: object) -> int:

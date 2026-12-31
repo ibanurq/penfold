@@ -594,6 +594,7 @@ class PenfoldWindow(Adw.ApplicationWindow):
         showing = showing or self._first_shown(document, renderer)
         self.document, self.renderer = document, renderer
         renderer.hide_annotations(document.left_out_by_poppler)
+        renderer.hide_fields(document.form_fields)
         self.document_opening.remember_document()
         self.document_opening.show_recent_documents()  # Its own document is not in the list of the window.
         document.respect_permissions(self._settings.get_boolean(RESPECT_PERMISSIONS_KEY))
@@ -673,8 +674,9 @@ class PenfoldWindow(Adw.ApplicationWindow):
         if Change.PAGES in changes:
             self.page_actions.update_actions()
             self.renderer.set_pages(self.document.pages, self.document.sources.spans)
-            # The pages of a PDF added come with their annotations, and their replies folded.
+            # The pages of a PDF added come with their annotations, and their replies folded, and with their fields.
             self.renderer.hide_annotations(self.document.left_out_by_poppler)
+            self.renderer.hide_fields(self.document.form_fields)
             self.document_view.pages_changed()
             self.pages_view.pages_changed()
             self.sidebar_control.search_view.pages_changed()

@@ -29,6 +29,15 @@ def numbers(value: object) -> list[float] | None:
     return None if None in read else [item or 0.0 for item in read]
 
 
+def rectangle(value: object) -> tuple[float, float, float, float] | None:
+    """Return a PDF rectangle (7.9.5) from its lowest corner to its highest, or None if it is not one."""
+    read = numbers(value)
+    if read is None or len(read) != 4:  # noqa: PLR2004 (two corners)
+        return None
+    left, bottom, right, top = read
+    return (min(left, right), min(bottom, top), max(left, right), max(bottom, top))
+
+
 def text(value: object) -> str:
     """Return a PDF text string without the spaces around it, or "" if it is not a string."""
     return decoded(value).strip() if isinstance(value, pikepdf.String) else ""

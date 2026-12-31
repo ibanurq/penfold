@@ -10,8 +10,9 @@ using too much memory.
 The interface asks for pages by their position in the document; the layout says which source page that is (its
 source index) and its turn. Drawn tiles are kept by source index and turn, so moving pages does not draw them again.
 
-Poppler leaves out the annotations of the PDFs that Penfold draws instead (changed) or that were deleted; when they
-change, the pages they are on are drawn again. So are the pages of a source read from a new version of its PDF.
+Poppler draws all that a page has but what Penfold shows instead: the form fields, which the view shows as widgets to
+fill in, and the annotations of the PDFs that Penfold draws (changed) or that were deleted. When these change, the pages
+they are on are drawn again. So are the pages of a source read from a new version of its PDF.
 """
 
 import math
@@ -25,20 +26,23 @@ import cairo
 from gi.repository import Gdk, GLib, GObject, Poppler
 
 from penfold.document.annotations import Annotation
+from penfold.document.forms import FormField
 from penfold.document.geometry import Rectangle, Size, turned_size
 from penfold.document.pages import Page
 from penfold.document.sources import SourceSpan, Spans
 from penfold.rendering.layout import PageLayout
 from penfold.rendering.poppler_sources import DrawnAnnotation, PopplerSources
 
-# Every annotation but form fields, which the view shows as widgets to fill in.
-SHOWN_ANNOTATIONS = Poppler.RenderAnnotsFlags.ALL ^ Poppler.RenderAnnotsFlags.WIDGET  # type: ignore[attr-defined]
+# All that Poppler can draw on a page: its annotations, and the form fields and the signatures, which are too.
+ALL_ANNOTATIONS = Poppler.RenderAnnotsFlags.ALL  # type: ignore[attr-defined]
 # A page larger than this, in pixels, is drawn in tiles.
 MAX_WHOLE_PAGE_PIXELS = 16 * 1024 * 1024
 TILE_SIZE = 1024
 CACHE_LIMIT_BYTES = 384 * 1024 * 1024
 BYTES_PER_PIXEL = 4
 SCALE_DECIMALS = 4
+# The type of the annotations that are the form fields, the signatures and the buttons, as DrawnAnnotation has it.
+WIDGET = "Widget"
 # Poppler draws one page at a time, even with a document per thread: drawing in parallel corrupted its memory now and
 # then ("double free" in page.render with three workers drawing at once). The workers still prepare and hand over the
 # tiles in parallel. Anything else that draws with Poppler (printing) takes this lock too.
@@ -116,9 +120,10 @@ class Renderer(GObject.Object):
         # What each part of the interface wants (the document, the thumbnails…), so they do not replace each other.
         self._wanted: dict[str, dict[TileKey, int]] = {}
         self._in_progress: set[TileKey] = set()
-        # The annotations Poppler leaves out, by source index: by their subtype and drawn place, with their name; and
-        # how many times what each page shows changed (those, or its PDF), so that a tile drawn before is not kept.
+        # What Poppler leaves out of each page, by source index: annotations, and form fields. And how many times what
+        # each page shows changed (those, or its PDF), so that a tile drawn before is not kept.
         self._hidden: dict[int, frozenset[DrawnAnnotation]] = {}
+        self._hidden_fields: dict[int, frozenset[DrawnAnnotation]] = {}
         self._page_changes: dict[int, int] = {}
         self._condition = threading.Condition()
         self._closed = False
@@ -221,11 +226,26 @@ class Renderer(GObject.Object):
                 )
                 found.setdefault(annotation.page, set()).add(drawn)
         hidden = {page: frozenset(drawn) for page, drawn in found.items()}
-        changed = {source for source in {*hidden, *self._hidden} if hidden.get(source) != self._hidden.get(source)}
-        if not changed:
-            return
+        changed = _different(self._hidden, hidden)
         with self._condition:
-            self._hidden = dict(hidden)
+            self._hidden = hidden
+        self._draw_again(changed)
+
+    def hide_fields(self, fields: Iterable[FormField]) -> None:
+        """Have Poppler leave out these form fields of the PDFs, which the view shows, and draw their pages again.
+
+        The other widgets of a form are drawn as the PDF has them: the signatures, the places left to sign and the push
+        buttons.
+        """
+        found: dict[int, set[DrawnAnnotation]] = {}
+        for field in fields:
+            for widget in field.widgets:
+                drawn = DrawnAnnotation(WIDGET, widget.drawn_place, widget.unique_name, widget.pdf_rect)
+                found.setdefault(widget.page, set()).add(drawn)
+        hidden = {page: frozenset(drawn) for page, drawn in found.items()}
+        changed = _different(self._hidden_fields, hidden)
+        with self._condition:
+            self._hidden_fields = hidden
         self._draw_again(changed)
 
     def _draw_again(self, changed: set[int]) -> None:
@@ -273,9 +293,14 @@ class Renderer(GObject.Object):
                     if pending:
                         key = min(pending, key=lambda candidate: (wanted[candidate], candidate))
                         self._in_progress.add(key)
-                        return key, self._hidden.get(key.source, frozenset()), self._page_changes.get(key.source, 0)
+                        return key, self._hidden_on(key.source), self._page_changes.get(key.source, 0)
                 self._condition.wait()
             return None
+
+    def _hidden_on(self, source: int) -> frozenset[DrawnAnnotation]:
+        """What Poppler leaves out of a page, by its source index."""
+        nothing: frozenset[DrawnAnnotation] = frozenset()
+        return self._hidden.get(source, nothing) | self._hidden_fields.get(source, nothing)
 
     def _work(self) -> None:
         """Body of a worker thread: draw the requested tiles one after another."""
@@ -318,6 +343,11 @@ class Renderer(GObject.Object):
             self._cache_bytes -= texture.get_width() * texture.get_height() * BYTES_PER_PIXEL
 
 
+def _different(before: dict[int, frozenset[DrawnAnnotation]], after: dict[int, frozenset[DrawnAnnotation]]) -> set[int]:
+    """The pages, by source index, of which something else is left out."""
+    return {source for source in {*before, *after} if before.get(source) != after.get(source)}
+
+
 def measure(span: SourceSpan) -> list[Size]:
     """The size of each page of a source PDF, as Poppler shows it, opened apart: whether its pages can be drawn.
 
@@ -355,7 +385,7 @@ def draw_tile(page: Poppler.Page, key: TileKey) -> Gdk.Texture:
     tile_grid = grid(turned_size(page.get_size(), key.rotation), key.scale)
     x, y, width, height = tile_grid.tile_rectangle(key.column, key.row)
     surface = cairo.ImageSurface(cairo.FORMAT_ARGB32, width, height)
-    _draw(page, surface, (x, y), scale=key.scale, rotation=key.rotation, annotations=SHOWN_ANNOTATIONS)
+    _draw(page, surface, (x, y), scale=key.scale, rotation=key.rotation, annotations=ALL_ANNOTATIONS)
     return Gdk.MemoryTexture.new(
         width,
         height,
@@ -396,8 +426,7 @@ def draw_area(page: Poppler.Page, area: Rectangle, scale: float) -> cairo.ImageS
     surface = cairo.ImageSurface(cairo.FORMAT_RGB24, width, height)
     context = cairo.Context(surface)
     context.translate(-left * scale, -top * scale)
-    everything = Poppler.RenderAnnotsFlags.ALL  # type: ignore[attr-defined]
-    _draw(page, surface, (0, 0), scale=scale, rotation=0, annotations=everything, context=context)
+    _draw(page, surface, (0, 0), scale=scale, rotation=0, annotations=ALL_ANNOTATIONS, context=context)
     return surface
 
 

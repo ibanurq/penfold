@@ -652,7 +652,9 @@ to every window. Only on the screen: saving, printing, extracting and the pictur
   rectangle (`/Rect`), else by its place among those of its type: Poppler does not know every type (rich media, say)
   and warns when it is asked the type of one of those, so the type is asked only to tell apart two that are alike. An annotation from another program that is only moved keeps the drawing its program made: Penfold records it
   once and paints it moved.
-- Form fields are not drawn by Poppler: GTK widgets over each field show and edit them (see “Forms”).
+- The form fields that can be filled in are not drawn by Poppler, hidden one by one in the same way: GTK widgets over
+  each field show and edit them (see “Forms”). The other parts of a form are, as the PDF has them: the drawing of a
+  signature, a place left to sign and the push buttons, which do nothing.
 - Pages are drawn **in worker threads**, only the visible ones and those nearby, and kept in a texture cache with a
   memory limit, so the interface never blocks, not even with a PDF of hundreds of pages. Each thread has its own
   Poppler document, and Poppler draws one page at a time (a lock), because drawing in parallel corrupted its memory.

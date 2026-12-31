@@ -15,7 +15,7 @@ from penfold.document.annotations import Annotation
 from penfold.document.sources import Spans, locate
 from penfold.rendering.annotation_painter import turn_matrix
 from penfold.rendering.layout import ShownPage
-from penfold.rendering.renderer import POPPLER_DRAWING, SHOWN_ANNOTATIONS
+from penfold.rendering.renderer import ALL_ANNOTATIONS, POPPLER_DRAWING
 
 
 class KeptLooks:
@@ -62,7 +62,7 @@ def record_look(pdf: bytes) -> cairo.RecordingSurface:
     """Record what Poppler draws of the first page of a PDF, in its points (holding POPPLER_DRAWING)."""
     page = Poppler.Document.new_from_bytes(GLib.Bytes.new(pdf), None).get_page(0)
     surface = cairo.RecordingSurface(cairo.CONTENT_COLOR_ALPHA, None)  # type: ignore[arg-type]  # None: unbounded
-    page.render_full(cairo.Context(surface), False, SHOWN_ANNOTATIONS)  # type: ignore[attr-defined]  # not printing
+    page.render_full(cairo.Context(surface), False, ALL_ANNOTATIONS)  # type: ignore[attr-defined]  # not printing
     return surface
 
 

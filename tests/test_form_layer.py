@@ -8,6 +8,7 @@ import pikepdf
 import pytest
 from gi.repository import Gio, Gtk, Pango
 
+from penfold.document.commands.pages import AddPages
 from penfold.ui.form_choice import DropdownField, ListField
 from penfold.ui.form_text import FieldEditor, font_size
 from penfold.ui.form_toggle import ToggleField
@@ -15,6 +16,7 @@ from tests.gtk_helpers import process_pending_events, wait_until
 from tests.sample_pdfs import make_pdf
 from tests.test_document_window import open_and_wait, window
 from tests.test_forms import build_form
+from tests.test_renderer import BLUE, FIRST, GREEN, SECOND, THIRD, colors_drawn, make_form_drawn
 
 if TYPE_CHECKING:
     from penfold.ui.window import PenfoldWindow
@@ -265,3 +267,16 @@ def test_fields_only_answer_the_mouse_with_select_text(form_window: "PenfoldWind
     assert targets() == {False}  # The page is annotated over them.
     form_window.activate_action("win.annotation-tool", GLib.Variant.new_string("select"))
     assert targets() == {True}
+
+
+def test_the_page_and_its_thumbnail_leave_out_only_what_the_view_shows(window: "PenfoldWindow", tmp_path: Path) -> None:
+    """The fields of a PDF added are left out too, once its pages are in the document."""
+    parts = (("field", FIRST), ("signature", SECOND), ("button", THIRD))
+    assert open_and_wait(window, make_form_drawn(tmp_path / "form.pdf", *parts))
+    document, renderer = window.document, window.renderer
+    assert document is not None
+    assert renderer is not None
+    assert colors_drawn(renderer, renderer.tile_key(0, 0.25)) == {BLUE, GREEN}
+    added = document.add_source(make_form_drawn(tmp_path / "another.pdf", *parts))
+    document.execute(AddPages(document, added, 1))
+    assert colors_drawn(renderer, renderer.tile_key(1, 0.25)) == {BLUE, GREEN}

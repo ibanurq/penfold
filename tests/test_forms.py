@@ -113,9 +113,27 @@ def test_text_fields(fields: dict[str, FormField]) -> None:
         Alignment.RIGHT,
         11.0,
     )
-    assert name.widgets == (Widget(page=0, rectangle=(72.0, 842.0 - 792, 272.0, 842.0 - 772)),)
+    place = Widget(page=0, rectangle=(72.0, 842.0 - 792, 272.0, 842.0 - 772), pdf_rect=(72.0, 772.0, 272.0, 792.0))
+    assert name.widgets == (place,)
     assert (notes.multiline, notes.password, notes.value, notes.font_size) == (True, False, "", 0.0)
     assert (pin.multiline, pin.password) == (False, True)
+
+
+def test_each_place_says_which_of_the_widgets_of_its_page_it_is(tmp_path: Path) -> None:
+    """As Poppler finds it: it leaves out one without a right rectangle, which does not count."""
+    path = make_pdf(tmp_path / "places.pdf", page_count=1)
+    with pikepdf.open(path, allow_overwriting_input=True) as pdf:
+        broken = widget(pdf, [0, 0], T=pikepdf.String("broken"), FT=pikepdf.Name.Sig)
+        signature = widget(pdf, [50, 90, 150, 50], T=pikepdf.String("signature"), FT=pikepdf.Name.Sig)
+        name = widget(pdf, [150, 90, 50, 50], T=pikepdf.String("name"), FT=pikepdf.Name.Tx, NM=pikepdf.String("n1"))
+        note = pikepdf.Dictionary(Type=pikepdf.Name.Annot, Subtype=pikepdf.Name.Text, Rect=[0, 0, 20, 20])
+        pdf.pages[0].obj.Annots = pikepdf.Array([broken, signature, note, name])
+        pdf.Root.AcroForm = pikepdf.Dictionary(Fields=[broken, signature, name])
+        pdf.save(path)
+    with pikepdf.open(path) as pdf:
+        [field] = read_form_fields(pdf)
+    [place] = field.widgets
+    assert (place.unique_name, place.pdf_rect, place.drawn_place) == ("n1", (50.0, 50.0, 150.0, 90.0), 1)
 
 
 def test_checkboxes_and_radio_buttons(fields: dict[str, FormField]) -> None:
