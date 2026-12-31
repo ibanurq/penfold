@@ -14,6 +14,7 @@ from pathlib import Path
 import pikepdf
 
 from penfold.document.appending import append_changes
+from penfold.document.encryption import AesCbc
 from tests.sample_pdfs import A4
 
 DATA = "1.2.840.113549.1.7.1"
@@ -304,6 +305,8 @@ def sign_pdf(  # noqa: PLR0913 (each thing a signature may say)
     certification: int | None = None,
     lock: int | None = None,
     signature: Callable[[bytes], bytes] = signature_over,
+    password: str = "",
+    aes: AesCbc | None = None,
 ) -> Path:
     """Sign a PDF in its place, by adding to it as signing programs do: what it had stays, other signatures too.
 
@@ -314,6 +317,8 @@ def sign_pdf(  # noqa: PLR0913 (each thing a signature may say)
         certification: make it a certification, that allows this level of changes (DocMDP, 12.8.2.2).
         lock: the level of changes that the field allows once signed (/Lock with /P, PDF 2.0).
         signature: what makes the signature, from the bytes it covers.
+        password: what opens the PDF, if it is encrypted.
+        aes: what encrypts with AES what is added to one.
     """
 
     def add(pdf: pikepdf.Pdf) -> None:
@@ -356,7 +361,7 @@ def sign_pdf(  # noqa: PLR0913 (each thing a signature may say)
         page.Annots.append(widget)
 
     unsigned = path.with_name(f"to-sign-{path.name}")
-    append_changes(path, unsigned, add)
+    append_changes(path, unsigned, add, password, aes)
     data = bytearray(unsigned.read_bytes())
     unsigned.unlink()
     start = data.rindex(_CONTENTS)

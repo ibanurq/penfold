@@ -132,9 +132,8 @@ class OpenDocument:
         self.pdf_a = self._read_pdf_a
         # The level of changes that those who signed it allow (signature_limits.py), if they say it.
         self.signing_limit = signing_limit(pdf) if self.signed else None
-        # Known from the start, so that nobody annotates or signs a PDF that cannot be saved then. Of what is added to a
-        # signed one that is encrypted, only a signature is encrypted too (encryption.py), not annotations.
-        annotating = allows_annotating(pdf) and not (source.signed and pdf.is_encrypted)
+        # Known from the start, so that nobody annotates or signs a PDF that cannot be saved then.
+        annotating = allows_annotating(pdf)
         signing = allows_signing(pdf) and not is_dynamic_form(pdf)
         can_change = signed_version is None and (
             not source.signed

@@ -1,5 +1,6 @@
 install_data(
   '__init__.py',
+  'aes_process.py',
   'checks.py',
   'cms.py',
   'gnutls.py',

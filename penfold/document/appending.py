@@ -4,8 +4,9 @@ The standard calls it an incremental update (ISO 32000-1, 7.5.6): the objects th
 after the end of the file, with a section of the cross-reference table that says where they are and names the section
 before it. It is how a signed PDF is saved: a signature covers exact bytes of the file, and they are all still there.
 
-Not every PDF can be changed safely in this way. One that pikepdf has to repair, that mixes the two kinds of
-cross-reference sections (a hybrid) or that does not end as it should is told apart (can_append) and left as it is. What
+Not every PDF can be changed safely in this way. One that pikepdf has to repair, or that does not end as it should, is
+told apart (can_append) and left as it is. One that mixes the two kinds of cross-reference sections (a hybrid, 7.5.8.4)
+gets a section that is only a table: what it says of an object stands before anything the sections before it say. What
 is added to one that is encrypted is encrypted too (encryption.py), and whoever changes it gives what does it. An object
 no longer used stays in the file, as anything the file had; it is not marked as free, which other readers take for a
 damaged file.
@@ -147,7 +148,8 @@ def append_changes(
 def check_appended(source: Path, written: Path, password: str = "") -> None:
     """Make sure that a file written with append_changes has all of source as it was, and that the whole of it is read.
 
-    pikepdf repairs what it can of a wrong file and only warns, once it reads the object: so all of them are read.
+    pikepdf repairs what it can of a wrong file and only warns, once it reads the object: so all of them are read. The
+    end of the file says the same of the whole of it as before (_check_end).
 
     Raises:
         AppendError: it does not.
@@ -158,18 +160,55 @@ def check_appended(source: Path, written: Path, password: str = "") -> None:
         message = f"{written} does not start as {source}"
         raise AppendError(message)
     with open_as_it_is(written, password) as pdf, open_as_it_is(source, password) as original:
-        _check_source(written, pdf)
+        _check_end(written, _check_source(written, pdf), pdf, source, original)
         if len(pdf.pages) != len(original.pages):
             message = f"{written} has {len(pdf.pages)} pages instead of {len(original.pages)}"
             raise AppendError(message)
 
 
+def _check_end(written: Path, last: "_Section", pdf: pikepdf.Pdf, source: Path, original: pikepdf.Pdf) -> None:
+    """Make sure that the last section of a file written from source is its own, and says what the one of source did.
+
+    That is where the document starts (/Root), its information, how it is encrypted and which file it is (the first part
+    of /ID): pikepdf reads a file whose last section leaves one out without a word. It is never a hybrid.
+
+    Raises:
+        AppendError: it does not.
+    """
+    size = source.stat().st_size
+    if written.stat().st_size == size:
+        return
+    if last.offset < size:
+        message = f"{written} has something behind {source} but no section of its own"
+        raise AppendError(message)
+    if HYBRID_MARK in last.entries:
+        message = f"the last section of {written} names another one"
+        raise AppendError(message)
+    if _of_the_file(pdf) != _of_the_file(original):
+        message = f"the end of {written} does not say what that of {source} did"
+        raise AppendError(message)
+
+
+def _of_the_file(pdf: pikepdf.Pdf) -> dict[str, bytes]:
+    """What the end of a PDF says of the whole file, as it is written; of its identifier, only the first part."""
+    entries = {key: value for key, value in pdf.trailer.items() if key not in SECTION_ENTRIES}
+    identifier = entries.pop("/ID", None)
+    if isinstance(identifier, pikepdf.Array) and len(identifier):
+        entries["/ID"] = identifier[0]
+    # Numbers and the like are read as Python values.
+    return {
+        key: value.unparse() if isinstance(value, pikepdf.Object) else repr(value).encode()
+        for key, value in entries.items()
+    }
+
+
 @dataclass(frozen=True)
 class _Section:
-    """A cross-reference section of a file: where it starts and whether it is a table; if not, it is a stream."""
+    """A cross-reference section of a file: where it starts, whether it is a table (or a stream) and its entries."""
 
     offset: int
     is_table: bool
+    entries: bytes
 
 
 def _check_source(path: Path, pdf: pikepdf.Pdf) -> _Section:
@@ -205,7 +244,7 @@ def check_undamaged(path: Path, pdf: pikepdf.Pdf) -> None:
 
 
 def _last_section(path: Path) -> _Section:
-    """The last cross-reference section of a file, once every one before it is seen not to be of a hybrid.
+    """The last cross-reference section of a file, once every one before it is seen to be where the file says.
 
     Raises:
         AppendError: the file does not start or end as it should, or a section is not where the file says.
@@ -219,11 +258,7 @@ def _last_section(path: Path) -> _Section:
         seen = set()
         while section.offset not in seen:
             seen.add(section.offset)
-            entries = _section_entries(data, section)
-            if HYBRID_MARK in entries:
-                message = f"{path} mixes the two kinds of cross-reference sections"
-                raise AppendError(message)
-            previous = PREVIOUS_SECTION.search(entries)
+            previous = PREVIOUS_SECTION.search(section.entries)
             if previous is not None:
                 section = _section_at(data, int(previous[1]), path)
         return last
@@ -231,18 +266,17 @@ def _last_section(path: Path) -> _Section:
 
 def _section_at(data: mmap.mmap, offset: int, path: Path) -> _Section:
     """The cross-reference section that starts at a place of a file."""
-    if data[offset : offset + len(TABLE)] == TABLE:
-        return _Section(offset, is_table=True)
-    if OBJECT_START.match(data, offset) is not None:
-        return _Section(offset, is_table=False)
+    is_table = data[offset : offset + len(TABLE)] == TABLE
+    if is_table or OBJECT_START.match(data, offset) is not None:
+        return _Section(offset, is_table, _section_entries(data, offset, is_table=is_table))
     message = f"{path} has no cross-reference section where it says ({offset})"
     raise AppendError(message)
 
 
-def _section_entries(data: mmap.mmap, section: _Section) -> bytes:
+def _section_entries(data: mmap.mmap, offset: int, *, is_table: bool) -> bytes:
     """The entries of a cross-reference section, as they are in the file: those of its trailer, or of its stream."""
-    start = data.find(b"trailer", section.offset) if section.is_table else section.offset
-    end = data.find(b"startxref" if section.is_table else b"stream", start)
+    start = data.find(b"trailer", offset) if is_table else offset
+    end = data.find(b"startxref" if is_table else b"stream", start)
     return data[start:end]
 
 
@@ -304,7 +338,8 @@ def _body(key: ObjectId, item: pikepdf.Object, encryption: Encryption | None, *,
         if not is_new:
             message = f"the stream {key} of an encrypted PDF would change"
             raise AppendError(message)
-        entries, data = encryption.object(entries, key), encryption.stream(data, key)
+        is_file = entries.get("/Type") == pikepdf.Name.EmbeddedFile
+        entries, data = encryption.object(entries, key), encryption.stream(data, key, is_file=is_file)
     entries.Length = len(data)
     return entries.unparse() + b"\nstream\n" + data + b"\nendstream"
 

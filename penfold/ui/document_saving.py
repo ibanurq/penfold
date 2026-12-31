@@ -21,6 +21,7 @@ from gi.repository import Adw, Gdk, Gio, GLib, Gtk
 
 from penfold.document.saving import SavePlan, save
 from penfold.errors import FileChangedError, FileInUseError, SaveError
+from penfold.signing.aes_process import AesProcess
 from penfold.ui.dialogs.print_dialog import PenfoldPrintDialog
 from penfold.ui.dialogs.save_as_dialog import PenfoldSaveAsDialog
 from penfold.ui.file_dialogs import pdf_file_dialog
@@ -204,7 +205,8 @@ class DocumentSaving:
 
         def work() -> None:
             try:
-                failed = save(plan)
+                with AesProcess() as aes:
+                    failed = save(plan, aes)
             except FileInUseError as error:
                 logger.warning("Could not save %s: another program has it open", plan.target)
                 GLib.idle_add(finish, 0, error)

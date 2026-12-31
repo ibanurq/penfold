@@ -4,7 +4,7 @@ import hashlib
 import io
 import re
 import sys
-from collections.abc import Sequence
+from collections.abc import Collection, Sequence
 from pathlib import Path
 from typing import Literal
 
@@ -87,6 +87,49 @@ def write_by_hand(path: Path, objects: Sequence[str]) -> Path:
     written += b"".join(f"{offset:010d} 00000 n \n".encode() for offset in offsets)
     written += f"trailer\n<< /Size {size} /Root 1 0 R >>\nstartxref\n{table}\n%%EOF\n".encode()
     path.write_bytes(written)
+    return path
+
+
+def write_hybrid(path: Path, objects: Sequence[str], hidden: Collection[int]) -> Path:
+    """Write a PDF of these objects, as write_by_hand does, some of them hidden from old readers (ISO 32000-1, 7.5.8.4).
+
+    As some office programs do: a table that says that those are free, and behind it an update whose table names a
+    cross-reference stream too, that says they are compressed together.
+    """
+    count = len(objects) + 1
+    holder, section = count, count + 1
+    size = section + 1
+    out = bytearray(b"%PDF-1.5\n")
+    places = {}
+    for number, text in enumerate(objects, start=1):
+        if number not in hidden:
+            places[number] = len(out)
+            out += f"{number} 0 obj\n{text}\nendobj\n".encode()
+    first = len(out)
+    out += f"xref\n0 {size}\n".encode()
+    for number in range(size):
+        out += (f"{places[number]:010d} 00000 n \n" if number in places else "0000000000 65535 f \n").encode()
+    out += f"trailer\n<< /Size {size} /Root 1 0 R >>\nstartxref\n{first}\n%%EOF\n".encode()
+    held, numbers = b"", ""
+    for number in sorted(hidden):
+        numbers += f"{number} {len(held)} "
+        held += objects[number - 1].encode() + b"\n"
+    rows = {number: (2, holder, place) for place, number in enumerate(sorted(hidden))}
+    rows[holder] = (1, len(out), 0)
+    entries = f"/Type /ObjStm /N {len(hidden)} /First {len(numbers)} /Length {len(numbers) + len(held)}"
+    out += f"{holder} 0 obj\n<< {entries} >>\nstream\n{numbers}".encode() + held + b"\nendstream\nendobj\n"
+    rows[section] = (1, len(out), 0)
+    table = b"".join(
+        bytes([kind]) + place.to_bytes(4) + last.to_bytes(2) for _number, (kind, place, last) in sorted(rows.items())
+    )
+    index = " ".join(f"{number} 1" for number in sorted(rows))
+    entries = f"/Type /XRef /Size {size} /Root 1 0 R /W [1 4 2] /Index [{index}] /Length {len(table)}"
+    stream = len(out)
+    out += f"{section} 0 obj\n<< {entries} >>\nstream\n".encode() + table + b"\nendstream\nendobj\n"
+    last = len(out)
+    out += f"xref\n0 0\ntrailer\n<< /Size {size} /Root 1 0 R /Prev {first} /XRefStm {stream} >>\n".encode()
+    out += f"startxref\n{last}\n%%EOF\n".encode()
+    path.write_bytes(out)
     return path
 
 

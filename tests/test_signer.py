@@ -21,7 +21,8 @@ from penfold.errors import (
     SigningError,
     UnknownKeyError,
 )
-from penfold.signing import process, signer
+from penfold.signing import aes_process, process, signer
+from penfold.signing.aes_process import AesProcess
 from penfold.signing.cms import CmsSignature, is_good
 from penfold.signing.gnutls import Gnutls, GnutlsError, datum
 from penfold.signing.pkcs12 import open_certificate
@@ -288,6 +289,27 @@ def test_it_encrypts_what_goes_in_a_pdf_with_a_password(ana: Signer) -> None:
         with pytest.raises(SigningError, match="GNUTLS_E_"):
             ana.encrypt(*wrong)
     assert not ana.is_closed
+
+
+def test_without_a_certificate_the_process_only_starts_when_it_is_asked_to_encrypt(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """As saving does: most of what is saved needs none."""
+    started: list[SigningProcess] = []
+
+    def start() -> SigningProcess:
+        started.append(SigningProcess())
+        return started[-1]
+
+    monkeypatch.setattr(aes_process, "SigningProcess", start)
+    with AesProcess():
+        pass
+    assert started == []
+    key, first, data = bytes(range(32)), bytes(16), b"sixteen bytes..." * 2
+    with AesProcess() as aes:
+        assert [aes(key, first, data) for _time in range(2)] == [Gnutls().encrypted(key, first, data)] * 2
+        assert not started[0].has_ended
+    assert (len(started), started[0].has_ended) == (1, True)
 
 
 def test_once_closed_it_does_not_sign(ana: Signer, tmp_path: Path) -> None:

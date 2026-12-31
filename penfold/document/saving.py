@@ -39,6 +39,7 @@ from penfold.document.attachments import (
     tree_items,
 )
 from penfold.document.bookmarks import BOLD_FLAG, ITALIC_FLAG, Bookmark, OutlinePlace, View, outline_items
+from penfold.document.encryption import AesCbc
 from penfold.document.form_filling import fill_in, flatten_form
 from penfold.document.forms import (
     FieldValue,
@@ -162,10 +163,11 @@ class SavePlan:
         return cls(sources, target, tuple(pages), tuple(copy.deepcopy(bookmarks)), checkpoint)
 
 
-def save(plan: SavePlan) -> int:
+def save(plan: SavePlan, aes: AesCbc | None = None) -> int:
     """Write the document to its target file (in any thread); return how many form fields could not be written.
 
-    A field that fails does not stop the save.
+    A field that fails does not stop the save. What encrypts with AES is only needed to annotate a signed PDF with
+    passwords or permissions; any other is encrypted by pikepdf.
 
     Raises:
         FileInUseError: another program has the target open, and the system does not let it be replaced (Windows).
@@ -178,7 +180,7 @@ def save(plan: SavePlan) -> int:
             _copy(plan.verbatim, plan)
             return 0
         if plan.untouched is not None:
-            _save_signed(plan, plan.untouched)
+            _save_signed(plan, plan.untouched, aes)
             return 0
         opened = plan.sources[0]
         with pikepdf.open(opened.path, password=opened.password) as pdf, _OtherSources(plan.sources) as others:
@@ -238,7 +240,7 @@ def _put(plan: SavePlan, write: Callable[[Path], object]) -> None:
     put_in_place(plan.target, write, check)
 
 
-def _save_signed(plan: SavePlan, opened: Path) -> None:
+def _save_signed(plan: SavePlan, opened: Path, aes: AesCbc | None) -> None:
     """Write a signed PDF, as it was opened, with what changed in its annotations behind it; if nothing, only copy it.
 
     What is written is checked before it is put in place: all that was signed is there, and nothing but annotations is
@@ -248,12 +250,14 @@ def _save_signed(plan: SavePlan, opened: Path) -> None:
         _copy(opened, plan)
         return
 
+    password = plan.sources[0].password
+
     def write(temporary: Path) -> None:
         rewritten = append_changes(
-            opened, temporary, lambda pdf: _change_annotations(pdf, plan, dict(enumerate(pdf.pages)))
+            opened, temporary, lambda pdf: _change_annotations(pdf, plan, dict(enumerate(pdf.pages))), password, aes
         )
-        check_appended(opened, temporary)
-        check_only_annotations(opened, temporary, rewritten)
+        check_appended(opened, temporary, password)
+        check_only_annotations(opened, temporary, rewritten, password)
 
     _put(plan, write)
 

@@ -44,7 +44,7 @@ class Encryption:
             AppendError: it is encrypted in a way that is not known.
         """
         self._file_key, self._has_one_key = pdf.encryption.encryption_key, pdf.encryption.V >= FIRST_WITH_ONE_KEY
-        self._of_texts, self._of_streams = encryption_methods(pdf)
+        self._of_texts, self._of_streams, self._of_files = encryption_methods(pdf)
         self._aes = aes
 
     def object(self, item: pikepdf.Object, key: tuple[int, int]) -> pikepdf.Object:
@@ -64,9 +64,9 @@ class Encryption:
                 encrypted[place] = self.object(value, key)
         return encrypted
 
-    def stream(self, data: bytes, key: tuple[int, int]) -> bytes:
-        """The data of a stream encrypted, as it is written: compressed, if it is."""
-        return self._encrypted(data, key, self._of_streams)
+    def stream(self, data: bytes, key: tuple[int, int], *, is_file: bool) -> bytes:
+        """The data of a stream, compressed or not, encrypted; that of an attached file may be in another way."""
+        return self._encrypted(data, key, self._of_files if is_file else self._of_streams)
 
     def _encrypted(self, data: bytes, key: tuple[int, int], method: str) -> bytes:
         if method == NONE:
@@ -87,16 +87,16 @@ class Encryption:
         return hashlib.md5(self._file_key + of_object + mark, usedforsecurity=False).digest()[:size]
 
 
-def encryption_methods(pdf: pikepdf.Pdf) -> tuple[str, str]:
-    """With what the texts of an encrypted PDF are encrypted, and with what its streams.
+def encryption_methods(pdf: pikepdf.Pdf) -> tuple[str, str, str]:
+    """With what the texts of an encrypted PDF are encrypted, with what its streams, and with what its attached files.
 
     Raises:
         AppendError: with something that is not known.
     """
     found = pdf.encryption
     if found.V < FIRST_WITH_METHODS:
-        return RC4, RC4
-    methods = found.string_method.name, found.stream_method.name
+        return RC4, RC4, RC4
+    methods = found.string_method.name, found.stream_method.name, found.file_method.name
     for method in methods:
         if method not in (NONE, RC4, *AES_METHODS):
             message = f"encrypted in a way that is not known ({method})"

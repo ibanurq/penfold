@@ -410,7 +410,7 @@ def test_a_field_that_cannot_be_written_is_not_signed_without(
 ) -> None:
     document = opened(make_pdf(tmp_path / "contract.pdf"))
     document.execute(RotatePages(document, [0], 90))
-    monkeypatch.setattr(signed_copy, "save", lambda _plan: 2)
+    monkeypatch.setattr(signed_copy, "save", lambda _plan, _aes: 2)
     with pytest.raises(SigningError, match="2 form fields"):
         sign_document(SigningPlan.take(document, tmp_path / "signed.pdf"), signer)
     assert not (tmp_path / "signed.pdf").exists()
@@ -514,7 +514,8 @@ def test_a_document_with_a_password_is_signed_twice(  # noqa: PLR0913 (what it i
     once, twice = tmp_path / "once.pdf", tmp_path / "twice.pdf"
     sign_document(SigningPlan.take(opened(path, password), once, 3), signer)
     copy = opened(once, password)
-    assert (copy.signed, copy.can_be_signed, copy.permissions.annotate) == (True, True, False)
+    assert (copy.signed, copy.can_be_signed, copy.permissions.annotate) == (True, True, True)
+    copy.execute(AddAnnotations(copy, [rectangle()]))
     sign_document(SigningPlan.take(copy, twice), signer)
     assert once.read_bytes().startswith(path.read_bytes())
     assert twice.read_bytes().startswith(once.read_bytes())
@@ -523,6 +524,7 @@ def test_a_document_with_a_password_is_signed_twice(  # noqa: PLR0913 (what it i
     for each in (USER_PASSWORD, OWNER_PASSWORD):
         with pikepdf.open(twice, password=each) as pdf:
             assert (len(read_signatures(pdf)), signing_limit(pdf)) == (2, 3)
+            assert "/Square" in [str(item.Subtype) for item in pdf.pages[0].obj.Annots.as_list()]
             assert [str(field.T) for field in pdf.Root.AcroForm.Fields.as_list()] == ["Signature1", "Signature2"]
             assert (str(pdf.docinfo["/Title"]), str(pdf.Root.Lang)) == ("Contrato", "es-ES")
     if HAS_JUDGES:

@@ -11,10 +11,12 @@ from gi.repository import Gio
 from penfold import config
 from penfold.document.annotations import Kind, new_annotation
 from penfold.document.commands.annotations import AddAnnotations
+from penfold.signing.gnutls import Gnutls
 from tests.gtk_helpers import process_pending_events, wait_until
 from tests.sample_pdfs import allowing, make_pdf, make_signed_pdf
 from tests.sample_signatures import sign_pdf
 from tests.test_document_window import action_enabled, open_and_wait, window
+from tests.test_encryption import make_encrypted_pdf
 from tests.test_form_layer import ChosenFile
 from tests.test_page_editing import answer, unsaved_question
 
@@ -134,20 +136,37 @@ def test_what_those_who_signed_do_not_allow_is_said_and_off(
 @pytest.mark.parametrize(
     ("permissions", "allowed"), [(("modify_annotation", "modify_other"), True), (("print_highres",), False)]
 )
-def test_a_signed_pdf_with_permissions_can_only_be_signed(
+def test_a_signed_pdf_with_permissions_follows_them_too(
     permissions: tuple[str, ...], allowed: bool, window: "PenfoldWindow", tmp_path: Path, settings: Gio.Settings
 ) -> None:
-    """If its permissions let, or they are not respected; its annotations cannot be saved behind what was signed yet."""
-    path = sign_pdf(make_pdf(tmp_path / "signed.pdf"))
+    """It can be annotated and signed if its permissions let, or if they are not respected."""
+    path = make_pdf(tmp_path / "signed.pdf")
     with pikepdf.open(path, allow_overwriting_input=True) as pdf:
         pdf.save(path, encryption=pikepdf.Encryption(owner="owner", user="", allow=allowing(*permissions)))
+    sign_pdf(path, aes=Gnutls().encrypted)
     assert open_and_wait(window, path)
     for respecting in (True, False):
         settings.set_boolean("respect-permissions", respecting)
         process_pending_events()
-        can_be_signed = allowed or not respecting
-        assert window.signatures_banner.get_title() == (SIGNING if can_be_signed else NOTHING_ALLOWED)
-        assert (action_enabled(window, "annotate"), action_enabled(window, "sign")) == (False, can_be_signed)
+        can_change = allowed or not respecting
+        assert window.signatures_banner.get_title() == (SIGNED if can_change else NOTHING_ALLOWED)
+        assert enabled(window, ("annotate", "sign", "save")) == {can_change}
+
+
+def test_a_signed_pdf_with_a_password_is_annotated_and_saved_over(window: "PenfoldWindow", tmp_path: Path) -> None:
+    """What is added is encrypted too, in a process apart."""
+    path = make_encrypted_pdf(tmp_path / "secret.pdf", "AES, 256 bits", user="")
+    before = sign_pdf(path, aes=Gnutls().encrypted).read_bytes()
+    assert open_and_wait(window, path)
+    annotate(window)
+    window.activate_action("win.save", None)
+    saved(window)
+    after = path.read_bytes()
+    assert after.startswith(before)
+    assert b"A note" not in after
+    assert open_and_wait(window, path)
+    assert window.document is not None
+    assert [item.text for item in window.document.annotations] == ["A note"]
 
 
 def with_something_behind(path: Path) -> Path:

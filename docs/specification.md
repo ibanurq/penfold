@@ -1350,9 +1350,8 @@ rights some forms carry (a signature that lets other readers fill them in).
   signed field (`/Lock`, PDF 2.0) may say which changes are allowed. Of several, the strictest counts. If they allow
   nothing, or only filling in forms and signing, not even annotating is possible. Turning “Respect Permissions” off
   does not change any of this: a signature is not a permission, it is the proof of what was signed. Annotating follows
-  the PDF’s permissions too. It is not possible either in the few PDFs to which nothing can be added safely (damaged,
-  with both kinds of cross-reference sections in one, or over 4 GB), nor in those that are encrypted, with passwords or
-  permissions, which can only be signed again.
+  the PDF’s permissions too. It is not possible either in the few PDFs to which nothing can be added safely (damaged, or
+  over 4 GB).
 - **A banner** (`AdwBanner`) under the document header says so as soon as it opens, with a button, **View Signatures**,
   that shows the Signatures view of the side panel (and the panel, if it is hidden) and takes the banner away. A
   certificate in front of the title, always there, has the same text in its tooltip. The text is one of these:
@@ -1369,10 +1368,12 @@ rights some forms carry (a signature that lets other readers fill them in).
   “contract_annotated.pdf” (or “contract_annotated (2).pdf”, if it is taken).
 - **How it is saved** (`document/appending.py`): the file as it was opened, byte for byte, then the objects that changed
   (the annotations, their drawings and the lists of annotations of their pages) and a cross-reference section of the
-  same kind as the last one it had (ISO 32000-1, 7.5.6). The dates and the rest of the information stay as they were:
+  same kind as the last one it had (ISO 32000-1, 7.5.6). In a PDF with passwords or permissions, what is added is
+  encrypted as the rest (see “Signing”). The dates and the rest of the information stay as they were:
   other programs could take a new date for a change in what was signed. Before the file is put in place it is opened
   and checked (`document/signed_checks.py`): it starts with all that the original had, no object is different but those
-  of its annotations, and the fields and links on its pages are untouched. If anything else changed, it is not saved,
+  of its annotations, the fields and links on its pages are untouched, and the end of the file says the same of the
+  whole of it (its catalog, its information, its encryption, its identifier). If anything else changed, it is not saved,
   and it says so. Without changes, it is copied byte for byte. Penfold keeps a private copy of a signed PDF untouched
   for all this: the one it reads may be written again when it opens (a broken fast web view).
 - **What is deleted stays in the file.** An annotation that was in the PDF when it was opened is no longer shown once

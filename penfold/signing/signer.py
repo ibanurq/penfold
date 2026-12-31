@@ -24,6 +24,7 @@ from penfold.errors import (
     SigningError,
     UnknownKeyError,
 )
+from penfold.signing.aes_process import encrypted_by
 from penfold.signing.opened import Problem
 from penfold.signing.process import SigningProcess
 from penfold.signing.timestamp import AskServer, TimestampQuery
@@ -124,8 +125,7 @@ class Signer:
         Raises:
             SigningError: it could not be done.
         """
-        parts = {"key": key.hex(), "first": first.hex(), "data": data.hex()}
-        return bytes.fromhex(self._process.ask({"action": "encrypt", **parts}, SIGNING_WAIT)["encrypted"])
+        return encrypted_by(self._process, key, first, data)
 
     def close(self) -> None:
         """End the process, and the key with it; also while it signs, from another thread, which then fails."""

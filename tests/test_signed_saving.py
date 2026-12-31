@@ -29,17 +29,28 @@ from penfold.document.commands.annotations import (  # noqa: E402
 )
 from penfold.document.conversations import with_replies  # noqa: E402
 from penfold.document.document import OpenDocument  # noqa: E402
+from penfold.document.encryption import AesCbc  # noqa: E402
 from penfold.document.forms import signed_fields  # noqa: E402
 from penfold.document.image_files import image_from_file  # noqa: E402
 from penfold.document.reshaping import moved  # noqa: E402
 from penfold.document.saving import save  # noqa: E402
-from penfold.errors import SaveError  # noqa: E402
+from penfold.errors import PasswordRequiredError, SaveError  # noqa: E402
 from penfold.rendering.stamp_look import stamp_drawing  # noqa: E402
 from penfold.rendering.text_box import redrawn, text_box_pdf  # noqa: E402
-from tests.sample_pdfs import make_pdf, make_pdf_with_odd_annotations, syntax_problems, write_by_hand  # noqa: E402
+from tests.sample_pdfs import (  # noqa: E402
+    OWNER_PASSWORD,
+    USER_PASSWORD,
+    make_pdf,
+    make_pdf_with_odd_annotations,
+    syntax_problems,
+    write_by_hand,
+)
 from tests.sample_signatures import sign_pdf  # noqa: E402
 from tests.test_appending import KINDS  # noqa: E402
+from tests.test_encryption import ENCRYPTIONS, MODES, aes, make_encrypted_pdf  # noqa: E402
 from tests.test_image_files import picture, written  # noqa: E402
+
+__all__ = ["aes"]
 
 YELLOW, RED = (1.0, 0.9, 0.2), (0.8, 0.0, 0.0)
 A4_SIZE = (595.0, 842.0)
@@ -60,12 +71,12 @@ def simple(tmp_path: Path) -> Path:
 
 
 @pytest.fixture
-def opened() -> Iterator[Callable[[Path], OpenDocument]]:
-    """What opens documents, closed when the test ends."""
+def opened() -> Iterator[Callable[..., OpenDocument]]:
+    """What opens documents, with their password if they have one, closed when the test ends."""
     documents: list[OpenDocument] = []
 
-    def open_document(path: Path) -> OpenDocument:
-        documents.append(OpenDocument.open(path))
+    def open_document(path: Path, password: str = "") -> OpenDocument:
+        documents.append(OpenDocument.open(path, password))
         return documents[-1]
 
     yield open_document
@@ -73,15 +84,15 @@ def opened() -> Iterator[Callable[[Path], OpenDocument]]:
         document.close()
 
 
-Opener = Callable[[Path], OpenDocument]
+Opener = Callable[..., OpenDocument]
 
 
-def saved(document: OpenDocument, target: Path) -> Path:
+def saved(document: OpenDocument, target: Path, aes: AesCbc | None = None) -> Path:
     """Save a document to a file, whose signatures must all be there, as they were, and nothing must be wrong in it."""
-    save(document.save_plan(target))
-    original = document.sources.spans[0].path
+    save(document.save_plan(target), aes)
+    original, password = document.sources.spans[0].path, document.sources.spans[0].password
     assert target.read_bytes().startswith(original.read_bytes())
-    with pikepdf.open(original) as before, pikepdf.open(target) as after:
+    with pikepdf.open(original, password=password) as before, pikepdf.open(target, password=password) as after:
         _ = list(after.objects)
         assert after.get_warnings() == []
         assert syntax_problems(after) == []
@@ -291,6 +302,43 @@ def test_nothing_is_put_in_place_if_more_than_annotations_changed(
         save(document.save_plan(target))
     assert target.read_bytes() == b"what was there"
     assert sorted(path.name for path in tmp_path.iterdir()) == ["contract.pdf", "copy.pdf"]
+
+
+@pytest.mark.parametrize("password", [USER_PASSWORD, OWNER_PASSWORD])
+@pytest.mark.parametrize(("kind", "mode"), [(kind, mode) for kind in ENCRYPTIONS for mode in MODES])
+@pytest.mark.filterwarnings("ignore:Encryption R=5 is deprecated")
+def test_one_with_a_password_is_annotated_too(  # noqa: PLR0913 (what it is, and what opens and encrypts it)
+    kind: str, mode: str, password: str, *, tmp_path: Path, opened: Opener, aes: AesCbc
+) -> None:
+    """What is added goes encrypted as the rest: each type of annotation, those changed and those left."""
+    path = make_encrypted_pdf(tmp_path / "contract.pdf", kind, mode)
+    signed = sign_pdf(path, rect=(50, 50, 150, 100), password=password, aes=aes).read_bytes()
+
+    document = opened(path, password)
+    assert document.permissions.annotate
+    added = [*one_of_each(document, tmp_path), a_note("Señora, a secret")]
+    document.execute(AddAnnotations(document, added))
+    first = saved(document, tmp_path / "1.pdf", aes)
+    for text in ("a secret", "Some text", "Alex", "picture.png"):
+        assert text.encode() not in first.read_bytes()[len(signed) :]
+    document = opened(first, password)
+    assert kinds(document.annotations) == kinds(added)
+    note = next(item for item in document.annotations if item.text == "Señora, a secret")
+    document.execute(ChangeAnnotation(document, note, dataclasses.replace(managed_copy(note), text="Another")))
+    document.execute(DeleteAnnotations(document, [item for item in document.annotations if item.kind is Kind.STAMP]))
+    second = saved(document, tmp_path / "2.pdf", aes)
+    for each in (USER_PASSWORD, OWNER_PASSWORD):
+        document = opened(second, each)
+        assert kinds(document.annotations) == [kind for kind in kinds(added) if kind is not Kind.STAMP]
+        assert {"Another", "A note"} <= {item.text for item in document.annotations}
+        [attached] = [item.file for item in document.annotations if item.file is not None]
+        assert document.attachment_data(attached) == (tmp_path / "picture.png").read_bytes()
+        assert document.keeps_signed_file
+        version = document.open_signed_file(document.signatures[0])
+        assert version.sources.spans[0].path.read_bytes() == signed
+        version.close()
+    with pytest.raises(PasswordRequiredError):
+        OpenDocument.open(second)
 
 
 def run(*command: str | Path) -> subprocess.CompletedProcess[bytes]:

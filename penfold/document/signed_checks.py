@@ -20,19 +20,20 @@ from penfold.errors import AppendError
 NOT_CHANGED = frozenset({"Widget", "Link"})
 
 
-def check_only_annotations(opened: Path, written: Path, rewritten: frozenset[ObjectId]) -> None:
+def check_only_annotations(opened: Path, written: Path, rewritten: frozenset[ObjectId], password: str = "") -> None:
     """Make sure that nothing but the annotations of a signed PDF changed in what was written from it.
 
     Args:
         opened: the PDF as it was opened.
         written: the file written, with all of it and the changes behind (appending.append_changes).
         rewritten: the objects of the PDF written again.
+        password: what opens both, if they need it.
 
     Raises:
         AppendError: something else changed, or those who signed it do not allow changing its annotations.
         pikepdf.PdfError: a file cannot be read as a PDF.
     """
-    with open_as_it_is(opened) as before, open_as_it_is(written) as after:
+    with open_as_it_is(opened, password) as before, open_as_it_is(written, password) as after:
         if not allows_annotating(before):
             message = f"those who signed {opened} do not allow annotating it"
             raise AppendError(message)

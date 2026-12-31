@@ -1,7 +1,9 @@
 """Adding to a PDF with a password: what is added is encrypted as the rest, and read by Penfold and by others."""
 
+import hashlib
 import shutil
 import subprocess
+import zlib
 from collections.abc import Callable
 from pathlib import Path
 from typing import Literal
@@ -173,6 +175,25 @@ def test_a_pdf_that_only_encrypts_its_attached_files(tmp_path: Path, aes: AesCbc
     assert SECRET.encode("latin-1") in target.read_bytes()
     with pikepdf.open(target, password=USER_PASSWORD) as pdf:
         assert str(pdf.pages[0].obj.Annots[0].Contents) == SECRET
+
+
+def test_a_file_attached_to_one_is_encrypted_as_the_others(tmp_path: Path, aes: AesCbc) -> None:
+    """What is added goes plain, but not another file: whoever reads it takes it for encrypted."""
+    path = make_pdf_with_encrypted_attachment(tmp_path / "files.pdf", "notes.txt", b"Hello", USER_PASSWORD)
+    secret = b"What only the file says"
+
+    def attach(pdf: pikepdf.Pdf) -> None:
+        pdf.Root.Added = pdf.make_stream(secret, Type=pikepdf.Name.EmbeddedFile, Kept=pikepdf.String("Plain"))
+
+    target = tmp_path / "attached.pdf"
+    append_changes(path, target, attach, USER_PASSWORD, aes)
+    added = target.read_bytes()[path.stat().st_size :]
+    assert (zlib.compress(secret) in added, b"(Plain)" in added) == (False, True)
+    with pikepdf.open(target, password=USER_PASSWORD) as pdf:
+        number, generation = pdf.Root.Added.objgen
+        own = number.to_bytes(3, "little") + generation.to_bytes(2, "little")
+        key = hashlib.md5(pdf.encryption.encryption_key + own).digest()
+        assert zlib.decompress(rc4(key, pdf.Root.Added.read_raw_bytes())) == secret
 
 
 @pytest.mark.parametrize("what", [b"/StmF", b"/StrF"])

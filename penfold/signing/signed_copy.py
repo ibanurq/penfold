@@ -75,7 +75,7 @@ def sign_document(plan: SigningPlan, signer: Signer, ask: AskServer | None = Non
     try:
         with tempfile.TemporaryDirectory(prefix="penfold-") as folder:
             unsigned = Path(folder) / "unsigned.pdf"
-            _write_unsigned(plan, unsigned)
+            _write_unsigned(plan, unsigned, signer)
             put_in_place(target, lambda temporary: _write_signed(plan, unsigned, temporary, signer, ask))
     except SigningError:
         raise
@@ -84,7 +84,7 @@ def sign_document(plan: SigningPlan, signer: Signer, ask: AskServer | None = Non
         raise SigningError(str(target)) from error
 
 
-def _write_unsigned(plan: SigningPlan, unsigned: Path) -> None:
+def _write_unsigned(plan: SigningPlan, unsigned: Path, signer: Signer) -> None:
     """Write the document as it is going to be signed.
 
     One already signed keeps every byte, with its new annotations behind. Any other is only written again if it has
@@ -104,7 +104,7 @@ def _write_unsigned(plan: SigningPlan, unsigned: Path) -> None:
         if plan.is_as_opened and can_append(opened.path, opened.password):
             shutil.copyfile(opened.path, unsigned)
             return
-    failed = save(saving)
+    failed = save(saving, signer.encrypt)
     if failed:
         message = f"{failed} form fields could not be written"
         raise SigningError(message)

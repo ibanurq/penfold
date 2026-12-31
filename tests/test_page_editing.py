@@ -16,6 +16,7 @@ from tests.test_sidebar import open_and_wait
 if TYPE_CHECKING:
     from penfold.application import PenfoldApplication
     from penfold.document.document import OpenDocument
+    from penfold.document.encryption import AesCbc
     from penfold.document.saving import SavePlan
     from penfold.ui.window import PenfoldWindow
 
@@ -437,13 +438,13 @@ class HeldSave:
         for module in (document_saving, extraction, printing):
             monkeypatch.setattr(module, "save", self._held)
 
-    def _held(self, plan: "SavePlan") -> int:
+    def _held(self, plan: "SavePlan", aes: "AesCbc | None" = None) -> int:
         with self._lock:
             self.running += 1
             self.most_at_once = max(self.most_at_once, self.running)
         try:
             self.release.wait(10)
-            return self._save(plan)
+            return self._save(plan, aes)
         finally:
             with self._lock:
                 self.running -= 1

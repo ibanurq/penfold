@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: penfold\n"
 "Report-Msgid-Bugs-To: https://github.com/ibanurq/penfold/issues\n"
-"POT-Creation-Date: 2026-12-31 13:27+0100\n"
+"POT-Creation-Date: 2026-12-31 13:43+0100\n"
 "PO-Revision-Date: 2026-11-18 16:00+0100\n"
 "Last-Translator: ibanurq\n"
 "Language-Team: Spanish\n"
@@ -351,8 +351,8 @@ msgstr "Añadir páginas"
 #: penfold/ui/dialogs/preset_questions.py:31
 #: penfold/ui/dialogs/preset_questions.py:75
 #: penfold/ui/dialogs/protection_dialog.py:134
-#: penfold/ui/dialogs/text_question.py:72 penfold/ui/document_saving.py:429
-#: penfold/ui/document_saving.py:445 penfold/ui/extraction.py:95
+#: penfold/ui/dialogs/text_question.py:72 penfold/ui/document_saving.py:431
+#: penfold/ui/document_saving.py:447 penfold/ui/extraction.py:95
 #: penfold/ui/preferences_dialog.py:152
 msgid "_Cancel"
 msgstr "_Cancelar"
@@ -731,7 +731,7 @@ msgstr "Baja"
 msgid "Letters lose sharpness"
 msgstr "Las letras pierden nitidez"
 
-#: data/ui/dialogs/save_as_dialog.blp:8 penfold/ui/document_saving.py:145
+#: data/ui/dialogs/save_as_dialog.blp:8 penfold/ui/document_saving.py:146
 #: penfold/ui/signing.py:76
 msgid "Save As"
 msgstr "Guardar como"
@@ -881,11 +881,11 @@ msgstr "_Imprimir…"
 
 #: data/ui/document_header.blp:96 penfold/ui/attachment_editing.py:242
 #: penfold/ui/attachment_editing.py:261 penfold/ui/bookmark_editing.py:173
-#: penfold/ui/dialogs/preset_questions.py:32 penfold/ui/document_saving.py:431
+#: penfold/ui/dialogs/preset_questions.py:32 penfold/ui/document_saving.py:433
 msgid "_Save"
 msgstr "_Guardar"
 
-#: data/ui/document_header.blp:102 penfold/ui/document_saving.py:446
+#: data/ui/document_header.blp:102 penfold/ui/document_saving.py:448
 msgid "Save _As…"
 msgstr "Guardar _como…"
 
@@ -2500,15 +2500,15 @@ msgid_plural "Files merged: {count} pages"
 msgstr[0] "Archivos combinados: {count} página"
 msgstr[1] "Archivos combinados: {count} páginas"
 
-#: penfold/ui/document_saving.py:144
+#: penfold/ui/document_saving.py:145
 msgid "_flattened.pdf"
 msgstr "_aplanado.pdf"
 
-#: penfold/ui/document_saving.py:171
+#: penfold/ui/document_saving.py:172
 msgid "This PDF does not allow printing"
 msgstr "Este PDF no permite imprimir"
 
-#: penfold/ui/document_saving.py:237
+#: penfold/ui/document_saving.py:239
 #, python-brace-format
 msgid "The value of {count} form field could not be saved"
 msgid_plural "The values of {count} form fields could not be saved"
@@ -2516,21 +2516,21 @@ msgstr[0] "No se pudo guardar el valor de {count} campo del formulario"
 msgstr[1] "No se pudieron guardar los valores de {count} campos del formulario"
 
 #. An exported copy: the document keeps its file and its changes. A signed version goes on being one.
-#: penfold/ui/document_saving.py:252
+#: penfold/ui/document_saving.py:254
 #, python-brace-format
 msgid "Flattened copy saved as “{name}”"
 msgstr "Copia aplanada guardada como «{name}»"
 
-#: penfold/ui/document_saving.py:252
+#: penfold/ui/document_saving.py:254
 #, python-brace-format
 msgid "Signed version saved as “{name}”"
 msgstr "Versión firmada guardada como «{name}»"
 
-#: penfold/ui/document_saving.py:424
+#: penfold/ui/document_saving.py:426
 msgid "Save Changes?"
 msgstr "¿Guardar los cambios?"
 
-#: penfold/ui/document_saving.py:425
+#: penfold/ui/document_saving.py:427
 msgid ""
 "The document contains unsaved changes. If you don’t save them, they will be "
 "permanently lost."
@@ -2538,15 +2538,15 @@ msgstr ""
 "El documento contiene cambios sin guardar. Si no los guardas, se perderán "
 "permanentemente."
 
-#: penfold/ui/document_saving.py:430
+#: penfold/ui/document_saving.py:432
 msgid "_Discard"
 msgstr "_Descartar"
 
-#: penfold/ui/document_saving.py:440
+#: penfold/ui/document_saving.py:442
 msgid "Another program has changed the file"
 msgstr "Otro programa ha cambiado el archivo"
 
-#: penfold/ui/document_saving.py:441
+#: penfold/ui/document_saving.py:443
 msgid "So as not to lose those changes, save yours in a copy."
 msgstr "Para no perder esos cambios, guarda los tuyos en una copia."
 

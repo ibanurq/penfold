@@ -9,6 +9,7 @@ from pathlib import Path
 
 import pikepdf
 import pytest
+from gi.repository import Poppler
 
 from penfold.document import appending
 from penfold.document.appending import append_changes, can_append, check_appended
@@ -18,6 +19,7 @@ from tests.sample_pdfs import (
     make_pdf,
     make_pdf_with_password,
     write_by_hand,
+    write_hybrid,
 )
 
 CATALOG = "<< /Type /Catalog /Pages 2 0 R >>"
@@ -42,9 +44,18 @@ def written(path: Path, mode: pikepdf.ObjectStreamMode, *, linearized: bool) -> 
     return path
 
 
+def with_both(folder: Path) -> Path:
+    """A PDF of three pages with sections of both kinds (a hybrid): what its pages use is hidden from old readers."""
+    pages = [f"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources {number} 0 R >>" for number in (6, 7, 6)]
+    tree = "<< /Type /Pages /Kids [3 0 R 4 0 R 5 0 R] /Count 3 >>"
+    hidden = ["<< /ProcSet [/PDF] >>", "<< /ProcSet [/PDF /Text] >>"]
+    return write_hybrid(folder / "hybrid.pdf", [CATALOG, tree, *pages, *hidden], hidden={6, 7})
+
+
 KINDS: dict[str, Callable[[Path], Path]] = {
     "table": with_table,
     "streams": with_streams,
+    "both": with_both,
     "linearized table": lambda folder: with_table(folder, linearized=True),
     "linearized streams": lambda folder: with_streams(folder, linearized=True),
 }
@@ -106,13 +117,16 @@ def test_changes_go_behind_the_changes_before(opened: Path, tmp_path: Path) -> N
 
 
 def test_the_new_section_is_of_the_same_kind_as_the_last(tmp_path: Path) -> None:
-    for make, starts in ((with_table, rb"xref\n"), (with_streams, rb"\d+ 0 obj\n<<.*/Type /XRef")):
+    """Of both kinds, a table, which stands before what the sections before it say, and does not name another."""
+    table = rb"xref\n"
+    for make, starts in ((with_table, table), (with_streams, rb"\d+ 0 obj\n<<.*/Type /XRef"), (with_both, table)):
         target = tmp_path / "noted.pdf"
         append_changes(make(tmp_path), target, add_note("Hello"))
         data = target.read_bytes()
         last = re.search(rb"startxref\n(\d+)\n%%EOF\n\Z", data)
         assert last is not None
         assert re.match(starts, data[int(last[1]) :]) is not None
+        assert b"/XRefStm" not in data[int(last[1]) :]
 
 
 def test_nothing_changed_is_an_exact_copy(opened: Path, tmp_path: Path) -> None:
@@ -252,12 +266,13 @@ def with_a_password(folder: Path) -> Path:
     return make_pdf_with_password(folder / "encrypted.pdf")
 
 
-def hybrid(folder: Path) -> Path:
+def wrong_hybrid(folder: Path) -> Path:
+    """Its table names a cross-reference stream that is not there."""
     return by_hand(folder / "hybrid.pdf", end=b"/XRefStm 9 ")
 
 
-def hybrid_before(folder: Path) -> Path:
-    """A hybrid with changes behind, whose last section is a plain table: the one before is looked at too."""
+def wrong_hybrid_before(folder: Path) -> Path:
+    """One with changes behind, whose last section is a plain table: the one before counts too."""
     path = by_hand(folder / "plain.pdf")
     append_changes(path, folder / "behind.pdf", add_note("Hello"))
     data = (folder / "behind.pdf").read_bytes()
@@ -309,8 +324,8 @@ def wrongly_sized(folder: Path) -> Path:
     "make",
     [
         with_a_password,
-        hybrid,
-        hybrid_before,
+        wrong_hybrid,
+        wrong_hybrid_before,
         something_after_the_end,
         zeros_after_the_end,
         something_before_the_start,
@@ -392,6 +407,57 @@ def test_a_wrong_result_is_seen(wrong: str, tmp_path: Path) -> None:
     target.write_bytes(damaged[wrong]())
     with pytest.raises((AppendError, pikepdf.PdfError)):
         check_appended(path, target)
+
+
+END_WITH = b"/Info 2 0 R /ID [<aa> <bb>] /Extra 1 "
+
+
+@pytest.mark.parametrize(
+    ("said", "instead"),
+    [
+        (b"/Info", b"/Infx"),
+        (b"/ID", b"/IX"),
+        (b"<aa>", b"<ab>"),
+        (b"/Root 1", b"/Root 2"),
+        (b"/Root", b"/Roox"),
+        (b"/Extra", b"/Extrb"),
+        (b"/Extra 1", b"/XRefStm"),
+    ],
+)
+def test_an_end_that_does_not_say_what_it_did_of_the_whole_file_is_seen(
+    said: bytes, instead: bytes, tmp_path: Path
+) -> None:
+    """Readers take the last one: without /Info, the document has no title any more, and pikepdf says nothing."""
+    path, target = by_hand(tmp_path / "ended.pdf", end=END_WITH), tmp_path / "noted.pdf"
+    append_changes(path, target, add_note("Hello"))
+    check_appended(path, target)
+    data = target.read_bytes()
+    place = data.rindex(said)
+    assert place > path.stat().st_size
+    target.write_bytes(data[:place] + instead + data[place + len(said) :])
+    with pytest.raises((AppendError, pikepdf.PdfError)):
+        check_appended(path, target)
+
+
+def test_what_a_hybrid_hides_from_old_readers_is_changed_too(tmp_path: Path) -> None:
+    """Its table says that those objects are free; what is written behind says where they are now."""
+    note = "<< /Type /Annot /Subtype /Text /Rect [50 50 70 70] /Contents (Before) >>"
+    path = write_hybrid(tmp_path / "hybrid.pdf", [CATALOG, TREE, page_with("/Annots [4 0 R]"), note], hidden={3, 4})
+    assert notes(path) == ["Before"]
+
+    def change(pdf: pikepdf.Pdf) -> None:
+        pdf.pages[0].obj.Annots[0].Contents = pikepdf.String("After")
+        add_note("Hello")(pdf)
+
+    target, again = tmp_path / "noted.pdf", tmp_path / "again.pdf"
+    append_changes(path, target, change)
+    check_appended(path, target)
+    assert notes(target) == ["After", "Hello"]
+    append_changes(target, again, add_note("And another"))
+    check_appended(target, again)
+    assert notes(again) == ["After", "Hello", "And another"]
+    read = Poppler.Document.new_from_file(again.as_uri(), None).get_page(0).get_annot_mapping()
+    assert sorted(found.annot.get_contents() for found in read) == ["After", "And another", "Hello"]
 
 
 @pytest.mark.skipif(shutil.which("qpdf") is None, reason="qpdf is not installed")
