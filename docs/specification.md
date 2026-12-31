@@ -1407,8 +1407,9 @@ rights some forms carry (a signature that lets other readers fill them in).
     given; and the button **View Signed File**.
   - **Allowed Changes:** Annotate, Fill In Forms and Sign, each with a tick or a cross, of this signature alone. Without
     colors: they are not a judgement of the signature.
-  - **Certificate Details,** folded until asked for: Holder, Issued By (the organization, or else the name), Valid From and Valid Until (days),
-    Serial Number (hexadecimal pairs) and Certificate Fingerprint (SHA-256), in two lines of sixteen pairs.
+  - **Certificate Details,** in bold as the names of the groups, folded until asked for: Holder, Issued By (the
+    organization, or else the name), Valid From and Valid Until (days), Serial Number (hexadecimal pairs) and
+    Certificate Fingerprint (SHA-256), in two lines of sixteen pairs.
 
   Times are shown in the computer’s time zone, as in Properties, or as written when they cannot be in it. A row
   without a value is left out, and the certificate too if there is none that can be read. Nothing goes to the

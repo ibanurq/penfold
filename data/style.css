@@ -171,6 +171,11 @@ textview.form-field > text {
   box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 20%, transparent);
 }
 
+/* A group folded in a row, as the certificate of a signature: its name stands out as those of the other groups. */
+.folded-group row.header .title {
+  font-weight: bold;
+}
+
 /* How many pages or bookmarks are selected: floating at the bottom of the list, with the look of a toast. */
 .selection-counter {
   margin: 12px;

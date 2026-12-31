@@ -82,6 +82,7 @@ def _allowed_group(allowed: AllowedChanges) -> Adw.PreferencesGroup:
 def _certificate_group(certificate: Certificate) -> Adw.PreferencesGroup:
     """What the certificate says, folded."""
     details = Adw.ExpanderRow(title=_("Certificate Details"))
+    details.add_css_class("folded-group")
     for name, value in _certificate_rows(certificate):
         if value:
             details.add_row(property_row(name, value))

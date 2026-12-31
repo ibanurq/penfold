@@ -165,6 +165,7 @@ def test_a_click_on_a_signature_shows_what_it_says(window: "PenfoldWindow", tmp_
     assert certificate["Serial Number"] == "5A 3F 0C"
     [folded] = [row for row in descendants(dialog) if isinstance(row, Adw.ExpanderRow)]
     assert not folded.get_expanded()
+    assert folded.has_css_class("folded-group")
     first, second = certificate["Certificate Fingerprint (SHA-256)"].split("\n")
     assert first.endswith(":")
     assert len(first.split(":")) == 17

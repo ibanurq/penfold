@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: penfold\n"
 "Report-Msgid-Bugs-To: https://github.com/ibanurq/penfold/issues\n"
-"POT-Creation-Date: 2026-12-31 16:04+0100\n"
+"POT-Creation-Date: 2026-12-31 16:18+0100\n"
 "PO-Revision-Date: 2026-11-18 16:00+0100\n"
 "Last-Translator: ibanurq\n"
 "Language-Team: Spanish\n"
@@ -770,7 +770,7 @@ msgstr "Ca_mbiar"
 
 #. Translators: the signature carries no timestamp.
 #: data/ui/dialogs/sign_dialog.blp:88
-#: penfold/ui/dialogs/signature_dialog.py:123
+#: penfold/ui/dialogs/signature_dialog.py:124
 msgid "Timestamp"
 msgstr "Sello de tiempo"
 
@@ -827,7 +827,7 @@ msgstr "Añadir un servidor"
 #: data/ui/dialogs/timestamp_servers_page.blp:37
 #: penfold/ui/dialogs/preset_questions.py:23
 #: penfold/ui/dialogs/properties_dialog.py:235
-#: penfold/ui/dialogs/signature_dialog.py:130
+#: penfold/ui/dialogs/signature_dialog.py:131
 msgid "Name"
 msgstr "Nombre"
 
@@ -2419,12 +2419,12 @@ msgstr "Cambios permitidos"
 msgid "Certificate Details"
 msgstr "Datos del certificado"
 
-#: penfold/ui/dialogs/signature_dialog.py:97
+#: penfold/ui/dialogs/signature_dialog.py:98
 #, python-brace-format
 msgid "Signature of {name}"
 msgstr "Firma de {name}"
 
-#: penfold/ui/dialogs/signature_dialog.py:106
+#: penfold/ui/dialogs/signature_dialog.py:107
 msgid ""
 "The details included in the signature are shown, but whether it is valid is "
 "not checked. To verify it, use a validation tool."
@@ -2432,57 +2432,57 @@ msgstr ""
 "Se muestran los datos incluidos en la firma, pero no se comprueba si es "
 "válida. Para verificarla, utiliza una herramienta de validación."
 
-#: penfold/ui/dialogs/signature_dialog.py:109
+#: penfold/ui/dialogs/signature_dialog.py:110
 msgid "Signature not verified"
 msgstr "Firma no verificada"
 
-#: penfold/ui/dialogs/signature_dialog.py:123
+#: penfold/ui/dialogs/signature_dialog.py:124
 msgctxt "timestamp"
 msgid "None"
 msgstr "No lleva"
 
-#: penfold/ui/dialogs/signature_dialog.py:126
+#: penfold/ui/dialogs/signature_dialog.py:127
 msgid "Date and Time According to the Timestamp"
 msgstr "Fecha y hora según el sello de tiempo"
 
-#: penfold/ui/dialogs/signature_dialog.py:127
+#: penfold/ui/dialogs/signature_dialog.py:128
 msgid "Timestamp Issued By"
 msgstr "Sello de tiempo emitido por"
 
 #. Translators: the time a signature says it was made, by the clock of the program (or web service) that made it.
-#: penfold/ui/dialogs/signature_dialog.py:132
+#: penfold/ui/dialogs/signature_dialog.py:133
 msgid "Date and Time According to the Program It Was Signed With"
 msgstr "Fecha y hora según el programa con el que se firmó"
 
-#: penfold/ui/dialogs/signature_dialog.py:134
+#: penfold/ui/dialogs/signature_dialog.py:135
 msgid "Reason"
 msgstr "Motivo"
 
-#: penfold/ui/dialogs/signature_dialog.py:135
+#: penfold/ui/dialogs/signature_dialog.py:136
 msgid "Location"
 msgstr "Lugar"
 
-#: penfold/ui/dialogs/signature_dialog.py:142
+#: penfold/ui/dialogs/signature_dialog.py:143
 msgid "Holder"
 msgstr "Titular"
 
-#: penfold/ui/dialogs/signature_dialog.py:143
+#: penfold/ui/dialogs/signature_dialog.py:144
 msgid "Issued By"
 msgstr "Dado por"
 
-#: penfold/ui/dialogs/signature_dialog.py:144
+#: penfold/ui/dialogs/signature_dialog.py:145
 msgid "Valid From"
 msgstr "Válido desde"
 
-#: penfold/ui/dialogs/signature_dialog.py:145
+#: penfold/ui/dialogs/signature_dialog.py:146
 msgid "Valid Until"
 msgstr "Válido hasta"
 
-#: penfold/ui/dialogs/signature_dialog.py:146
+#: penfold/ui/dialogs/signature_dialog.py:147
 msgid "Serial Number"
 msgstr "Número de serie"
 
-#: penfold/ui/dialogs/signature_dialog.py:147
+#: penfold/ui/dialogs/signature_dialog.py:148
 msgid "Certificate Fingerprint (SHA-256)"
 msgstr "Huella del certificado (SHA-256)"
 
