@@ -20,6 +20,7 @@ SHOW_ANNOTATION_BAR_KEY = "show-annotation-bar"
 RESPECT_PERMISSIONS_KEY = "respect-permissions"
 RESPECT_INITIAL_VIEW_KEY = "respect-initial-view"
 OPEN_IN_NEW_WINDOWS_KEY = "open-in-new-windows"
+INVALIDATE_SIGNATURES_KEY = "allow-invalidating-signatures"
 REMEMBER_POSITION_KEY = "remember-position"
 OPEN_LAST_DOCUMENT_KEY = "open-last-document"
 
@@ -48,6 +49,7 @@ class PenfoldPreferencesDialog(Adw.PreferencesDialog):
     permissions_row: Adw.SwitchRow = Gtk.Template.Child()
     initial_view_row: Adw.SwitchRow = Gtk.Template.Child()
     new_windows_row: Adw.SwitchRow = Gtk.Template.Child()
+    invalidate_signatures_row: Adw.SwitchRow = Gtk.Template.Child()
     pages_row: Adw.ComboRow = Gtk.Template.Child()
     images_row: Adw.ComboRow = Gtk.Template.Child()
     history_group: Adw.PreferencesGroup = Gtk.Template.Child()
@@ -74,6 +76,9 @@ class PenfoldPreferencesDialog(Adw.PreferencesDialog):
         self._settings.bind(RESPECT_PERMISSIONS_KEY, self.permissions_row, "active", Gio.SettingsBindFlags.DEFAULT)
         self._settings.bind(RESPECT_INITIAL_VIEW_KEY, self.initial_view_row, "active", Gio.SettingsBindFlags.DEFAULT)
         self._settings.bind(OPEN_IN_NEW_WINDOWS_KEY, self.new_windows_row, "active", Gio.SettingsBindFlags.DEFAULT)
+        self._settings.bind(
+            INVALIDATE_SIGNATURES_KEY, self.invalidate_signatures_row, "active", Gio.SettingsBindFlags.DEFAULT
+        )
         self._bind_choice(self.pages_row, PAGES_KEY, SHOWN_PAGE_LOOKS)
         self._bind_choice(self.images_row, IMAGES_KEY, ImageLook)
         self._history = recent_documents(self._settings)

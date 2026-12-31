@@ -25,11 +25,18 @@ if TYPE_CHECKING:
 
 __all__ = ["window"]
 
-SIGNED = "Document with digital signatures"
-ANNOTATING_AND_SIGNING = "Document with digital signatures. Annotating and signing are allowed"
-ONLY_ANNOTATING = "Document with digital signatures. Only annotating is allowed"
-SIGNING = "Document with digital signatures. Signing is allowed"
-NOTHING_ALLOWED = "Document with digital signatures. Changes are not allowed"
+SIGNED = "Digitally signed document"
+# What the tooltip of its icon says that the signature allows, and what Preferences do.
+ALLOWS = "The signature allows these changes:\n\n"
+ALL_ALLOWED = f"{ALLOWS}• Annotate\n• Fill In Forms\n• Sign"
+ONLY_ANNOTATING = f"{ALLOWS}• Annotate"
+FILLING_IN = f"{ALLOWS}• Fill In Forms\n• Sign"
+NOTHING_ALLOWED = "The signature does not allow changing the document."
+LETTING_BOOKMARKS = "In Preferences, you can allow adding bookmarks."
+LETTING_BOTH = "In Preferences, you can allow adding annotations and/or bookmarks."
+LET_BOOKMARKS = "As set in Preferences, you can add bookmarks, but the signature will be invalidated."
+LET_BOTH = "As set in Preferences, you can add annotations and/or bookmarks, but the signature will be invalidated."
+CANNOT_CHANGE = "The document cannot be changed because of its internal structure."
 # What changes the document but its annotations; with signatures, all of it is greyed out.
 CHANGING = ("add-pages", "add-bookmark", "add-attachments", "protection")
 # What leaves the document as it is.
@@ -42,6 +49,7 @@ def settings() -> Iterator[Gio.Settings]:
     settings = Gio.Settings(schema_id=config.APP_ID)
     yield settings
     settings.reset("respect-permissions")
+    settings.reset("allow-invalidating-signatures")
     process_pending_events()
 
 
@@ -101,18 +109,25 @@ def test_a_signed_pdf_says_so_on_top_and_only_lets_annotate(window: "PenfoldWind
     assert enabled(window, ("annotate", "save")) == {True}
     assert not window.document_header.protected_icon.get_visible()
     icon = window.document_header.signature_icon
-    assert (icon.get_visible(), icon.get_tooltip_text()) == (True, SIGNED)
+    assert (icon.get_visible(), icon.get_tooltip_text()) == (True, f"{ALL_ALLOWED}\n\n{LETTING_BOOKMARKS}")
 
 
-# How each is made, what is said of it, and whether it can be annotated and signed.
+# How each is made, what its icon says that it allows, and whether it can be annotated and signed.
 LIMITED: dict[str, tuple[Callable[[Path], Path], str, bool, bool]] = {
-    "for annotating": (lambda path: sign_pdf(path, certification=3), ANNOTATING_AND_SIGNING, True, True),
+    "for all": (sign_pdf, ALL_ALLOWED, True, True),
+    "for annotating": (lambda path: sign_pdf(path, certification=3), ALL_ALLOWED, True, True),
     "for annotating, with its fields locked": (lambda path: sign_pdf(path, lock=3), ONLY_ANNOTATING, True, False),
-    "for filling in forms": (lambda path: sign_pdf(path, certification=2), SIGNING, False, True),
+    "for filling in forms": (lambda path: sign_pdf(path, certification=2), FILLING_IN, False, True),
     "for nothing": (lambda path: sign_pdf(path, certification=1), NOTHING_ALLOWED, False, False),
     "for nothing, with its fields locked": (lambda path: sign_pdf(path, lock=1), NOTHING_ALLOWED, False, False),
-    "not as it should be": (lambda path: with_something_behind(sign_pdf(path)), NOTHING_ALLOWED, False, False),
+    "not as it should be": (lambda path: with_something_behind(sign_pdf(path)), CANNOT_CHANGE, False, False),
 }
+
+
+def said(window: "PenfoldWindow") -> str | None:
+    """What the icon says, under which the banner always says the same."""
+    assert window.signatures_banner.get_title() == SIGNED
+    return window.document_header.signature_icon.get_tooltip_text()
 
 
 @pytest.mark.parametrize("case", LIMITED)
@@ -120,17 +135,80 @@ def test_what_those_who_signed_do_not_allow_is_said_and_off(
     case: str, window: "PenfoldWindow", tmp_path: Path, settings: Gio.Settings
 ) -> None:
     """Ignoring the permissions of PDFs does not change it."""
-    make, notice, annotating, signing = LIMITED[case]
+    make, allowed, annotating, signing = LIMITED[case]
     assert open_and_wait(window, make(make_pdf(tmp_path / "signed.pdf")))
+    letting = LETTING_BOOKMARKS if annotating else LETTING_BOTH
     for respecting in (True, False):
         settings.set_boolean("respect-permissions", respecting)
         process_pending_events()
-        assert window.signatures_banner.get_title() == notice
-        assert window.document_header.signature_icon.get_tooltip_text() == notice
+        assert said(window) == (allowed if allowed == CANNOT_CHANGE else f"{allowed}\n\n{letting}")
         assert (action_enabled(window, "annotate"), action_enabled(window, "sign")) == (annotating, signing)
         assert enabled(window, CHANGING) == {False}
         assert enabled(window, KEPT) == {True}
         assert action_enabled(window, "save") == annotating
+
+
+@pytest.mark.parametrize("case", LIMITED)
+def test_preferences_let_annotate_and_change_the_bookmarks_at_once(
+    case: str, window: "PenfoldWindow", tmp_path: Path, settings: Gio.Settings
+) -> None:
+    """Whatever those who signed say, but to one that cannot be added to; signing goes on as they say."""
+    make, allowed, annotating, signing = LIMITED[case]
+    let = allowed != CANNOT_CHANGE
+    assert open_and_wait(window, make(make_pdf(tmp_path / "signed.pdf")))
+    before = said(window)
+    settings.set_boolean("allow-invalidating-signatures", True)
+    process_pending_events()
+    ending = LET_BOOKMARKS if annotating else LET_BOTH
+    assert said(window) == (f"{allowed}\n\n{ending}" if let else CANNOT_CHANGE)
+    assert enabled(window, ("annotate", "add-bookmark", "save")) == {let}
+    assert enabled(window, ("add-pages", "add-attachments", "protection")) == {False}
+    assert action_enabled(window, "sign") == signing
+    settings.set_boolean("allow-invalidating-signatures", False)
+    process_pending_events()
+    assert said(window) == before
+    assert (action_enabled(window, "annotate"), action_enabled(window, "add-bookmark")) == (annotating, False)
+
+
+def test_of_several_signatures_it_says_what_all_allow(
+    window: "PenfoldWindow", tmp_path: Path, settings: Gio.Settings
+) -> None:
+    path = make_pdf(tmp_path / "signed.pdf")
+    sign_pdf(path, "First", certification=2)
+    assert open_and_wait(window, sign_pdf(path, "Second"))
+    allowed = "The signatures allow these changes:\n\n• Fill In Forms\n• Sign"
+    assert said(window) == f"{allowed}\n\n{LETTING_BOTH}"
+    settings.set_boolean("allow-invalidating-signatures", True)
+    process_pending_events()
+    assert said(window) == f"{allowed}\n\n{LET_BOTH.replace('the signature will', 'the signatures will')}"
+    assert open_and_wait(window, sign_pdf(path, "Third", lock=1))
+    nothing = "The signatures do not allow changing the document."
+    assert (said(window) or "").startswith(f"{nothing}\n\nAs set in Preferences, ")
+
+
+def test_what_is_changed_despite_the_signature_is_saved_over_it_also_once_it_is_not_let(
+    window: "PenfoldWindow", tmp_path: Path, settings: Gio.Settings
+) -> None:
+    """Opened with the option on; its signed file can still be got back."""
+    settings.set_boolean("allow-invalidating-signatures", True)
+    path = sign_pdf(make_pdf(tmp_path / "contract.pdf", page_count=2), certification=1)
+    before = path.read_bytes()
+    assert open_and_wait(window, path)
+    annotate(window)
+    window.bookmark_editing.add("Señora", 1)
+    settings.set_boolean("allow-invalidating-signatures", False)
+    process_pending_events()
+    assert enabled(window, ("annotate", "add-bookmark")) == {False}
+    assert action_enabled(window, "save")
+    window.activate_action("win.save", None)
+    saved(window)
+    assert path.read_bytes().startswith(before)
+    assert open_and_wait(window, path)
+    document = window.document
+    assert document is not None
+    assert [bookmark.title for bookmark in document.bookmarks] == ["Señora"]
+    assert [item.text for item in document.annotations] == ["A note"]
+    assert document.keeps_signed_file
 
 
 @pytest.mark.parametrize(
@@ -139,7 +217,7 @@ def test_what_those_who_signed_do_not_allow_is_said_and_off(
 def test_a_signed_pdf_with_permissions_follows_them_too(
     permissions: tuple[str, ...], allowed: bool, window: "PenfoldWindow", tmp_path: Path, settings: Gio.Settings
 ) -> None:
-    """It can be annotated and signed if its permissions let, or if they are not respected."""
+    """It can be annotated and signed if its permissions let, or if they are not respected; its icon does not say it."""
     path = make_pdf(tmp_path / "signed.pdf")
     with pikepdf.open(path, allow_overwriting_input=True) as pdf:
         pdf.save(path, encryption=pikepdf.Encryption(owner="owner", user="", allow=allowing(*permissions)))
@@ -149,7 +227,7 @@ def test_a_signed_pdf_with_permissions_follows_them_too(
         settings.set_boolean("respect-permissions", respecting)
         process_pending_events()
         can_change = allowed or not respecting
-        assert window.signatures_banner.get_title() == (SIGNED if can_change else NOTHING_ALLOWED)
+        assert said(window) == f"{ALL_ALLOWED}\n\n{LETTING_BOOKMARKS}"
         assert enabled(window, ("annotate", "sign", "save")) == {can_change}
 
 
@@ -189,15 +267,15 @@ def test_seeing_the_signatures_takes_the_banner_away_and_leaves_the_icon(
 ) -> None:
     assert open_and_wait(window, contract)
     icon = window.document_header.signature_icon
+    told = said(window)
     window.signatures_banner.emit("button-clicked")
     process_pending_events()
     assert not window.signatures_banner.get_revealed()
-    assert (icon.get_visible(), icon.get_tooltip_text()) == (True, SIGNED)
+    assert (icon.get_visible(), icon.get_tooltip_text()) == (True, told)
     # Opened again, it is said again.
     assert open_and_wait(window, contract)
     assert window.signatures_banner.get_revealed()
-    assert window.signatures_banner.get_title() == SIGNED
-    assert (icon.get_visible(), icon.get_tooltip_text()) == (True, SIGNED)
+    assert said(window) == told
 
 
 # Saving.

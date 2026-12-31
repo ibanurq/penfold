@@ -180,7 +180,7 @@ def test_two_pages_one_pair_at_a_time_shows_pairs_fitted_whole(window: "PenfoldW
 def test_a_pdf_that_denies_something_opens_without_a_notice(window: "PenfoldWindow", tmp_path: Path) -> None:
     path = make_pdf(tmp_path / "locked.pdf", passwords=("owner", ""))
     assert open_and_wait(window, path)
-    assert window.get_visible_dialog() is None  # The red lock says it.
+    assert window.get_visible_dialog() is None  # The lock says it.
 
 
 def test_a_failed_open_keeps_the_document_shown(window: "PenfoldWindow", book: Path, tmp_path: Path) -> None:

@@ -84,10 +84,10 @@ class BookmarkEditing:
     def update_actions(self) -> None:
         """Turn on what can be done with the bookmarks selected, and off the rest.
 
-        A PDF that does not allow assembling it does not let its bookmarks change.
+        Some PDFs do not let their bookmarks change (OpenDocument.can_edit_bookmarks).
         """
         document = self._document()
-        editable = document is not None and document.permissions.assemble
+        editable = document is not None and document.can_edit_bookmarks
         outline = document.bookmarks if editable and document is not None else []
         selected = self._view.selected_bookmarks() if editable else []
         for name, enabled in (

@@ -7,7 +7,7 @@ from gi.repository import Adw, Gtk
 from penfold import config
 from penfold.document.access_permissions import AccessPermissions
 from penfold.document.document import OpenDocument
-from penfold.ui.annotation_icons import LOCK_ICON
+from penfold.ui.annotation_icons import LOCK_ICON, OPEN_LOCK_ICON
 from penfold.ui.dialogs.protection_pages import permission_titles
 from penfold.ui.menus import attach_main_menu
 
@@ -17,9 +17,6 @@ from penfold.ui.signed_document import shown_file_name
 
 # In front of the title while the document has unsaved changes.
 UNSAVED_MARK = "• "
-# The lock in front of the title of a PDF with permissions that deny something: (icon, style class).
-RESPECTED_LOCK = (LOCK_ICON, "error")
-IGNORED_LOCK = ("changes-allow-symbolic", "dim-label")
 
 
 @Gtk.Template(resource_path=f"{config.RESOURCE_BASE_PATH}/ui/document_header.ui")
@@ -43,14 +40,11 @@ class PenfoldDocumentHeader(Adw.Bin):
         """Show the title of the PDF and, under it, the file name; without a title, only the file name.
 
         With unsaved changes, the title starts with "• ". A PDF with permissions that deny something has a lock in
-        front, whose tooltip says what they do not allow: red and closed while they are respected, gray and open while
-        they are ignored.
+        front, whose tooltip says what they do not allow: closed while they are respected, open while they are ignored.
         """
         ignored = document.ignores_permissions
         self.protected_icon.set_visible(document.denies_anything or ignored)
-        icon_name, style = IGNORED_LOCK if ignored else RESPECTED_LOCK
-        self.protected_icon.set_from_icon_name(icon_name)
-        self.protected_icon.set_css_classes([style])
+        self.protected_icon.set_from_icon_name(OPEN_LOCK_ICON if ignored else LOCK_ICON)
         self.protected_icon.set_tooltip_text(describe_denied_permissions(document.access_permissions, ignored=ignored))
         mark = UNSAVED_MARK if document.is_modified else ""
         if document.title:
@@ -60,10 +54,10 @@ class PenfoldDocumentHeader(Adw.Bin):
             self.title_widget.set_title(mark + shown_file_name(document))
             self.title_widget.set_subtitle("")
 
-    def show_signed(self, notice: str) -> None:
-        """Show an icon in front of the title of a signed PDF, whose tooltip is a notice; without one, hide it."""
-        self.signature_icon.set_visible(bool(notice))
-        self.signature_icon.set_tooltip_text(notice or None)
+    def show_signed(self, described: str) -> None:
+        """Show an icon in front of the title of a signed PDF, whose tooltip describes it; without that, hide it."""
+        self.signature_icon.set_visible(bool(described))
+        self.signature_icon.set_tooltip_text(described or None)
 
 
 def describe_denied_permissions(permissions: AccessPermissions, *, ignored: bool) -> str:

@@ -70,6 +70,13 @@ template $PenfoldPreferencesDialog: Adw.PreferencesDialog {
       Adw.SwitchRow new_windows_row {
         title: _("Open Them in New Windows");
       }
+
+      // Off, a signed PDF only changes as its signatures allow (signature_limits.py).
+      Adw.SwitchRow invalidate_signatures_row {
+        title: _("Allow Changes That Invalidate the Digital Signature");
+        // A sentence a line.
+        subtitle: _("Add bookmarks and/or annotate even if the signature does not allow it.\nThe signed file can be recovered from the signatures panel.");
+      }
     }
 
     // How the pages look in night mode, turned on and off in the main menu.

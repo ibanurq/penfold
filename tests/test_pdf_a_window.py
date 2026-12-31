@@ -209,7 +209,7 @@ def test_of_a_signed_one_only_the_signatures_are_told_and_its_changes_are_saved_
     assert open_and_wait(window, signed)
     assert not window.pdf_a_banner.get_revealed()
     assert (window.signatures_banner.get_revealed(), window.signatures_banner.get_title()) == (True, SIGNED)
-    assert window.document_header.signature_icon.get_tooltip_text() == SIGNED
+    assert "PDF/A" not in (window.document_header.signature_icon.get_tooltip_text() or "")
     annotate(window)
     assert action_enabled(window, "save")
     window.activate_action("win.save-shortcut", None)

@@ -115,10 +115,10 @@ def test_the_next_document_of_its_window_says_its_own(version: "PenfoldWindow", 
     assert open_and_wait(version, tmp_path / "contract.pdf")
     banner = version.signatures_banner
     assert (banner.get_title(), banner.get_button_label()) == (
-        "Document with digital signatures",
+        "Digitally signed document",
         "View Signatures",
     )
-    assert version.document_header.signature_icon.get_tooltip_text() == banner.get_title()
+    assert (version.document_header.signature_icon.get_tooltip_text() or "").startswith("The signature allows")
 
 
 def test_without_the_file_the_button_is_greyed_out_and_says_so(window: "PenfoldWindow", tmp_path: Path) -> None:

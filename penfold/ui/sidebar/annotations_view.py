@@ -95,7 +95,7 @@ class AnnotationItem(GObject.Object):
 
 
 class AnnotationRow(Gtk.Box):
-    """A row: the type's icon, "Page N" and a red lock if locked, the author on the right; under them, the text.
+    """A row: the type's icon, "Page N" and a lock if locked, the author on the right; under them, the text.
 
     The text is coloured as the annotation, and under it go how many replies its conversation has.
     """
@@ -138,7 +138,7 @@ class AnnotationRow(Gtk.Box):
         self.icon.set_from_icon_name(KIND_ICONS[kind])
 
     def show_lock(self, locked: bool) -> None:
-        """Show the red lock after "Page N", or not."""
+        """Show the lock after "Page N", or not."""
         self.lock.set_visible(locked)
 
     def show_replies(self, count: int) -> None:

@@ -24,7 +24,7 @@ from penfold.document.forms import is_dynamic_form  # noqa: E402
 from penfold.document.pdf_values import numbers  # noqa: E402
 from penfold.document.protection import Allowed, Protection  # noqa: E402
 from penfold.document.saving import save  # noqa: E402
-from penfold.document.signature_limits import allows_signing, signing_limit  # noqa: E402
+from penfold.document.signature_limits import allowed_changes, signing_limit  # noqa: E402
 from penfold.document.signatures import read_signatures  # noqa: E402
 from penfold.document.signed_file import signed_length  # noqa: E402
 from penfold.errors import InvalidTimestampError, NoTimestampAnswerError, SigningError  # noqa: E402
@@ -85,12 +85,15 @@ class _Stopped(datetime):
 
 def signed(document: OpenDocument, target: Path, signer: Signer, limit: int | None = None) -> Path:
     """Sign a document to a file, in which nothing must be wrong."""
+    source = document.sources.spans[0]
+    with pikepdf.open(source.path, password=source.password) as pdf:
+        had = signing_limit(pdf)
     sign_document(SigningPlan.take(document, target, limit), signer)
     with pikepdf.open(target) as pdf:
         _ = list(pdf.objects)
         assert pdf.get_warnings() == []
         assert syntax_problems(pdf) == []
-        assert signing_limit(pdf) == (limit if limit is not None else document.signing_limit)
+        assert signing_limit(pdf) == (limit if limit is not None else had)
         assert HOLDER in {each.certificate.holder for each in read_signatures(pdf) if each.certificate}
     return target
 
@@ -282,7 +285,7 @@ def test_who_locks_the_fields_does_not_let_sign_in_a_new_one(
 
     path = edited(sign_pdf(make_pdf(tmp_path / "locked.pdf")), lock)
     with pikepdf.open(path) as pdf:
-        assert allows_signing(pdf) == allowed
+        assert allowed_changes(pdf).sign == allowed
 
 
 @pytest.mark.parametrize(

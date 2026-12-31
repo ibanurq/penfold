@@ -58,6 +58,7 @@ code, with the system.
   - `notebook` (the Annotations view of the side panel), as `penfold-annotations-symbolic.svg`;
   - `filter` (Filter, in the Annotations view), as `penfold-filter-symbolic.svg`;
   - `certificate` (the Signatures view of the side panel, and its rows), as `penfold-certificate-symbolic.svg`;
+  - `padlock-open` (a PDF whose permissions are ignored), as `penfold-padlock-open-symbolic.svg`;
   - for the annotation types, in the annotation bar and the Annotations view, as `penfold-type-*-symbolic.svg`:
     `draw-rectangle` (rectangles), `draw-circle` (circles), `top-right-arrow` (arrows), `3d-box` (3D objects) and
     `drawing` (other types).

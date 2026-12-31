@@ -10,7 +10,8 @@ from penfold.document.annotations import Kind, new_annotation
 from penfold.document.commands.annotations import AddAnnotations
 from penfold.document.document import OpenDocument
 from penfold.document.saving import save
-from penfold.document.signature_limits import allows_annotating, signing_limit
+from penfold.document.signature_limits import AllowedChanges, allowed_changes, signing_limit
+from penfold.document.signatures import read_signatures
 from penfold.errors import SaveError
 from tests.sample_pdfs import make_pdf
 from tests.sample_signatures import sign_pdf
@@ -27,7 +28,7 @@ def limit(path: Path) -> int | None:
     """The limit read from a PDF, which must match whether it may be annotated."""
     with pikepdf.open(path) as pdf:
         found = signing_limit(pdf)
-        assert allows_annotating(pdf) == (found in {None, 3})
+        assert allowed_changes(pdf).annotate == (found in {None, 3})
         return found
 
 
@@ -53,6 +54,65 @@ def test_the_strictest_of_several_stands(plain: Path) -> None:
     assert limit(sign_pdf(plain, "Third", lock=2)) == 2
     assert limit(sign_pdf(plain, "Fourth", lock=3)) == 2
     assert limit(sign_pdf(plain, "Fifth", lock=1)) == 1
+
+
+NOTHING_ALLOWED = AllowedChanges(annotate=False, fill_forms=False, sign=False)
+FILLING_IN_ALLOWED = AllowedChanges(annotate=False, fill_forms=True, sign=True)
+ONLY_ANNOTATING_ALLOWED = AllowedChanges(annotate=True, fill_forms=False, sign=False)
+
+
+@pytest.mark.parametrize(
+    ("limits", "expected"),
+    [
+        ({}, AllowedChanges()),
+        ({"certification": 1}, NOTHING_ALLOWED),
+        ({"certification": 2}, FILLING_IN_ALLOWED),
+        ({"certification": 3}, AllowedChanges()),
+        # Its lock is of all the fields.
+        ({"lock": 1}, NOTHING_ALLOWED),
+        ({"lock": 2}, NOTHING_ALLOWED),
+        ({"lock": 3}, ONLY_ANNOTATING_ALLOWED),
+    ],
+)
+def test_what_a_signature_allows(plain: Path, limits: dict[str, Any], expected: AllowedChanges) -> None:
+    with pikepdf.open(sign_pdf(plain, **limits)) as pdf:
+        assert allowed_changes(pdf) == expected
+        assert [signature.allows for signature in read_signatures(pdf)] == [expected]
+
+
+@pytest.mark.parametrize(
+    ("locked", "expected"),
+    [
+        ("All", ONLY_ANNOTATING_ALLOWED),
+        ("Exclude", AllowedChanges(annotate=True, fill_forms=True, sign=False)),
+        ("Include", AllowedChanges()),
+    ],
+)
+def test_what_locking_the_fields_allows(plain: Path, locked: str, expected: AllowedChanges) -> None:
+    lock = f"field.Lock = pikepdf.Dictionary(Action=pikepdf.Name.{locked}, Fields=pikepdf.Array())"
+    with pikepdf.open(edited(sign_pdf(plain), lock)) as pdf:
+        assert allowed_changes(pdf) == expected
+        assert [signature.allows for signature in read_signatures(pdf)] == [expected]
+
+
+def test_of_several_signatures_each_says_its_own_and_all_stand(plain: Path) -> None:
+    sign_pdf(plain, "First", certification=3)
+    sign_pdf(plain, "Second", lock=3)
+    with pikepdf.open(sign_pdf(plain, "Third")) as pdf:
+        assert allowed_changes(pdf) == ONLY_ANNOTATING_ALLOWED
+        assert [signature.allows for signature in read_signatures(pdf)] == [
+            AllowedChanges(),
+            ONLY_ANNOTATING_ALLOWED,
+            AllowedChanges(),
+        ]
+
+
+def test_the_catalog_says_which_signature_certifies(plain: Path) -> None:
+    """Without the reference that says its level, it is that of a certification that says none."""
+    sign_pdf(sign_pdf(plain, "First", certification=3), "Second")
+    with pikepdf.open(edited(plain, "del signature.Reference")) as pdf:
+        assert allowed_changes(pdf) == FILLING_IN_ALLOWED
+        assert [signature.allows for signature in read_signatures(pdf)] == [FILLING_IN_ALLOWED, AllowedChanges()]
 
 
 def edited(path: Path, code: str) -> Path:
@@ -98,7 +158,7 @@ def test_a_lock_that_is_not_as_it_should_be(plain: Path, code: str, expected: in
 
 @pytest.mark.parametrize("limits", [{"certification": 1}, {"certification": 2}, {"lock": 1}, {"lock": 2}])
 def test_nothing_is_saved_against_those_who_signed(plain: Path, tmp_path: Path, limits: dict[str, Any]) -> None:
-    """Whatever a tool lets do by mistake; without changes, it is saved as it is."""
+    """Whatever a tool lets do by mistake, unless Preferences let; without changes, it is saved as it is."""
     document = OpenDocument.open(sign_pdf(plain, **limits))
     copy = tmp_path / "copy.pdf"
     save(document.save_plan(copy))
@@ -107,6 +167,11 @@ def test_nothing_is_saved_against_those_who_signed(plain: Path, tmp_path: Path, 
     with pytest.raises(SaveError):
         save(document.save_plan(copy))
     assert copy.read_bytes() == plain.read_bytes()
+    document.let_invalidate_signatures(True)
+    save(document.save_plan(copy))
+    assert copy.read_bytes().startswith(plain.read_bytes())
+    with pikepdf.open(copy) as pdf:
+        assert len(pdf.pages[0].obj.Annots) == 2
     document.close()
 
 

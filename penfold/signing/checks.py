@@ -4,13 +4,13 @@ Signing only adds a signature field to the first page of the PDF. Nothing else m
 be signed: neither its pages, nor its other fields and annotations, nor the signatures it had, nor what they allow.
 """
 
-import copy
 from collections.abc import Iterator
 from pathlib import Path
 
 import pikepdf
 
 from penfold.document.appending import ObjectId, open_as_it_is
+from penfold.document.pdf_values import written_without
 from penfold.document.signature_limits import signing_limit
 from penfold.document.signatures import read_signatures
 from penfold.document.signed_file import signed_length
@@ -102,15 +102,7 @@ def _array(holder: pikepdf.Object, entry: str) -> pikepdf.Object:
 
 def _is_same_but(old: pikepdf.Object, new: pikepdf.Object, entries: frozenset[str]) -> bool:
     """Whether two dictionaries are written the same but for some of their entries."""
-    return _without(old, entries) == _without(new, entries)
-
-
-def _without(dictionary: pikepdf.Object, entries: frozenset[str]) -> bytes:
-    kept = copy.copy(dictionary)
-    for entry in entries:
-        if entry in kept:
-            del kept[entry]
-    return kept.unparse(resolved=True)
+    return written_without(old, entries) == written_without(new, entries)
 
 
 def _has_one_more(old: pikepdf.Object, new: pikepdf.Object) -> bool:

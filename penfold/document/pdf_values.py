@@ -1,6 +1,8 @@
 """Plain values of a PDF (numbers, text, dates) that annotations, attachments and form fields share."""
 
+import copy
 import re
+from collections.abc import Collection
 from datetime import UTC, datetime, timedelta, timezone
 
 import pikepdf
@@ -74,6 +76,15 @@ def date(value: object) -> datetime | None:
 def name(value: object) -> str:
     """Return a PDF name without its slash ("OpenArrow"), or "" if it is not a name."""
     return str(value)[1:] if isinstance(value, pikepdf.Name) else ""
+
+
+def written_without(dictionary: pikepdf.Object, entries: Collection[str]) -> bytes:
+    """A dictionary as it is written, but for some of its entries: what is an object apart in it, by its number."""
+    kept = copy.copy(dictionary)
+    for entry in entries:
+        if entry in kept:
+            del kept[entry]
+    return kept.unparse(resolved=True)
 
 
 def pdf_date(moment: datetime | None) -> pikepdf.String:

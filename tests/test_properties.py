@@ -192,12 +192,17 @@ def descendants(widget: Gtk.Widget) -> list[Gtk.Widget]:
 
 
 def property_rows(dialog: Adw.PreferencesDialog) -> dict[str, dict[str, str]]:
-    """The rows of a dialogue, as name and value, by the title of their group."""
+    """The rows of a dialogue, as name and value, by the title of their group, or of the row they are folded in."""
     groups: dict[str, dict[str, str]] = {}
     for group in descendants(dialog):
         if isinstance(group, Adw.PreferencesGroup):
             rows = [row for row in descendants(group) if isinstance(row, Adw.ActionRow)]
             groups[group.get_title()] = {row.get_title(): row.get_subtitle() or "" for row in rows}
+        elif isinstance(group, Adw.ExpanderRow):
+            # Its own title is a row inside it too.
+            rows = [row for row in descendants(group) if isinstance(row, Adw.ActionRow)]
+            title = group.get_title()
+            groups[title] = {row.get_title(): row.get_subtitle() or "" for row in rows if row.get_title() != title}
     return groups
 
 

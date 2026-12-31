@@ -67,6 +67,15 @@ def title_from_text(text: str) -> str:
     return title if len(title) <= MAX_TITLE_FROM_TEXT else title[:MAX_TITLE_FROM_TEXT] + "…"
 
 
+def is_same_outline(one: list[Bookmark], other: list[Bookmark]) -> bool:
+    """Whether two outlines have the same bookmarks, leaving aside which are unfolded: seeing them changes it too."""
+    return len(one) == len(other) and all(
+        replace(mine, is_open=False, children=[]) == replace(theirs, is_open=False, children=[])
+        and is_same_outline(mine.children, theirs.children)
+        for mine, theirs in zip(one, other, strict=True)
+    )
+
+
 def topmost(bookmarks: list[Bookmark], chosen: Iterable[Bookmark]) -> list[Bookmark]:
     """Return those of the chosen bookmarks of an outline that are not under another chosen one, in outline order.
 

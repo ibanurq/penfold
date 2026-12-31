@@ -543,9 +543,9 @@ class BookmarksView(Gtk.Box):
     ) -> Gdk.ContentProvider | None:
         """Drag the bookmarks selected if the row is one of them (without those under another); otherwise its own.
 
-        A PDF that does not allow assembling it does not let its bookmarks move.
+        Some PDFs do not let their bookmarks change (OpenDocument.can_edit_bookmarks).
         """
-        if row.bookmark is None or self.document is None or not self.document.permissions.assemble:
+        if row.bookmark is None or self.document is None or not self.document.can_edit_bookmarks:
             return None
         selected = self.selected_bookmarks()
         if any(bookmark is row.bookmark for bookmark in selected):

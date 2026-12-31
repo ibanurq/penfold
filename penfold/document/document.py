@@ -23,7 +23,7 @@ from penfold.document.attachments import (
     specification,
     with_free_names,
 )
-from penfold.document.bookmarks import Bookmark, for_added_pages, leading_to, read_bookmarks
+from penfold.document.bookmarks import Bookmark, for_added_pages, is_same_outline, leading_to, read_bookmarks
 from penfold.document.conversations import folded_replies
 from penfold.document.fonts import FontSource
 from penfold.document.forms import FieldValue, FormField, is_dynamic_form, read_form_fields
@@ -44,7 +44,7 @@ from penfold.document.properties import (
 )
 from penfold.document.protection import Protection, read_protection
 from penfold.document.saving import SavePlan
-from penfold.document.signature_limits import allows_annotating, allows_signing, signing_limit
+from penfold.document.signature_limits import allowed_changes
 from penfold.document.signatures import Signature, read_signatures
 from penfold.document.signed_file import signed_length, write_signed_file
 from penfold.document.size_reduction import ReducePlan
@@ -120,8 +120,9 @@ class OpenDocument:
         # Opened with the owner password: the PDF's permissions do not bind its owner.
         self.opened_by_owner = pdf.is_encrypted and pdf.owner_password_matched
         self._respects_permissions = True
-        # Signed: one of its fields holds a signature, so only its annotations may change (see permissions), which are
-        # saved behind what was signed. A merged document, built on a PDF of its own, never is.
+        # Signed: one of its fields holds a signature, so only its annotations may change (see permissions) and, if the
+        # user wants, its bookmarks (can_edit_bookmarks), which are saved behind what was signed. A merged document,
+        # built on a PDF of its own, never is.
         self.signed = source.signed
         self._untouched = source.untouched
         # What its file has, to save over it only while no other program changes it.
@@ -130,26 +131,24 @@ class OpenDocument:
         # none, and the document does not get it back, even if they are undone.
         self._read_pdf_a = source.pdf_a
         self.pdf_a = self._read_pdf_a
-        # The level of changes that those who signed it allow (signature_limits.py), if they say it.
-        self.signing_limit = signing_limit(pdf) if self.signed else None
-        # Known from the start, so that nobody annotates or signs a PDF that cannot be saved then.
-        annotating = allows_annotating(pdf)
-        signing = allows_signing(pdf) and not is_dynamic_form(pdf)
-        can_change = signed_version is None and (
-            not source.signed
-            or (
-                source.untouched is not None
-                and (annotating or signing)
-                and can_append(source.untouched, source.password)
-            )
+        # What those who signed it allow (signature_limits.py), and whether what they do not is let all the same, now or
+        # at some time since it was opened: what was done then is still saved.
+        self.allowed_by_signers = allowed_changes(pdf)
+        self.can_invalidate_signatures = False
+        self.could_invalidate_signatures = False
+        # Known from the start, so that nobody changes or signs a PDF that cannot be saved then. The signed version of
+        # another is only to be read.
+        self.can_be_changed = signed_version is None and (
+            not source.signed or (source.untouched is not None and can_append(source.untouched, source.password))
         )
-        self._can_be_annotated = annotating and can_change
-        self._can_be_signed = signing and can_change
+        self._is_dynamic_form = is_dynamic_form(pdf)
         # Whether a signed PDF was already saved in a file chosen for it, which is then no longer the original.
         self.saved_in_copy = False
         # What its signatures say, in the order they were made, unchecked (signatures.py).
         self.signatures: list[Signature] = read_signatures(pdf)
+        # Its bookmarks, as they are now and as they were read (edits replace the list).
         self.bookmarks: list[Bookmark] = read_bookmarks(pdf)
+        self._read_bookmarks = self.bookmarks
         self.annotations: list[Annotation] = read_annotations(pdf)
         # The annotations of the source PDFs as they were read, by page and origin, to know which were removed.
         self._read_annotations = _by_origin(self.annotations)
@@ -307,12 +306,14 @@ class OpenDocument:
 
         The PDF's user access permissions while they are respected; everything once they are not, or if the PDF was
         opened with its owner password. In a signed PDF only the annotations may change, whatever its permissions say,
-        and not even them if those who signed it do not allow it or it cannot be saved without breaking its signatures;
-        it may be printed and its text copied, if they allow it (and its pages extracted: see can_extract).
+        and not even them if it cannot be added to, or if those who signed it do not allow it and the user does not go
+        on despite them; it may be printed and its text copied, if they allow it (and its pages extracted: see
+        can_extract). Its bookmarks are told apart (can_edit_bookmarks).
         """
         granted = self._granted
         if self.signed:
-            annotate = granted.annotate and self._can_be_annotated
+            let = self.allowed_by_signers.annotate or self.can_invalidate_signatures
+            annotate = granted.annotate and self.can_be_changed and let
             return replace(granted, fill_forms=False, annotate=annotate, assemble=False, modify=False)
         return granted
 
@@ -322,6 +323,16 @@ class OpenDocument:
         if self.opened_by_owner or not self._respects_permissions:
             return AccessPermissions()
         return self.access_permissions
+
+    @property
+    def can_edit_bookmarks(self) -> bool:
+        """Whether the bookmarks may change: its permissions allow it with assembling the document.
+
+        No signature allows it: those of a signed PDF may change only if the user goes on despite its signatures.
+        """
+        if self.signed:
+            return self._granted.assemble and self.can_be_changed and self.can_invalidate_signatures
+        return self.permissions.assemble
 
     @property
     def can_extract(self) -> bool:
@@ -336,13 +347,15 @@ class OpenDocument:
     def can_be_signed(self) -> bool:
         """Whether a signed copy of the document can be made (penfold/signing/).
 
-        Not if those who signed it before do not allow it, or it cannot be done without breaking their signatures; nor
-        if it is damaged or its form is drawn by the program that opens it (forms.is_dynamic_form), as what others see
-        would not be what was signed; nor if its permissions do not allow adding a signature field, which takes both
-        that of annotating and that of changing the rest (ISO 32000-1, table 22).
+        Not if those who signed it before do not allow it, whatever Preferences let, or it cannot be done without
+        breaking their signatures; nor if it is damaged or its form is drawn by the program that opens it
+        (forms.is_dynamic_form), as what others see would not be what was signed; nor if its permissions do not allow
+        adding a signature field, which takes both that of annotating and that of changing the rest (ISO 32000-1,
+        table 22).
         """
         granted = self._granted
-        return self._can_be_signed and not self._is_damaged and granted.annotate and granted.modify
+        can_be_signed = self.can_be_changed and self.allowed_by_signers.sign and not self._is_dynamic_form
+        return can_be_signed and not self._is_damaged and granted.annotate and granted.modify
 
     @property
     def is_as_opened(self) -> bool:
@@ -356,6 +369,16 @@ class OpenDocument:
         """Follow the PDF's user access permissions, or ignore them ("Respect Permissions")."""
         if respect != self._respects_permissions:
             self._respects_permissions = respect
+            self._notify(Change.PERMISSIONS)
+
+    def let_invalidate_signatures(self, let: bool) -> None:
+        """Let a signed PDF change as those who signed it do not allow, or not ("Allow Changes That Invalidate…").
+
+        What was already done stays, and is saved.
+        """
+        if let != self.can_invalidate_signatures:
+            self.can_invalidate_signatures = let
+            self.could_invalidate_signatures = True
             self._notify(Change.PERMISSIONS)
 
     @property
@@ -733,8 +756,9 @@ class OpenDocument:
         own: XMP metadata that cannot be read is kept as it is (properties.settle_metadata).
 
         A PDF with permissions is saved too, keeping them: its tools only make the changes it allows. A signed PDF is
-        saved as it was opened, byte for byte, with what changed in its annotations behind it: writing it again breaks
-        its signatures. It keeps its date: other programs may take a new one for a change in what was signed.
+        saved as it was opened, byte for byte, with what changed in its annotations and its bookmarks behind it: writing
+        it again breaks its signatures. It keeps its date: other programs may take a new one for a change in what was
+        signed.
 
         One that declares itself as PDF/A is copied byte for byte while it has no changes; with them, or flattened, the
         file no longer declares it.
@@ -756,7 +780,12 @@ class OpenDocument:
             leaves=KnownFile(),
         )
         if self.signed:
-            return replace(self._with_annotation_edits(plan), untouched=self._untouched)
+            return replace(
+                self._with_annotation_edits(plan),
+                untouched=self._untouched,
+                changes_bookmarks=not is_same_outline(self.bookmarks, self._read_bookmarks),
+                despite_signers=self.could_invalidate_signatures,
+            )
         keeps_pdf_a = self.is_as_opened and not flatten
         return replace(
             self._with_annotation_edits(plan),

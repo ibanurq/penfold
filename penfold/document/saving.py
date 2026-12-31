@@ -6,11 +6,11 @@ it was. The result is written to a temporary file next to the target, checked, a
 so a failure never damages the file that was there. The file of the document itself is only replaced if no other program
 changed it since it was read or last saved (known_file.py).
 
-A signed PDF, whose signatures writing it again would break, is copied byte for byte instead, and its annotations, all
-that may change in it, are written behind (appending.py). One that declares itself as PDF/A is copied byte for byte too
-if it has no changes; with them, the file written no longer declares it (pdf_a.py). Any other file written leaves out
-the signatures that come with the pages of a signed PDF (extracted, merged or added), which it would break; only
-printing keeps them, as they are drawn.
+A signed PDF, whose signatures writing it again would break, is copied byte for byte instead, and its annotations
+and its bookmarks, all that may change in it, are written behind (appending.py). One that declares itself as PDF/A is
+copied byte for byte too if it has no changes; with them, the file written no longer declares it (pdf_a.py). Any other
+file written leaves out the signatures that come with the pages of a signed PDF (extracted, merged or added), which it
+would break; only printing keeps them, as they are drawn.
 
 Saving runs in a worker thread: the main thread takes a SavePlan, a copy of all it needs, and keeps working.
 """
@@ -62,7 +62,7 @@ from penfold.document.pdf_a import remove_pdf_a
 from penfold.document.pdf_values import number, numbers, pdf_date
 from penfold.document.properties import EditableInformation, settle_metadata, write_information
 from penfold.document.protection import Protection
-from penfold.document.signed_checks import check_only_annotations
+from penfold.document.signed_checks import check_allowed, check_only_annotations
 from penfold.document.sources import Spans, locate
 from penfold.errors import SaveError
 from penfold.system import files
@@ -107,7 +107,9 @@ class SavePlan:
         changed: the file written has changes of its own, not only a new date (an edited document, a flattened copy,
             pages extracted): XMP metadata that cannot be read is then made again (properties.settle_metadata).
         untouched: a signed PDF as it was opened: saving copies it byte for byte, and writes behind it only what changed
-            in its annotations.
+            in its annotations and, if they did, its bookmarks.
+        changes_bookmarks: the bookmarks of a signed PDF changed, and not only which are unfolded.
+        despite_signers: write what changed in a signed PDF even if those who signed it do not allow it.
         verbatim: a PDF as it was opened, which saving only copies byte for byte: one that declares itself as PDF/A, if
             it has no changes. Whoever needs it written (signing, reducing) takes it out of the plan.
         drops_pdf_a: the PDF opened declares itself as PDF/A, and the file written must not.
@@ -140,6 +142,8 @@ class SavePlan:
     modified: datetime | None = None
     changed: bool = False
     untouched: Path | None = None
+    changes_bookmarks: bool = False
+    despite_signers: bool = False
     verbatim: Path | None = None
     drops_pdf_a: bool = False
     keeps_signatures: bool = False
@@ -241,23 +245,29 @@ def _put(plan: SavePlan, write: Callable[[Path], object]) -> None:
 
 
 def _save_signed(plan: SavePlan, opened: Path, aes: AesCbc | None) -> None:
-    """Write a signed PDF, as it was opened, with what changed in its annotations behind it; if nothing, only copy it.
+    """Write a signed PDF, as it was opened, with what changed in it behind; if nothing, only copy it.
 
-    What is written is checked before it is put in place: all that was signed is there, and nothing but annotations is
-    different.
+    Only its annotations and its bookmarks may change. What is written is checked before it is put in place: all that
+    was signed is there, and nothing else is different.
     """
-    if not (plan.annotations or plan.removed or plan.as_is):
+    if not (plan.annotations or plan.removed or plan.as_is or plan.changes_bookmarks):
         _copy(opened, plan)
         return
 
     password = plan.sources[0].password
 
+    def change(pdf: pikepdf.Pdf) -> None:
+        if not plan.despite_signers:
+            check_allowed(pdf, bookmarks=plan.changes_bookmarks)
+        placed = dict(enumerate(pdf.pages))
+        _change_annotations(pdf, plan, placed)
+        if plan.changes_bookmarks:
+            _write_outline(pdf, list(plan.bookmarks), placed)
+
     def write(temporary: Path) -> None:
-        rewritten = append_changes(
-            opened, temporary, lambda pdf: _change_annotations(pdf, plan, dict(enumerate(pdf.pages))), password, aes
-        )
+        rewritten = append_changes(opened, temporary, change, password, aes)
         check_appended(opened, temporary, password)
-        check_only_annotations(opened, temporary, rewritten, password)
+        check_only_annotations(opened, temporary, rewritten, password, bookmarks=plan.changes_bookmarks)
 
     _put(plan, write)
 

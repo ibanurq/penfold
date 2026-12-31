@@ -69,6 +69,10 @@
       <default>false</default>
       <summary>Whether a PDF chosen in a window with a document opens in a new window instead of replacing it</summary>
     </key>
+    <key name="allow-invalidating-signatures" type="b">
+      <default>false</default>
+      <summary>Whether a signed PDF may be annotated and its bookmarks changed even if that invalidates its signatures</summary>
+    </key>
     <key name="remember-position" type="b">
       <default>true</default>
       <summary>Whether each document opens where it was left, with the same zoom</summary>

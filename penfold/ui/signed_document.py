@@ -1,9 +1,10 @@
 """What a window says of a PDF that came signed or declares itself as PDF/A, and what is particular in saving it.
 
-A banner on top says what may be done with it as soon as it opens, and an icon in front of the title says the same, in
-its tooltip. "View Signatures" shows them in the side panel and takes the banner away; the icon stays. Its changes, only
-in its annotations, are saved over it, as the file signed can be got back from it: only if it cannot are they kept in
-another file, so that the one that came signed stays as it is. The copy made by signing is named here too.
+A banner on top says that it is signed as soon as it opens, and an icon in front of the title says what may be done with
+it, in its tooltip. "View Signatures" shows them in the side panel and takes the banner away; the icon stays. Its
+changes, only in its annotations and its bookmarks, are saved over it, as the file signed can be got back from it: only
+if it cannot are they kept in another file, so that the one that came signed stays as it is. The copy made by signing is
+named here too.
 
 "View Signed File", in the window of a signature, shows the file in which it was made, in another window and only to be
 read: its banner says whose signature it is, and Save As saves it as it was, byte for byte.
@@ -16,6 +17,7 @@ import re
 import threading
 from collections.abc import Callable
 from gettext import gettext as _
+from gettext import ngettext
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -23,6 +25,7 @@ from gi.repository import GLib
 
 from penfold.document.document import OpenDocument
 from penfold.document.names import free_name
+from penfold.document.signature_limits import AllowedChanges
 
 if TYPE_CHECKING:
     from penfold.ui.window import PenfoldWindow
@@ -46,18 +49,18 @@ class SignedNotice:
         self.update()
 
     def update(self) -> None:
-        """Say what may be done with the document now: its permissions may no longer be respected."""
+        """Say what may be done with the document now: Preferences may let more, or less."""
         document = self._window.document
         signed = document is not None and document.signed
-        notice = signed_notice(document) if document is not None and signed else ""
         is_version = document is not None and document.signed_version is not None
         banner = self._window.signatures_banner
-        if signed:  # Without a document, the banner keeps its text while it goes.
-            banner.set_title(notice)
+        if document is not None and signed:  # Without a document, the banner keeps its text while it goes.
+            banner.set_title(signed_notice(document))
             banner.set_button_label(None if is_version else _("View Signatures"))
         # That of a signed version stays: whoever reads it has to know what it is.
         banner.set_revealed(signed and (is_version or not self._seen))
-        self._window.document_header.show_signed(notice)
+        described = describe_signed(document) if document is not None and signed else ""
+        self._window.document_header.show_signed(described)
 
     def _on_signatures_viewed(self, _banner: object) -> None:
         self._seen = True
@@ -90,27 +93,66 @@ class PdfANotice:
 
 
 def signed_notice(document: OpenDocument) -> str:
-    """What may be done with a signed PDF, in a sentence; of a signed version of one, whose signature it is."""
+    """What the banner says of a signed PDF; of a signed version of one, whose signature it is."""
     if document.signed_version is not None:
         name = document.signed_version.name
         if not name:
             return _("Signed version, not verified. Read-only")
         return _("Version signed by {name}, not verified. Read-only").format(name=name)
-    can_be_annotated = document.permissions.annotate
-    if not can_be_annotated or document.signing_limit is not None:
-        return _limited_notice(can_be_annotated=can_be_annotated, can_be_signed=document.can_be_signed)
-    return _("Document with digital signatures")
+    return _("Digitally signed document")
 
 
-def _limited_notice(*, can_be_annotated: bool, can_be_signed: bool) -> str:
-    """What may be done with a signed PDF to which not everything that Penfold can do is allowed."""
-    if can_be_annotated and can_be_signed:
-        return _("Document with digital signatures. Annotating and signing are allowed")
-    if can_be_annotated:
-        return _("Document with digital signatures. Only annotating is allowed")
-    if can_be_signed:
-        return _("Document with digital signatures. Signing is allowed")
-    return _("Document with digital signatures. Changes are not allowed")
+def describe_signed(document: OpenDocument) -> str:
+    """What may be done with a signed PDF (the tooltip of its icon): what its signatures allow, and what Preferences do.
+
+    Of its passwords and permissions it says nothing: the lock next to it does.
+    """
+    if document.signed_version is not None:
+        return signed_notice(document)
+    if not document.can_be_changed:
+        return _("The document cannot be changed because of its internal structure.")
+    count = len(document.signatures)
+    allowed = [name for name, is_allowed in signed_changes(document.allowed_by_signers) if is_allowed]
+    ending = _what_preferences_let(document, count)
+    if not allowed:
+        nothing = ngettext(
+            "The signature does not allow changing the document.",
+            "The signatures do not allow changing the document.",
+            count,
+        )
+        return f"{nothing}\n\n{ending}"
+    heading = ngettext("The signature allows these changes:", "The signatures allow these changes:", count)
+    # An empty line on each side of the list, as in the tooltip of the lock.
+    return "\n".join([heading, "", *(f"• {name}" for name in allowed), "", ending])
+
+
+def signed_changes(allowed: AllowedChanges) -> list[tuple[str, bool]]:
+    """The name of each change that a signature may allow, and whether it does."""
+    return [
+        (_("Annotate"), allowed.annotate),
+        (_("Fill In Forms"), allowed.fill_forms),
+        # Translators: one of the changes that a digital signature may allow: adding another signature.
+        (_("Sign"), allowed.sign),
+    ]
+
+
+def _what_preferences_let(document: OpenDocument, count: int) -> str:
+    """What can be done despite the signatures of a PDF, as many as count, or could be if Preferences let."""
+    if not document.can_invalidate_signatures:
+        if document.allowed_by_signers.annotate:
+            return _("In Preferences, you can allow adding bookmarks.")
+        return _("In Preferences, you can allow adding annotations and/or bookmarks.")
+    if document.allowed_by_signers.annotate:
+        return ngettext(
+            "As set in Preferences, you can add bookmarks, but the signature will be invalidated.",
+            "As set in Preferences, you can add bookmarks, but the signatures will be invalidated.",
+            count,
+        )
+    return ngettext(
+        "As set in Preferences, you can add annotations and/or bookmarks, but the signature will be invalidated.",
+        "As set in Preferences, you can add annotations and/or bookmarks, but the signatures will be invalidated.",
+        count,
+    )
 
 
 def shown_file_name(document: OpenDocument) -> str:
@@ -176,7 +218,9 @@ def saves_over(document: OpenDocument, *, keeps_signed_file: bool) -> bool:
     """
     if not document.signed:
         return document.pdf_a is None
-    return document.permissions.annotate and (document.saved_in_copy or keeps_signed_file)
+    # What was done while Preferences let it is saved too once they no longer do.
+    could_change = document.permissions.annotate or document.can_edit_bookmarks or document.could_invalidate_signatures
+    return document.can_be_changed and could_change and (document.saved_in_copy or keeps_signed_file)
 
 
 def proposed_path(document: OpenDocument, *, apart: bool = False) -> Path:

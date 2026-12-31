@@ -34,7 +34,6 @@ from penfold.document.asn1 import (
     BUILT_3,
     GENERALIZED_TIME,
     INTEGER,
-    MAX_DEPTH,
     OCTET_STRING,
     PLAIN_0,
     SEQUENCE,
@@ -50,8 +49,9 @@ from penfold.document.asn1 import (
     time_of,
     unsigned,
 )
-from penfold.document.forms import signed_fields
+from penfold.document.forms import signature_dictionary, signed_fields
 from penfold.document.pdf_values import date, text
+from penfold.document.signature_limits import AllowedChanges, allowed_by
 
 # Object identifiers (OIDs) of what is read.
 SIGNED_DATA = "1.2.840.113549.1.7.2"  # RFC 5652, 5.1
@@ -167,6 +167,7 @@ class Signature:
         reason: why it was signed, as the signer wrote it.
         location: where it was signed, as the signer wrote it.
         certificate: the signer's certificate, if it comes with one that can be read.
+        allows: what it lets others do in the PDF afterwards (signature_limits.py).
         covered: the bytes of the file it covers; it is not part of what it says, so two are not told apart by it.
     """
 
@@ -176,6 +177,7 @@ class Signature:
     reason: str
     location: str
     certificate: Certificate | None
+    allows: AllowedChanges = dataclasses.field(default=AllowedChanges())
     covered: Covered = dataclasses.field(default=Covered(), repr=False, compare=False)
 
 
@@ -189,7 +191,7 @@ def read_signatures(pdf: pikepdf.Pdf) -> list[Signature]:
     for position, field in enumerate(signed_fields(pdf)):
         dictionary = signature_dictionary(field)
         if dictionary is not None:
-            signature = _read_signature(dictionary)
+            signature = dataclasses.replace(_read_signature(dictionary), allows=allowed_by(pdf, field))
             found.append((signature.covered.end, position, signature))
     found.sort(key=lambda entry: entry[:2])
     return [signature for _end, _position, signature in found]
@@ -203,19 +205,6 @@ def read_certificate(encoded: bytes) -> Certificate | None:
 def read_stamped(token: bytes) -> Stamped | None:
     """What a timestamp token says it is the timestamp of; None if it is not one as RFC 3161 asks."""
     return _optional(lambda: _stamped(_signed_data(parse(token))))
-
-
-def signature_dictionary(field: pikepdf.Dictionary) -> pikepdf.Dictionary | None:
-    """The signature dictionary of a field: its /V, or that of the nearest ancestor that has one (12.7.4.5)."""
-    node: object = field
-    for _ in range(MAX_DEPTH):
-        if not isinstance(node, pikepdf.Dictionary):
-            return None
-        value = node.get("/V")
-        if isinstance(value, pikepdf.Dictionary):
-            return value
-        node = node.get("/Parent")
-    return None
 
 
 def _read_covered(dictionary: pikepdf.Dictionary) -> Covered:

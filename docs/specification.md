@@ -462,7 +462,7 @@ What the four list views share:
   close it). All five are ticked by default.
 - The list has the five sections of the groups, each with a count (“Text Elements (2)”), sorted by page and position.
   Every annotation type the PDF has falls into one of them.
-- **Each row:** a small icon of the type on the left; “Page N” in bold, followed by a red lock for a locked annotation
+- **Each row:** a small icon of the type on the left; “Page N” in bold, followed by a lock for a locked annotation
   (see Replies, Locks), and the author on the right in gray (or “(External)” without one); under it, up to about four lines of its text, with a vertical bar in the annotation’s
   color. White or colorless annotations from other programs use orange `#c64600` for the bar, so it can be seen;
   images, which have no color, have no bar.
@@ -861,7 +861,7 @@ Preferences as `/T` (`Penfold` if it is empty). Text in `/Contents` is UTF-16.
   (Locked and LockedContents); on an annotation with a lock it is **Unlock**, which takes both away (ReadOnly is left
   as it is). Anyone may, as the standard has it. Each is one edit, without a toast, undone with Undo. One of another
   program keeps the drawing its program made: saving only changes its flags in its place.
-  A **red closed lock** (`changes-prevent-symbolic`, as that of a PDF whose permissions deny something) says why: in
+  A **closed lock** (`changes-prevent-symbolic`, as that of a PDF whose permissions deny something) says why: in
   the cards of the popover and of the Comment dialog, after the author of each comment or reply with a lock, and in
   the Annotations view, after “Page N” of an annotation with a lock, or of a comment with a lock in it or in any of
   its replies. A lock of the text alone shows it too. Nothing shows it on the pages, so as not to fill them with locks.
@@ -1314,11 +1314,12 @@ The standard calls what an encrypted PDF allows its **user access permissions**:
 annotating, assembling (changing pages), copying text, modifying.
 
 - **A PDF with permissions** (encrypted without an open password) opens without a notice. With “Respect Document
-  Permissions” on (the default), whatever it allows can be used and the rest is grayed out. A **red closed padlock** in
+  Permissions” on (the default), whatever it allows can be used and the rest is grayed out. A **closed padlock** in
   front of the title shows it; its tooltip says “This document does not allow:”, the names of what is not allowed as
   the switches of Protection and Initial View have them, in their order (1.7; printing in high quality is never
   named, as Penfold does not respect it), and “They can be ignored in Preferences.” With the option off, everything
-  is allowed, and a **gray open padlock** says the same, ending with “They have been ignored as set in Preferences.”
+  is allowed, and an **open padlock** says the same, ending with “They have been ignored as set in Preferences.” Both are in the
+  color of the text (1.9; they were red and gray).
 - **A PDF with an open password:** an alert “Protected Document” asks for it (“Opening “file.pdf” requires its
   password.”), with a password box that can show the text, and Cancel · Open (grayed out while the box is empty). A
   wrong password says “Incorrect password” in red and empties the box. The password is never remembered: it lives only
@@ -1352,14 +1353,25 @@ rights some forms carry (a signature that lets other readers fill them in).
   does not change any of this: a signature is not a permission, it is the proof of what was signed. Annotating follows
   the PDF’s permissions too. It is not possible either in the few PDFs to which nothing can be added safely (damaged, or
   over 4 GB).
+- **Allow Changes That Invalidate the Digital Signature** (Preferences, off by default) lets annotate whatever those who
+  signed say, and change the bookmarks, which no signature allows: the standard has no level that includes them. It is
+  for those who receive signed documents to read and mark, as the file that was signed can be got back. Everything else
+  stays as said here, and signing always follows those who signed. The bookmarks follow the PDF’s permission to assemble
+  it, as in any other. It applies at once, also to the documents open; turned off, what was already done stays, and is
+  saved. Folding a bookmark in the side panel is not a change of a signed PDF: nothing is written for it.
 - **A banner** (`AdwBanner`) under the document header says so as soon as it opens, with a button, **View Signatures**,
-  that shows the Signatures view of the side panel (and the panel, if it is hidden) and takes the banner away. A
-  certificate in front of the title, always there, has the same text in its tooltip. The text is one of these:
-  - “Document with digital signatures”;
-  - “Document with digital signatures. Annotating and signing are allowed”, if those who signed say so, or “Only
-    annotating is allowed”, if it cannot be signed;
-  - “Document with digital signatures. Signing is allowed”, if it cannot be annotated, or “Changes are not allowed”, if
-    it cannot be signed either.
+  that shows the Signatures view of the side panel (and the panel, if it is hidden) and takes the banner away. It
+  always says “Digitally signed document”.
+- **A certificate in front of the title**, always there, says in its tooltip what may be done, as the padlock of the
+  permissions does (each speaks of its own: a PDF may have both):
+  - “The signature allows these changes:” and a list with those that all its signatures allow: Annotate, Fill In Forms
+    (which Penfold does not do yet in a signed PDF) and Sign; without limits, the three. A signature that locks all the
+    fields of the form allows neither filling them in nor signing; one that locks all but some, does not allow signing.
+    If none is allowed, “The signature does not allow changing the document.” With several, “The signatures…”.
+  - Then, what Preferences could let: “In Preferences, you can allow adding annotations and/or bookmarks.” (or only
+    bookmarks, if annotating is allowed). With the option on, “As set in Preferences, you can add annotations and/or
+    bookmarks, but the signature will be invalidated.”
+  - If nothing can be added to the file, only “The document cannot be changed because of its internal structure.”
 - **Its changes are saved over it,** with Save, as those of any other PDF: the file that was signed stays whole inside,
   and **View Signed File** gives it back. If it cannot be got back (somebody changed or wrote again what was signed), the
   file is left as it came: Save is grayed out, and Ctrl+S, with changes, asks where to save them, as Save As…; from then
@@ -1367,12 +1379,14 @@ rights some forms carry (a signature that lets other readers fill them in).
   out in the background as the PDF opens, as it takes reading all of it. Save As…, with changes, proposes
   “contract_annotated.pdf” (or “contract_annotated (2).pdf”, if it is taken).
 - **How it is saved** (`document/appending.py`): the file as it was opened, byte for byte, then the objects that changed
-  (the annotations, their drawings and the lists of annotations of their pages) and a cross-reference section of the
+  (the annotations, their drawings and the lists of annotations of their pages; the catalog and the bookmarks, if they
+  changed) and a cross-reference section of the
   same kind as the last one it had (ISO 32000-1, 7.5.6). In a PDF with passwords or permissions, what is added is
   encrypted as the rest (see “Signing”). The dates and the rest of the information stay as they were:
   other programs could take a new date for a change in what was signed. Before the file is put in place it is opened
   and checked (`document/signed_checks.py`): it starts with all that the original had, no object is different but those
-  of its annotations, the fields and links on its pages are untouched, and the end of the file says the same of the
+  of its annotations, or its bookmarks if they changed (of the catalog, only `/Outlines`), the fields and links on its
+  pages are untouched, and the end of the file says the same of the
   whole of it (its catalog, its information, its encryption, its identifier). If anything else changed, it is not saved,
   and it says so. Without changes, it is copied byte for byte. Penfold keeps a private copy of a signed PDF untouched
   for all this: the one it reads may be written again when it opens (a broken fast web view).
@@ -1391,11 +1405,13 @@ rights some forms carry (a signature that lets other readers fill them in).
     signature, often a web service rather than the signer’s computer; Date and Time According to the Timestamp, and
     Timestamp Issued By (the holder of the certificate of the timestamp), or “Timestamp: None”; Reason and Location, if
     given; and the button **View Signed File**.
-  - **Certificate Details:** Holder, Issued By (the organization, or else the name), Valid From and Valid Until (days),
+  - **Allowed Changes:** Annotate, Fill In Forms and Sign, each with a tick or a cross, of this signature alone. Without
+    colors: they are not a judgement of the signature.
+  - **Certificate Details,** folded until asked for: Holder, Issued By (the organization, or else the name), Valid From and Valid Until (days),
     Serial Number (hexadecimal pairs) and Certificate Fingerprint (SHA-256), in two lines of sixteen pairs.
 
   Times are shown in the computer’s time zone, as in Properties, or as written when they cannot be in it. A row
-  without a value is left out, and the certificate group too if there is none that can be read. Nothing goes to the
+  without a value is left out, and the certificate too if there is none that can be read. Nothing goes to the
   network, and no list of trusted authorities is used.
 - **View Signed File** (`document/signed_file.py`) opens, in another window, the PDF as that signature left it: what was
   added later goes behind the bytes it covers, so the file up to there is the one that was signed. The window is only to
@@ -1681,7 +1697,10 @@ Main menu → Preferences (Ctrl+,): an `AdwPreferencesDialog`, one page, no OK o
 - **Annotations:** **Author**: the row is the entry itself, its title always small on top; empty, it shows “Penfold”
   as a hint, the name used when it is empty. **Show Annotation Bar at Start** (off by default).
 - **Documents:** **Respect Permissions** (on). **Respect Initial View** (1.6; off, with nothing under it): see
-  “Following the initial view”. **Open Them in New Windows** (1.3; off): see “Opening”.
+  “Following the initial view”. **Open Them in New Windows** (1.3; off): see “Opening”. **Allow Changes
+  That Invalidate the Digital Signature** (1.9; off), with a sentence a line under it, “Add bookmarks and/or annotate
+  even if the signature does not allow it.” and “The signed file can be recovered from the signatures panel.”: see
+  “Signed PDFs”.
 - **Night Mode** (1.2), with no explanation under it, two drop-down lists (`AdwComboRow`): **Pages**
   (Black or Dark Gray —the default—; not Sepia, for now) and **Images** (Same as Pages —the default—, Unchanged or Dimmed): how
   they look while night mode is on (it is turned on in the main menu); see “Light and dark style”.
@@ -1868,6 +1887,10 @@ what helps to look into a problem, in English:
   change that those who sign usually allow; any other could break the signatures, or look as if it did. It is saved over
   because the file that was signed can always be got back from it; when it cannot, the changes go to a copy. The files
   made from its pages leave its signatures out rather than carry a broken one.
+- **Bookmarks in a signed PDF, and annotating one that does not allow it, only by the user’s choice in Preferences:**
+  other programs will say that the signature is not valid. But who receives a report or a law signed, only to read it,
+  wants to mark it and does not mind; and as all goes behind what was signed, the signed file is still there. The icon
+  in front of the title says it, before and after.
 - **A PDF/A with changes no longer says it is one, and goes to a copy:** telling which changes break the standard takes
   checking the whole file against it, and a false declaration deceives whoever archives it. The file that came is the
   one to keep.

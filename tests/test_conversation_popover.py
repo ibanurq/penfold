@@ -173,22 +173,18 @@ def test_off_the_icon_nothing_opens(conversation_window: "PenfoldWindow") -> Non
     assert view.view_pointer.comment_at(*widget_point(conversation_window, 0, 250, 300)) is None
 
 
-def red_locks(root: Gtk.Widget) -> list[Gtk.Image]:
-    return [
-        widget
-        for widget in widgets(root)
-        if isinstance(widget, Gtk.Image) and widget.get_icon_name() == LOCK_ICON and widget.has_css_class("error")
-    ]
+def locks(root: Gtk.Widget) -> list[Gtk.Image]:
+    return [widget for widget in widgets(root) if isinstance(widget, Gtk.Image) and widget.get_icon_name() == LOCK_ICON]
 
 
-def test_a_message_with_a_lock_has_a_red_lock_after_its_author() -> None:
+def test_a_message_with_a_lock_shows_it_after_its_author() -> None:
     first = message("First")
     locked = replace(message("Locked", first, "Luis"), flags=LOCKED_FLAG)
     text_locked = replace(message("Its text locked", first), flags=LOCKED_CONTENTS_FLAG)
     content = conversation_content([(first, 0), (locked, 1), (text_locked, 1)])
     plain, held, text_held = cards(content)
-    assert (red_locks(plain), len(red_locks(held)), len(red_locks(text_held))) == ([], 1, 1)
-    (lock,) = red_locks(held)
+    assert (locks(plain), len(locks(held)), len(locks(text_held))) == ([], 1, 1)
+    (lock,) = locks(held)
     header = lock.get_parent()
     assert header is not None
     author = header.get_first_child()

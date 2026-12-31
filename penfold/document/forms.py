@@ -152,6 +152,19 @@ def signed_fields(pdf: pikepdf.Pdf) -> list[pikepdf.Dictionary]:
     return [node for node, inherited in _signature_fields(pdf) if isinstance(inherited.value, pikepdf.Dictionary)]
 
 
+def signature_dictionary(field: pikepdf.Dictionary) -> pikepdf.Dictionary | None:
+    """The signature dictionary of a field: its /V, or that of the nearest ancestor that has one (12.7.4.5)."""
+    node: object = field
+    for _ in range(MAX_DEPTH):
+        if not isinstance(node, pikepdf.Dictionary):
+            return None
+        value = node.get("/V")
+        if isinstance(value, pikepdf.Dictionary):
+            return value
+        node = node.get("/Parent")
+    return None
+
+
 def signature_fields(pdf: pikepdf.Pdf) -> list[pikepdf.Dictionary]:
     """Return the signature fields of a PDF's form, holding a signature or left to sign, in the order of the form."""
     return [node for node, _inherited in _signature_fields(pdf)]

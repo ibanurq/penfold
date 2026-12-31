@@ -43,8 +43,8 @@ template $PenfoldDocumentHeader: Adw.Bin {
     }
 
     // In a PDF with permissions that deny something, a lock in front of the title, saying what they do not allow:
-    // red and closed while they are respected, gray and open while they are ignored (PenfoldDocumentHeader).
-    // Before it, the icon of a signed PDF, saying the same as its banner (signed_document.py).
+    // closed while they are respected, open while they are ignored (PenfoldDocumentHeader).
+    // Before it, the icon of a signed PDF, saying what its signatures allow (signed_document.py).
     title-widget: Box {
       spacing: 8;
       halign: center;

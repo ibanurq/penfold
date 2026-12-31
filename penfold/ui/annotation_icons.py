@@ -16,8 +16,9 @@ from penfold.document.attachments import Attachment
 from penfold.document.stamps import STAMP_GROUPS
 
 SELECT_TEXT_ICON = "font-select-symbolic"
-# A closed lock: in red (the style class "error") for what is locked, as for a PDF whose permissions deny something.
+# A closed lock, for what is locked and for a PDF whose permissions deny something; an open one, while they are ignored.
 LOCK_ICON = "changes-prevent-symbolic"
+OPEN_LOCK_ICON = "penfold-padlock-open-symbolic"
 KIND_ICONS = {
     Kind.HIGHLIGHT: "penfold-type-highlight-symbolic",
     Kind.UNDERLINE: "format-text-underline-symbolic",
@@ -45,9 +46,8 @@ KIND_ICONS = {
 
 
 def lock_image() -> Gtk.Image:
-    """The red closed lock of a locked annotation, which says why what it keeps from being done is grayed out."""
+    """The closed lock of a locked annotation, which says why what it keeps from being done is grayed out."""
     image = Gtk.Image(icon_name=LOCK_ICON)
-    image.add_css_class("error")
     image.update_property([Gtk.AccessibleProperty.LABEL], [_("Locked")])
     return image
 

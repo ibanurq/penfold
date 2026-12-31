@@ -397,7 +397,7 @@ class Annotation:
 
     @property
     def has_lock(self) -> bool:
-        """Whether it has a lock: it is locked, or only its text is (LockedContents). The red lock shows it."""
+        """Whether it has a lock: it is locked, or only its text is (LockedContents). The closed lock shows it."""
         return bool(self.flags & (LOCKED_FLAG | LOCKED_CONTENTS_FLAG))
 
     @property

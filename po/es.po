@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: penfold\n"
 "Report-Msgid-Bugs-To: https://github.com/ibanurq/penfold/issues\n"
-"POT-Creation-Date: 2026-12-31 13:43+0100\n"
+"POT-Creation-Date: 2026-12-31 14:23+0100\n"
 "PO-Revision-Date: 2026-11-18 16:00+0100\n"
 "Last-Translator: ibanurq\n"
 "Language-Team: Spanish\n"
@@ -353,7 +353,7 @@ msgstr "Añadir páginas"
 #: penfold/ui/dialogs/protection_dialog.py:134
 #: penfold/ui/dialogs/text_question.py:72 penfold/ui/document_saving.py:431
 #: penfold/ui/document_saving.py:447 penfold/ui/extraction.py:95
-#: penfold/ui/preferences_dialog.py:152
+#: penfold/ui/preferences_dialog.py:157
 msgid "_Cancel"
 msgstr "_Cancelar"
 
@@ -369,7 +369,7 @@ msgstr "_Añadir"
 #: data/ui/dialogs/merge_dialog.blp:105
 #: data/ui/dialogs/recognize_text_dialog.blp:76
 #: data/ui/dialogs/recognize_text_dialog.blp:93
-#: data/ui/preferences_dialog.blp:81 data/ui/sidebar/sidebar.blp:47
+#: data/ui/preferences_dialog.blp:88 data/ui/sidebar/sidebar.blp:47
 #: penfold/ui/dialogs/properties_dialog.py:243
 #: penfold/ui/dialogs/protection_dialog.py:500
 #: penfold/ui/sidebar/pages_view.py:297
@@ -769,7 +769,8 @@ msgid "C_hange"
 msgstr "Ca_mbiar"
 
 #. Translators: the signature carries no timestamp.
-#: data/ui/dialogs/sign_dialog.blp:88 penfold/ui/dialogs/signature_dialog.py:90
+#: data/ui/dialogs/sign_dialog.blp:88
+#: penfold/ui/dialogs/signature_dialog.py:123
 msgid "Timestamp"
 msgstr "Sello de tiempo"
 
@@ -826,7 +827,7 @@ msgstr "Añadir un servidor"
 #: data/ui/dialogs/timestamp_servers_page.blp:37
 #: penfold/ui/dialogs/preset_questions.py:23
 #: penfold/ui/dialogs/properties_dialog.py:235
-#: penfold/ui/dialogs/signature_dialog.py:97
+#: penfold/ui/dialogs/signature_dialog.py:130
 msgid "Name"
 msgstr "Nombre"
 
@@ -851,6 +852,7 @@ msgid "Side Panel"
 msgstr "Panel lateral"
 
 #: data/ui/document_header.blp:20 penfold/ui/dialogs/protection_pages.py:23
+#: penfold/ui/signed_document.py:132
 msgid "Annotate"
 msgstr "Anotar"
 
@@ -999,58 +1001,71 @@ msgstr "Respetar la vista inicial"
 msgid "Open Them in New Windows"
 msgstr "Abrirlos en ventanas nuevas"
 
-#: data/ui/preferences_dialog.blp:77
+#: data/ui/preferences_dialog.blp:76
+msgid "Allow Changes That Invalidate the Digital Signature"
+msgstr "Permitir cambios que invalidan la firma digital"
+
+#. A sentence a line.
+#: data/ui/preferences_dialog.blp:78
+msgid ""
+"Add bookmarks and/or annotate even if the signature does not allow it.\n"
+"The signed file can be recovered from the signatures panel."
+msgstr ""
+"Añadir marcadores y/o anotar aunque la firma no lo permita.\n"
+"El archivo firmado se puede recuperar desde el panel de firmas."
+
+#: data/ui/preferences_dialog.blp:84
 msgid "Night Mode"
 msgstr "Modo nocturno"
 
-#: data/ui/preferences_dialog.blp:85
+#: data/ui/preferences_dialog.blp:92
 msgid "Black"
 msgstr "Negro"
 
-#: data/ui/preferences_dialog.blp:86
+#: data/ui/preferences_dialog.blp:93
 msgid "Dark Gray"
 msgstr "Gris oscuro"
 
-#: data/ui/preferences_dialog.blp:93 penfold/ui/file_dialogs.py:50
+#: data/ui/preferences_dialog.blp:100 penfold/ui/file_dialogs.py:50
 #: penfold/ui/file_dialogs.py:59
 msgid "Images"
 msgstr "Imágenes"
 
-#: data/ui/preferences_dialog.blp:97
+#: data/ui/preferences_dialog.blp:104
 msgid "Same as Pages"
 msgstr "Igual que las páginas"
 
-#: data/ui/preferences_dialog.blp:98
+#: data/ui/preferences_dialog.blp:105
 msgid "Unchanged"
 msgstr "Sin cambios"
 
-#: data/ui/preferences_dialog.blp:99
+#: data/ui/preferences_dialog.blp:106
 msgid "Dimmed"
 msgstr "Atenuadas"
 
 #. "History" alone is also a field of Properties, translated differently.
-#: data/ui/preferences_dialog.blp:110
+#: data/ui/preferences_dialog.blp:117
 msgctxt "preferences"
 msgid "History"
 msgstr "Historial"
 
-#: data/ui/preferences_dialog.blp:113
+#: data/ui/preferences_dialog.blp:120
 msgid "Documents to Remember"
 msgstr "Documentos a recordar"
 
-#: data/ui/preferences_dialog.blp:114
+#: data/ui/preferences_dialog.blp:121
 msgid "Set to 0 to remember none"
 msgstr "Con 0 no se recuerda ninguno"
 
-#: data/ui/preferences_dialog.blp:125
+#: data/ui/preferences_dialog.blp:132
 msgid "Remember Position"
 msgstr "Recordar posición"
 
-#: data/ui/preferences_dialog.blp:129
+#: data/ui/preferences_dialog.blp:136
 msgid "Start With Last Document"
 msgstr "Iniciar con el último documento"
 
-#: data/ui/preferences_dialog.blp:136
+#: data/ui/preferences_dialog.blp:143
 msgid "Clear History"
 msgstr "Eliminar historial"
 
@@ -1684,7 +1699,7 @@ msgstr[0] "No se pudo añadir {count} archivo"
 msgstr[1] "No se pudieron añadir {count} archivos"
 
 #: penfold/ui/dialogs/merge_dialog.py:227 penfold/ui/extraction.py:141
-#: penfold/ui/window.py:728
+#: penfold/ui/window.py:736
 msgid "_OK"
 msgstr "_Aceptar"
 
@@ -2058,10 +2073,12 @@ msgstr "No se pudo guardar «{name}»"
 
 #: penfold/ui/dialogs/protection_dialog.py:439
 #: penfold/ui/dialogs/protection_pages.py:145
+#: penfold/ui/dialogs/signature_dialog.py:76
 msgid "Allowed"
 msgstr "Se permite"
 
 #: penfold/ui/dialogs/protection_dialog.py:440
+#: penfold/ui/dialogs/signature_dialog.py:76
 msgid "Not Allowed"
 msgstr "No se permite"
 
@@ -2237,7 +2254,7 @@ msgstr "Modificar el contenido"
 msgid "Copy or Extract Text and Images"
 msgstr "Copiar o extraer texto e imágenes"
 
-#: penfold/ui/dialogs/protection_pages.py:24
+#: penfold/ui/dialogs/protection_pages.py:24 penfold/ui/signed_document.py:133
 msgid "Fill In Forms"
 msgstr "Rellenar formularios"
 
@@ -2381,28 +2398,33 @@ msgid ""
 msgstr ""
 "Solo los puede limitar la primera firma, y este documento ya está firmado."
 
-#: penfold/ui/dialogs/signature_dialog.py:37
+#: penfold/ui/dialogs/signature_dialog.py:42
 msgid "Signed By"
 msgstr "Firmado por"
 
-#: penfold/ui/dialogs/signature_dialog.py:38
+#: penfold/ui/dialogs/signature_dialog.py:43
 msgid "View Signed File"
 msgstr "Ver archivo firmado"
 
-#: penfold/ui/dialogs/signature_dialog.py:42
+#: penfold/ui/dialogs/signature_dialog.py:47
 msgid "The signed file cannot be recovered"
 msgstr "El archivo firmado no se puede recuperar"
 
-#: penfold/ui/dialogs/signature_dialog.py:47
+#. Translators: the changes that a digital signature allows in the document (a list, each with a tick or a cross).
+#: penfold/ui/dialogs/signature_dialog.py:72
+msgid "Allowed Changes"
+msgstr "Cambios permitidos"
+
+#: penfold/ui/dialogs/signature_dialog.py:84
 msgid "Certificate Details"
 msgstr "Datos del certificado"
 
-#: penfold/ui/dialogs/signature_dialog.py:64
+#: penfold/ui/dialogs/signature_dialog.py:97
 #, python-brace-format
 msgid "Signature of {name}"
 msgstr "Firma de {name}"
 
-#: penfold/ui/dialogs/signature_dialog.py:73
+#: penfold/ui/dialogs/signature_dialog.py:106
 msgid ""
 "The details included in the signature are shown, but whether it is valid is "
 "not checked. To verify it, use a validation tool."
@@ -2410,69 +2432,69 @@ msgstr ""
 "Se muestran los datos incluidos en la firma, pero no se comprueba si es "
 "válida. Para verificarla, utiliza una herramienta de validación."
 
-#: penfold/ui/dialogs/signature_dialog.py:76
+#: penfold/ui/dialogs/signature_dialog.py:109
 msgid "Signature not verified"
 msgstr "Firma no verificada"
 
-#: penfold/ui/dialogs/signature_dialog.py:90
+#: penfold/ui/dialogs/signature_dialog.py:123
 msgctxt "timestamp"
 msgid "None"
 msgstr "No lleva"
 
-#: penfold/ui/dialogs/signature_dialog.py:93
+#: penfold/ui/dialogs/signature_dialog.py:126
 msgid "Date and Time According to the Timestamp"
 msgstr "Fecha y hora según el sello de tiempo"
 
-#: penfold/ui/dialogs/signature_dialog.py:94
+#: penfold/ui/dialogs/signature_dialog.py:127
 msgid "Timestamp Issued By"
 msgstr "Sello de tiempo emitido por"
 
 #. Translators: the time a signature says it was made, by the clock of the program (or web service) that made it.
-#: penfold/ui/dialogs/signature_dialog.py:99
+#: penfold/ui/dialogs/signature_dialog.py:132
 msgid "Date and Time According to the Program It Was Signed With"
 msgstr "Fecha y hora según el programa con el que se firmó"
 
-#: penfold/ui/dialogs/signature_dialog.py:101
+#: penfold/ui/dialogs/signature_dialog.py:134
 msgid "Reason"
 msgstr "Motivo"
 
-#: penfold/ui/dialogs/signature_dialog.py:102
+#: penfold/ui/dialogs/signature_dialog.py:135
 msgid "Location"
 msgstr "Lugar"
 
-#: penfold/ui/dialogs/signature_dialog.py:109
+#: penfold/ui/dialogs/signature_dialog.py:142
 msgid "Holder"
 msgstr "Titular"
 
-#: penfold/ui/dialogs/signature_dialog.py:110
+#: penfold/ui/dialogs/signature_dialog.py:143
 msgid "Issued By"
 msgstr "Dado por"
 
-#: penfold/ui/dialogs/signature_dialog.py:111
+#: penfold/ui/dialogs/signature_dialog.py:144
 msgid "Valid From"
 msgstr "Válido desde"
 
-#: penfold/ui/dialogs/signature_dialog.py:112
+#: penfold/ui/dialogs/signature_dialog.py:145
 msgid "Valid Until"
 msgstr "Válido hasta"
 
-#: penfold/ui/dialogs/signature_dialog.py:113
+#: penfold/ui/dialogs/signature_dialog.py:146
 msgid "Serial Number"
 msgstr "Número de serie"
 
-#: penfold/ui/dialogs/signature_dialog.py:114
+#: penfold/ui/dialogs/signature_dialog.py:147
 msgid "Certificate Fingerprint (SHA-256)"
 msgstr "Huella del certificado (SHA-256)"
 
-#: penfold/ui/document_header.py:72
+#: penfold/ui/document_header.py:66
 msgid "This document does not allow:"
 msgstr "Este documento no permite:"
 
-#: penfold/ui/document_header.py:73
+#: penfold/ui/document_header.py:67
 msgid "They have been ignored as set in Preferences."
 msgstr "Se han ignorado de acuerdo a lo indicado en Preferencias."
 
-#: penfold/ui/document_header.py:73
+#: penfold/ui/document_header.py:67
 msgid "They can be ignored in Preferences."
 msgstr "Se pueden ignorar desde Preferencias."
 
@@ -3441,24 +3463,24 @@ msgstr "Lila"
 msgid "Burgundy"
 msgstr "Granate"
 
-#: penfold/ui/preferences_dialog.py:115
+#: penfold/ui/preferences_dialog.py:120
 msgid "Penfold has no access to your home folder"
 msgstr "Penfold no tiene permiso para acceder a tu carpeta personal"
 
-#: penfold/ui/preferences_dialog.py:147
+#: penfold/ui/preferences_dialog.py:152
 msgid "Clear History?"
 msgstr "¿Eliminar el historial?"
 
-#: penfold/ui/preferences_dialog.py:148
+#: penfold/ui/preferences_dialog.py:153
 msgid "This cannot be undone"
 msgstr "Esta acción no se puede deshacer"
 
-#: penfold/ui/preferences_dialog.py:153
+#: penfold/ui/preferences_dialog.py:158
 msgctxt "history"
 msgid "_Clear"
 msgstr "_Eliminar"
 
-#: penfold/ui/preferences_dialog.py:171
+#: penfold/ui/preferences_dialog.py:176
 msgid "Clear"
 msgstr "Borrar"
 
@@ -3735,62 +3757,103 @@ msgstr[1] "{count} resultados"
 msgid "Signature without a name"
 msgstr "Firma sin nombre"
 
-#: penfold/ui/signed_document.py:57
+#: penfold/ui/signed_document.py:59
 msgid "View Signatures"
 msgstr "Ver firmas"
 
-#: penfold/ui/signed_document.py:97
+#: penfold/ui/signed_document.py:100
 msgid "Signed version, not verified. Read-only"
 msgstr "Versión firmada, sin verificar. Solo lectura"
 
-#: penfold/ui/signed_document.py:98
+#: penfold/ui/signed_document.py:101
 #, python-brace-format
 msgid "Version signed by {name}, not verified. Read-only"
 msgstr "Versión firmada por {name}, sin verificar. Solo lectura"
 
 #: penfold/ui/signed_document.py:102
-msgid "Document with digital signatures"
-msgstr "Documento con firmas digitales"
-
-#: penfold/ui/signed_document.py:108
-msgid "Document with digital signatures. Annotating and signing are allowed"
-msgstr "Documento con firmas digitales. Se permite anotar y firmar"
-
-#: penfold/ui/signed_document.py:110
-msgid "Document with digital signatures. Only annotating is allowed"
-msgstr "Documento con firmas digitales. Solo se permite anotar"
-
-#: penfold/ui/signed_document.py:112
-msgid "Document with digital signatures. Signing is allowed"
-msgstr "Documento con firmas digitales. Se permite firmar"
+msgid "Digitally signed document"
+msgstr "Documento firmado digitalmente"
 
 #: penfold/ui/signed_document.py:113
-msgid "Document with digital signatures. Changes are not allowed"
-msgstr "Documento con firmas digitales. No se permiten cambios"
+msgid "The document cannot be changed because of its internal structure."
+msgstr "El documento no se puede modificar debido a su estructura interna."
+
+#: penfold/ui/signed_document.py:119
+msgid "The signature does not allow changing the document."
+msgid_plural "The signatures do not allow changing the document."
+msgstr[0] "La firma no permite modificar el documento."
+msgstr[1] "Las firmas no permiten modificar el documento."
+
+#: penfold/ui/signed_document.py:124
+msgid "The signature allows these changes:"
+msgid_plural "The signatures allow these changes:"
+msgstr[0] "La firma permite las siguientes modificaciones:"
+msgstr[1] "Las firmas permiten las siguientes modificaciones:"
+
+#. Translators: one of the changes that a digital signature may allow: adding another signature.
+#: penfold/ui/signed_document.py:135
+msgid "Sign"
+msgstr "Firmar"
+
+#: penfold/ui/signed_document.py:143
+msgid "In Preferences, you can allow adding bookmarks."
+msgstr "Desde Preferencias, puedes permitir añadir marcadores."
+
+#: penfold/ui/signed_document.py:144
+msgid "In Preferences, you can allow adding annotations and/or bookmarks."
+msgstr "Desde Preferencias, puedes permitir añadir anotaciones y/o marcadores."
+
+#: penfold/ui/signed_document.py:147
+msgid ""
+"As set in Preferences, you can add bookmarks, but the signature will be "
+"invalidated."
+msgid_plural ""
+"As set in Preferences, you can add bookmarks, but the signatures will be "
+"invalidated."
+msgstr[0] ""
+"De acuerdo a lo indicado en Preferencias, puedes añadir marcadores, pero se "
+"invalidará la firma."
+msgstr[1] ""
+"De acuerdo a lo indicado en Preferencias, puedes añadir marcadores, pero se "
+"invalidarán las firmas."
+
+#: penfold/ui/signed_document.py:152
+msgid ""
+"As set in Preferences, you can add annotations and/or bookmarks, but the "
+"signature will be invalidated."
+msgid_plural ""
+"As set in Preferences, you can add annotations and/or bookmarks, but the "
+"signatures will be invalidated."
+msgstr[0] ""
+"De acuerdo a lo indicado en Preferencias, puedes añadir anotaciones y/o "
+"marcadores, pero se invalidará la firma."
+msgstr[1] ""
+"De acuerdo a lo indicado en Preferencias, puedes añadir anotaciones y/o "
+"marcadores, pero se invalidarán las firmas."
 
 #. Translators: the file in which a signature of a PDF was made, in the title of its window ("contract.pdf (signed
 #. version)") and in the name proposed to save it apart ("contract (signed version).pdf").
-#: penfold/ui/signed_document.py:126
+#: penfold/ui/signed_document.py:168
 #, python-brace-format
 msgid "{file_name} (signed version)"
 msgstr "{file_name} (versión firmada)"
 
 #. Translators: the name proposed for the copy of a signed PDF with its annotations; {name} is the document's
 #. file name without ".pdf".
-#: penfold/ui/signed_document.py:205
+#: penfold/ui/signed_document.py:249
 #, python-brace-format
 msgid "{name}_annotated"
 msgstr "{name}_anotado"
 
 #. Translators: the name proposed for the copy with changes of a document that declares itself as PDF/A; {name}
 #. is the document's file name without ".pdf".
-#: penfold/ui/signed_document.py:209
+#: penfold/ui/signed_document.py:253
 #, python-brace-format
 msgid "{name}_modified"
 msgstr "{name}_modificado"
 
 #. Translators: the name proposed for the signed copy of a document; {name} is its file name without ".pdf".
-#: penfold/ui/signed_document.py:219
+#: penfold/ui/signed_document.py:263
 #, python-brace-format
 msgid "{name}_signed"
 msgstr "{name}_firmado"
@@ -3878,11 +3941,11 @@ msgstr[0] ""
 msgstr[1] ""
 "Se reconocieron {done} de {count} páginas; las demás no se pudieron reconocer"
 
-#: penfold/ui/window.py:309
+#: penfold/ui/window.py:311
 msgid "_Undo"
 msgstr "_Deshacer"
 
-#: penfold/ui/window.py:374
+#: penfold/ui/window.py:376
 #, python-brace-format
 msgid "{file_name} — Penfold"
 msgstr "{file_name} — Penfold"

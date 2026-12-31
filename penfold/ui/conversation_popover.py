@@ -54,7 +54,7 @@ def written_on(when: datetime) -> str:
 def message_card(message: Annotation, whole: bool = False, footer: Footer | None = None) -> Gtk.Widget:
     """A card with who wrote a message, when, and what (only what it has): cut if long, or whole; and its footer.
 
-    A red lock follows the author of a message with a lock.
+    A lock follows the author of a message with a lock.
     """
     header = Gtk.Box(spacing=6)
     author = Gtk.Label(label=message.author, xalign=0, ellipsize=Pango.EllipsizeMode.END)

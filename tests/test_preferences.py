@@ -26,6 +26,7 @@ def settings() -> Iterator[Gio.Settings]:
         "respect-permissions",
         "respect-initial-view",
         "open-in-new-windows",
+        "allow-invalidating-signatures",
         "remember-position",
         "remembered-documents",
         "dark-pages",
@@ -275,7 +276,7 @@ def test_the_history_comes_last_with_the_number_first(dialog: "PenfoldPreference
         dialog.position_row,
         dialog.last_document_row,
     ]
-    assert dialog.new_windows_row.get_next_sibling() is None  # The last one of Documents.
+    assert dialog.invalidate_signatures_row.get_next_sibling() is None  # The last one of Documents.
 
 
 def test_ten_documents_are_remembered_by_default_from_zero_to_twenty(
@@ -412,3 +413,18 @@ def test_open_documents_in_new_windows_is_off_and_just_under_respect_initial_vie
     assert dialog.new_windows_row.get_title() == "Open Them in New Windows"
     dialog.new_windows_row.set_active(True)
     assert settings.get_boolean("open-in-new-windows")
+
+
+def test_changes_that_invalidate_signatures_are_not_allowed_and_it_says_what_they_are(
+    dialog: "PenfoldPreferencesDialog", settings: Gio.Settings
+) -> None:
+    row = dialog.invalidate_signatures_row
+    assert (settings.get_boolean("allow-invalidating-signatures"), row.get_active()) == (False, False)
+    assert dialog.new_windows_row.get_next_sibling() is row
+    assert row.get_title() == "Allow Changes That Invalidate the Digital Signature"
+    assert (row.get_subtitle() or "").split("\n") == [
+        "Add bookmarks and/or annotate even if the signature does not allow it.",
+        "The signed file can be recovered from the signatures panel.",
+    ]
+    row.set_active(True)
+    assert settings.get_boolean("allow-invalidating-signatures")

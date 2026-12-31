@@ -42,6 +42,7 @@ from penfold.ui.open_failure import damaged_pdf
 from penfold.ui.page_actions import PageActions
 from penfold.ui.preferences_dialog import (
     AUTHOR_NAME_KEY,
+    INVALIDATE_SIGNATURES_KEY,
     RESPECT_INITIAL_VIEW_KEY,
     RESPECT_PERMISSIONS_KEY,
     SHOW_ANNOTATION_BAR_KEY,
@@ -160,6 +161,7 @@ class PenfoldWindow(Adw.ApplicationWindow):
         self._settings = Gio.Settings(schema_id=config.APP_ID)
         self._take_remembered_size()
         self._settings.connect(f"changed::{RESPECT_PERMISSIONS_KEY}", self._on_respect_permissions_changed)
+        self._settings.connect(f"changed::{INVALIDATE_SIGNATURES_KEY}", self._on_invalidate_signatures_changed)
         self.slideshow = Slideshow(self, self.document_view, self._show_around_pages)
         self.document_saving = DocumentSaving(self)
         self._signed_notice = SignedNotice(self)
@@ -597,6 +599,7 @@ class PenfoldWindow(Adw.ApplicationWindow):
         self.document_opening.remember_document()
         self.document_opening.show_recent_documents()  # Its own document is not in the list of the window.
         document.respect_permissions(self._settings.get_boolean(RESPECT_PERMISSIONS_KEY))
+        document.let_invalidate_signatures(self._settings.get_boolean(INVALIDATE_SIGNATURES_KEY))
         document.add_listener(self._on_document_changed)
         self._named_after_title = showing.named_after_title
         self._show_title()
@@ -710,6 +713,11 @@ class PenfoldWindow(Adw.ApplicationWindow):
         """Turning "Respect Permissions" on or off applies at once: the lock and the tools follow."""
         if self.document is not None:
             self.document.respect_permissions(settings.get_boolean(key))
+
+    def _on_invalidate_signatures_changed(self, settings: Gio.Settings, key: str) -> None:
+        """Turning "Allow Changes That Invalidate the Digital Signature" on or off applies at once too."""
+        if self.document is not None:
+            self.document.let_invalidate_signatures(settings.get_boolean(key))
 
     def _close_document(self) -> None:
         self.page_actions.stop_background_work()

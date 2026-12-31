@@ -37,16 +37,17 @@ def lock(window: "PenfoldWindow") -> tuple[bool, str | None, list[str]]:
     return icon.get_visible(), icon.get_icon_name(), icon.get_css_classes()
 
 
-RED_LOCK = (True, "changes-prevent-symbolic", ["error"])
-GRAY_OPEN_LOCK = (True, "changes-allow-symbolic", ["dim-label"])
+NO_STYLE: list[str] = []
+CLOSED_LOCK = (True, "changes-prevent-symbolic", NO_STYLE)
+OPEN_LOCK = (True, "penfold-padlock-open-symbolic", NO_STYLE)
 
 
-def test_a_pdf_that_denies_something_has_a_red_lock_that_says_what_it_does_not_allow(
+def test_a_pdf_that_denies_something_has_a_closed_lock_that_says_what_it_does_not_allow(
     window: "PenfoldWindow", tmp_path: Path
 ) -> None:
     assert open_and_wait(window, make_pdf_with_permissions(tmp_path / "locked.pdf", "print_lowres", "extract"))
     icon = window.document_header.protected_icon
-    assert lock(window) == RED_LOCK
+    assert lock(window) == CLOSED_LOCK
     assert icon.get_tooltip_text() == (
         "This document does not allow:\n"
         "\n"
@@ -141,7 +142,7 @@ def test_ignoring_permissions_opens_the_lock_and_allows_everything_at_once(
     icon = locked_window.document_header.protected_icon
     ignored.set_boolean("respect-permissions", False)
     process_pending_events()
-    assert lock(locked_window) == GRAY_OPEN_LOCK
+    assert lock(locked_window) == OPEN_LOCK
     tooltip = icon.get_tooltip_text()
     assert tooltip is not None
     assert tooltip.startswith("This document does not allow:\n\n• Print\n")
@@ -149,7 +150,7 @@ def test_ignoring_permissions_opens_the_lock_and_allows_everything_at_once(
     assert {name: action_enabled(locked_window, name) for name in TOOLS} == dict.fromkeys(TOOLS, True)
     ignored.set_boolean("respect-permissions", True)
     process_pending_events()
-    assert lock(locked_window) == RED_LOCK
+    assert lock(locked_window) == CLOSED_LOCK
     assert (icon.get_tooltip_text() or "").endswith("\n\nThey can be ignored in Preferences.")
     assert not action_enabled(locked_window, "print")
 
@@ -159,7 +160,7 @@ def test_a_pdf_opened_while_permissions_are_ignored_allows_everything(
 ) -> None:
     ignored.set_boolean("respect-permissions", False)
     assert open_and_wait(window, make_pdf_with_permissions(tmp_path / "locked.pdf"))
-    assert lock(window) == GRAY_OPEN_LOCK
+    assert lock(window) == OPEN_LOCK
     assert {name: action_enabled(window, name) for name in TOOLS} == dict.fromkeys(TOOLS, True)
 
 

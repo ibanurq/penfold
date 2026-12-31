@@ -16,6 +16,7 @@ from penfold.document.commands.annotations import AddAnnotations
 from penfold.document.commands.protection import ChangeProtectionAndView
 from penfold.document.document import OpenDocument, PdfToMerge
 from penfold.document.protection import Protection
+from penfold.document.signature_limits import signing_limit
 from penfold.document.signatures import Certificate, read_signatures
 from penfold.errors import (
     CertificateFileError,
@@ -260,7 +261,9 @@ def test_signing_leaves_the_file_as_it_was_and_goes_on_with_the_copy(
     choosers[-1].choose(copy)
     wait_until(lambda: window.document is not document)
     assert window.document is not None
-    assert (window.document.path, window.document.signing_limit) == (copy, 3)
+    assert window.document.path == copy
+    with pikepdf.open(copy) as pdf:
+        assert signing_limit(pdf) == 3
     assert (window.document.is_modified, len(window.document.annotations)) == (False, 1)
     assert path.read_bytes() == before
     assert [toast.get_title() for toast in toasts] == ["Document signed"]

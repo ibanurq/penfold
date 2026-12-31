@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING
 
 import pikepdf
 import pytest
-from gi.repository import Adw
+from gi.repository import Adw, Gtk
 
 from tests.gtk_helpers import process_pending_events
 from tests.sample_pdfs import make_pdf, make_signed_pdf
@@ -18,6 +18,7 @@ from tests.sample_signatures import (
     generalized_time,
     make_pdf_with_signatures,
     name,
+    sign_pdf,
     simple_signature,
     timestamp_token,
     utf8,
@@ -162,6 +163,8 @@ def test_a_click_on_a_signature_shows_what_it_says(window: "PenfoldWindow", tmp_
     assert certificate["Issued By"] == "Entidad de prueba"
     assert certificate["Valid From"] == format_day(datetime(2025, 3, 3, tzinfo=UTC))
     assert certificate["Serial Number"] == "5A 3F 0C"
+    [folded] = [row for row in descendants(dialog) if isinstance(row, Adw.ExpanderRow)]
+    assert not folded.get_expanded()
     first, second = certificate["Certificate Fingerprint (SHA-256)"].split("\n")
     assert first.endswith(":")
     assert len(first.split(":")) == 17
@@ -215,6 +218,38 @@ def test_a_signature_that_cannot_be_read_shows_only_the_notice(window: "PenfoldW
     assert rows["Signed By"] == {"Timestamp": "None"}
     assert "Certificate Details" not in rows
     dialog.force_close()
+
+
+def allowed_changes(dialog: "PenfoldSignatureDialog") -> dict[str, tuple[str | None, list[str]]]:
+    """What the window says that the signature allows: the sign of each change, and its style."""
+    [group] = [
+        widget
+        for widget in descendants(dialog)
+        if isinstance(widget, Adw.PreferencesGroup) and widget.get_title() == "Allowed Changes"
+    ]
+    rows = [row for row in descendants(group) if isinstance(row, Adw.ActionRow)]
+    signs = {
+        row.get_title(): [
+            sign for sign in descendants(row) if isinstance(sign, Gtk.Image) and sign.get_icon_name() is not None
+        ]
+        for row in rows
+    }
+    return {title: (sign.get_icon_name(), sign.get_css_classes()) for title, [sign] in signs.items()}
+
+
+NO_STYLE: list[str] = []
+TICK, CROSS = ("object-select-symbolic", NO_STYLE), ("window-close-symbolic", NO_STYLE)
+
+
+def test_each_signature_says_the_changes_it_allows_without_colours(window: "PenfoldWindow", tmp_path: Path) -> None:
+    path = make_pdf(tmp_path / "signed.pdf")
+    sign_pdf(path, "First", certification=2)
+    assert open_and_wait(window, sign_pdf(path, "Second"))
+    for position, annotating in ((0, CROSS), (1, TICK)):
+        dialog = open_signature(window, position)
+        assert allowed_changes(dialog) == {"Annotate": annotating, "Fill In Forms": TICK, "Sign": TICK}
+        dialog.force_close()
+        process_pending_events()
 
 
 # "View Signatures", in the banner.

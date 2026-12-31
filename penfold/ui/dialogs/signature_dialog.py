@@ -1,8 +1,9 @@
-"""What a digital signature says, to read and copy: who signed, when, and the certificate it comes with.
+"""What a digital signature says, to read and copy: who signed, when, what it allows, and its certificate.
 
 Nothing in it is checked, and the window says so first. It only shows, so it closes with its X, as Properties. Rows
-without a value are left out, and so is the certificate's group if the signature comes with none that can be read;
-the timestamp row says when there is none, as its absence matters. The name of each time says whose clock it is.
+without a value are left out, and so is the certificate, folded until it is asked for, if the signature comes with none
+that can be read; the timestamp row says when there is none, as its absence matters. The name of each time says whose
+clock it is.
 
 "View Signed File" asks to show the file in which the signature was made; if it cannot be got back, it is greyed out.
 """
@@ -13,14 +14,18 @@ from typing import ClassVar
 
 from gi.repository import Adw, GObject, Gtk
 
+from penfold.document.signature_limits import AllowedChanges
 from penfold.document.signatures import Certificate, Signature
 from penfold.ui.dialogs.properties_dialog import format_date, format_day, property_row
 from penfold.ui.sidebar.signatures_view import signature_name
+from penfold.ui.signed_document import signed_changes
 
 # Wider than Properties: the names of certificate issuers are long.
 CONTENT_WIDTH = 520
 # An "i" in a circle: "dialog-information-symbolic" is a light bulb.
 NOTICE_ICON = "help-about-symbolic"
+ALLOWED_ICON = "object-select-symbolic"
+NOT_ALLOWED_ICON = "window-close-symbolic"
 
 
 class PenfoldSignatureDialog(Adw.PreferencesDialog):
@@ -43,8 +48,9 @@ class PenfoldSignatureDialog(Adw.PreferencesDialog):
         self.signed_file_row.connect("activated", lambda _row: self.emit("signed-file-requested"))
         signed_by.add(self.signed_file_row)
         page.add(signed_by)
+        page.add(_allowed_group(signature.allows))
         if signature.certificate is not None:
-            page.add(_group(_("Certificate Details"), _certificate_rows(signature.certificate)))
+            page.add(_certificate_group(signature.certificate))
         self.add(page)
 
 
@@ -54,6 +60,33 @@ def _group(title: str, rows: list[tuple[str, str | None]]) -> Adw.PreferencesGro
     for name, value in rows:
         if value:
             group.add(property_row(name, value))
+    return group
+
+
+def _allowed_group(allowed: AllowedChanges) -> Adw.PreferencesGroup:
+    """What the signature lets others do in the document, each with a tick or a cross.
+
+    Without colours: nothing here says that the signature is good or bad.
+    """
+    # Translators: the changes that a digital signature allows in the document (a list, each with a tick or a cross).
+    group = Adw.PreferencesGroup(title=_("Allowed Changes"))
+    for name, is_allowed in signed_changes(allowed):
+        row = Adw.ActionRow(title=name)
+        mark = Gtk.Image(icon_name=ALLOWED_ICON if is_allowed else NOT_ALLOWED_ICON)
+        mark.update_property([Gtk.AccessibleProperty.LABEL], [_("Allowed") if is_allowed else _("Not Allowed")])
+        row.add_prefix(mark)
+        group.add(row)
+    return group
+
+
+def _certificate_group(certificate: Certificate) -> Adw.PreferencesGroup:
+    """What the certificate says, folded."""
+    details = Adw.ExpanderRow(title=_("Certificate Details"))
+    for name, value in _certificate_rows(certificate):
+        if value:
+            details.add_row(property_row(name, value))
+    group = Adw.PreferencesGroup()
+    group.add(details)
     return group
 
 
