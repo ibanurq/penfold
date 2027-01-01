@@ -234,6 +234,12 @@ PDF here to open it, or several files to merge them”, and two rounded blue but
 holds the recent documents (a clock, `document-open-recent-symbolic`, “Recent Documents” on hovering it) on the left,
 “Penfold”, the main menu and the window buttons.
 
+Behind it, a marker pen, a pencil, a paper clip and a sheet come in from the edges of the window, with hardly any detail
+and very faint: white with a thin edge in light style, a little lighter than the page in dark style. They grow and
+shrink with the window and, in a narrow one, go out through its edges instead of getting under the text. They are
+painted right after the window, so as not to delay it, and not at all when Penfold starts with a PDF or the system asks
+for more contrast.
+
 Dropping one PDF on a window opens it; dropping two or more files, or an image, opens Merge with them in the list, and
 also with a document already open. The same goes for several PDFs opened with “Open With → Penfold” in the file manager.
 

@@ -4,36 +4,50 @@ using Adw 1;
 translation-domain "penfold";
 
 template $PenfoldWelcomePage: Adw.Bin {
-  child: Adw.StatusPage {
-    icon-name: "io.github.ibanurq.Penfold-symbolic";
-    title: _("Welcome to Penfold");
-    description: _("Drag a PDF here to open it, or several files to merge them");
-
-    child: Box {
-      halign: center;
-      spacing: 12;
-
-      Button {
-        label: _("_Open…");
-        use-underline: true;
-        action-name: "app.open";
-
-        styles [
-          "pill",
-          "suggested-action",
-        ]
-      }
-
-      Button {
-        label: _("_Merge…");
-        use-underline: true;
-        action-name: "app.merge";
-
-        styles [
-          "pill",
-          "suggested-action",
-        ]
-      }
+  child: Overlay {
+    child: $PenfoldWelcomeBackground {
+      accessible-role: presentation;
+      can-target: false;
+      overflow: hidden;
     };
+
+    [overlay]
+    Adw.StatusPage {
+      // The page is as big as this needs: the background takes what there is.
+      layout {
+        measure: true;
+      }
+
+      icon-name: "io.github.ibanurq.Penfold-symbolic";
+      title: _("Welcome to Penfold");
+      description: _("Drag a PDF here to open it, or several files to merge them");
+
+      child: Box {
+        halign: center;
+        spacing: 12;
+
+        Button {
+          label: _("_Open…");
+          use-underline: true;
+          action-name: "app.open";
+
+          styles [
+            "pill",
+            "suggested-action",
+          ]
+        }
+
+        Button {
+          label: _("_Merge…");
+          use-underline: true;
+          action-name: "app.merge";
+
+          styles [
+            "pill",
+            "suggested-action",
+          ]
+        }
+      };
+    }
   };
 }

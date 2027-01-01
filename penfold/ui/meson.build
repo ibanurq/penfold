@@ -67,6 +67,7 @@ install_data(
   'vertex_drawing.py',
   'view_drawing.py',
   'view_pointer.py',
+  'welcome_background.py',
   'welcome_page.py',
   'window.py',
   'zoom_controls.py',
