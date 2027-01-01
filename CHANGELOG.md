@@ -5,6 +5,24 @@ All notable changes to Penfold are listed here. The format follows [Keep a Chang
 Version numbers: the second number goes up when features are added (0.5 → 0.6); the third one (0.6.1, 0.6.2…) only
 for visual polish, translations and bug fixes.
 
+## 1.9-alpha.6 — 2027-01-01
+
+### Added
+- Allow Changes That Invalidate the Digital Signature, in Preferences: bookmarks can be added to a signed PDF, and it
+  can be annotated even if its signature does not allow it. The signed file can still be recovered.
+- The window of a signature says what it allows to change.
+- Signed PDFs with a password or permissions can be annotated too, and so can those some office programs make.
+
+### Changed
+- Save writes over a signed PDF, as over any other, if the signed file can be recovered from it.
+- The icon of a signed PDF, in front of the title, says what its signature allows.
+- The locks of protected PDFs and locked annotations are no longer in color.
+
+### Fixed
+- The signatures drawn on a page, the places left to sign and the buttons were not shown.
+- Saving erased what another program had changed in the file since it was opened. It now says so, and offers to save a
+  copy.
+
 ## 1.9-alpha.5 — 2026-12-31
 
 ### Added

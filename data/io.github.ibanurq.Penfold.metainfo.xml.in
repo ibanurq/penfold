@@ -82,6 +82,11 @@
   <url type="donation">https://ko-fi.com/ibanurq</url>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="1.9-alpha.6" date="2027-01-01" type="development">
+      <description>
+        <p>New version: the changes of a signed PDF are saved in the same file, bookmarks can be added to it, and the signatures drawn on its pages are shown.</p>
+      </description>
+    </release>
     <release version="1.9-alpha.5" date="2026-12-31" type="development">
       <description>
         <p>New version: images can be merged and added as pages, the text or the picture of an area of a page can be copied, and the changes of a PDF/A are saved in a copy.</p>
