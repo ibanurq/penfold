@@ -51,7 +51,8 @@ def summary(dialog: "PenfoldProtectionDialog") -> list[str]:
     return (dialog.summary.view_row.get_subtitle() or "").split("\n")
 
 
-def test_it_is_in_the_document_menu_before_properties(window: "PenfoldWindow") -> None:
+def test_it_is_near_the_end_of_the_document_menu(window: "PenfoldWindow") -> None:
+    """With Sign Digitally, between what works on the pages and Properties."""
     [button] = [
         widget
         for widget in descendants(window.document_header)
@@ -59,10 +60,17 @@ def test_it_is_in_the_document_menu_before_properties(window: "PenfoldWindow") -
     ]
     menu = button.get_menu_model()
     assert menu is not None
-    last = menu.get_item_link(menu.get_n_items() - 1, Gio.MENU_LINK_SECTION)
-    assert last is not None
-    actions = [last.get_item_attribute_value(index, "action") for index in range(last.get_n_items())]
-    assert [action.get_string() for action in actions if action is not None] == ["win.protection", "win.properties"]
+    groups = []
+    for place in range(menu.get_n_items()):
+        group = menu.get_item_link(place, Gio.MENU_LINK_SECTION)
+        assert group is not None
+        actions = [group.get_item_attribute_value(index, "action") for index in range(group.get_n_items())]
+        groups.append([action.get_string() for action in actions if action is not None])
+    assert groups[-3:] == [
+        ["win.recognize-text", "win.reduce-size"],
+        ["win.protection", "win.sign"],
+        ["win.properties"],
+    ]
     assert not action_enabled(window, "protection")  # Without a document.
 
 

@@ -262,10 +262,10 @@ be typed; Enter goes to that page; Ctrl+L puts the focus in the box.
 ### Menus
 
 **Document menu ⋮:** Print… (Ctrl+P) · Save (Ctrl+S), Save As… (Shift+Ctrl+S) · Continuous, Two Pages, First Page Alone
-(three ticks; see “Document and zoom”) · Full Screen (F11, with a tick), Present as Slides (F5) · Reduce Size…,
-Recognize Text…, Sign Digitally… · Protection and Initial View…, Properties. Save, Save As…, Print, Reduce Size… and
-Recognize Text… are grayed out when they cannot be used, for example Print for a PDF that does not allow printing, or
-Reduce Size…, Recognize Text… and Protection and Initial View… for a signed PDF.
+(three ticks; see “Document and zoom”) · Full Screen (F11, with a tick), Present as Slides (F5) · Recognize Text…,
+Reduce Size… · Protection and Initial View…, Sign Digitally… · Properties. Save, Save As…, Print, Recognize Text… and
+Reduce Size… are grayed out when they cannot be used, for example Print for a PDF that does not allow printing, or
+Recognize Text…, Reduce Size… and Protection and Initial View… for a signed PDF.
 
 **Main menu ☰:** Open… (Ctrl+O), Recent (the recent documents; see “History”), Merge Files…, New Window ·
 Night Mode (Ctrl+I), with a tick while it is on · Preferences (Ctrl+,), Keyboard Shortcuts (Ctrl+?), Donate (opens the Ko-fi
@@ -1173,7 +1173,7 @@ copied, searched and highlighted.
 **Reduce Size…** makes the images of the document smaller, which in a scanned one are almost all its size. It works on the
 open document, not on a copy: how it looks can be checked, and undone, before saving.
 
-- **Where:** in the document menu ⋮, before Recognize Text…. Grayed out for a PDF that does not allow changing its content
+- **Where:** in the document menu ⋮, after Recognize Text…. Grayed out for a PDF that does not allow changing its content
   (Modify Content, while permissions are respected) and for a signed PDF.
 - **The dialog** (“Reduce Size”, 440 pixels wide, Cancel · Reduce), everything in sight:
   - **Estimated Size After Reduction:** “3.8 MB (-81%)”, for what is chosen; “Calculating…” until it is known, a second or
