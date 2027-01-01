@@ -49,7 +49,8 @@ class DocumentSigning:
         """Prepare to sign a document shown in a window."""
         self._window = window
         self._document = document
-        self._dialog = PenfoldSignDialog(TimestampServers(), may_limit=not document.signed, may_connect=may_connect())
+        self._servers = TimestampServers()
+        self._dialog = PenfoldSignDialog(self._servers, may_limit=not document.signed, may_connect=may_connect())
         self._certificate = CertificateChoice(window, self._dialog)
         # What the timestamp is asked with, while the document is signed.
         self._request: TimestampRequest | None = None
@@ -114,6 +115,8 @@ class DocumentSigning:
     def _on_finished(self, plan: SigningPlan, server: TimestampServer | None, error: SigningError | None) -> None:
         """Go on with the copy, or say what went wrong."""
         if error is None:
+            if server is not None:
+                self._servers.propose(server)
             self._on_signed(plan)
         elif server is not None and isinstance(error, NoTimestampAnswerError | InvalidTimestampError):
             self._on_no_timestamp(plan.saving.target, server, error)

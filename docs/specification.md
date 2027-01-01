@@ -1451,8 +1451,9 @@ others can check afterwards is that the document is as it was signed, and with w
     “Protected Certificate” asks for it as that of a PDF.
   - **Timestamp:** **Add Timestamp** (off) and the **Server** it is asked of: Sectigo (the first; its timestamps are
     qualified in the European Union), DigiCert or those the user adds in **More Servers**, with a name and an address.
-    Before one is added it is asked for a test timestamp; if it gives none, it is not added. Without permission to
-    connect (in the Flatpak), the group is grayed out, and a line says so.
+    Before one is added it is asked for a test timestamp; if it gives none, it is not added. The one that gave the last
+    timestamp is proposed the next time (the `last-timestamp-server` setting); if it was removed, the first. Without
+    permission to connect (in the Flatpak), the group is grayed out, and a line says so.
   - **Changes Allowed After Signing:** No Limits (the default), Annotating, Filling In Forms and Signing, Forms and
     Signing, or None (Not Even Signatures). Only the first signature of a PDF can limit them: in a signed one the group
     is grayed out, and says why.
@@ -1722,7 +1723,8 @@ Main menu → Preferences (Ctrl+,): an `AdwPreferencesDialog`, one page, no OK o
 
 Settings are kept with **GSettings** (`data/io.github.ibanurq.Penfold.gschema.xml`; on Windows, in the
 registry): window size and maximized state, side panel width, thumbnail size, the tools left out of the annotation bar,
-author name, the switches above, night mode and how the pages and their images look in it.
+author name, the switches above, night mode and how the pages and their images look in it, and the timestamp servers
+added and the last one used.
 
 ### History
 

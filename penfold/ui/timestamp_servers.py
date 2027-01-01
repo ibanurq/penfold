@@ -19,6 +19,7 @@ from penfold.signing.timestamp import try_server
 logger = logging.getLogger(__name__)
 
 SETTING = "timestamp-servers"
+LAST_USED_SETTING = "last-timestamp-server"
 
 
 @dataclass(frozen=True)
@@ -29,7 +30,7 @@ class TimestampServer:
     url: str
 
 
-# The first is the one proposed: its timestamps are qualified in the European Union.
+# The first is the one proposed until another is used: its timestamps are qualified in the European Union.
 INCLUDED = (
     TimestampServer("Sectigo", "http://timestamp.sectigo.com/qualified"),
     TimestampServer("DigiCert", "http://timestamp.digicert.com"),
@@ -52,6 +53,16 @@ class TimestampServers:
     def all(self) -> list[TimestampServer]:
         """All of them."""
         return [*INCLUDED, *self.added]
+
+    @property
+    def proposed(self) -> TimestampServer:
+        """The one that gave the last timestamp, if it is still there; if not, the first."""
+        last_used = self._settings.get_string(LAST_USED_SETTING)
+        return next((server for server in self.all if server.url == last_used), INCLUDED[0])
+
+    def propose(self, server: TimestampServer) -> None:
+        """Propose this one from now on: it has given a timestamp."""
+        self._settings.set_string(LAST_USED_SETTING, server.url)
 
     def has(self, url: str) -> bool:
         """Whether one has this address."""

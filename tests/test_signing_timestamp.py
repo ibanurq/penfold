@@ -4,6 +4,7 @@ The servers are in the tests themselves (timestamp_server.py): nothing here conn
 """
 
 import re
+import shutil
 import threading
 from collections.abc import Iterator
 from pathlib import Path
@@ -28,15 +29,17 @@ if TYPE_CHECKING:
 __all__ = ["ana", "choosers", "shown", "window"]
 
 SETTING = "timestamp-servers"
+LAST_USED_SETTING = "last-timestamp-server"
 needs_openssl = pytest.mark.skipif(not HAS_OPENSSL, reason="openssl is not installed")
 
 
 @pytest.fixture(autouse=True)
 def settings(settings_schemas: Path) -> Iterator[Gio.Settings]:  # noqa: ARG001
-    """The settings, without any server added at the end."""
+    """The settings, without any server added or used at the end."""
     kept = Gio.Settings(schema_id=config.APP_ID)
     yield kept
-    kept.reset(SETTING)
+    for setting in (SETTING, LAST_USED_SETTING):
+        kept.reset(setting)
 
 
 @pytest.fixture
@@ -45,6 +48,11 @@ def server(tmp_path: Path) -> Iterator[TimestampServer]:
     authority = TimestampAuthority(tmp_path / "authority")
     with serving(authority.answer) as answering:
         yield answering
+
+
+def last_used() -> str:
+    """The address of the server that is to be proposed, as it is kept; "" if none."""
+    return Gio.Settings(schema_id=config.APP_ID).get_string(LAST_USED_SETTING)
 
 
 def names(dialog: "PenfoldSignDialog") -> list[str]:
@@ -252,6 +260,33 @@ def test_one_added_can_be_removed(shown: "PenfoldWindow", settings: Gio.Settings
     assert settings.get_value(SETTING).unpack() == []
 
 
+def test_the_last_one_used_is_proposed(shown: "PenfoldWindow") -> None:
+    """Also one the user added, while it is there; the timestamp is still off."""
+    from penfold.ui.timestamp_servers import INCLUDED as PROVIDED
+    from penfold.ui.timestamp_servers import TimestampServer as Server
+    from penfold.ui.timestamp_servers import TimestampServers
+
+    def proposed() -> list[Server | None]:
+        """The server with the timestamp off, as it is at first, and with it on."""
+        dialog = sign_dialog(shown)
+        chosen = [dialog.server]
+        dialog.stamp_row.set_active(True)
+        chosen.append(dialog.server)
+        dialog.force_close()
+        process_pending_events()
+        return chosen
+
+    servers, mine = TimestampServers(), Server("Mine", "http://mine.example.com")
+    servers.add(mine)
+    sectigo, digicert = PROVIDED
+    assert proposed() == [None, sectigo]
+    for server in (digicert, mine):
+        servers.propose(server)
+        assert proposed() == [None, server]
+    servers.remove(mine)
+    assert proposed() == [None, sectigo]
+
+
 def test_many_servers_do_not_change_the_height(shown: "PenfoldWindow") -> None:
     from penfold.ui.timestamp_servers import TimestampServer as Server
     from penfold.ui.timestamp_servers import TimestampServers
@@ -306,6 +341,29 @@ def test_the_copy_has_the_timestamp(
     assert len(server.asked) == 1
 
 
+@pytest.mark.parametrize("stamped", [True, False])
+def test_the_server_is_remembered_once_it_gives_the_timestamp(
+    shown: "PenfoldWindow", choosers: list[FakeChooser], monkeypatch: pytest.MonkeyPatch, stamped: bool
+) -> None:
+    """Not before, and not if the document is signed without one, whichever is chosen."""
+    document = shown.document
+    assert document is not None
+    original = document.path
+
+    def copy(plan: SigningPlan, _signer: Signer, ask: object) -> None:
+        assert (ask is not None) == stamped
+        assert last_used() == ""
+        shutil.copy(original, plan.saving.target)
+
+    monkeypatch.setattr("penfold.ui.signing.sign_document", copy)
+    dialog, _signer = ready_to_sign(shown, choosers, monkeypatch)
+    dialog.server_row.set_selected(1)
+    dialog.stamp_row.set_active(stamped)
+    choosers[-1].choose(choosers[-1].proposed)
+    wait_until(lambda: shown.document is not document)
+    assert last_used() == ("http://timestamp.digicert.com" if stamped else "")
+
+
 def test_without_it_nothing_is_signed_unless_the_user_says_so(
     shown: "PenfoldWindow",
     tmp_path: Path,
@@ -337,6 +395,7 @@ def test_without_it_nothing_is_signed_unless_the_user_says_so(
     assert shown.document.path == copy
     [signature] = shown.document.signatures
     assert signature.timestamp is None
+    assert last_used() == ""
     # Why, in a line each time: a server that is not there is nothing odd.
     logged = [record for record in caplog.records if record.name == "penfold.ui.signing"]
     assert len(logged) == 2

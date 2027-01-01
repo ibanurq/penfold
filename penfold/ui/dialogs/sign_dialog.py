@@ -5,8 +5,8 @@ It opens without a certificate, and "Sign" is off until one is chosen, in a page
 are greyed out, and it says why.
 
 The timestamp is off at first; the server it is asked of is chosen among those Penfold comes with and those added in
-another page (timestamp_servers_page.py). Without permission to connect (only in the Flatpak), it is greyed out, and a
-line says why.
+another page (timestamp_servers_page.py), and the last one used is proposed. Without permission to connect (only in the
+Flatpak), it is greyed out, and a line says why.
 
 While something is being done with what was asked, it waits, or shows that the timestamp is being asked for; closing it,
 with Cancel or Esc, stops it.
@@ -73,7 +73,7 @@ class PenfoldSignDialog(Adw.Dialog):
         for page in (self.certificates, self.servers):
             self.navigation.add(page)
         self._servers = servers
-        self._show_servers()
+        self._show_servers(servers.proposed)
         self.servers.connect("added", lambda _page, server: self._show_servers(server))
         self.servers.connect("removed", lambda _page, _server: self._show_servers(self._chosen_server))
         self.stamp_row.set_sensitive(may_connect)
@@ -140,7 +140,7 @@ class PenfoldSignDialog(Adw.Dialog):
         """The one chosen in the list, whether it is to be asked or not."""
         return self._listed[self.server_row.get_selected()]
 
-    def _show_servers(self, chosen: TimestampServer | None = None) -> None:
+    def _show_servers(self, chosen: TimestampServer) -> None:
         """List the servers there are now, with this one chosen, if it is still there; if not, the first."""
         self._listed = self._servers.all
         self.server_row.set_model(Gtk.StringList.new([server.name for server in self._listed]))

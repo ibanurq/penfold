@@ -118,5 +118,10 @@
       <default>[]</default>
       <summary>Servers added by the user to ask them for the timestamps of signatures</summary>
     </key>
+    <!-- The one proposed the next time, by its address; none until a signature has had a timestamp. -->
+    <key name="last-timestamp-server" type="s">
+      <default>''</default>
+      <summary>Address of the server that gave the timestamp of the last signature</summary>
+    </key>
   </schema>
 </schemalist>
